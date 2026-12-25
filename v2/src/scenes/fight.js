@@ -1,0 +1,202 @@
+// SHOW ME MY RIVAL 2.0 - the fight scene: one fight under the shared rule, with whatever sentence its room adds.
+// E.go('fight', { fight:'kiln', F?:saved state, sealed?:saved slot }). Contract: v2/INTERFACES.md.
+(function (R) {
+  'use strict';
+  var E, Rule, sc;
+  var WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
+
+  function line(res) {            // one true line about the exchange that just happened
+    var w = res.won, y = WORD[res.p.k], h = WORD[res.r.k];
+    if (!w) return 'BOTH ' + y + '. NEXT HIT +' + res.potNow;
+    if (res.why === 'fewer') return 'BOTH ' + y + '. ' + (w === 'p' ? 'YOU HAD FEWER LEFT: ' : 'HE HAD FEWER LEFT: ') + res.dmg;
+    if (res.why === 'health') return 'BOTH ' + y + '. ' + (w === 'p' ? 'YOU ARE WEAKER: ' : 'HE IS WEAKER: ') + res.dmg;
+    if (res.why === 'steps') return 'YOUR ' + y + ' BEAT HIS ' + h + ': HE IS THROWN BACK';
+    return w === 'p' ? 'YOUR ' + y + ' BEAT HIS ' + h + ': ' + res.dmg : 'HIS ' + h + ' BEAT YOUR ' + y + ': ' + res.dmg;
+  }
+  function leftOf(F, side) { return [Rule.left(F, side, 'S'), Rule.left(F, side, 'G'), Rule.left(F, side, 'F')]; }
+  function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* no sound is not a fault */ } }
+  function music(n) { try { R.Audio.music(n, 0.6); } catch (e) { /* same */ } }
+
+  function* wait(sec) { yield sec; }
+  function* tap() { sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; }
+  function* card(lines, o) { sc.cardLines = lines; sc.cardOpt = o || { tap: true }; yield 0.25; yield* tap(); sc.cardLines = null; sfx('select'); }
+
+  function* main() {
+    var def = sc.def, F = sc.F, G = R.Game, run = G.run, seen = R.Save.data.seen, s = Rule.sentenceOf(F), fightNo = run ? run.fight + 1 : 1;
+    music(def.music && R.Audio && R.Audio.has && R.Audio.has(def.music) ? def.music : (def.fallbackMusic || 'boss'));
+    R.Bus.emit('fight.start', { run: run ? run.n : 0, fight: fightNo, room: def.id, form: def.form || null, stage: def.stage || null, rise: run ? run.rises : 0, F: F });
+    if (def.intro && F.turn === 0) yield* def.intro(sc);
+    if (F.turn === 0) {
+      if (!seen.rule) {
+        yield* card(['SIX BLOWS', 'YOU BOTH HOLD TWO STRIKES, TWO GUARDS, TWO FEINTS. A THROWN BLOW IS SPENT UNTIL ALL SIX ARE THROWN.', 'STRIKE BEATS FEINT. GUARD BEATS STRIKE. FEINT BEATS GUARD.'], { head: true, tap: true });
+        yield* card(['THE LONGER YOU KEEP A BLOW, THE HARDER IT HITS', 'THE NUMBER ON A BUTTON IS WHAT IT HITS FOR NOW. THE LAST OF THE SIX HITS HARDEST.'], { head: true, tap: true });
+        seen.rule = true;
+      }
+      if (s && s.text) yield* card([def.name, s.text], { head: true, tap: true });
+    }
+    while (!F.over) {
+      var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : R.Mind.choose(F, G.rng, { depth: def.depth || 3, skill: 1 - (def.sloppy || 0) });
+      sc.sealed = sealed.slot; G.saveFight(F, sealed.slot);
+      sc.choice = null; sc.picking = true; sc.pickT = E.real || 0; var t0 = Date.now();
+      yield function () { return sc.choice !== null; };
+      sc.picking = false;
+      var ms = Date.now() - t0, pk = sc.choice, before = { p: { pos: F.p.thrown, left: leftOf(F, 'p') }, r: { pos: F.r.thrown, left: leftOf(F, 'r') } };
+      sc.view = Rule.clone(F);
+      var res = Rule.resolve(F, pk, sealed.slot);
+      sc.sealed = null; sc.pressed = null; G.saveFight(F, null);
+      before.p.k = res.p.k; before.p.slot = res.p.slot; before.r.k = res.r.k; before.r.slot = res.r.slot;
+      R.Bus.emit('exchange', { run: run ? run.n : 0, fight: fightNo, room: def.id, form: def.form || null, stage: def.stage || null, rise: run ? run.rises : 0,
+        turn: res.turn, p: before.p, r: before.r, win: res.won, dmg: res.dmg, tie: res.p.k !== res.r.k ? 0 : (res.won ? 1 : 2), hp: { p: F.p.hp, r: F.r.hp }, ms: ms, res: res, F: F });
+      yield* show(res);
+      sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
+      if (sc.stage.setHand) sc.stage.setHand(F.r.slots);
+      if (def.on) yield* def.on(sc, res);
+      sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
+      yield* lessons(res);
+    }
+    yield* finish(F.over);
+  }
+
+  function* show(res) {
+    var F = sc.F, v = sc.view, last = res.over && res.won === res.over.winner;
+    v.p.slots[res.p.slot].spent = true; v.r.slots[res.r.slot].spent = true;       // both blows leave the hands at once
+    if (sc.stage.setHand) sc.stage.setHand(v.r.slots);
+    sc.line = null;
+    if (last) { music(null); yield 0.35; }
+    var w = res.won ? res[res.won].w + res.pot : 1;
+    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: res.last[res.won || 'p'], chain: 0, shown: res.dmg || 0 });
+    var tHit = p.sec * 0.5, i;
+    for (i = 0; i < p.cues.length; i++) if (p.cues[i].name === 'hit') tHit = p.cues[i].t;
+    sfx(res.p.k === 'S' || res.r.k === 'S' ? 'whoosh_s' : 'whoosh_f', { vol: 0.7 });
+    yield tHit;
+    if (res.won) {
+      var heavy = Math.min(1, w / 12);
+      sfx(res.dmg > 0 ? 'hit' : 'clang', { vol: 0.7 + heavy * 0.5, pitch: 1.15 - heavy * 0.5 });
+      if (w >= 9) sfx('deathblow', { vol: 0.8 });
+      if (res.p.k === res.r.k) sfx('clash_' + res.p.k.toLowerCase(), { vol: 0.6 });
+      E.hitStop(0.04 + heavy * 0.14); E.shake(1 + Math.round(heavy * 4), 0.12 + heavy * 0.2);
+      if (E.buzz) E.buzz(res.won === 'r' ? [20 + Math.round(heavy * 60)] : [10]);
+    } else { sfx('clash_' + res.p.k.toLowerCase()); E.shake(1, 0.1); }
+    v.p.hp = F.p.hp; v.r.hp = F.r.hp; v.pot = F.pot;          // the bars move on the hit
+    for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'hurt' && res.ev[i].why !== 'hit') v[res.ev[i].side].hp += res.ev[i].n;   // room damage shows with the room's own scene
+    sc.line = line(res);
+    yield Math.max(0.2, p.sec - tHit);
+    if (res.torn) { sc.line = (res.torn.side === 'p' ? 'YOUR ' : 'HIS ') + WORD[res.torn.k] + ' IS TORN: IT HITS 1 LESS'; sfx('guard_break'); yield 0.9; }
+    for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'refill' && res.ev[i].side === 'p' && !res.over) { sfx('seal', { vol: 0.5 }); break; }
+  }
+
+  function* lessons(res) {
+    var seen = R.Save.data.seen;
+    if (sc.F.over) return;
+    if (res.p.k === res.r.k && !seen.tie) {
+      seen.tie = true;
+      yield* card(['THE SAME BLOW FROM BOTH', 'WHOEVER HAS FEWER OF THAT BLOW LEFT WINS IT. IF THAT IS EVEN, WHOEVER HAS LESS HEALTH. IF THAT IS EVEN TOO, THE NEXT HIT IS 2 HARDER.', 'EVERY BUTTON SAYS WHO WOULD TAKE ITS TIE.'], { head: true, tap: true });
+    } else if (res.torn && !seen.tear) {
+      seen.tear = true;
+      yield* card(['TORN', 'A HIT OF ' + sc.F.cfg.tearAt + ' OR MORE TEARS THE BLOW THE LOSER THREW. BOTH BLOWS OF THAT KIND HIT 1 LESS UNTIL A FIRE MENDS THEM.'], { head: true, tap: true });
+    } else if (sc.F.p.thrown === 0 && sc.F.turn > 0 && !seen.refill) {
+      seen.refill = true;
+      yield* card(['ALL SIX ARE BACK', 'THE COUNT STARTS AGAIN AT 1.'], { head: true, tap: true });
+    }
+  }
+
+  function* finish(over) {
+    var def = sc.def, G = R.Game, run = G.run, fightNo = run ? run.fight + 1 : 1, ending = null;
+    sc.picking = false;
+    if (over.winner === 'p') {
+      if (sc.stage.pose) sc.stage.pose('r', 'kneel');
+      sfx('final_blow'); yield 0.9;
+      if (def.outro) yield* def.outro(sc, over);
+      if (def.ends !== false) {
+        if (R.Karma && R.Karma.ending) ending = yield* R.Karma.ending(sc, { blow: over.finisher, room: def.id, endings: run ? run.endings.slice() : [] });
+        else ending = yield* plainEnding(over);
+      }
+    } else {
+      if (sc.stage.pose) sc.stage.pose('p', 'down');
+      sfx('you_died'); yield 1.2;
+      if (def.lost) yield* def.lost(sc, over);
+    }
+    R.Bus.emit('fight.end', { run: run ? run.n : 0, fight: fightNo, room: def.id, form: def.form || null, stage: def.stage || null, winner: over.winner, finisher: over.finisher, ending: ending, turns: over.turn });
+    G.fightDone(def, over, ending, sc.F);
+  }
+  var END = {
+    S: ['YOU KILLED HIM', 'YOUR LAST BLOW WAS A STRIKE.', 'YOUR STRIKES HIT 2 HARDER FROM NOW ON.'],
+    G: ['YOU SPARED HIM', 'YOUR LAST BLOW WAS A GUARD.', 'YOUR GUARDS HIT 2 HARDER FROM NOW ON.'],
+    F: ['YOU BETRAYED HIM', 'YOUR LAST BLOW WAS A FEINT.', 'YOUR FEINTS HIT 2 HARDER FROM NOW ON.']
+  };
+  function* plainEnding(over) {
+    yield* card(['THE BLOW THAT PUTS HIM DOWN IS THE ENDING'].concat(END[over.finisher]), { head: true, tap: true });
+    return { blow: over.finisher, cost: 0 };
+  }
+
+  var scene = {
+    enter: function (args) {
+      E = R.Engine; Rule = R.Rule; sc = scene;
+      args = args || {};
+      var def = R.Fights.get(args.fight) || R.Fights.get('kiln'), G = R.Game, run = G.run, row = R.Ladder[def.row || 3] || {};
+      if (def.hpR === undefined) def.hpR = row.hpR; if (def.sloppy === undefined) def.sloppy = row.sloppy;
+      var cfg = {}, k; for (k in (def.cfg || {})) cfg[k] = def.cfg[k]; cfg.hpR = def.hpR;
+      sc.def = def;
+      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.room, p: { marks: run && run.marks, tears: run && run.tears } });
+      sc.sealed = (args.F && typeof args.sealed === 'number') ? args.sealed : null;
+      sc.view = sc.F; sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
+      sc.rect = { x: 0, y: 16, w: E.W, h: E.H - 121 };
+      sc.handY = E.H - 90; sc.handH = 88 - (E.safe ? Math.min(8, E.safe.bottom || 0) : 0);
+      var so = { W: sc.rect.w, H: sc.rect.h, pal: R.Pal, place: def.place || {} };
+      sc.stage = (R.Beats && R.Beats.stage && !args.plain) ? R.Beats.stage(so) : R.Stage0.stage(so);
+      if (sc.stage.setHand) sc.stage.setHand(sc.F.r.slots);
+      sc.hud = true; sc.cover = null; sc.cardLines = null; sc.line = null; sc.sayT = 0; sc.picking = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.held = false;
+      if (def.enter) def.enter(sc);
+      sc.co = E.co(main);
+    },
+    say: function (text, sec) { sc.line = text; sc.sayT = sec || 0; },
+    tapped: function () { if (sc.taps > 0) { sc.taps = 0; return true; } return false; },
+    update: function (dt) {
+      sc.stage.update(dt);
+      var l = sc.lag, v = sc.view;
+      if (l.p > v.p.hp) l.p = Math.max(v.p.hp, l.p - dt * 14); else l.p = v.p.hp;
+      if (l.r > v.r.hp) l.r = Math.max(v.r.hp, l.r - dt * 14); else l.r = v.r.hp;
+      if (sc.def.update) sc.def.update(sc, dt);
+    },
+    draw: function (g) {
+      var D = R.D, r = sc.rect, def = sc.def;
+      D.rect(g, 0, 0, E.W, E.H, 1);
+      sc.stage.draw(g, r.x, r.y);
+      if (def.draw) def.draw(g, sc);
+      if (sc.cover) { sc.cover(g, sc); }
+      if (R.Karma && R.Karma.draw) R.Karma.draw(g, sc);
+      if (sc.hud) {
+        R.Hud.his(g, sc.view, sc.lag.r, Rule);
+        R.Hud.yours(g, sc.view, sc.lag.p, E.H - 104);
+        R.Hud.hand(g, sc.view, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
+        if (sc.line && !sc.cardLines) { D.rect(g, 0, r.y + r.h - 12, E.W, 12, 1); R.Font.draw(g, sc.line, E.W >> 1, r.y + r.h - 10, 10, { align: 'center' }); }
+      } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
+      if (sc.cardLines) R.Hud.card(g, r, sc.cardLines, sc.cardOpt);
+    },
+    down: function (x, y) {
+      sc.held = true;
+      if (sc.picking && !sc.cardLines) { var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH }); sc.pressed = (k && Rule.left(sc.F, 'p', k) > 0) ? k : null; if (sc.pressed) sfx('tick'); }
+    },
+    up: function (x, y) {
+      sc.held = false;
+      if (sc.picking && !sc.cardLines) {
+        var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH });
+        if (k && k === sc.pressed && sc.choice === null) { sc.choice = k; return; }
+        sc.pressed = null; return;
+      }
+      if (x > -999) sc.taps++;
+    },
+    key: function (k) {
+      var m = { s: 'S', g: 'G', f: 'F', '1': 'S', '2': 'G', '3': 'F', S: 'S', G: 'G', F: 'F' }[k];
+      if (sc.picking && !sc.cardLines && m && Rule.left(sc.F, 'p', m) > 0 && sc.choice === null) { sc.choice = m; return; }
+      sc.taps++;
+    }
+  };
+  function markColour(k) {
+    var F = sc.view; if (F.p.tears[k] > 0) return 7;
+    if (F.p.marks[k] > 0) return (R.Karma && R.Karma.colour) ? R.Karma.colour(k, F.p.marks[k]) : (k === 'S' ? 18 : k === 'G' ? 27 : 29);
+    return 0;
+  }
+  R.Scenes = R.Scenes || {};
+  R.Scenes.fight = scene;
+})(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -1,0 +1,3125 @@
+<!--
+  SHOW ME MY RIVAL 2.0
+  Developed by tangoSHELL · 2026
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SHOW ME MY RIVAL 2.0</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="author" content="tangoSHELL">
+<meta name="description" content="Show Me My Rival: a pixel-art duel against one enemy who remembers how you play. Developed by tangoSHELL · 2026.">
+<meta name="theme-color" content="#0b0a10">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My Rival">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:,">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  background: #000; color: #ecebe4;
+  overflow: hidden; overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+body { position: fixed; left: 0; top: 0; right: 0; bottom: 0; }
+#game {
+  position: absolute; left: 0; top: 0; display: block;
+  background: #0b0a10; outline: none; touch-action: none;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+/* Hidden probe: the engine reads the safe-area insets from its computed padding. */
+#safe {
+  position: fixed; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+}
+/* Portrait only: landscape on a touch device gets a "rotate" card drawn in CSS. */
+#rot {
+  display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 9;
+  background: #0b0a10; color: #ecebe4;
+  flex-direction: column; align-items: center; justify-content: center;
+  font: bold 14px/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 3px; text-align: center;
+}
+#rot i {
+  display: block; width: 34px; height: 58px; margin-bottom: 22px;
+  border: 3px solid #c08a3c; border-radius: 5px; border-bottom-width: 9px;
+  animation: rot 2.4s steps(6) infinite;
+}
+#rot b { color: #74768c; font-weight: normal; font-size: 10px; margin-top: 8px; letter-spacing: 2px; }
+@keyframes rot { 0%, 25% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0deg); } }
+@media (orientation: landscape) and (pointer: coarse) { #rot { display: flex; } }
+noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; font: 14px monospace; color: #ecebe4; }
+</style>
+</head>
+<body>
+<canvas id="game" width="180" height="320"></canvas>
+<div id="safe"></div>
+<div id="rot"><i></i>ROTATE YOUR DEVICE<b>THE RIVAL DUELS UPRIGHT</b></div>
+<noscript>SHOW ME MY RIVAL needs JavaScript.</noscript>
+<script>
+// ---- src/core/rng.js ----
+// SHOW ME MY RIVAL — seeded RNG + shared move constants. Pure (runs under Node).
+(function (R) {
+  'use strict';
+
+  R.MOVES = ['S', 'G', 'F'];
+  R.BEATS = { S: 'F', G: 'S', F: 'G' };      // key beats value
+  R.LOSES_TO = { S: 'G', G: 'F', F: 'S' };   // key loses to value
+
+  function create(seed) {
+    var s = (seed >>> 0) || 0x9e3779b9;
+    var rng = {
+      next: function () {                     // mulberry32
+        s = (s + 0x6d2b79f5) >>> 0;
+        var t = s;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      },
+      int: function (n) { return Math.floor(rng.next() * n); },
+      range: function (a, b) { return a + rng.next() * (b - a); },
+      chance: function (p) { return rng.next() < p; },
+      pick: function (arr) { return arr[Math.floor(rng.next() * arr.length)]; },
+      weighted: function (w) {
+        var total = 0, i;
+        for (i = 0; i < w.length; i++) total += w[i] > 0 ? w[i] : 0;
+        if (!(total > 0)) return Math.floor(rng.next() * w.length);
+        var r = rng.next() * total;
+        for (i = 0; i < w.length; i++) {
+          if (w[i] > 0) { r -= w[i]; if (r < 0) return i; }
+        }
+        return w.length - 1;
+      },
+      shuffle: function (arr) {
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = Math.floor(rng.next() * (i + 1));
+          var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+        }
+        return arr;
+      },
+      state: function () { return s >>> 0; },
+      setState: function (u) { s = u >>> 0; }
+    };
+    return rng;
+  }
+
+  function hash(str) {                        // FNV-1a
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return h >>> 0;
+  }
+
+  R.RNG = { create: create, hash: hash };
+  if (typeof module !== 'undefined' && module.exports) module.exports = R;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- src/art/palette.js ----
+// SHOW ME MY RIVAL - the 32-colour palette (DESIGN 13.1). Index 0 is transparent.
+(function (R) {
+  'use strict';
+
+  var hex = [
+    null,
+    '#0b0a10', '#16141f', '#221f2e', '#2f2c3d', '#403e52', '#56566c', '#74768c', '#9a9cae',
+    '#c4c6d0', '#ecebe4', '#cfc4a6', '#9c8f76', '#6b5f52', '#463b36', '#2c2423', '#3a1418',
+    '#6e1a20', '#a3242a', '#d8483a', '#f08a4a', '#f6b44c', '#fde08a', '#fff6d0', '#8a5a2a',
+    '#c08a3c', '#1d3340', '#2f5d6e', '#6fa6b0', '#4a2c5e', '#8a4fa0', '#a8e04a'
+  ];
+  var names = [
+    'transparent',
+    'void', 'crypt', 'nightStone', 'slateShadow', 'coldStone', 'wornStone', 'ashBlue', 'paleAsh',
+    'steelLight', 'boneWhite', 'bone', 'parchment', 'dustBrown', 'umber', 'char', 'driedBlood',
+    'wine', 'bloodRed', 'freshRed', 'ember', 'candleAmber', 'flameCore', 'whiteHot', 'brassDark',
+    'brass', 'deepTeal', 'coldTeal', 'moonBlue', 'bruiseViolet', 'feintViolet', 'witchfire'
+  ];
+
+  var C = {}, rgb = [null], i, n;
+  for (i = 0; i < names.length; i++) C[names[i]] = i;
+  for (i = 1; i < hex.length; i++) {
+    n = parseInt(hex[i].slice(1), 16);
+    rgb[i] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  R.Pal = {
+    hex: hex,
+    rgb: rgb,
+    C: C,
+    names: names,
+    // Move colour-coding: [dark, light]
+    move: { S: [18, 19], G: [27, 28], F: [29, 30] }
+  };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- src/art/pix.js ----
+// SHOW ME MY RIVAL — indexed-pixel core shared by all art modules. Pure except toCanvas().
+// An "img" is { w, h, d: Uint8Array } of palette indices (0 = transparent, 1..31 = R.Pal colours).
+// Art is authored as rows of characters:  '.' = 0,  '1'..'9' = 1..9,  'a'..'v' = 10..31.
+(function (R) {
+  'use strict';
+
+  var CHARS = '.123456789abcdefghijklmnopqrstuv';
+  var CODE = {};
+  for (var i = 0; i < CHARS.length; i++) CODE[CHARS[i]] = i;
+  CODE[' '] = 0; CODE['0'] = 0;
+
+  function make(w, h) { return { w: w, h: h, d: new Uint8Array(w * h) }; }
+
+  // rows: array of equal-length strings (short rows are padded with transparent).
+  function parse(rows) {
+    var h = rows.length, w = 0, x, y;
+    for (y = 0; y < h; y++) if (rows[y].length > w) w = rows[y].length;
+    var img = make(w, h);
+    for (y = 0; y < h; y++) {
+      var r = rows[y];
+      for (x = 0; x < r.length; x++) img.d[y * w + x] = CODE[r[x]] || 0;
+    }
+    return img;
+  }
+
+  // Composite src onto dst at (dx,dy). flip mirrors src horizontally. remap: optional array/object index->index.
+  function blit(dst, src, dx, dy, flip, remap) {
+    var sw = src.w, sh = src.h, dw = dst.w, dh = dst.h, x, y, c, tx, ty;
+    for (y = 0; y < sh; y++) {
+      ty = dy + y;
+      if (ty < 0 || ty >= dh) continue;
+      for (x = 0; x < sw; x++) {
+        c = src.d[y * sw + (flip ? sw - 1 - x : x)];
+        if (!c) continue;
+        tx = dx + x;
+        if (tx < 0 || tx >= dw) continue;
+        if (remap && remap[c] !== undefined) c = remap[c];
+        dst.d[ty * dw + tx] = c;
+      }
+    }
+    return dst;
+  }
+
+  function clone(img) { var o = make(img.w, img.h); o.d.set(img.d); return o; }
+  function flipX(img) { return blit(make(img.w, img.h), img, 0, 0, true); }
+  function fill(img, x, y, w, h, c) {
+    for (var j = y; j < y + h; j++) {
+      if (j < 0 || j >= img.h) continue;
+      for (var k = x; k < x + w; k++) if (k >= 0 && k < img.w) img.d[j * img.w + k] = c;
+    }
+    return img;
+  }
+  function set(img, x, y, c) { if (x >= 0 && y >= 0 && x < img.w && y < img.h) img.d[y * img.w + x] = c; }
+  function get(img, x, y) { return (x >= 0 && y >= 0 && x < img.w && y < img.h) ? img.d[y * img.w + x] : 0; }
+
+  // Every opaque pixel becomes colour c (hit flash / silhouettes).
+  function solid(img, c) {
+    var o = make(img.w, img.h);
+    for (var k = 0; k < img.d.length; k++) if (img.d[k]) o.d[k] = c;
+    return o;
+  }
+  function remapped(img, remap) {
+    var o = make(img.w, img.h);
+    for (var k = 0; k < img.d.length; k++) { var c = img.d[k]; o.d[k] = (c && remap[c] !== undefined) ? remap[c] : c; }
+    return o;
+  }
+  // 1-px outline in colour c around opaque pixels (4-neighbourhood); returns a new img of the same size.
+  function outline(img, c) {
+    var o = clone(img), w = img.w, h = img.h, x, y;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      if (img.d[y * w + x]) continue;
+      if (get(img, x - 1, y) || get(img, x + 1, y) || get(img, x, y - 1) || get(img, x, y + 1)) o.d[y * w + x] = c;
+    }
+    return o;
+  }
+
+  // RGBA bytes at an integer scale (used by the Node PNG tool and by toCanvas). bg: optional [r,g,b] backdrop.
+  function toRGBA(img, scale, bg) {
+    scale = scale || 1;
+    var W = img.w * scale, H = img.h * scale, out = new Uint8Array(W * H * 4), rgb = R.Pal.rgb, x, y, c, p, sx, sy, o;
+    for (y = 0; y < img.h; y++) for (x = 0; x < img.w; x++) {
+      c = img.d[y * img.w + x];
+      p = c ? rgb[c] : bg;
+      if (!p) continue;
+      for (sy = 0; sy < scale; sy++) for (sx = 0; sx < scale; sx++) {
+        o = ((y * scale + sy) * W + x * scale + sx) * 4;
+        out[o] = p[0]; out[o + 1] = p[1]; out[o + 2] = p[2]; out[o + 3] = 255;
+      }
+    }
+    return { w: W, h: H, data: out };
+  }
+
+  // Browser only: bake an img into a canvas once; draw it later with g.drawImage(canvas, x, y).
+  function toCanvas(img) {
+    var cv = document.createElement('canvas');
+    cv.width = img.w; cv.height = img.h;
+    var g = cv.getContext('2d'), id = g.createImageData(img.w, img.h);
+    id.data.set(toRGBA(img, 1).data);
+    g.putImageData(id, 0, 0);
+    return cv;
+  }
+
+  R.Pix = { CHARS: CHARS, make: make, parse: parse, blit: blit, clone: clone, flipX: flipX, fill: fill, set: set, get: get,
+            solid: solid, remapped: remapped, outline: outline, toRGBA: toRGBA, toCanvas: toCanvas };
+  if (typeof module !== 'undefined' && module.exports) module.exports = R;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- src/art/font.js ----
+// SHOW ME MY RIVAL - 5x7 proportional pixel font (cell 5x8: 7 px cap height + 1 descender row, line height 9).
+// width() and wrap() are DOM-free; draw() lazily builds one glyph atlas per palette colour and scale.
+(function (R) {
+  'use strict';
+
+  var CELL_W = 6, CELL_H = 8, COLS = 16, LINE_H = 9;
+
+  // Rows top to bottom separated by "/", "#" = ink. Missing rows are empty. Width = longest row.
+  var G = {
+    'A': '.###./#...#/#...#/#####/#...#/#...#/#...#',
+    'B': '####./#...#/#...#/####./#...#/#...#/####.',
+    'C': '.###./#...#/#..../#..../#..../#...#/.###.',
+    'D': '####./#...#/#...#/#...#/#...#/#...#/####.',
+    'E': '####/#.../#.../###./#.../#.../####',
+    'F': '####/#.../#.../###./#.../#.../#...',
+    'G': '.###./#...#/#..../#.###/#...#/#...#/.###.',
+    'H': '#...#/#...#/#...#/#####/#...#/#...#/#...#',
+    'I': '###/.#./.#./.#./.#./.#./###',
+    'J': '...#/...#/...#/...#/...#/#..#/.##.',
+    'K': '#...#/#..#./#.#../##.../#.#../#..#./#...#',
+    'L': '#.../#.../#.../#.../#.../#.../####',
+    'M': '#...#/##.##/#.#.#/#.#.#/#...#/#...#/#...#',
+    'N': '#...#/##..#/##..#/#.#.#/#..##/#..##/#...#',
+    'O': '.###./#...#/#...#/#...#/#...#/#...#/.###.',
+    'P': '####./#...#/#...#/####./#..../#..../#....',
+    'Q': '.###./#...#/#...#/#...#/#.#.#/#..#./.##.#',
+    'R': '####./#...#/#...#/####./#.#../#..#./#...#',
+    'S': '.####/#..../#..../.###./....#/....#/####.',
+    'T': '#####/..#../..#../..#../..#../..#../..#..',
+    'U': '#...#/#...#/#...#/#...#/#...#/#...#/.###.',
+    'V': '#...#/#...#/#...#/#...#/.#.#./.#.#./..#..',
+    'W': '#...#/#...#/#...#/#.#.#/#.#.#/##.##/#...#',
+    'X': '#...#/#...#/.#.#./..#../.#.#./#...#/#...#',
+    'Y': '#...#/#...#/.#.#./..#../..#../..#../..#..',
+    'Z': '#####/....#/...#./..#../.#.../#..../#####',
+
+    'a': '//.##./...#/.###/#..#/.###',
+    'b': '#.../#.../###./#..#/#..#/#..#/###.',
+    'c': '//.##/#../#../#../.##',
+    'd': '...#/...#/.###/#..#/#..#/#..#/.###',
+    'e': '//.##./#..#/####/#.../.###',
+    'f': '.##/#../###/#../#../#../#..',
+    'g': '//.###/#..#/#..#/.###/...#/.##.',
+    'h': '#.../#.../###./#..#/#..#/#..#/#..#',
+    'i': '#//#/#/#/#/#',
+    'j': '.#//.#/.#/.#/.#/.#/#.',
+    'k': '#.../#.../#..#/#.#./##../#.#./#..#',
+    'l': '#./#./#./#./#./#./.#',
+    'm': '//##.#./#.#.#/#.#.#/#.#.#/#.#.#',
+    'n': '//###./#..#/#..#/#..#/#..#',
+    'o': '//.##./#..#/#..#/#..#/.##.',
+    'p': '//###./#..#/#..#/###./#.../#...',
+    'q': '//.###/#..#/#..#/.###/...#/...#',
+    'r': '//#.#/##./#../#../#..',
+    's': '//.###/#.../.##./...#/###.',
+    't': '.#./.#./###/.#./.#./.#./..#',
+    'u': '//#..#/#..#/#..#/#..#/.###',
+    'v': '//#.#/#.#/#.#/#.#/.#.',
+    'w': '//#...#/#...#/#.#.#/#.#.#/.#.#.',
+    'x': '//#.#/#.#/.#./#.#/#.#',
+    'y': '//#..#/#..#/#..#/.###/...#/.##.',
+    'z': '//####/..#./.#../#.../####',
+
+    '0': '.##./#..#/#..#/#..#/#..#/#..#/.##.',
+    '1': '.#./##./.#./.#./.#./.#./###',
+    '2': '.##./#..#/...#/..#./.#../#.../####',
+    '3': '###./...#/...#/.##./...#/...#/###.',
+    '4': '#..#/#..#/#..#/####/...#/...#/...#',
+    '5': '####/#.../###./...#/...#/#..#/.##.',
+    '6': '.##./#.../#.../###./#..#/#..#/.##.',
+    '7': '####/...#/...#/..#./..#./.#../.#..',
+    '8': '.##./#..#/#..#/.##./#..#/#..#/.##.',
+    '9': '.##./#..#/#..#/.###/...#/...#/.##.',
+
+    ' ': '...',
+    '.': '//////#',
+    ',': '//////.#/#.',
+    '!': '#/#/#/#/#//#',
+    '?': '.##./#..#/...#/..#./.#..//.#..',
+    '\'': '#/#',
+    '"': '#.#/#.#',
+    '-': '///###',
+    ':': '///#///#',
+    ';': '///.#///.#/#.',
+    '%': '##..#/##.#./...#./..#../.#.../.#.##/#..##',
+    '(': '.#/#./#./#./#./#./.#',
+    ')': '#./.#/.#/.#/.#/.#/#.',
+    '/': '..#/..#/.#./.#./.#./#../#..',
+    '\u00b7': '///#',
+    '\u2026': '//////#.#.#',
+    '+': '//.#./###/.#.',
+    '<': '/..#/.#./#../.#./..#',
+    '>': '/#../.#./..#/.#./#..',
+    '=': '//###//###',
+    '#': '/.#.#./#####/.#.#./#####/.#.#.',
+    '*': '/#.#/.#./#.#',
+    '~': '///.#.../#.#.#/...#.',
+    // extras beyond the spec list
+    '_': '//////####',
+    '&': '.#../#.#./#.#./.#../#.#.#/#..#./.##.#',
+    '[': '##/#./#./#./#./#./##',
+    ']': '##/.#/.#/.#/.#/.#/##',
+    '|': '#/#/#/#/#/#/#',
+    '\\': '#../#../.#./.#./.#./..#/..#',
+    '\u2014': '///#####',
+    '\u2665': '/.#.#./#####/#####/.###./..#..',
+    '\u2192': '//..#../...#./#####/...#./..#..'
+  };
+  // Typographic characters writers tend to paste, mapped to glyphs we have.
+  var ALIAS = { '\u2019': '\'', '\u2018': '\'', '\u201c': '"', '\u201d': '"', '\u2013': '-', '\u00a0': ' ', '\t': ' ', '\u00d7': 'x' };
+
+  var idxOf = {};          // charCode -> glyph index
+  var gW = [];             // glyph widths
+  var gRows = [];          // glyph row bitmasks (bit 0 = leftmost column)
+  var Q = 0, SPACE = 0;
+
+  (function parse() {
+    var ch, rows, w, r, c, bits, list, n = 0;
+    for (ch in G) {
+      rows = G[ch].split('/'); w = 0; list = [];
+      for (r = 0; r < rows.length; r++) if (rows[r].length > w) w = rows[r].length;
+      for (r = 0; r < CELL_H; r++) {
+        bits = 0;
+        if (rows[r]) for (c = 0; c < rows[r].length; c++) if (rows[r].charAt(c) === '#') bits |= 1 << c;
+        list.push(bits);
+      }
+      idxOf[ch.charCodeAt(0)] = n; gW[n] = w; gRows[n] = list; n++;
+    }
+    for (ch in ALIAS) idxOf[ch.charCodeAt(0)] = idxOf[ALIAS[ch].charCodeAt(0)];
+    Q = idxOf[63]; SPACE = idxOf[32];
+  })();
+
+  function gi(code) { var i = idxOf[code]; return i === undefined ? Q : i; }
+
+  // Width in px of text[a..b) at scale 1 (single line).
+  function span(text, a, b) {
+    var w = 0, i;
+    for (i = a; i < b; i++) w += gW[gi(text.charCodeAt(i))] + 1;
+    return w > 0 ? w - 1 : 0;
+  }
+
+  function width(text, scale) {
+    text = typeof text === 'string' ? text : String(text);
+    var best = 0, a = 0, b, w;
+    for (;;) {
+      b = text.indexOf('\n', a); if (b < 0) b = text.length;
+      w = span(text, a, b); if (w > best) best = w;
+      if (b >= text.length) break;
+      a = b + 1;
+    }
+    return best * (scale || 1);
+  }
+
+  var atlases = {};
+  function atlas(pal, scale) {
+    var key = pal * 16 + scale, cv = atlases[key];
+    if (cv) return cv;
+    var n = gW.length, i, r, c, rows, ox, oy, x;
+    cv = document.createElement('canvas');
+    cv.width = COLS * CELL_W * scale;
+    cv.height = Math.ceil(n / COLS) * CELL_H * scale;
+    x = cv.getContext('2d');
+    x.fillStyle = R.Pal.hex[pal] || R.Pal.hex[10];
+    for (i = 0; i < n; i++) {
+      rows = gRows[i]; ox = (i % COLS) * CELL_W; oy = ((i / COLS) | 0) * CELL_H;
+      for (r = 0; r < CELL_H; r++) for (c = 0; c < 5; c++) {
+        if (rows[r] & (1 << c)) x.fillRect((ox + c) * scale, (oy + r) * scale, scale, scale);
+      }
+    }
+    atlases[key] = cv;
+    return cv;
+  }
+
+  function run(g, text, x, y, pal, scale, align) {
+    var a = atlas(pal, scale), n = text.length, s = 0, e, cx, i, k, w, ch = CELL_H * scale;
+    for (;;) {
+      e = text.indexOf('\n', s); if (e < 0) e = n;
+      cx = x;
+      if (align) { w = span(text, s, e) * scale; cx = align === 1 ? x - (w >> 1) : x - w; }
+      for (i = s; i < e; i++) {
+        k = gi(text.charCodeAt(i)); w = gW[k];
+        if (k !== SPACE) g.drawImage(a, (k % COLS) * CELL_W * scale, ((k / COLS) | 0) * ch, w * scale, ch, cx, y, w * scale, ch);
+        cx += (w + 1) * scale;
+      }
+      if (e >= n) break;
+      s = e + 1; y += LINE_H * scale;
+    }
+  }
+
+  // opts: { align:'left'|'center'|'right', scale:int, shadow:palIndex }.  "\n" starts a new line.
+  function draw(g, text, x, y, pal, opts) {
+    if (typeof text !== 'string') text = String(text);
+    var scale = 1, align = 0, shadow = 0;
+    if (opts) {
+      if (opts.scale > 1) scale = opts.scale | 0;
+      if (opts.align === 'center') align = 1; else if (opts.align === 'right') align = 2;
+      if (opts.shadow) shadow = opts.shadow;
+    }
+    x = Math.round(x); y = Math.round(y);
+    if (shadow) run(g, text, x + scale, y + scale, shadow, scale, align);
+    run(g, text, x, y, pal || 10, scale, align);
+  }
+
+  // Word wrap to maxPx (at `scale`, default 1). Overlong words are hard-broken. "\n" forces a break.
+  function wrap(text, maxPx, scale) {
+    text = typeof text === 'string' ? text : String(text);
+    var max = Math.max(5, Math.floor(maxPx / (scale || 1)));
+    var out = [], paras = text.split('\n'), p, words, i, w, cur, trial, k;
+    for (p = 0; p < paras.length; p++) {
+      words = paras[p].split(' '); cur = '';
+      for (i = 0; i < words.length; i++) {
+        w = words[i];
+        if (!w) continue;
+        trial = cur ? cur + ' ' + w : w;
+        if (span(trial, 0, trial.length) <= max) { cur = trial; continue; }
+        if (cur) out.push(cur);
+        while (span(w, 0, w.length) > max) {
+          k = 1;
+          while (k < w.length && span(w, 0, k + 1) <= max) k++;
+          out.push(w.slice(0, k)); w = w.slice(k);
+        }
+        cur = w;
+      }
+      out.push(cur);
+    }
+    return out;
+  }
+
+  // opts as draw(), plus { lineH:int } to override the line pitch.
+  function drawLines(g, lines, x, y, pal, opts) {
+    var scale = opts && opts.scale > 1 ? opts.scale | 0 : 1;
+    var lh = opts && opts.lineH ? opts.lineH : LINE_H * scale, i;
+    for (i = 0; i < lines.length; i++) draw(g, lines[i], x, y + i * lh, pal, opts);
+  }
+
+  R.Font = {
+    lineH: LINE_H,
+    capH: 7,
+    draw: draw,
+    drawLines: drawLines,
+    width: width,
+    wrap: wrap,
+    has: function (ch) { return idxOf[ch.charCodeAt(0)] !== undefined; }
+  };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- src/art/fx.js ----
+// SHOW ME MY RIVAL - pooled particles. Typed arrays, no allocation after create().
+(function (R) {
+  'use strict';
+
+  var TAU = Math.PI * 2, UP = -Math.PI / 2;
+  // g = gravity px/s^2, drag = 1/s, sp = speed range px/s, life = seconds, size = px, sway = px/s side drift.
+  var KINDS = {
+    spark: { g: 260, drag: 3.0, sp0: 40, sp1: 120, l0: 0.15, l1: 0.40, size: 1, sway: 0, dir: 0, spread: TAU, cols: [23, 22, 21, 20] },
+    blood: { g: 340, drag: 0.8, sp0: 30, sp1: 95, l0: 0.30, l1: 0.65, size: 2, sway: 0, dir: UP, spread: 1.8, cols: [19, 18, 18, 16] },
+    ash: { g: 14, drag: 1.6, sp0: 4, sp1: 22, l0: 0.9, l1: 2.0, size: 1, sway: 7, dir: UP, spread: TAU, cols: [8, 7, 7, 6] },
+    ember: { g: -34, drag: 0.7, sp0: 6, sp1: 24, l0: 0.7, l1: 1.6, size: 1, sway: 6, dir: UP, spread: 1.2, cols: [20, 21, 22, 19] },
+    shard: { g: 400, drag: 0.4, sp0: 50, sp1: 125, l0: 0.35, l1: 0.70, size: 2, sway: 0, dir: UP, spread: TAU, cols: [23, 10, 9, 28] },
+    dust: { g: -10, drag: 3.2, sp0: 8, sp1: 30, l0: 0.30, l1: 0.65, size: 2, sway: 2, dir: UP, spread: Math.PI, cols: [13, 12, 7] },
+    heal: { g: -46, drag: 1.3, sp0: 5, sp1: 20, l0: 0.6, l1: 1.1, size: 1, sway: 4, dir: UP, spread: 1.0, cols: [22, 23, 10, 21] },
+    // ambient variants (constant drift, no gravity/drag, live until they leave the area)
+    ashAmb: { g: 0, drag: 0, sp0: 8, sp1: 14, l0: 99, l1: 99, size: 1, sway: 5, dir: -UP, spread: 0.3, cols: [8, 7, 7] },
+    emberAmb: { g: 0, drag: 0, sp0: 9, sp1: 20, l0: 1.6, l1: 3.2, size: 1, sway: 7, dir: UP, spread: 0.5, cols: [20, 21, 22] }
+  };
+  var ORDER = ['spark', 'blood', 'ash', 'ember', 'shard', 'dust', 'heal', 'ashAmb', 'emberAmb'];
+  var AMB = { ash: 'ashAmb', ember: 'emberAmb' };
+
+  function create(max) {
+    max = max > 0 ? max | 0 : 256;
+    var px = new Float32Array(max), py = new Float32Array(max), vx = new Float32Array(max), vy = new Float32Array(max);
+    var life = new Float32Array(max), life0 = new Float32Array(max);
+    var kind = new Uint8Array(max), col = new Uint8Array(max), size = new Uint8Array(max);
+    var n = 0, cursor = 0, clock = 0;
+    // ambient emitters: one slot per ambient-capable kind
+    var amb = { ash: { rate: 0, acc: 0, x: 0, y: 0, w: 0, h: 0 }, ember: { rate: 0, acc: 0, x: 0, y: 0, w: 0, h: 0 } };
+
+    function slot() {
+      if (n < max) return n++;
+      cursor = (cursor + 1) % max;       // pool full: recycle round-robin
+      return cursor;
+    }
+
+    function spawn(kname, x, y, dir, spread, speedMul, colors) {
+      var K = KINDS[kname], i = slot();
+      var a = dir + (Math.random() - 0.5) * spread;
+      var sp = (K.sp0 + Math.random() * (K.sp1 - K.sp0)) * speedMul;
+      var cs = colors || K.cols;
+      px[i] = x; py[i] = y; vx[i] = Math.cos(a) * sp; vy[i] = Math.sin(a) * sp;
+      life[i] = life0[i] = K.l0 + Math.random() * (K.l1 - K.l0);
+      kind[i] = ORDER.indexOf(kname);
+      col[i] = cs[(Math.random() * cs.length) | 0];
+      size[i] = K.size === 2 && Math.random() < 0.5 ? 2 : 1;
+      return i;
+    }
+
+    function ambSpawn(name, e, anywhere) {
+      var W = e.w, H = e.h, i;
+      if (name === 'ash') i = spawn('ashAmb', e.x + Math.random() * W, anywhere ? e.y + Math.random() * H : e.y - 2, -UP, 0.3, 1, null);
+      else i = spawn('emberAmb', e.x + Math.random() * W, anywhere ? e.y + Math.random() * H : e.y + H + 1, UP, 0.5, 1, null);
+      return i;
+    }
+
+    var fx = {
+      max: max,
+      count: function () { return n; },
+
+      // opts: { dir:radians (0 = right, -PI/2 = up), spread:radians, speed:multiplier, colors:[palIndex] }
+      burst: function (kname, x, y, count, opts) {
+        var K = KINDS[kname], i;
+        if (!K) return;
+        var dir = opts && opts.dir !== undefined ? opts.dir : K.dir;
+        var spread = opts && opts.spread !== undefined ? opts.spread : K.spread;
+        var speed = opts && opts.speed !== undefined ? opts.speed : 1;
+        var colors = opts && opts.colors && opts.colors.length ? opts.colors : null;
+        for (i = 0; i < (count | 0); i++) spawn(kname, x, y, dir, spread, speed, colors);
+      },
+
+      // Continuous emitter. kind 'ash' (falls from the top of the area) or 'ember' (rises from its bottom).
+      // perSec 0 stops it. Optional area {x,y,w,h} in internal px (default: the whole screen).
+      ambient: function (kname, perSec, area) {
+        var e = amb[kname], E = R.Engine, i, k, was;
+        if (!e) return;
+        was = e.rate;
+        e.rate = perSec > 0 ? perSec : 0;
+        e.x = area ? area.x : 0; e.y = area ? area.y : 0;
+        e.w = area ? area.w : (E ? E.W : 180); e.h = area ? area.h : (E ? E.H : 320);
+        if (e.rate > 0 && !was) {           // pre-warm so the screen is not empty for the first seconds
+          k = Math.min(max >> 1, Math.round(e.rate * (kname === 'ash' ? e.h / 11 : 2.2)));
+          for (i = 0; i < k; i++) ambSpawn(kname, e, true);
+        }
+      },
+
+      update: function (dt) {
+        var i, K, k, name, e, d;
+        if (dt <= 0) return;
+        clock += dt;
+        for (name in amb) {
+          e = amb[name];
+          if (e.rate > 0) {
+            e.acc += e.rate * dt;
+            while (e.acc >= 1) { e.acc -= 1; ambSpawn(name, e, false); }
+          }
+        }
+        for (i = 0; i < n; i++) {
+          K = KINDS[ORDER[kind[i]]];
+          life[i] -= dt;
+          k = kind[i];
+          if (life[i] <= 0 || (k === 7 && py[i] > amb.ash.y + amb.ash.h + 2)) {
+            n--;                              // swap-remove
+            if (i < n) {
+              px[i] = px[n]; py[i] = py[n]; vx[i] = vx[n]; vy[i] = vy[n];
+              life[i] = life[n]; life0[i] = life0[n]; kind[i] = kind[n]; col[i] = col[n]; size[i] = size[n];
+            }
+            i--;
+            continue;
+          }
+          vy[i] += K.g * dt;
+          if (K.drag) { d = 1 - K.drag * dt; if (d < 0) d = 0; vx[i] *= d; vy[i] *= d; }
+          px[i] += (vx[i] + (K.sway ? Math.sin(clock * 1.7 + i * 2.4) * K.sway : 0)) * dt;
+          py[i] += vy[i] * dt;
+        }
+      },
+
+      draw: function (g) {
+        var P = R.Pal.hex, i, last = -1, s;
+        for (i = 0; i < n; i++) {
+          if (col[i] !== last) { last = col[i]; g.fillStyle = P[last]; }
+          s = size[i] === 2 && life[i] > life0[i] * 0.35 ? 2 : 1;
+          g.fillRect(px[i] | 0, py[i] | 0, s, s);
+        }
+      },
+
+      // Removes every particle and stops the ambient emitters.
+      clear: function () {
+        n = 0; cursor = 0;
+        amb.ash.rate = amb.ash.acc = 0; amb.ember.rate = amb.ember.acc = 0;
+      }
+    };
+    return fx;
+  }
+
+  R.FX = { create: create, KINDS: KINDS };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- src/audio/audio.js ----
+// SHOW ME MY RIVAL — R.Audio. Every sound is synthesised at runtime with the Web Audio API; no assets.
+// Chain: sfx voices -> 4 buses (fixed reverb-send levels) -> sfxBus ┐
+//        music cue (dry fader + wet fader) -> music low-pass -> musBus ┴-> master -> limiter -> out
+//        one shared convolver (generated 1.8 s dark impulse) is "the cathedral".
+// Monophonic music parts (bass, lead, kick, snare, pad) are persistent oscillators driven by
+// AudioParam automation, so a looping cue creates almost no nodes after it has started.
+(function (R) {
+  'use strict';
+
+  var G = globalThis;
+  var MASTER = 0.8, LOOK = 0.15, TICK = 50, MAXV = 24;
+  var ctx = null, sr = 44100, ready = false, failed = false, muted = false, mutedSet = false, held = false;
+  var master, sfxBus, musBus, musLP, musSendLP, revIn, typeBus, hbGain, B = [];
+  var white, brown, typeBuf, type2Buf, hbBuf, crackBuf = null, pulse = null, curves = {};
+  var live = 0, liveType = 0, timer = null;
+  var cue = null, dying = [], want = null, hbWant = 0;
+  var hbBpm = 0, hbNext = 0, hbLast = -9, duck = false;
+  var E0 = {}, H = -99, X = -98;
+  var D1 = 36.708, D2 = 73.416, D3 = 146.83, D4 = 293.66;
+
+  // ------------------------------------------------------------------ helpers
+  function num(x, d) { return typeof x === 'number' && isFinite(x) ? x : d; }
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function fq(f) { return clamp(f, 8, 18000); }
+  function rnd() { return Math.random(); }
+  function st(n) { return Math.pow(2, n / 12); }
+  function now() { return ctx.currentTime; }
+  function nop() {}
+  function kill(n) { try { n.disconnect(); } catch (e) {} }
+  function srcEnd() { kill(this); }
+  function quiet(p) { if (p && p.catch) p.catch(nop); }
+  function gainNode(v, dst) { var g = ctx.createGain(); g.gain.value = v; if (dst) g.connect(dst); return g; }
+  function biq(type, f, q, dst) {
+    var b = ctx.createBiquadFilter();
+    b.type = type; b.frequency.value = fq(f); b.Q.value = q || 0.7;   // (low/high-pass Q is in dB)
+    if (dst) b.connect(dst);
+    return b;
+  }
+  function setType(o, type) {
+    if (type !== 'pulse') o.type = type;
+    else if (pulse) o.setPeriodicWave(pulse);
+    else o.type = 'square';
+  }
+  // 0 -> pk over `a` (exponential when x), optional hold, exponential fall to silence at t + d
+  function env(p, t, a, d, pk, hold, x) {
+    if (pk < 0.0002) pk = 0.0002;
+    p.setValueAtTime(0.0001, t);
+    if (x) p.exponentialRampToValueAtTime(pk, t + a); else p.linearRampToValueAtTime(pk, t + a);
+    if (hold) p.setValueAtTime(pk, t + a + hold);
+    p.exponentialRampToValueAtTime(0.0001, t + Math.max(d, a + (hold || 0) + 0.005));
+  }
+
+  // ------------------------------------------------------------------ voices
+  // A voice owns its nodes and disconnects all of them when its last source ends.
+  function voice(dst, vol, mus) {
+    var v = { n: [], s: 0, o: mus ? dst : gainNode(vol, dst), m: mus, end: null };
+    v.end = function () { if (--v.s <= 0 && v.n) vDone(v); };
+    if (!mus) live++;
+    return v;
+  }
+  function vDone(v) {
+    for (var i = 0; i < v.n.length; i++) kill(v.n[i]);
+    v.n = null;
+    if (!v.m) { kill(v.o); live--; }
+  }
+  function track(v, s, t0, t1, off) {
+    v.s++; v.n.push(s); s.onended = v.end;
+    if (off === undefined) s.start(t0); else s.start(t0, off);
+    s.stop(t1);
+  }
+  // o: { f1 glide target, gt glide time, a attack, s hold, x exp attack, c detune cents, d destination }
+  function osc(v, type, f, t, dur, pk, o) {
+    o = o || E0;
+    var s = ctx.createOscillator(), g = ctx.createGain();
+    setType(s, type);
+    s.frequency.setValueAtTime(fq(f), t);
+    if (o.f1) s.frequency.exponentialRampToValueAtTime(fq(o.f1), t + (o.gt || dur));
+    if (o.c) s.detune.value = o.c;
+    env(g.gain, t, o.a || 0.004, dur, pk, o.s, o.x);
+    s.connect(g); g.connect(o.d || v.o); v.n.push(g);
+    track(v, s, t, t + dur + 0.02);
+    return s;
+  }
+  // o: { b brown, ft filter type, f, f1, gt, q, a, s, x, d }
+  function noise(v, t, dur, pk, o) {
+    var s = ctx.createBufferSource(), g = ctx.createGain(), len = dur + 0.03, fl = null;
+    s.buffer = o.b ? brown : white;
+    if (len > 1.8) s.loop = true;
+    env(g.gain, t, o.a || 0.002, dur, pk, o.s, o.x);
+    if (o.ft) {
+      fl = biq(o.ft, o.f, o.q, g);
+      if (o.f1) { fl.frequency.setValueAtTime(fq(o.f), t); fl.frequency.exponentialRampToValueAtTime(fq(o.f1), t + (o.gt || dur)); }
+      s.connect(fl); v.n.push(fl);
+    } else s.connect(g);
+    g.connect(o.d || v.o); v.n.push(g);
+    track(v, s, t, t + len, s.loop ? rnd() : rnd() * (1.9 - len));
+    return fl;
+  }
+  // tremolo / ring-mod stage: returns the node to play into
+  function trem(v, t, f, dur, depth, dst) {
+    var g = gainNode(1 - depth, dst || v.o), l = ctx.createOscillator(), lg = gainNode(depth, g.gain);
+    l.frequency.value = f; l.connect(lg); v.n.push(g, lg);
+    track(v, l, t, t + dur);
+    return g;
+  }
+  // steel: four inharmonic partials, each a square + triangle pair beating 12 cents apart
+  var MP = [523, 784, 1178, 1661], MG = [1, 0.8, 0.65, 0.5];
+  function metal(v, t, m, dur, pk, bend, dst) {
+    var hp = biq('highpass', 300, 0.5, dst || v.o), i, f, d;
+    v.n.push(hp);
+    for (i = 0; i < 4; i++) {
+      f = MP[i] * m; d = dur * (1 - i * 0.13);
+      osc(v, 'square', f, t, d, pk * MG[i] * 0.13, { a: 0.005, c: -6, f1: bend ? f * bend : 0, gt: 0.3, d: hp });
+      osc(v, 'triangle', f, t, d, pk * MG[i] * 0.3, { a: 0.005, c: 6, f1: bend ? f * bend : 0, gt: 0.3, d: hp });
+    }
+    osc(v, 'sine', 2637 * m, t, dur * 0.4, pk * 0.1, { d: hp });
+    osc(v, 'sine', 3951 * m, t, dur * 0.3, pk * 0.07, { d: hp });
+    noise(v, t, 0.012, pk * 0.5, { ft: 'highpass', f: 2500, d: hp });
+  }
+  // FM bell: sine carrier, modulator at 3.5x whose index collapses, plus the octave
+  function fmBell(v, f, t, dur, pk, idx) {
+    var c = osc(v, 'sine', f, t, dur, pk, { a: 0.003 }), m = ctx.createOscillator(), mg = ctx.createGain(), fm = fq(f * 3.5);
+    m.frequency.value = fm;
+    mg.gain.setValueAtTime(fm * idx, t);
+    mg.gain.exponentialRampToValueAtTime(fm * 0.02, t + dur * 0.6);
+    m.connect(mg); mg.connect(c.frequency); v.n.push(mg);
+    track(v, m, t, t + dur + 0.02);
+    osc(v, 'sine', f * 2, t, dur * 0.5, pk * 0.3, { a: 0.003 });
+  }
+  function laugh(v, t, p) {
+    osc(v, 'triangle', 700 * p, t, 0.08, 0.9, { f1: 1100 * p, gt: 0.07 });
+    osc(v, 'triangle', 1100 * p, t + 0.09, 0.09, 0.8, { f1: 700 * p, gt: 0.07 });
+  }
+  var CHIME = [880, 1174.66, 1396.91], RAR = { common: 1, uncommon: 2, rare: 3 };
+  function chime(v, t, p, o) {
+    var n = clamp((o.n || o.notes || RAR[o.rarity] || +o.rarity || 2) | 0, 1, 3), k, e;
+    for (k = 0; k < n; k++) {
+      for (e = 0; e < 3; e++) osc(v, 'triangle', CHIME[k] * p, t + k * 0.09 + e * 0.17, 0.5, 0.8 * Math.pow(0.3, e));
+      osc(v, 'sine', CHIME[k] * p * 2, t + k * 0.09, 0.15, 0.15);
+    }
+    return n;
+  }
+  function lpTo(f, t, tc) { musLP.frequency.setTargetAtTime(f, t, tc); musSendLP.frequency.setTargetAtTime(f, t, tc); }
+
+  // ------------------------------------------------------------------ SFX
+  var S = Object.create(null), M = Object.create(null);
+  function def(name, bus, trim, crit, fn) { S[name] = fn; M[name] = [bus, trim, crit]; }
+
+  def('tick', 1, 0.13, 0, function (v, t, p) {
+    osc(v, 'triangle', 880 * p, t, 0.04, 0.9);
+    osc(v, 'square', 1760 * p, t, 0.014, 0.1);
+  });
+  def('select', 1, 0.16, 0, function (v, t, p) {
+    osc(v, 'triangle', 660 * p, t, 0.06, 0.8); osc(v, 'square', 660 * p, t, 0.04, 0.1);
+    osc(v, 'triangle', 990 * p, t + 0.045, 0.09, 0.8); osc(v, 'square', 990 * p, t + 0.045, 0.04, 0.1);
+  });
+  def('back', 1, 0.16, 0, function (v, t, p) {
+    osc(v, 'triangle', 440 * p, t, 0.11, 0.8, { f1: 330 * p, gt: 0.07 });
+    osc(v, 'square', 440 * p, t, 0.07, 0.1, { f1: 330 * p, gt: 0.07 });
+  });
+  def('seal', 1, 0.5, 0, function (v, t, p) {            // wax stamp
+    noise(v, t, 0.04, 1.6, { ft: 'bandpass', f: 300 * p, q: 4 });
+    osc(v, 'sine', 90 * p, t, 0.16, 1, { f1: 50 * p, gt: 0.12 });
+    osc(v, 'triangle', 180 * p, t, 0.12, 0.3, { f1: 100 * p, gt: 0.1 });
+  });
+  def('crack', 2, 0.3, 0, function (v, t, p) {
+    noise(v, t, 0.012, 1, { ft: 'highpass', f: 6000 * p });
+    noise(v, t + 0.04, 0.012, 0.8, { ft: 'highpass', f: 6000 * p });
+    noise(v, t + 0.09, 0.014, 1, { ft: 'highpass', f: 6000 * p });
+    osc(v, 'sine', 2400 * p, t, 0.12, 0.35);
+  });
+  def('whoosh_s', 1, 0.34, 0, function (v, t, p) {
+    noise(v, t, 0.16, 1.6, { ft: 'bandpass', f: 400 * p, f1: 2400 * p, gt: 0.14, q: 1.5, a: 0.02 });
+  });
+  def('whoosh_f', 1, 0.24, 0, function (v, t, p) {
+    var d = v.o, fl;
+    if (ctx.createStereoPanner) {                        // slight stereo wobble
+      d = ctx.createStereoPanner(); d.connect(v.o); v.n.push(d);
+      d.pan.setValueAtTime(-0.5, t); d.pan.linearRampToValueAtTime(0.5, t + 0.09); d.pan.linearRampToValueAtTime(-0.3, t + 0.2);
+    }
+    fl = noise(v, t, 0.21, 1.4, { ft: 'bandpass', f: 2000 * p, f1: 500 * p, gt: 0.09, q: 1.8, a: 0.025, d: d });
+    fl.frequency.exponentialRampToValueAtTime(fq(1800 * p), t + 0.18);
+  });
+  def('guard_up', 1, 0.36, 0, function (v, t, p) {
+    osc(v, 'triangle', 147 * p, t, 0.16, 0.9, { a: 0.01 });
+    osc(v, 'triangle', 294 * p, t, 0.12, 0.3, { a: 0.01 });
+    noise(v, t, 0.11, 0.8, { b: 1, ft: 'lowpass', f: 600 * p, a: 0.01 });
+  });
+  def('hit', 1, 0.5, 1, function (v, t, p) {
+    osc(v, 'sine', 120 * p, t, 0.16, 1, { f1: 45 * p, gt: 0.12, a: 0.002 });
+    osc(v, 'triangle', 240 * p, t, 0.11, 0.4, { f1: 90 * p, gt: 0.09, a: 0.002 });
+    noise(v, t, 0.09, 0.8, { ft: 'lowpass', f: 800 * p });
+  });
+  def('clang', 2, 0.44, 1, function (v, t, p) { metal(v, t, p, 0.55, 1); });
+  def('clash_s', 2, 0.38, 0, function (v, t, p) {        // bind: two strikes, the second shimmering
+    metal(v, t, 0.8 * p, 0.3, 0.8);
+    metal(v, t + 0.06, 0.8 * p, 0.7, 0.9, 0, trem(v, t, 30, 0.85, 0.5));
+  });
+  def('clash_g', 1, 0.4, 0, function (v, t, p) {         // standoff: no transient
+    osc(v, 'triangle', 98 * p, t, 0.3, 1, { a: 0.03 });
+    osc(v, 'triangle', 196 * p, t, 0.24, 0.35, { a: 0.03 });
+    noise(v, t, 0.22, 0.8, { b: 1, ft: 'lowpass', f: 600 * p, a: 0.03 });
+  });
+  def('clash_f', 2, 0.22, 0, function (v, t, p) { laugh(v, t, p); });
+  def('guard_break', 2, 0.5, 1, function (v, t, p) {
+    metal(v, t, p, 0.6, 1, 0.7);
+    noise(v, t, 0.45, 1.1, { ft: 'lowpass', f: 3000 * p, f1: 500 * p, gt: 0.4, a: 0.004 });
+    osc(v, 'sine', 55 * p, t, 0.5, 1, { f1: 38 * p, gt: 0.4 });
+    osc(v, 'triangle', 110 * p, t, 0.35, 0.5, { f1: 76 * p, gt: 0.3 });
+  });
+  def('bell', 3, 0.3, 1, function (v, t, p) { fmBell(v, 392 * p, t, 0.45, 0.8, 2); });
+  def('deathblow', 2, 0.5, 1, function (v, t, p) {       // inhale, then the stab
+    var lp = biq('lowpass', 240 * p, 3, v.o), t2 = t + 0.6;
+    v.n.push(lp);
+    noise(v, t, 0.64, 1.2, { ft: 'bandpass', f: 300 * p, f1: 1600 * p, gt: 0.6, q: 0.8, a: 0.6, x: 1 });
+    osc(v, 'sawtooth', 49 * p, t2, 0.8, 1, { a: 0.005, d: lp });
+    osc(v, 'sawtooth', 98 * p, t2, 0.6, 0.5, { a: 0.005, d: lp });
+    osc(v, 'triangle', 98 * p, t2, 0.5, 0.3, { a: 0.005 });
+  });
+  // Fired on contact, so the recipe's pre-swell cannot lead it: the music drops under a 400 Hz
+  // low-pass at the blow and the noise becomes the air rushing back in afterwards.
+  def('final_blow', 1, 0.6, 1, function (v, t, p) {
+    lpTo(400, t, 0.015); lpTo(18000, t + 1, 0.4);
+    metal(v, t, 0.75 * p, 1.5, 1);
+    metal(v, t, 1.5 * p, 0.6, 0.45);
+    noise(v, t, 0.03, 1.2, { ft: 'highpass', f: 1500 });
+    noise(v, t + 0.02, 0.9, 0.35, { ft: 'bandpass', f: 2400 * p, f1: 500 * p, gt: 0.8, q: 0.7, a: 0.03 });
+    osc(v, 'sine', 80 * p, t, 0.9, 1, { f1: 40 * p, gt: 0.5 });
+    osc(v, 'triangle', 160 * p, t, 0.6, 0.4, { f1: 80 * p, gt: 0.5 });
+  });
+  def('heal', 3, 0.24, 0, function (v, t, p) {
+    osc(v, 'sine', 293.66 * p, t, 0.5, 0.35, { a: 0.08 });
+    osc(v, 'sine', 440 * p, t, 0.5, 0.25, { a: 0.08 });
+    osc(v, 'triangle', 587.33 * p, t, 0.3, 0.7);
+    osc(v, 'triangle', 698.46 * p, t + 0.06, 0.3, 0.7);
+    osc(v, 'triangle', 880 * p, t + 0.12, 0.4, 0.7);
+  });
+  def('boon', 3, 0.22, 0, function (v, t, p, o) { chime(v, t, p, o); });
+  def('rival_draft', 3, 0.22, 0, function (v, t, p, o) {
+    laugh(v, t + 0.3 + 0.09 * chime(v, t, p * 0.7071, o), p * 0.8);
+  });
+  def('you_died', 3, 0.4, 1, function (v, t, p) {
+    var lp = biq('lowpass', 600 * p, 1, v.o);
+    v.n.push(lp);
+    osc(v, 'sawtooth', 73.42 * p, t, 3.3, 0.5, { a: 0.3, s: 1, c: -5, d: lp });
+    osc(v, 'sawtooth', 110 * p, t, 3.3, 0.4, { a: 0.3, s: 1, c: 4, d: lp });
+    osc(v, 'sawtooth', 146.83 * p, t, 3.3, 0.4, { a: 0.3, s: 1, c: -3, d: lp });
+    osc(v, 'sawtooth', 155.56 * p, t + 1, 2.3, 0.35, { a: 0.4, s: 0.2, d: lp });   // the E flat arrives late
+  });
+  def('phase2', 2, 0.5, 1, function (v, t, p) {
+    var k, t2 = t + 0.5, bp = biq('bandpass', 200 * p, 8, trem(v, t2, 14, 1, 0.4));
+    for (k = 0; k < 12; k++) osc(v, 'sine', (2000 + rnd() * 4000) * p, t + rnd() * 0.5, 0.03 + rnd() * 0.06, 0.2 + rnd() * 0.3, { a: 0.002 });
+    noise(v, t, 0.6, 1, { ft: 'lowpass', f: 5000 * p, f1: 400 * p, gt: 0.5, a: 0.003 });
+    osc(v, 'sine', 80 * p, t, 1, 1, { f1: 36 * p, gt: 0.6 });
+    osc(v, 'triangle', 120 * p, t, 0.7, 0.4, { f1: 60 * p, gt: 0.5 });
+    v.n.push(bp);                                         // what is under the mask
+    bp.frequency.setValueAtTime(fq(200 * p), t2);
+    bp.frequency.exponentialRampToValueAtTime(fq(3000 * p), t2 + 0.9);
+    osc(v, 'sawtooth', 55 * p, t2, 0.95, 2, { a: 0.05, s: 0.6, d: bp });
+    osc(v, 'sawtooth', 110.6 * p, t2, 0.95, 1.2, { a: 0.05, s: 0.6, d: bp });
+  });
+  def('unlock', 3, 0.22, 0, function (v, t, p) {
+    var f = [293.66, 440, 587.33, 698.46], k;
+    for (k = 0; k < 4; k++) osc(v, 'triangle', f[k] * p, t + k * 0.1, k === 3 ? 0.5 : 0.25, 0.7);
+    noise(v, t, 0.5, 0.25, { ft: 'highpass', f: 5000, a: 0.12 });
+  });
+  def('step', 1, 0.32, 0, function (v, t, p) {
+    noise(v, t, 0.05, 0.9, { b: 1, ft: 'lowpass', f: 500 * p });
+    osc(v, 'sine', 70 * p, t, 0.05, 0.9);
+    osc(v, 'triangle', 140 * p, t, 0.04, 0.35);
+  });
+  def('ember', 1, 0.14, 0, function (v, t, p) {
+    noise(v, t, 0.01 + rnd() * 0.03, 0.4 + rnd() * 1.2, { ft: 'bandpass', f: (1000 + rnd() * 3000) * p, q: 2 });
+  });
+  M.type = [0, 1, 0];
+
+  // typewriter blip: one pre-rendered buffer source per blip, nothing else
+  function typeEnd() { liveType--; kill(this); }
+  function typeBlip(t, p, vol) {
+    if (liveType >= 4) return;
+    var s = ctx.createBufferSource(), low = p < 0.75, g;
+    s.buffer = low ? type2Buf : typeBuf;
+    s.playbackRate.value = clamp((low ? p * 2 : p) * (0.88 + rnd() * 0.24), 0.1, 8);
+    if (vol === 1) { s.connect(typeBus); s.onended = typeEnd; }
+    else { g = gainNode(vol, typeBus); s.connect(g); s.onended = function () { liveType--; kill(s); kill(g); }; }
+    liveType++;
+    s.start(t); s.stop(t + 0.5);
+  }
+
+  function sfx(name, opts) {
+    if (!ready || muted || held) return;
+    var m = M[name], p, vol, v, t;
+    if (!m) return;
+    wake();
+    if (ctx.state && ctx.state !== 'running' && live >= 3) return;   // do not queue a burst behind a locked context
+    opts = opts && typeof opts === 'object' ? opts : E0;
+    p = clamp(num(opts.pitch, 1), 0.1, 8); vol = clamp(num(opts.vol, 1), 0, 4); t = now();
+    if (name === 'type') { typeBlip(t, p, vol); return; }
+    if (live >= (m[2] ? MAXV + 12 : MAXV)) return;
+    v = voice(B[m[0]], vol * m[1]);
+    try { S[name](v, t, p, opts); } catch (e) { if (!v.s && v.n) vDone(v); oops(e); }
+  }
+
+  // ------------------------------------------------------------------ generated buffers
+  function mkNoise() {
+    var n = sr * 2 | 0, i, b = 0, mx = 0, w, d, dr;
+    white = ctx.createBuffer(1, n, sr); brown = ctx.createBuffer(1, n, sr);
+    w = white.getChannelData(0); d = brown.getChannelData(0);
+    for (i = 0; i < n; i++) { w[i] = rnd() * 2 - 1; b = (b + 0.02 * w[i]) / 1.02; d[i] = b; }
+    dr = (d[n - 1] - d[0]) / n;                            // remove drift so the loop seam does not click
+    for (i = 0; i < n; i++) { d[i] -= dr * i; if (Math.abs(d[i]) > mx) mx = Math.abs(d[i]); }
+    for (i = 0; i < n; i++) d[i] *= 0.9 / (mx || 1);
+  }
+  function mkImpulse() {
+    var n = sr * 1.8 | 0, b = ctx.createBuffer(2, n, sr), c, i, k, d, lp, x;
+    for (c = 0; c < 2; c++) {
+      d = b.getChannelData(c); lp = 0;
+      for (i = 0; i < n; i++) {
+        x = i / n;
+        lp += (rnd() * 2 - 1 - lp) * (0.6 - 0.5 * x);     // the tail darkens as it dies
+        d[i] = lp * Math.pow(1 - x, 2.6) * (i < 200 ? i / 200 : 1);
+      }
+      for (k = 0; k < 6; k++) d[(0.004 + rnd() * 0.07) * sr | 0] += (rnd() < 0.5 ? -1 : 1) * (0.7 - k * 0.08);   // early slaps off stone
+    }
+    return b;
+  }
+  function mkType(f, len, ring) {
+    var n = sr * len | 0, b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0), i, t, x, lp = 0;
+    for (i = 0; i < n; i++) {
+      t = i / sr;
+      x = ring ? (2 * ((t * f) % 1) - 1) * Math.sin(6.2832 * 30 * t + 1) : ((t * f) % 1 < 0.5 ? 1 : -1);
+      lp += (x - lp) * 0.3;
+      d[i] = lp * Math.min(1, i / 40) * Math.exp(-t / (len * 0.3)) * Math.min(1, (n - i) / 40);
+    }
+    return b;
+  }
+  function mkHeart() {
+    var n = sr * 0.34 | 0, b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0), k, i, t, ph, off, m;
+    for (k = 0; k < 2; k++) {                              // lub, then a softer dub 140 ms later
+      off = k * 0.14 * sr | 0; ph = 0; m = sr * 0.2 | 0;
+      for (i = 0; i < m && off + i < n; i++) {
+        t = i / sr;
+        ph += 6.2832 * Math.max(38, (k ? 64 : 60) * Math.pow(0.667, t / 0.07)) / sr;
+        d[off + i] += (k ? 0.42 : 0.6) * Math.min(1, t / 0.004) * Math.exp(-t / 0.035) * Math.min(1, (m - i) / 60) *
+          (Math.sin(ph) + 0.45 * Math.sin(2 * ph) + 0.2 * Math.sin(3 * ph));   // harmonics: phone speakers have no 50 Hz
+      }
+    }
+    return b;
+  }
+  function mkCrackle() {                                   // 5.3 s of fire: about 9 crackles a second
+    var n = sr * 5.3 | 0, b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0), k, i, pos, len, a, c, amp, l1, l2;
+    for (k = 0; k < 48; k++) {
+      len = (0.008 + rnd() * 0.03) * sr | 0; pos = rnd() * (n - len - 1) | 0;
+      a = 1 - Math.exp(-6.2832 * (1000 + rnd() * 3000) / sr); c = a * 0.35;
+      amp = (0.15 + rnd() * rnd() * 0.85) * 2.5; l1 = l2 = 0;
+      for (i = 0; i < len; i++) {
+        l1 += (rnd() * 2 - 1 - l1) * a; l2 += (l1 - l2) * c;
+        d[pos + i] += (l1 - l2) * amp * Math.exp(-i / (len * 0.25));
+      }
+    }
+    return b;
+  }
+  function mkPulse() {                                     // 25 % duty, band-limited
+    if (!ctx.createPeriodicWave) return null;
+    var n = 24, re = new Float32Array(n), im = new Float32Array(n), k;
+    for (k = 1; k < n; k++) re[k] = 2 / (k * Math.PI) * Math.sin(k * Math.PI * 0.25);
+    return ctx.createPeriodicWave(re, im);
+  }
+  function curve(k) {
+    if (curves[k]) return curves[k];
+    var c = new Float32Array(1024), i, th = (Math.exp(k) - Math.exp(-k)) / (Math.exp(k) + Math.exp(-k)), e;
+    for (i = 0; i < 1024; i++) { e = Math.exp(2 * k * (i / 511.5 - 1)); c[i] = (e - 1) / (e + 1) / th; }
+    return (curves[k] = c);
+  }
+
+  // ------------------------------------------------------------------ music: cue plumbing
+  function newCue(name) { return { name: name, n: [], src: [], seq: [], killAt: 0, out: gainNode(0, musLP), send: gainNode(0, musSendLP) }; }
+  function cg(c, val, dst) { var g = gainNode(val, dst); c.n.push(g); return g; }
+  function cf(c, type, f, q, dst) { var b = biq(type, f, q, dst); c.n.push(b); return b; }
+  function cbus(c, lvl, snd) { var g = cg(c, lvl, c.out); if (snd) g.connect(cg(c, snd, c.send)); return g; }
+  function cosc(c, type, f, cents, lvl, dst) {
+    var o = ctx.createOscillator();
+    setType(o, type); o.frequency.value = f; if (cents) o.detune.value = cents;
+    o.connect(cg(c, lvl, dst)); o.start(now());
+    c.src.push(o); c.n.push(o);
+    return o;
+  }
+  function cnoise(c, buf, dst) {
+    var s = ctx.createBufferSource();
+    s.buffer = buf; s.loop = true; s.connect(dst); s.start(now(), rnd() * 1.5);
+    c.src.push(s); c.n.push(s);
+  }
+  function clfo(c, f, depth, param) {
+    var o = ctx.createOscillator(), g = cg(c, depth);
+    o.frequency.value = f; o.connect(g); if (param) g.connect(param); o.start(now());
+    c.src.push(o); c.n.push(o);
+    return g;
+  }
+  function cseq(c, dur, t0, fn) { c.seq.push({ next: t0, step: 0, dur: dur, fn: fn }); }
+  function grit(c, k, dst) {
+    var pre = cg(c, 1.6), ws = ctx.createWaveShaper();
+    ws.curve = curve(k); pre.connect(ws); ws.connect(dst); c.n.push(ws);
+    return pre;
+  }
+  // monosynth: persistent oscillators (type, freq multiple, level triples) behind one envelope gain
+  function mono(c, dst, spec) {
+    var m = { g: cg(c, 0.0001, dst), o: [], k: [] }, i;
+    for (i = 0; i < spec.length; i += 3) { m.o.push(cosc(c, spec[i], 110, 0, spec[i + 2], m.g)); m.k.push(spec[i + 1]); }
+    return m;
+  }
+  function mnote(m, f, t, dur, pk, a, sus, f1, gt) {
+    var g = m.g.gain, i, p;
+    for (i = 0; i < m.o.length; i++) {
+      p = m.o[i].frequency; p.setValueAtTime(fq(f * m.k[i]), t);
+      if (f1) p.exponentialRampToValueAtTime(fq(f1 * m.k[i]), t + gt);
+    }
+    g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(pk, t + a);
+    if (sus) g.exponentialRampToValueAtTime(pk * sus, t + dur * 0.6);
+    g.exponentialRampToValueAtTime(0.0001, t + dur);
+  }
+  function dispose(c) {
+    var i;
+    for (i = 0; i < c.src.length; i++) { try { c.src[i].stop(); } catch (e) {} }
+    for (i = 0; i < c.n.length; i++) kill(c.n[i]);
+    kill(c.out); kill(c.send);
+    c.src.length = c.n.length = c.seq.length = 0;
+  }
+
+  // ------------------------------------------------------------------ music: the cues
+  var CUES = Object.create(null);
+
+  // D + A saws under a slow low-pass, wind, and a lone bell somewhere in the nave
+  function mkDrone(c, t, lvl, fixed, wind, bell) {
+    var bus = cbus(c, lvl, 0.2), lp = cf(c, 'lowpass', fixed || 190, 1, bus), wg, bp, bb;
+    cosc(c, 'sawtooth', D1, -4, 1, lp); cosc(c, 'sawtooth', D1 * 1.5, 4, 0.8, lp);
+    cosc(c, 'sawtooth', D2, 3, 0.4, lp); cosc(c, 'sawtooth', D2 * 1.5, -3, 0.25, lp);
+    cosc(c, 'sine', D3, 0, 0.07, bus); cosc(c, 'sine', D3 * 1.5 + 0.3, 0, 0.05, bus);   // a ghost fifth small speakers can carry
+    if (!fixed) clfo(c, 0.07, 70, lp.frequency);
+    if (wind) {
+      wg = cg(c, 0.5, cbus(c, 0.5 * wind, 0.4)); bp = cf(c, 'bandpass', 400, 0.7, wg);
+      cnoise(c, white, bp); clfo(c, 0.05, 0.3, wg.gain); clfo(c, 0.031, 130, bp.frequency);
+    }
+    if (bell) {
+      bb = cbus(c, 0.2, 0.7);
+      cseq(c, 0, t + 3 + rnd() * 3, function (i, tt) {
+        fmBell(voice(bb, 0, 1), D4 * st([0, 3, 7][rnd() * 3 | 0]), tt, 3.5, 0.8, 1.4);
+        return 6 + rnd() * 8;
+      });
+    }
+  }
+  CUES.drone = function (c, t) { mkDrone(c, t, 0.34, 0, 1, 1); };
+  CUES.death = function (c, t) { mkDrone(c, t, 0.085, 150, 0.3, 0); };       // -12 dB, filter pinned, no bell
+
+  var BOX = [12, 7, 3, 2, 0, X, 7, X, X, X, X, X, X, X, X, X, 12, 7, 3, 2, 0, X, 1, X, X, X, X, X, X, X, X, X];
+  CUES.title = function (c, t) {
+    var box = cbus(c, 0.22, 0.6);
+    mkDrone(c, t, 0.3, 0, 1, 0);
+    cseq(c, 1, t + 2.5, function (i, tt) {                 // music box, 60 bpm, 8 bars; the second answer sours to E flat
+      var n = BOX[i & 31], v;
+      if (n === X) return;
+      v = voice(box, 0, 1);
+      osc(v, 'triangle', D4 * st(n), tt, 1.8, 0.8);
+      osc(v, 'sine', D4 * st(n) * 4, tt, 0.25, 0.12);
+    });
+  };
+
+  var BON = [7, X, 3, 0, X, X, 2, X, -2, -5, X, X];
+  CUES.bonfire = function (c, t) {
+    var fire = cbus(c, 0.5, 0.1), pad = cbus(c, 0.2, 0.5), mel = cbus(c, 0.2, 0.55), pg = cg(c, 0, pad), ch = [0, 3, 7, 10, 14], k;
+    if (!crackBuf) crackBuf = mkCrackle();
+    cnoise(c, crackBuf, cg(c, 0.6, fire));
+    cnoise(c, brown, cf(c, 'lowpass', 320, 1, cg(c, 0.35, fire)));
+    for (k = 0; k < 5; k++) cosc(c, 'sine', D3 * st(ch[k]), 0, 0.3 - k * 0.04, pg);   // Dm9
+    pg.gain.setTargetAtTime(0.8, t, 0.7);                  // 2 s swell
+    clfo(c, 0.09, 0.15, pg.gain);
+    cseq(c, 0, t + 0.3, function (i, tt) {                 // stray live crackles over the loop
+      noise(voice(fire, 0, 1), tt, 0.01 + rnd() * 0.03, 0.3 + rnd() * 0.8, { ft: 'bandpass', f: 1000 + rnd() * 3000, q: 2 });
+      return 0.2 + rnd() * 0.8;
+    });
+    cseq(c, 0.4, t + 2.4, function (i, tt) {               // 6/8 at 50: two bars of tune, two of fire
+      var s = i % 48, n;
+      if (s % 24 >= 12) return;
+      n = s === 33 ? 0 : BON[s % 12];                      // the second time it comes home to D
+      if (n !== X) osc(voice(mel, 0, 1), 'triangle', D4 * st(n), tt, 1.3, 0.8, { a: 0.015 });
+    });
+  };
+
+  // Boss. Lead phrases: semitones from D4 per quarter note, four bars each (H holds, X rests).
+  var PH = [
+    [[0, 1, 3, 1], [0, H, -5, H], [-4, -5, -7, -5], [0, H, H, H]],      // A  the motif
+    [[0, 1, 3, 1], [0, H, -5, H], [-4, -5, -7, -5], [0, H, -2, 1]],     // A' turns back on itself
+    [[7, H, 5, 3], [1, H, 0, H], [3, 1, 0, -2], [0, H, H, H]],          // B  the answer, from above
+    [[7, H, 8, 7], [5, H, 3, 1], [0, 1, -2, 1], [0, H, H, X]]           // B'
+  ];
+  var CHD = [[0, 3, 7], [1, 8, 12], [-2, 1, 5], [0, 7, 12]];            // Dm, Eb(maj7, no 3rd), Cm, D5
+  var BASS = [0, 0, 0, 1, 0, 0, -2, 0], BASSC = [-2, -2, -2, 0, -2, -2, -4, -2];
+  // per 4-bar block of a 32-bar loop: phrase (-1 = lead out), octave, eighth-note stutter
+  var FORM1 = [0, 1, 2, 3, -1, -1, 0, 3], FORM2 = [0, 1, 2, 3, -1, 0, 2, 3];
+  var OCT = [1, 1, 1, 1, 1, 1, 2, 1], STUT = [0, 0, 0, 1, 0, 1, 1, 1];
+
+  function mkBoss(c, t, two) {
+    var sd = 15 / (two ? 132 : 96), form = two ? FORM2 : FORM1, k,
+      bassBus = cbus(c, two ? 0.26 : 0.34, 0.06), leadBus = cbus(c, two ? 0.22 : 0.26, 0.4), drumBus = cbus(c, 0.38, 0.12),
+      snBus = cbus(c, 0.6, 0.45), padBus = cbus(c, 0.2, 0.5), bellBus = cbus(c, 0.3, 0.7),
+      bassLP = cf(c, 'lowpass', two ? 440 : 300, two ? 9 : 5, two ? grit(c, 3, bassBus) : bassBus),
+      leadLP = cf(c, 'lowpass', two ? 2400 : 1700, 3, two ? grit(c, 2, leadBus) : leadBus),
+      padG = cg(c, 0, two ? cg(c, 0.65, padBus) : padBus), padLP = cf(c, 'lowpass', two ? 1300 : 900, 1, padG),
+      bass = mono(c, bassLP, ['sawtooth', 1, 1, 'sawtooth', 2, 0.3]),
+      lead = mono(c, leadLP, two ? ['pulse', 1, 1, 'sawtooth', 0.70711, 0.6] : ['pulse', 1, 1]),   // phase 2: doubled a tritone below
+      kick = mono(c, drumBus, ['sine', 1, 1, 'triangle', 2, 0.3]),
+      body = mono(c, snBus, ['triangle', 1, 0.5]),
+      sg = cg(c, 0.0001, snBus), vib = clfo(c, 5, 9), pads = [];
+    cnoise(c, white, cf(c, 'bandpass', 1800, 0.8, sg));
+    for (k = 0; k < lead.o.length; k++) vib.connect(lead.o[k].detune);
+    for (k = 0; k < 6; k++) pads.push(cosc(c, 'sawtooth', D3, k & 1 ? 7 : -7, 0.33, padLP));
+    if (two) clfo(c, 14, 0.35, padG.gain);                 // 14 Hz tremolo
+    function fx(n) { return two && ((n % 12) + 12) % 12 === 7 ? n - 1 : n; }   // Locrian: A -> A flat
+    function kk(tt, pk, short) { mnote(kick, 105, tt, short ? sd * 0.9 : 0.2, pk, 0.003, 0, 42, 0.09); }
+    function sn(tt, pk, short) {
+      env(sg.gain, tt, 0.002, short ? sd * 0.9 : 0.2, pk);
+      mnote(body, 200, tt, 0.09, pk * 0.6, 0.002, 0, 140, 0.08);
+    }
+    cseq(c, sd, t + 0.05, function (i, tt) {
+      var s = i & 15, bar = i >> 4, bi = bar & 3, b32 = bar & 31, blk = b32 >> 2, ph = form[blk],
+        fill = (b32 & 7) === 7, row = CHD[bi], q, n, len;
+      if (!s) {                                            // pad: glide to the bar's chord and swell
+        for (k = 0; k < 6; k++) pads[k].frequency.setTargetAtTime(D3 * st(fx(row[k >> 1])), tt, 0.02);
+        padG.gain.setTargetAtTime(0.3, tt, 0.015); padG.gain.setTargetAtTime(1, tt + 0.05, 0.3);
+        if (!(b32 & 7) || (ph < 0 && !(bar & 1)))          // the bell tolls on the long downbeats
+          fmBell(voice(bellBus, 0, 1), D4 * (ph < 0 && (bar & 2) ? st(fx(-5)) : 1), tt, 3.2, 0.7, 1.5);
+      }
+      if (two || !(s & 1)) {                               // bass: 8ths (16ths with an octave kick in phase 2)
+        n = (bi === 2 ? BASSC : BASS)[s >> 1];
+        if (two && (s & 7) === 7) n += 12;
+        mnote(bass, D2 * st(n), tt, sd * (two ? 0.9 : 1.7), two && (s & 1) ? 0.6 : 0.9, 0.004, 0.4);
+      }
+      if (ph >= 0 && !(s & 1)) {                           // lead
+        row = PH[ph][bi]; q = s >> 2; n = row[q];
+        if (STUT[blk] && two) {
+          while (q > 0 && row[q] === H) q--;
+          if (row[q] > X) mnote(lead, D4 * OCT[blk] * st(fx(row[q])), tt, 1.8 * sd, s & 2 ? 0.6 : 0.9, 0.008, 0.5);
+        } else if (!(s & 2) && n > X) {
+          len = 1; while (q + len < 4 && row[q + len] === H) len++;
+          mnote(lead, D4 * OCT[blk] * st(fx(n)), tt, (len * 4 - 0.4) * sd, 0.9, 0.012, 0.6);
+        }
+      }
+      if (two) {                                           // drums
+        if (!(s & 3) && !duck) kk(tt, 0.95);               // in Deathblow the heartbeat replaces the kick
+        if (s === 4 || s === 12) sn(tt, 0.8, fill && s === 12);
+        if ((bi & 1) && s === 14 && !duck) kk(tt, 0.6);
+        if (fill && s > 12) sn(tt, 0.3 + (s - 12) * 0.15, 1);
+      } else {
+        if (s === 0 || s === 8) kk(tt, 0.9);
+        if (s === 12 && (ph >= 0 || blk === 5)) sn(tt, 0.8);
+        if (bi === 3 && s === 14) kk(tt, 0.6, 1);
+        if (fill && (s === 10 || s === 11 || s === 15)) kk(tt, 0.55, s !== 11);
+      }
+    });
+  }
+  CUES.boss = function (c, t) { mkBoss(c, t, false); };
+  CUES.boss2 = function (c, t) { mkBoss(c, t, true); };
+
+  // Credits: the motif in D Dorian at 66 on a triangle; Dm - Em - Am - and at last D major.
+  var CCH = [[0, 3, 7, 12], [2, 5, 9, 14], [-5, 7, 10, 14], [0, 4, 7, 16]], CRT = [0, 2, 7, 0];
+  var CLD = [[0, 2, 3, 2], [0, H, -5, H], [-3, -5, -7, -5], [0, H, H, H]], CARP = [0, 4, 7, 12];
+  CUES.credits = function (c, t) {
+    var q = 60 / 66, k, pads = [], padG = cg(c, 0, cbus(c, 0.2, 0.6)),
+      lead = mono(c, cbus(c, 0.24, 0.55), ['triangle', 1, 1, 'sine', 2, 0.18]),
+      bass = mono(c, cbus(c, 0.3, 0.2), ['sine', 1, 1, 'triangle', 2, 0.3]),
+      vib = clfo(c, 4.5, 6);
+    for (k = 0; k < 4; k++) pads.push(cosc(c, 'sine', D3, k & 1 ? 4 : -4, 0.3 - k * 0.04, padG));
+    for (k = 0; k < 2; k++) vib.connect(lead.o[k].detune);
+    cseq(c, q, t + 0.05, function (i, tt) {
+      var s = i & 3, bi = (i >> 2) & 3, two = (i >> 4) & 1, row = CLD[bi], n, len;
+      if (!s) {
+        for (k = 0; k < 4; k++) pads[k].frequency.setTargetAtTime(D3 * st(CCH[bi][k]), tt, 0.08);
+        padG.gain.setTargetAtTime(0.5, tt, 0.05); padG.gain.setTargetAtTime(1, tt + 0.15, 0.6);
+        mnote(bass, D2 * st(CRT[bi]), tt, q * 3.8, 0.8, 0.03, 0.5);
+      }
+      if (two && bi === 3) { mnote(lead, D4 * st(CARP[s]), tt, q * 0.95, 0.85, 0.02, 0.6); return; }   // the major chord, spelled out
+      n = row[s];
+      if (n > X) {
+        len = 1; while (s + len < 4 && row[s + len] === H) len++;
+        mnote(lead, D4 * (two ? 2 : 1) * st(n), tt, (len - 0.08) * q, 0.9, 0.02, 0.6);
+      }
+    });
+  };
+
+  // ------------------------------------------------------------------ scheduler
+  function runSeqs(c, t) {
+    var i, q, n, d;
+    for (i = 0; i < c.seq.length; i++) {
+      q = c.seq[i];
+      if (q.next < t - 0.02) {                             // a late tick: skip what was missed, never burst
+        if (q.dur) { n = Math.ceil((t - q.next) / q.dur); q.step += n; q.next += n * q.dur; } else q.next = t;
+      }
+      n = 0;
+      while (q.next < t + LOOK && n++ < 8) {
+        d = 0;
+        try { d = q.fn(q.step, q.next > t ? q.next : t); } catch (e) { oops(e); }
+        q.step++; q.next += num(d, 0) > 0 ? d : (q.dur || 1);
+      }
+    }
+  }
+  function beat(t) {
+    var s = ctx.createBufferSource();
+    s.buffer = hbBuf; s.connect(hbGain); s.onended = srcEnd;
+    s.start(t); s.stop(t + 0.5);
+  }
+  function runHb(t) {
+    var n = 0;
+    if (hbNext < t - 0.02) hbNext = t + 0.02;
+    while (hbNext < t + LOOK && n++ < 4) {
+      if (!muted) beat(hbNext > t ? hbNext : t);
+      hbLast = hbNext; hbNext += 60 / hbBpm;
+    }
+  }
+  function tick() {
+    try {
+      if (!ready || held) return;
+      var t = now(), i;
+      for (i = dying.length - 1; i >= 0; i--) {
+        if (t >= dying[i].killAt) { dispose(dying[i]); dying.splice(i, 1); } else runSeqs(dying[i], t);
+      }
+      if (cue) runSeqs(cue, t);
+      if (hbBpm > 0) runHb(t);
+      if (!cue && !dying.length && hbBpm <= 0) stopTimer();
+    } catch (e) { oops(e); }
+  }
+  function startTimer() { if (timer === null && !held) timer = G.setInterval(tick, TICK); }
+  function stopTimer() { if (timer !== null) { G.clearInterval(timer); timer = null; } }
+
+  // ------------------------------------------------------------------ public API
+  function wake() {
+    if (!held && ctx.state && ctx.state !== 'running' && ctx.resume) quiet(ctx.resume());
+  }
+  function unlock() {                                      // iOS: a one-sample silent buffer inside the gesture
+    var s = ctx.createBufferSource();
+    s.buffer = ctx.createBuffer(1, 1, sr); s.connect(ctx.destination); s.onended = srcEnd;
+    s.start(now()); s.stop(now() + 0.05);
+  }
+  function build() {
+    var comp = ctx.createDynamicsCompressor(), pre, conv, i, SEND = [0, 0.12, 0.3, 0.6];
+    comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 14;
+    comp.attack.value = 0.002; comp.release.value = 0.2;
+    comp.connect(ctx.destination);
+    master = gainNode(muted ? 0 : MASTER, comp);
+    sfxBus = gainNode(1, master); musBus = gainNode(0.55, master);
+    musLP = biq('lowpass', 18000, 0.5, musBus);
+    revIn = gainNode(1);
+    musSendLP = biq('lowpass', 18000, 0.5, revIn);
+    pre = ctx.createDelay(0.1); pre.delayTime.value = 0.022;
+    conv = ctx.createConvolver(); conv.buffer = mkImpulse();
+    revIn.connect(pre); pre.connect(conv);
+    conv.connect(biq('lowpass', 4200, 0.5, gainNode(0.7, master)));
+    for (i = 0; i < 4; i++) { B[i] = gainNode(1, sfxBus); if (SEND[i]) B[i].connect(gainNode(SEND[i], revIn)); }
+    typeBus = gainNode(0.07, B[1]);
+    hbGain = gainNode(0.75, biq('lowpass', 300, 0.5, B[0]));
+    mkNoise();
+    typeBuf = mkType(180, 0.018, 0); type2Buf = mkType(90, 0.036, 1);
+    hbBuf = mkHeart(); pulse = mkPulse();
+  }
+  function init() {
+    if (failed) return;
+    if (ctx) { if (ready && ctx.state && ctx.state !== 'running') { unlock(); wake(); } return; }
+    var AC = G.AudioContext || G.webkitAudioContext, sv;
+    if (!AC) { failed = true; return; }
+    try {
+      ctx = new AC(); sr = ctx.sampleRate;
+      sv = R.Save && R.Save.data && R.Save.data.settings;
+      if (!mutedSet && sv) muted = !!sv.muted;
+      build();
+    } catch (e) { failed = true; oops(e); return; }
+    ready = true; A.ready = true; A.muted = muted;
+    unlock(); wake();
+    if (want) music(want, 1);
+    if (hbWant) heartbeat(hbWant);
+  }
+  function setMuted(b) {
+    muted = !!b; mutedSet = true; A.muted = muted;
+    if (ready) master.gain.setTargetAtTime(muted ? 0 : MASTER, now(), 0.01);   // ~30 ms, no click
+  }
+  function suspend() {
+    held = true;
+    if (!ready) return;
+    stopTimer();
+    if (ctx.suspend) quiet(ctx.suspend());
+  }
+  function resume() {
+    held = false;
+    if (!ready) return;
+    if (ctx.resume) quiet(ctx.resume());
+    if (cue || dying.length || hbBpm > 0) { startTimer(); tick(); }
+  }
+  function music(name, fade) {
+    if (name === undefined || name === '') name = null;
+    if (name !== null && !CUES[name]) return;
+    if (!ready) { want = name; return; }
+    if ((cue ? cue.name : null) === name) return;
+    var t = now(), c, old = cue;
+    fade = clamp(num(fade, 1), 0.02, 10);
+    wake();
+    if (old) {                                             // fade the old cue, then tear it down in tick()
+      cue = null;
+      old.out.gain.setTargetAtTime(0, t, fade / 4); old.send.gain.setTargetAtTime(0, t, fade / 4);
+      old.out.gain.setTargetAtTime(0, t + fade * 0.8, 0.02); old.send.gain.setTargetAtTime(0, t + fade * 0.8, 0.02);
+      old.killAt = t + fade + 0.1;
+      dying.push(old);
+      if (dying.length > 3) dispose(dying.shift());
+    }
+    if (name) {
+      c = newCue(name);
+      try { CUES[name](c, t); } catch (e) { dispose(c); c = null; oops(e); }
+      if (c) {
+        c.out.gain.setTargetAtTime(1, t, fade / 3); c.send.gain.setTargetAtTime(1, t, fade / 3);
+        cue = c;
+      }
+    }
+    startTimer();
+    if (!held) tick();
+  }
+  function heartbeat(bpm) {
+    bpm = num(bpm, 0); bpm = bpm > 0 ? clamp(bpm, 20, 240) : 0;
+    if (!ready) { hbWant = bpm; return; }
+    if (bpm === hbBpm) return;
+    var was = hbBpm, t = now(), d = bpm >= 90;
+    hbBpm = bpm;
+    if (d !== duck) { duck = d; lpTo(d ? 700 : 18000, t, 0.2); }   // Deathblow: the music sinks under the pulse
+    if (!bpm) return;
+    hbNext = was ? Math.max(t + 0.02, hbLast + 60 / bpm) : t + 0.03;
+    wake(); startTimer();
+    if (!held) runHb(t);
+  }
+  function oops(e) { try { if (A.onerror) A.onerror(e); } catch (x) {} }   // dev hook; audio never throws into the game
+  function safe(f) { return function (a, b) { try { return f(a, b); } catch (e) { oops(e); } }; }
+
+  var A = R.Audio = {
+    ready: false,
+    muted: false,
+    init: safe(init),
+    setMuted: safe(setMuted),
+    suspend: safe(suspend),
+    resume: safe(resume),
+    sfx: safe(sfx),            // (name, opts?)  opts: { vol, pitch }; boon / rival_draft also take { n: 1..3 } or { rarity }
+    music: safe(music),        // (name|null, fadeSec = 1)
+    heartbeat: safe(heartbeat),// (bpm|0)
+    _dbg: function () { return { live: live, type: liveType, cue: cue ? cue.name : null, dying: dying.length, timer: timer !== null, hb: hbBpm }; }
+  };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- src/core/engine.js ----
+// SHOW ME MY RIVAL - engine: integer-scaled 180xH buffer, loop, scenes, timers, coroutines, tweens, input, pause.
+(function (R) {
+  'use strict';
+
+  var W = 180, MIN_H = 320, MAX_H = 400, MAX_DT = 0.05;
+
+  var canvas = null, vctx = null;          // visible canvas (device pixels)
+  var buf = null, g = null;                // internal 180 x H buffer
+  var probe = null;                        // safe-area probe element
+  var scenes = {}, cur = null;
+  var started = false, lastTs = -1;
+
+  // layout (device px unless noted)
+  var cw = 0, ch = 0, offL = 0, offT = 0, cssPer = 1, cssL = 0, cssT = 0;
+  var lastVw = -1, lastVh = -1, lastDpr = -1, lastSt = -1, lastSb = -1, safeOverride = null;
+
+  // juice
+  var hs = 0;                              // hit-stop seconds left (real time)
+  var shMag = 0, shDur = 0, shT = 0, shX = 0, shY = 0, wasShaking = false;
+  var flCol = 0, flDur = 0, flT = 0;
+
+  // scene transition: 0 none, 1 fading out, 2 fading in
+  var trPhase = 0, trT = 0, trDur = 0;
+  var hasNext = false, nxName = '', nxArgs = null, nxFade = 0.25;
+
+  // timers (parallel preallocated arrays)
+  var tCap = 64, tN = 0, tTime = new Float64Array(tCap), tId = new Int32Array(tCap), tFn = new Array(tCap), nextId = 1;
+  // coroutines and tweens (handles are allocated on creation, never per frame)
+  var cos = [], coN = 0, tws = [], twN = 0;
+
+  // input
+  var ptrId = null, ptrLive = false, ptrX = 0, ptrY = 0, gestured = false;
+  var KEYS = { '1': 'S', '2': 'G', '3': 'F', 's': 'S', 'S': 'S', 'g': 'G', 'G': 'G', 'f': 'F', 'F': 'F', 'Enter': 'OK', ' ': 'OK' };
+
+  // debug readout
+  var dbgAcc = 0, dbgFrames = 0, dbgWork = 0, dbgText = '';
+  var DBG_OPTS = { shadow: 1 }, CENTER = { align: 'center', shadow: 1 };
+
+  var E = {
+    W: W, H: MIN_H,
+    safe: { top: 0, bottom: 0 },
+    // Shared vertical layout per DESIGN section 3 (recomputed on resize). All values are internal px:
+    //   top/hudY = safe.top, usable = H - safe.top - safe.bottom, extra = usable - 320, arenaY/arenaH,
+    //   floorY (fighters' feet), bandY (speech band), rowY (active row), btnY/btnH, bottom (end of the buttons)
+    lay: { top: 0, hudY: 0, extra: 0, usable: 320, arenaY: 34, arenaH: 170, floorY: 172, bandY: 204, rowY: 238, btnY: 262, btnH: 52, bottom: 314 },
+    time: 0,              // scaled seconds since scene enter (frozen by hit-stop)
+    real: 0,              // unscaled seconds since scene enter (keeps running through hit-stop; for UI blinks)
+    frame: 0,
+    timeScale: 1,
+    paused: false,
+    rotated: false,       // landscape on a touch device: the CSS overlay is up, updates are frozen
+    scale: 1,             // device px per internal px
+    dpr: 1,
+    debug: false,
+    sceneName: '',
+    ease: {
+      lin: function (p) { return p; },
+      in: function (p) { return p * p; },
+      out: function (p) { return 1 - (1 - p) * (1 - p); },
+      io: function (p) { return p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p); },
+      back: function (p) { var s = 1.70158; p -= 1; return p * p * ((s + 1) * p + s) + 1; }
+    }
+  };
+
+  function hex(i) { return R.Pal.hex[i] || '#000'; }
+  function warn(e) { if (typeof console !== 'undefined') console.error(e); }
+  function audio(fn) { try { if (R.Audio && R.Audio[fn]) R.Audio[fn](); } catch (e) { warn(e); } }
+
+  // ---------------------------------------------------------------- layout
+  function computeLay() {
+    var L = E.lay, usable = E.H - E.safe.top - E.safe.bottom, extra = usable - 320;
+    var add = extra > 40 ? 40 : extra < -52 ? -52 : extra;       // arena grows (or, on a short safe screen, shrinks) at its top
+    var btnAdd = extra - 40; btnAdd = btnAdd < 0 ? 0 : btnAdd > 24 ? 24 : btnAdd;
+    L.top = L.hudY = E.safe.top; L.extra = extra; L.usable = usable;
+    L.arenaY = L.top + 34; L.arenaH = 170 + add;
+    L.floorY = L.arenaY + L.arenaH - 32;
+    L.bandY = L.arenaY + L.arenaH;
+    L.rowY = L.bandY + 34;
+    L.btnY = L.rowY + 24; L.btnH = 52 + btnAdd;
+    L.bottom = L.btnY + L.btnH;
+  }
+
+  function readSafe(which) {
+    if (safeOverride) return safeOverride[which];
+    if (!probe || !window.getComputedStyle) return 0;
+    var cs = window.getComputedStyle(probe), v = parseFloat(which ? cs.paddingBottom : cs.paddingTop);
+    return v > 0 ? v : 0;
+  }
+
+  function layout(force) {
+    if (!canvas) return;
+    var dpr = window.devicePixelRatio || 1;
+    var vw = window.innerWidth || document.documentElement.clientWidth || 360;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 640;
+    var st = readSafe(0), sb = readSafe(1);
+    if (!force && vw === lastVw && vh === lastVh && dpr === lastDpr && st === lastSt && sb === lastSb) return;
+    lastVw = vw; lastVh = vh; lastDpr = dpr; lastSt = st; lastSb = sb;
+
+    var dw = Math.max(1, Math.round(vw * dpr)), dh = Math.max(1, Math.round(vh * dpr));
+    var H = Math.floor(W * vh / vw); H = H < MIN_H ? MIN_H : H > MAX_H ? MAX_H : H;
+    var s = Math.min(Math.floor(dw / W), Math.floor(dh / H)); if (s < 1) s = 1;
+    // With the scale fixed, take any spare whole rows (still within 320..400) instead of letterboxing them.
+    var H2 = Math.floor(dh / s); H2 = H2 > MAX_H ? MAX_H : H2; if (H2 > H) H = H2;
+
+    cw = W * s; ch = H * s;
+    offL = Math.floor((dw - cw) / 2); offT = Math.floor((dh - ch) / 2);
+    if (canvas.width !== cw) canvas.width = cw;
+    if (canvas.height !== ch) canvas.height = ch;
+    canvas.style.width = (cw / dpr) + 'px'; canvas.style.height = (ch / dpr) + 'px';
+    canvas.style.left = (offL / dpr) + 'px'; canvas.style.top = (offT / dpr) + 'px';
+    vctx.imageSmoothingEnabled = false;
+    if (buf.width !== W) buf.width = W;
+    if (buf.height !== H) buf.height = H;
+    g.imageSmoothingEnabled = false;
+
+    cssPer = s / dpr; cssL = offL / dpr; cssT = offT / dpr;
+    E.H = H; E.scale = s; E.dpr = dpr;
+    E.safe.top = Math.ceil(Math.max(0, st - cssT) / cssPer - 0.001);
+    E.safe.bottom = Math.ceil(Math.max(0, sb - (vh - cssT - ch / dpr)) / cssPer - 0.001);
+    var mm = window.matchMedia ? window.matchMedia('(orientation: landscape) and (pointer: coarse)') : null;
+    E.rotated = !!(mm && mm.matches);
+    computeLay();
+    wasShaking = true;                                           // repaint the whole visible canvas once
+    if (cur && cur.resize) cur.resize(W, H);
+  }
+
+  // ---------------------------------------------------------------- timers
+  E.after = function (sec, fn) {
+    if (tN >= tCap) {                                            // rare: grow
+      var c2 = tCap * 2, t2 = new Float64Array(c2), i2 = new Int32Array(c2);
+      t2.set(tTime); i2.set(tId); tTime = t2; tId = i2; tFn.length = c2; tCap = c2;
+    }
+    var id = nextId++;
+    tTime[tN] = sec > 0 ? sec : 0; tId[tN] = id; tFn[tN] = fn; tN++;
+    return id;
+  };
+  E.cancel = function (id) {
+    for (var i = 0; i < tN; i++) if (tId[i] === id) { tFn[i] = null; tId[i] = 0; return true; }
+    return false;
+  };
+  function stepTimers(dt) {
+    var n = tN, i, j, fn;
+    for (i = 0; i < n; i++) {
+      if (!tFn[i]) continue;
+      tTime[i] -= dt;
+      if (tTime[i] <= 0) { fn = tFn[i]; tFn[i] = null; tId[i] = 0; fn(); }
+    }
+    for (i = 0, j = 0; i < tN; i++) {                            // compact, keeping order
+      if (tFn[i]) { if (i !== j) { tTime[j] = tTime[i]; tId[j] = tId[i]; tFn[j] = tFn[i]; tFn[i] = null; } j++; }
+    }
+    tN = j;
+  }
+
+  // ---------------------------------------------------------------- coroutines
+  // yield <number>: wait scaled seconds.  yield <function>: wait until it returns truthy.
+  // yield <handle with .done> (coroutine or tween): wait for it.  bare yield: wait one frame.
+  function Co(it) { this.it = it; this.done = false; this.mode = 0; this.wait = 0; this.on = null; }
+  Co.prototype.cancel = function () { this.done = true; this.it = null; this.on = null; };
+
+  function resume(c) {
+    var r, v, guard = 0;
+    while (!c.done) {
+      try { r = c.it.next(); } catch (e) { warn(e); c.cancel(); return; }
+      if (c.done) return;                                        // cancelled itself
+      if (r.done) { c.cancel(); return; }
+      v = r.value;
+      if (typeof v === 'number' && v > 0) {
+        if (c.mode !== 1) c.wait = 0;
+        c.mode = 1; c.wait += v;                                 // carry the overshoot so sequences stay on the beat
+        if (c.wait > 0 || ++guard > 64) return;
+      } else if (typeof v === 'function') { c.mode = 2; c.on = v; return; }
+      else if (v && typeof v === 'object') { c.mode = 3; c.on = v; if (!v.done) return; }
+      else { c.mode = 4; return; }
+    }
+  }
+  E.co = function (genFn) {
+    var c = new Co(genFn());
+    cos[coN++] = c;
+    resume(c);                                                   // runs up to the first yield right away
+    return c;
+  };
+  function stepCos(dt) {
+    var n = coN, i, j, c;
+    for (i = 0; i < n; i++) {
+      c = cos[i];
+      if (!c || c.done) continue;
+      if (c.mode === 1) { c.wait -= dt; if (c.wait <= 0) resume(c); }
+      else if (c.mode === 2) { if (c.on()) { c.on = null; c.mode = 0; resume(c); } }
+      else if (c.mode === 3) { if (c.on.done) { c.on = null; c.mode = 0; resume(c); } }
+      else { c.mode = 0; resume(c); }
+    }
+    for (i = 0, j = 0; i < coN; i++) { c = cos[i]; if (c && !c.done) { cos[j++] = c; } }
+    for (i = j; i < coN; i++) cos[i] = null;
+    coN = j;
+  }
+
+  // ---------------------------------------------------------------- tweens
+  function Tw() { this.obj = null; this.key = ''; this.from = 0; this.to = 0; this.t = 0; this.dur = 0; this.ease = null; this.done = false; }
+  Tw.prototype.cancel = function () { this.done = true; this.obj = null; };
+
+  // ease: function(p) or a name in E.ease ('lin' default, 'in', 'out', 'io', 'back'). A new tween on the same
+  // obj/key replaces the old one. The returned handle has .done and .cancel() and can be yielded on.
+  E.tween = function (obj, key, to, sec, ease) {
+    var i, t;
+    for (i = 0; i < twN; i++) { t = tws[i]; if (t && !t.done && t.obj === obj && t.key === key) t.cancel(); }
+    t = new Tw();
+    t.obj = obj; t.key = key; t.from = +obj[key] || 0; t.to = to; t.dur = sec;
+    t.ease = typeof ease === 'function' ? ease : (E.ease[ease] || E.ease.lin);
+    if (!(sec > 0)) { obj[key] = to; t.done = true; t.obj = null; return t; }
+    tws[twN++] = t;
+    return t;
+  };
+  function stepTweens(dt) {
+    var n = twN, i, j, t, p;
+    for (i = 0; i < n; i++) {
+      t = tws[i];
+      if (!t || t.done) continue;
+      t.t += dt; p = t.t / t.dur;
+      if (p >= 1) { t.obj[t.key] = t.to; t.done = true; t.obj = null; }
+      else t.obj[t.key] = t.from + (t.to - t.from) * t.ease(p);
+    }
+    for (i = 0, j = 0; i < twN; i++) { t = tws[i]; if (t && !t.done) { tws[j++] = t; } }
+    for (i = j; i < twN; i++) tws[i] = null;
+    twN = j;
+  }
+
+  function clearAll() {
+    var i;
+    for (i = 0; i < tN; i++) { tFn[i] = null; tId[i] = 0; }
+    tN = 0;
+    for (i = 0; i < coN; i++) { if (cos[i]) cos[i].cancel(); cos[i] = null; }
+    coN = 0;
+    for (i = 0; i < twN; i++) { if (tws[i]) tws[i].cancel(); tws[i] = null; }
+    twN = 0;
+  }
+
+  // ---------------------------------------------------------------- juice
+  E.hitStop = function (sec) { if (sec > hs) hs = sec; };
+  E.shake = function (px, sec) { shMag = px > 0 ? px : 0; shDur = shT = sec > 0 ? sec : 0; };
+  E.flash = function (palIndex, sec) { flCol = palIndex; flDur = flT = sec > 0 ? sec : 0; };
+  E.buzz = function (pattern) {
+    try {
+      if (R.Save && R.Save.data && R.Save.data.settings && R.Save.data.settings.haptics === false) return false;
+      if (typeof navigator === 'undefined' || !navigator.vibrate) return false;
+      // Browsers block (and log) vibration before the first real tap; skip the call until there has been one.
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
+      return !!navigator.vibrate(pattern);
+    } catch (e) { /* ignore */ }
+    return false;
+  };
+
+  // ---------------------------------------------------------------- scenes
+  E.scene = function (name, def) { scenes[name] = def || {}; return def; };
+
+  // fadeSec is the length of EACH leg (out, then in), drawn as a 4-step fade. The swap never happens inside the
+  // caller: it is applied at the start of a later frame, so calling go() from update/timers/input is always safe.
+  E.go = function (name, args, fadeSec) {
+    nxName = name; nxArgs = args === undefined ? null : args;
+    nxFade = fadeSec === undefined || fadeSec === null ? 0.25 : (fadeSec > 0 ? fadeSec : 0);
+    hasNext = true;
+  };
+
+  function releasePointer() {
+    if (ptrLive && cur && cur.up) { ptrLive = false; cur.up(-9999, -9999); }
+    ptrLive = false; ptrId = null;
+  }
+
+  function swap() {
+    var guard = 0, name, def;
+    while (hasNext && guard++ < 8) {                             // enter() may redirect with another go()
+      hasNext = false; name = nxName;
+      releasePointer();
+      if (cur && cur.exit) { try { cur.exit(); } catch (e) { warn(e); } }
+      clearAll();
+      hs = 0; shT = 0; shX = shY = 0; flT = 0;
+      E.timeScale = 1; E.time = 0; E.real = 0;
+      def = scenes[name] || (R.Scenes && R.Scenes[name]);          // scene files register on R.Scenes
+      if (!def) { warn('RIVAL: unknown scene "' + name + '"'); def = {}; }
+      cur = def; E.sceneName = name;
+      if (cur.enter) {
+        try { cur.enter(nxArgs); }
+        catch (e2) {                                               // a scene that cannot start (bad save...) must not
+          warn(e2);                                                // strand the player on a dead screen: back to the title
+          if (name !== 'title') { nxName = 'title'; nxArgs = null; nxFade = 0.25; hasNext = true; }
+        }
+      }
+    }
+    trDur = nxFade;
+  }
+
+  // ---------------------------------------------------------------- pause
+  function setPaused(p) {
+    if (p === E.paused) return;
+    E.paused = p;
+    if (p) {
+      releasePointer();
+      audio('suspend');
+      if (cur && cur.pause) { try { cur.pause(); } catch (e) { warn(e); } }
+    } else {
+      lastTs = -1;                                               // restart the frame clock: no dt spike
+      audio('resume');
+      if (cur && cur.resume) { try { cur.resume(); } catch (e2) { warn(e2); } }
+    }
+  }
+  function hidden() { return typeof document !== 'undefined' && document.visibilityState === 'hidden'; }
+
+  // ---------------------------------------------------------------- frame
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    var raw, dt, t0, a, k;
+    if (lastTs < 0) lastTs = ts;
+    raw = (ts - lastTs) / 1000; lastTs = ts;
+    if (!(raw > 0)) raw = 0; if (raw > MAX_DT) raw = MAX_DT;
+    if (E.paused || E.rotated) raw = 0;
+    t0 = E.debug ? performance.now() : 0;
+
+    // transition bookkeeping (real time)
+    if (hasNext && trPhase !== 1) { trPhase = 1; trT = 0; trDur = cur ? nxFade : 0; }
+    if (trPhase === 1) {
+      trT += raw;
+      if (trT >= trDur) { swap(); trPhase = 2; trT = 0; if (!(trDur > 0)) trPhase = 0; }
+    } else if (trPhase === 2) {
+      trT += raw;
+      if (trT >= trDur) trPhase = 0;
+    }
+
+    // update
+    dt = raw * E.timeScale;
+    if (hs > 0) { hs -= raw; dt = 0; }
+    E.real += raw;
+    if (dt > 0) {
+      E.time += dt; E.frame++;
+      stepTimers(dt); stepCos(dt); stepTweens(dt);
+      if (cur && cur.update) cur.update(dt);
+    }
+
+    // draw
+    g.globalAlpha = 1;
+    g.fillStyle = hex(1); g.fillRect(0, 0, W, E.H);
+    if (cur && cur.draw) cur.draw(g);
+    g.globalAlpha = 1;
+    if (flT > 0) {                                               // flash: 4 discrete alpha steps
+      k = Math.ceil(4 * flT / flDur); if (k > 4) k = 4;
+      g.globalAlpha = 0.85 * k / 4; g.fillStyle = hex(flCol); g.fillRect(0, 0, W, E.H); g.globalAlpha = 1;
+      flT -= raw;
+    }
+    if (trPhase) {                                               // fade: 4 discrete steps to black and back
+      a = trDur > 0 ? trT / trDur : 1; if (a > 1) a = 1;
+      k = trPhase === 1 ? Math.ceil(a * 4) : 4 - Math.floor(a * 4);
+      if (k > 0) { g.globalAlpha = k / 4; g.fillStyle = hex(1); g.fillRect(0, 0, W, E.H); g.globalAlpha = 1; }
+    }
+    if (E.paused && !hidden()) {
+      g.fillStyle = hex(1); g.fillRect(0, (E.H >> 1) - 9, W, 17);
+      g.fillStyle = hex(5); g.fillRect(0, (E.H >> 1) - 9, W, 1); g.fillRect(0, (E.H >> 1) + 7, W, 1);
+      R.Font.draw(g, 'PAUSED', W >> 1, (E.H >> 1) - 4, 10, CENTER);
+    }
+    if (E.debug) drawDebug(raw, t0);
+
+    // shake + blit (whole internal pixels)
+    if (shT > 0) {
+      k = Math.max(1, Math.round(shMag * shT / shDur));
+      shX = ((Math.random() * (2 * k + 1)) | 0) - k; shY = ((Math.random() * (2 * k + 1)) | 0) - k;
+      shT -= raw;
+    } else { shX = 0; shY = 0; }
+    if (shX || shY || wasShaking) { vctx.fillStyle = hex(1); vctx.fillRect(0, 0, cw, ch); }
+    wasShaking = !!(shX || shY);
+    vctx.drawImage(buf, 0, 0, W, E.H, shX * E.scale, shY * E.scale, cw, ch);
+  }
+
+  function drawDebug(raw, t0) {
+    dbgAcc += raw; dbgFrames++; dbgWork += performance.now() - t0;
+    if (dbgAcc >= 0.5 || !dbgText) {
+      dbgText = (dbgAcc > 0 ? Math.round(dbgFrames / dbgAcc) : 0) + 'fps ' + (dbgWork / Math.max(1, dbgFrames)).toFixed(2) + 'ms t' + tN + ' c' + coN + ' w' + twN;
+      dbgAcc = 0; dbgFrames = 0; dbgWork = 0;
+    }
+    R.Font.draw(g, dbgText, 2, E.H - 10 - E.safe.bottom, 31, DBG_OPTS);
+  }
+
+  // ---------------------------------------------------------------- input
+  function firstGesture() {
+    if (gestured) return;
+    gestured = true;
+    try { if (R.Audio && R.Audio.init) R.Audio.init(); } catch (e) { warn(e); }
+  }
+  // A touch pointerdown / touchstart is not a user activation (iOS Safari, Chrome): an AudioContext created there
+  // stays suspended. Releases and key presses are activations, so every one retries (a no-op once audio runs).
+  function gestureEnd() { try { if (gestured && R.Audio && R.Audio.init) R.Audio.init(); } catch (e) { warn(e); } }
+  function blocked() { return trPhase === 1 || hasNext || E.rotated; }
+  function ix(clientX) { return Math.floor((clientX - cssL) / cssPer); }
+  function iy(clientY) { return Math.floor((clientY - cssT) / cssPer); }
+
+  function pDown(id, cx, cy) {
+    firstGesture();
+    if (E.paused && !hidden()) setPaused(false);
+    if (ptrId !== null && ptrId === id) releasePointer();        // its "up" was lost (released outside the window)
+    if (ptrId !== null) return;                                  // first pointer only
+    ptrId = id; ptrX = ix(cx); ptrY = iy(cy);
+    ptrLive = !blocked() && !!cur;
+    if (ptrLive && cur.down) cur.down(ptrX, ptrY);
+  }
+  function pMove(id, cx, cy) {
+    if (id !== ptrId) return;
+    ptrX = ix(cx); ptrY = iy(cy);
+    if (ptrLive && cur && cur.move) cur.move(ptrX, ptrY);
+  }
+  function pUp(id, cx, cy, cancelled) {
+    if (id !== ptrId) return;
+    ptrId = null;
+    if (!ptrLive) return;
+    ptrLive = false;
+    if (cancelled) { if (cur && cur.up) cur.up(-9999, -9999); return; }
+    ptrX = ix(cx); ptrY = iy(cy);
+    if (cur && cur.up) cur.up(ptrX, ptrY);
+  }
+
+  function kill(e) { if (e.cancelable) e.preventDefault(); }
+
+  function bind() {
+    var opt = { passive: false }, i;
+    if (window.PointerEvent) {
+      window.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        // A new primary pointer while another one is still tracked: that one's up/cancel never arrived (touch
+        // ids are never reused, so the same-id check in pDown cannot catch it). Without this, input stays dead.
+        if (e.isPrimary && ptrId !== null && ptrId !== e.pointerId) releasePointer();
+        pDown(e.pointerId, e.clientX, e.clientY);
+      }, opt);
+      window.addEventListener('pointermove', function (e) { pMove(e.pointerId, e.clientX, e.clientY); }, opt);
+      window.addEventListener('pointerup', function (e) { gestureEnd(); pUp(e.pointerId, e.clientX, e.clientY, false); }, opt);
+      window.addEventListener('pointercancel', function (e) { pUp(e.pointerId, e.clientX, e.clientY, true); }, opt);
+    } else {
+      // Fallback for browsers without Pointer Events: touches (first finger) and the mouse.
+      window.addEventListener('touchstart', function (e) {
+        var t = e.changedTouches[0];
+        if (ptrId !== null && e.touches && e.touches.length === e.changedTouches.length) releasePointer();   // no other finger is down: the tracked one was lost
+        if (t) pDown('t' + t.identifier, t.clientX, t.clientY);
+      }, opt);
+      window.addEventListener('touchmove', function (e) { for (i = 0; i < e.changedTouches.length; i++) pMove('t' + e.changedTouches[i].identifier, e.changedTouches[i].clientX, e.changedTouches[i].clientY); }, opt);
+      window.addEventListener('touchend', function (e) { gestureEnd(); for (i = 0; i < e.changedTouches.length; i++) pUp('t' + e.changedTouches[i].identifier, e.changedTouches[i].clientX, e.changedTouches[i].clientY, false); }, opt);
+      window.addEventListener('touchcancel', function (e) { for (i = 0; i < e.changedTouches.length; i++) pUp('t' + e.changedTouches[i].identifier, 0, 0, true); }, opt);
+      window.addEventListener('mousedown', function (e) { if (e.button === 0) pDown('m', e.clientX, e.clientY); });
+      window.addEventListener('mousemove', function (e) { pMove('m', e.clientX, e.clientY); });
+      window.addEventListener('mouseup', function (e) { gestureEnd(); pUp('m', e.clientX, e.clientY, false); });
+    }
+    // Kill scroll, pinch, double-tap zoom, long-press menus and selection.
+    var stop = ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'gestureend', 'contextmenu', 'selectstart', 'dblclick', 'dragstart'];
+    for (i = 0; i < stop.length; i++) document.addEventListener(stop[i], kill, opt);
+
+    window.addEventListener('keydown', function (e) {
+      var k = e.key, m;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (k === '`') { E.debug = !E.debug; return; }
+      if (e.repeat) return;
+      firstGesture();
+      if (E.paused && !hidden()) setPaused(false);
+      m = KEYS[k];
+      if (m) { if (cur && cur.key && !blocked()) cur.key(m); e.preventDefault(); }
+      else if (k === 'Escape' || k === 'Backspace') { if (cur && cur.back && !blocked()) cur.back(); e.preventDefault(); }
+    });
+
+    document.addEventListener('visibilitychange', function () { setPaused(hidden()); });
+    window.addEventListener('pagehide', function () { setPaused(true); });
+    window.addEventListener('pageshow', function () { if (!hidden()) setPaused(false); });
+    window.addEventListener('blur', function () { setPaused(true); });
+    window.addEventListener('focus', function () { if (!hidden()) setPaused(false); });
+
+    var relayout = function () { layout(false); };
+    var later = function () { layout(false); setTimeout(relayout, 120); setTimeout(relayout, 450); };   // iOS reports late
+    window.addEventListener('resize', later);
+    window.addEventListener('orientationchange', later);
+    if (window.visualViewport && window.visualViewport.addEventListener) window.visualViewport.addEventListener('resize', relayout);
+  }
+
+  // ---------------------------------------------------------------- boot
+  E.init = function (cv) {
+    var q = '', m;
+    canvas = cv || document.getElementById('game');
+    vctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
+    buf = document.createElement('canvas'); buf.width = W; buf.height = MIN_H;
+    g = buf.getContext('2d', { alpha: false }) || buf.getContext('2d');
+    E.canvas = canvas; E.buffer = buf; E.g = g;
+    probe = document.getElementById('safe');
+    if (!probe) {                                                // shell without a probe: make one
+      probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+        'padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+      document.body.appendChild(probe);
+    }
+    try { q = window.location.search || ''; } catch (e) { q = ''; }
+    if (/[?&]debug\b/.test(q)) E.debug = true;
+    m = /[?&]safe=(\d+),(\d+)/.exec(q);                          // dev aid: ?safe=47,34 fakes the insets (CSS px)
+    if (m) safeOverride = [+m[1], +m[2]];
+    layout(true);
+    return E;
+  };
+
+  E.start = function () {
+    if (started) return;
+    started = true;
+    bind();
+    E.paused = hidden();
+    lastTs = -1;
+    requestAnimationFrame(frame);
+  };
+
+  // Re-run the layout by hand (e.g. after toggling fullscreen).
+  E.relayout = function () { layout(true); };
+
+  R.Engine = E;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/core/save.js ----
+// SHOW ME MY RIVAL 2.0 - R.Save for the 2.0 page: its own storage key, so it can never touch a save of the first game.
+// Same shape of use as before: R.Save.init(storage|null), R.Save.data, R.Save.commit(). Plain JSON only.
+//   data = { v:1, settings:{ muted, haptics }, run:null|object (R.Run2), seen:{ id:true }, meta:{ runs, wins } }
+// Other modules keep their own top-level key in data (for example data.book) or their own storage key (the recorder).
+(function (R) {
+  'use strict';
+  var KEY = 'rival2.save.v1', store = null;
+  function fresh() { return { v: 1, settings: { muted: false, haptics: true }, run: null, seen: {}, meta: { runs: 0, wins: 0 } }; }
+  var S = R.Save = {
+    KEY: KEY, data: fresh(), stale: false,
+    init: function (storage) {
+      store = storage || null; S.data = fresh();
+      try {
+        var d = store && JSON.parse(store.getItem(KEY) || 'null');
+        if (d && typeof d === 'object' && d.v === 1) { var f = fresh(), k; for (k in f) if (d[k] === undefined || d[k] === null && k !== 'run') d[k] = f[k]; S.data = d; }
+      } catch (e) { S.data = fresh(); }
+      return S.data;
+    },
+    commit: function () { try { if (store) { store.setItem(KEY, JSON.stringify(S.data)); return true; } } catch (e) { /* full or blocked: play on in memory */ } return false; },
+    reset: function () { S.data = fresh(); S.commit(); },
+    check: function () { return false; }, changedElsewhere: function () {}
+  };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/core/config.js ----
+// SHOW ME MY RIVAL 2.0 - every number of the shared rule in one place (rule sheet: 2.0-rules/RULES.md, version 2).
+// A fight copies these into its own state (F.cfg), so a room or a test may override any of them for one fight.
+(function (R) {
+  'use strict';
+  // R.MOVES, R.BEATS (key beats value) and R.LOSES_TO come from src/core/rng.js, as in the first game.
+  R.NAME = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
+  R.RULES_VERSION = 2;
+
+  R.Cfg = {
+    hand: ['S', 'S', 'G', 'G', 'F', 'F'],  // the six blows, in the order they are shown
+    base: 1,          // weight of the first blow of a hand
+    ramp: 1,          // added for every blow already thrown from this hand
+    lastBonus: 3,     // added to the last blow of a hand (1,2,3,4,5 then 9)
+    tieStep: 2,       // an even tie adds this to the next blow that lands
+    tieCap: 6,        // ... up to this
+    tieFirst: 'fewer',   // first tie-breaker: fewer blows of that kind left wins ('fewer' | 'none')
+    tieSecond: 'health', // second: less health wins ('health' | 'none')
+    mark: 2,          // each mark of a kind adds this to both blows of that kind
+    tearAt: 9,        // a hit of this size or more tears the kind the loser threw (0 = off)
+    tear: 1,          // each tear makes both blows of that kind hit this much less, never below 1
+    hpP: 30, hpR: 30  // health is per fight
+  };
+  // The Rival's health and how often he throws a random blow instead of his best mix, fights 1 to 7 (rule sheet v2).
+  R.Ladder = [null,
+    { hpR: 14, sloppy: 0.6 }, { hpR: 18, sloppy: 0.6 }, { hpR: 22, sloppy: 0.6 },
+    { hpR: 22, sloppy: 0.3 }, { hpR: 26, sloppy: 0.3 }, { hpR: 30, sloppy: 0.3 }, { hpR: 30, sloppy: 0 }];
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/core/bus.js ----
+// SHOW ME MY RIVAL 2.0 - R.Bus: plain events between modules (pure). The recorder, the book and karma listen here.
+// Events the fight scene and the run send (payloads are plain JSON; see v2/INTERFACES.md):
+//   'run.start' 'fight.start' 'exchange' 'fight.end' 'fire' 'run.end'
+(function (R) {
+  'use strict';
+  var L = {};
+  R.Bus = {
+    on: function (name, fn) { (L[name] = L[name] || []).push(fn); return fn; },
+    off: function (name, fn) { var a = L[name]; if (!a) return; var i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); },
+    emit: function (name, data) { var a = L[name]; if (!a) return; for (var i = 0; i < a.length; i++) { try { a[i](data); } catch (e) { if (R.Bus.onError) R.Bus.onError(e, name); } } }
+  };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/core/rule.js ----
+// SHOW ME MY RIVAL 2.0 - R.Rule: the shared rule "six blows" (pure, plain-JSON state, no DOM, no clock, no random).
+// One fight is one object F. A room or a form of fight 7 adds one SENTENCE: an object of hooks registered under an
+// id with R.Rule.sentence(id, hooks). F stores only the id, so F stays JSON and can be saved, cloned and replayed.
+(function (R) {
+  'use strict';
+  var SENT = {};
+
+  function other(side) { return side === 'p' ? 'r' : 'p'; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function sent(F) { return (F.sentence && SENT[F.sentence]) || null; }
+  function hook(F, name, a, b) { var s = sent(F); return s && s[name] ? s[name](F, a, b) : undefined; }
+
+  function makeHand(kinds) {
+    var out = [];
+    for (var i = 0; i < kinds.length; i++) out.push({ k: kinds[i], spent: false, bonus: 0 });
+    return out;
+  }
+  function fighter(hp, kinds, o) {
+    o = o || {};
+    return { hp: o.hp || hp, max: o.max || o.hp || hp, slots: o.slots ? clone(o.slots) : makeHand(o.hand || kinds),
+      thrown: 0, tears: { S: (o.tears && o.tears.S) || 0, G: (o.tears && o.tears.G) || 0, F: (o.tears && o.tears.F) || 0 }, marks: { S: (o.marks && o.marks.S) || 0, G: (o.marks && o.marks.G) || 0, F: (o.marks && o.marks.F) || 0 } };
+  }
+
+  // opts: { id, sentence, cfg:{overrides}, p:{hp,max,marks,slots,hand}, r:{...}, room:{...} }
+  function newFight(opts) {
+    opts = opts || {};
+    var cfg = clone(R.Cfg), k;
+    if (opts.cfg) for (k in opts.cfg) cfg[k] = opts.cfg[k];
+    var F = { v: 1, id: opts.id || 'fight', sentence: opts.sentence || null, cfg: cfg, turn: 0, pot: 0,
+      p: fighter(cfg.hpP, cfg.hand, opts.p), r: fighter(cfg.hpR, cfg.hand, opts.r),
+      room: opts.room ? clone(opts.room) : {}, over: null, last: null };
+    hook(F, 'setup');
+    return F;
+  }
+
+  function live(F, side) { var n = 0, s = F[side].slots; for (var i = 0; i < s.length; i++) if (!s[i].spent) n++; return n; }
+  function left(F, side, k) { var n = 0, s = F[side].slots; for (var i = 0; i < s.length; i++) if (!s[i].spent && s[i].k === k) n++; return n; }
+
+  // What this blow hits for if it lands now, without the tie bonus. A fact both fighters can see.
+  function weight(F, side, slot) {
+    var f = F[side], s = f.slots[slot], c = F.cfg;
+    var w = c.base + c.ramp * f.thrown + (live(F, side) === 1 ? c.lastBonus : 0) + c.mark * (f.marks[s.k] || 0) + (s.bonus || 0) - c.tear * (f.tears[s.k] || 0);
+    if (w < 1) w = 1;
+    var h = hook(F, 'weight', { side: side, slot: slot, k: s.k, w: w });
+    return typeof h === 'number' ? h : w;
+  }
+  // The slot a side throws when it names a kind: the heaviest live blow of that kind, the first one on a tie.
+  function slotOf(F, side, k) {
+    var s = F[side].slots, best = -1, bw = -1;
+    for (var i = 0; i < s.length; i++) if (!s[i].spent && s[i].k === k) { var w = weight(F, side, i); if (w > bw) { bw = w; best = i; } }
+    return best;
+  }
+  // Kinds a side may throw now. A sentence may narrow them (hook legal) but never to nothing.
+  function legal(F, side) {
+    var out = [];
+    for (var i = 0; i < 3; i++) if (left(F, side, R.MOVES[i]) > 0) out.push(R.MOVES[i]);
+    var h = hook(F, 'legal', { side: side, kinds: out });
+    return (h && h.length) ? h : out;
+  }
+  // Who takes the exchange if both throw kind k now: 'p', 'r' or null (even: nobody is hurt, the tie bonus grows).
+  function tieWinner(F, k) {
+    var c = F.cfg, h = hook(F, 'tie', { k: k });
+    if (h === 'p' || h === 'r' || h === 'even') return h === 'even' ? null : h;
+    if (c.tieFirst === 'fewer') { var a = left(F, 'p', k), b = left(F, 'r', k); if (a < b) return 'p'; if (b < a) return 'r'; }
+    if (c.tieSecond === 'health') { if (F.p.hp < F.r.hp) return 'p'; if (F.r.hp < F.p.hp) return 'r'; }
+    return null;
+  }
+  function tieWhy(F, k) {
+    var c = F.cfg;
+    if (c.tieFirst === 'fewer' && left(F, 'p', k) !== left(F, 'r', k)) return 'fewer';
+    if (c.tieSecond === 'health' && F.p.hp !== F.r.hp) return 'health';
+    return 'even';
+  }
+
+  function refill(F, side) {
+    var s = F[side].slots;
+    for (var i = 0; i < s.length; i++) s[i].spent = false;
+    F[side].thrown = 0;
+  }
+  // A tear never removes a blow (rule sheet v2): both blows of that kind hit cfg.tear less, never below 1.
+  function tear(F, side, k, ev) {
+    if (typeof k === 'number') k = F[side].slots[k].k;
+    F[side].tears[k] = (F[side].tears[k] || 0) + 1;
+    if (ev) ev.push({ t: 'tear', side: side, k: k, n: F[side].tears[k] });
+    return true;
+  }
+  function mend(F, side, k) { var t = F[side].tears; if (k) { if (t[k] > 0) { t[k]--; return k; } return null; } for (var i = 0; i < 3; i++) if (t[R.MOVES[i]] > 0) { t[R.MOVES[i]]--; return R.MOVES[i]; } return null; }
+  function hurt(F, side, n, ev, why) {
+    if (n <= 0) return 0;
+    var f = F[side], floor = hook(F, 'floor', { side: side, dmg: n }) || 0;
+    var to = Math.max(floor, f.hp - n), d = f.hp - to;
+    f.hp = to;
+    if (ev) ev.push({ t: 'hurt', side: side, n: d, why: why || 'hit' });
+    return d;
+  }
+  function heal(F, side, n, ev) {
+    var f = F[side], to = Math.min(f.max, f.hp + n), d = to - f.hp;
+    f.hp = to;
+    if (d > 0 && ev) ev.push({ t: 'heal', side: side, n: d });
+    return d;
+  }
+
+  // One exchange. pm and rm are kinds ('S','G','F') or slot numbers. Changes F and returns the result:
+  // { turn, p:{k,slot,w}, r:{k,slot,w}, won:'p'|'r'|null, why:'beats'|'fewer'|'health'|'even'|<sentence's word>,
+  //   dmg, pot (the tie bonus used), potNow, last:{p,r} (was it the last blow of the hand), ev:[events in order], over }
+  // Events: {t:'hurt',side,n,why} {t:'heal',side,n} {t:'pot',n} {t:'tear',side,k,n} {t:'refill',side}
+  //         {t:'ko',side} and whatever a sentence adds ({t:'room', ...}).
+  function resolve(F, pm, rm) {
+    if (F.over) return null;
+    var ps = typeof pm === 'number' ? pm : slotOf(F, 'p', pm), rs = typeof rm === 'number' ? rm : slotOf(F, 'r', rm);
+    var P = F.p.slots[ps], Q = F.r.slots[rs];
+    if (!P || !Q || P.spent || Q.spent) throw new Error('rule: that blow is not in the hand');
+    var res = { turn: ++F.turn, p: { k: P.k, slot: ps, w: weight(F, 'p', ps) }, r: { k: Q.k, slot: rs, w: weight(F, 'r', rs) },
+      won: null, why: 'even', dmg: 0, pot: 0, potNow: 0, last: { p: live(F, 'p') === 1, r: live(F, 'r') === 1 }, ev: [], over: null };
+    if (P.k === Q.k) { res.won = tieWinner(F, P.k); res.why = res.won ? tieWhy(F, P.k) : 'even'; }
+    else { res.won = R.BEATS[P.k] === Q.k ? 'p' : 'r'; res.why = 'beats'; }
+    hook(F, 'before', res);                       // a sentence may change res.won / res.why here
+    if (res.won) {
+      var w = res.won, l = other(w);
+      res.pot = F.pot; res.dmg = res[w].w + F.pot; F.pot = 0;
+      hook(F, 'hit', res);                        // a sentence may change res.dmg, or push events of its own
+      if (res.dmg > 0) {
+        res.dmg = hurt(F, l, res.dmg, res.ev, 'hit');
+        if (F.cfg.tearAt && res.dmg >= F.cfg.tearAt && F[l].hp > 0) { tear(F, l, res[l].k, null); res.torn = { side: l, k: res[l].k }; }
+      }
+    } else {
+      F.pot = Math.min(F.cfg.tieCap, F.pot + F.cfg.tieStep);
+      res.ev.push({ t: 'pot', n: F.pot });
+    }
+    res.potNow = F.pot;
+    P.spent = true; Q.spent = true; F.p.thrown++; F.r.thrown++;
+    if (res.torn) res.ev.push({ t: 'tear', side: res.torn.side, k: res.torn.k, n: F[res.torn.side].tears[res.torn.k] });
+    hook(F, 'after', res);                        // room state moves here; may hurt, heal, tear, push events
+    if (live(F, 'p') === 0) { refill(F, 'p'); res.ev.push({ t: 'refill', side: 'p' }); }
+    if (live(F, 'r') === 0) { refill(F, 'r'); res.ev.push({ t: 'refill', side: 'r' }); }
+    if (F.r.hp <= 0 || F.p.hp <= 0) {
+      var winner = F.r.hp <= 0 ? 'p' : 'r';       // if both fall in one exchange, the player has won
+      F.over = { winner: winner, finisher: res[winner].k, turn: F.turn, by: res.won === winner ? 'blow' : 'room' };
+      res.ev.push({ t: 'ko', side: other(winner) });
+    }
+    res.over = F.over;
+    F.last = { p: res.p.k, r: res.r.k, won: res.won, why: res.why, dmg: res.dmg };
+    return res;
+  }
+
+  // The same exchange on a copy: what would happen, F untouched. For bots, the Rival's mind and button previews.
+  function peek(F, pm, rm) { var C = clone(F); var res = resolve(C, pm, rm); res.F = C; return res; }
+
+  R.Rule = {
+    sentence: function (id, hooks) { hooks.id = id; SENT[id] = hooks; return hooks; },
+    sentences: SENT, sentenceOf: sent,
+    newFight: newFight, resolve: resolve, peek: peek, clone: clone, other: other,
+    weight: weight, slotOf: slotOf, legal: legal, live: live, left: left, tieWinner: tieWinner, tieWhy: tieWhy,
+    hurt: hurt, heal: heal, tear: tear, mend: mend, refill: refill, makeHand: makeHand
+  };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/core/mind.js ----
+// SHOW ME MY RIVAL 2.0 - R.Mind: how a seat picks its blow (pure). It looks a few exchanges ahead with the real rule
+// (R.Rule.peek, so every room sentence is understood without extra code), solves each exchange as a small game of
+// mixes, and plays the mix. It reads nothing but the public state F, and it is asked BEFORE the other seat chooses.
+(function (R) {
+  'use strict';
+  var Rule;
+
+  // Value of the 3x3 (or smaller) zero-sum game A[i][j] for the row player, and the row mix that earns it.
+  function solve(A, nr, nc, mix) {
+    var best = -1e9, bp = [0, 0, 0], i, j, r1, r2, c1, c2, x, v;
+    function ev(p) { var m = 1e9; for (var c = 0; c < nc; c++) { var s = 0; for (var r = 0; r < nr; r++) s += p[r] * A[r][c]; if (s < m) m = s; } return m; }
+    for (i = 0; i < nr; i++) { x = [0, 0, 0]; x[i] = 1; v = ev(x); if (v > best) { best = v; bp = x; } }
+    for (r1 = 0; r1 < nr; r1++) for (r2 = r1 + 1; r2 < nr; r2++) for (c1 = 0; c1 < nc; c1++) for (c2 = c1 + 1; c2 < nc; c2++) {
+      var a = A[r1][c1], b = A[r1][c2], c = A[r2][c1], d = A[r2][c2], den = (a - b) - (c - d);
+      if (Math.abs(den) < 1e-12) continue;
+      var t = (d - c) / den; if (t < 0 || t > 1) continue;
+      x = [0, 0, 0]; x[r1] = t; x[r2] = 1 - t; v = ev(x); if (v > best + 1e-12) { best = v; bp = x; }
+    }
+    if (nr === 3 && nc === 3) {      // full support: x.A = v on every column, sum x = 1
+      var M = [], k, pv, f, ok = true;
+      for (j = 0; j < 3; j++) M.push([A[0][j], A[1][j], A[2][j], -1, 0]);
+      M.push([1, 1, 1, 0, 1]);
+      for (i = 0; i < 4 && ok; i++) {
+        pv = i; for (k = i; k < 4; k++) if (Math.abs(M[k][i]) > Math.abs(M[pv][i])) pv = k;
+        if (Math.abs(M[pv][i]) < 1e-12) { ok = false; break; }
+        var tmp = M[i]; M[i] = M[pv]; M[pv] = tmp;
+        for (k = 0; k < 4; k++) if (k !== i) { f = M[k][i] / M[i][i]; for (j = i; j < 5; j++) M[k][j] -= f * M[i][j]; }
+      }
+      if (ok) {
+        x = [M[0][4] / M[0][0], M[1][4] / M[1][1], M[2][4] / M[2][2]];
+        if (x[0] > -1e-9 && x[1] > -1e-9 && x[2] > -1e-9) { for (i = 0; i < 3; i++) if (x[i] < 0) x[i] = 0; v = ev(x); if (v > best + 1e-12) { best = v; bp = x; } }
+      }
+    }
+    if (mix) { mix[0] = bp[0]; mix[1] = bp[1]; mix[2] = bp[2]; }
+    return best;
+  }
+
+  // How good F looks for `side`, -1..1, when the looking ahead stops. A sentence may add its own term (hook value).
+  function stand(F, side) {
+    if (F.over) return F.over.winner === side ? 1 : -1;
+    var me = F[side], he = F[Rule.other(side)];
+    var v = (me.hp / me.max - he.hp / he.max) * 0.8;
+    var s = Rule.sentenceOf(F);
+    if (s && s.value) v += s.value(F, side) || 0;
+    return v > 0.95 ? 0.95 : v < -0.95 ? -0.95 : v;
+  }
+
+  function value(F, side, depth, mixOut, kindsOut) {
+    if (F.over || depth <= 0) return stand(F, side);
+    var opp = Rule.other(side), mine = Rule.legal(F, side), his = Rule.legal(F, opp), A = [], i, j;
+    for (i = 0; i < mine.length; i++) {
+      A.push([]);
+      for (j = 0; j < his.length; j++) {
+        var res = side === 'p' ? Rule.peek(F, mine[i], his[j]) : Rule.peek(F, his[j], mine[i]);
+        A[i].push(value(res.F, side, depth - 1));
+      }
+    }
+    if (kindsOut) for (i = 0; i < mine.length; i++) kindsOut.push(mine[i]);
+    return solve(A, mine.length, his.length, mixOut);
+  }
+
+  // opts: { side:'r', depth:3, skill:0..1 (the share of turns it thinks; the rest it throws any legal blow) }
+  // Returns { k, slot, mix:{S,G,F}, thought:bool }.
+  function choose(F, rng, opts) {
+    Rule = R.Rule; opts = opts || {};
+    var side = opts.side || 'r', kinds = Rule.legal(F, side), mixm = { S: 0, G: 0, F: 0 }, k, i;
+    var thought = !(typeof opts.skill === 'number' && rng.next() >= opts.skill);
+    if (kinds.length === 1) { k = kinds[0]; mixm[k] = 1; }
+    else if (!thought) { k = kinds[rng.int(kinds.length)]; for (i = 0; i < kinds.length; i++) mixm[kinds[i]] = 1 / kinds.length; }
+    else {
+      var mix = [0, 0, 0], ks = [];
+      value(F, side, opts.depth || 3, mix, ks);
+      var u = rng.next(), s = 0; k = null;
+      for (i = 0; i < ks.length; i++) { mixm[ks[i]] = mix[i]; s += mix[i]; if (k === null && u < s) k = ks[i]; }
+      if (k === null) for (i = ks.length - 1; i >= 0; i--) if (mix[i] > 0) { k = ks[i]; break; }
+      if (k === null) k = ks[0];
+    }
+    return { k: k, slot: Rule.slotOf(F, side, k), mix: mixm, thought: thought };
+  }
+
+  R.Mind = { choose: choose, value: function (F, side, depth) { Rule = R.Rule; return value(F, side, depth); }, solve: solve, stand: function (F, s) { Rule = R.Rule; return stand(F, s); } };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/fights/hunt.rule.js ----
+// SHOW ME MY RIVAL 2.0 - the hunt's sentence, first stage "the steps" (pure):
+//   "Only your Strikes hurt him. Every other win buys steps."
+// He walks at you down a road. F.room.gap is the steps between you (0..gapMax). A Guard or Feint of yours that wins
+// does no damage and throws him back (the heavier the blow, the further). Every blow of his that lands hurts as
+// always and brings him a step closer. At no steps he has you: a beating (F.room.caught), which hurts, tears the
+// kind of blow you threw, and then he lets you run to gapStart again.
+// The stage cannot kill you until its rule has been seen working once (one Strike landed and one step bought).
+(function (R) {
+  'use strict';
+  var D = { gap: 3, gapStart: 3, gapMax: 5, beat: 6, heavy: 5, walk: 0, runup: 0 };
+  R.Rule.sentence('hunt.steps', {
+    text: 'ONLY YOUR STRIKES HURT HIM. EVERY OTHER WIN BUYS STEPS',
+    defaults: D,
+    setup: function (F) {
+      var r = F.room, k;
+      for (k in D) if (typeof r[k] !== 'number') r[k] = D[k];
+      r.caught = 0; r.struck = 0; r.bought = 0;
+    },
+    weight: function (F, c) { return (F.room.runup && c.side === 'p' && c.k === 'S') ? c.w + F.room.runup * F.room.gap : c.w; },
+    hit: function (F, res) {
+      if (res.won === 'p' && res.p.k !== 'S') {
+        var n = res.dmg >= F.room.heavy ? 2 : 1;
+        res.steps = n; res.dmg = 0; res.why = res.why === 'beats' ? 'steps' : res.why;
+      }
+    },
+    after: function (F, res) {
+      var r = F.room, Rule = R.Rule;
+      if (res.won === 'p') {
+        if (res.p.k === 'S') r.struck++;
+        else { var to = Math.min(r.gapMax, r.gap + (res.steps || 1)); res.ev.push({ t: 'room', what: 'back', n: to - r.gap, gap: to }); r.gap = to; r.bought++; }
+      } else if (res.won === 'r' || r.walk) {
+        r.gap = Math.max(0, r.gap - 1);
+        res.ev.push({ t: 'room', what: 'closer', n: 1, gap: r.gap });
+        if (r.gap === 0 && F.p.hp > 0) {
+          r.caught++;
+          res.ev.push({ t: 'room', what: 'caught', n: r.caught, beat: r.beat });
+          Rule.hurt(F, 'p', r.beat, res.ev, 'beating');
+          Rule.tear(F, 'p', res.p.k, res.ev);
+          r.gap = r.gapStart;
+          res.ev.push({ t: 'room', what: 'run', gap: r.gap });
+        }
+      }
+    },
+    // Until the rule has been seen working once, the stage leaves you your last point.
+    floor: function (F, c) { return (c.side === 'p' && !(F.room.struck && F.room.bought)) ? 1 : 0; },
+    // The road counts for the one looking ahead: steps are worth a little health.
+    value: function (F, side) { var v = (F.room.gap - F.room.gapStart) * 0.04; return side === 'p' ? v : -v; }
+  });
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/fights/kiln.rule.js ----
+// SHOW ME MY RIVAL 2.0 - the Kiln's one sentence (pure): "Here a blow you keep gets heavier twice as fast."
+// Every blow is an iron in the fire. It is the shared rule with the ramp doubled, for both fighters: 1, 3, 5, 7, 9, then 14.
+(function (R) {
+  'use strict';
+  R.Rule.sentence('kiln', {
+    text: 'HERE A BLOW YOU KEEP GETS HEAVIER TWICE AS FAST',
+    setup: function (F) { F.cfg.ramp = F.cfg.ramp * 2; }
+  });
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/art/draw.js ----
+// SHOW ME MY RIVAL 2.0 - R.D: flat pixel drawing on the engine's canvas. Whole pixels only: no blur, no glow, no
+// gradient, no smoothing. Colours are palette numbers of R.Pal (0 draws nothing).
+(function (R) {
+  'use strict';
+  var xs = [];
+  function col(g, c) { g.fillStyle = R.Pal.hex[c] || '#000'; }
+  function rect(g, x, y, w, h, c) { if (!c || w <= 0 || h <= 0) return; col(g, c); g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+  // Filled polygon, pts = [x0,y0,x1,y1,...]. Even-odd, sampled at pixel centres, drawn as one-pixel-high runs.
+  function poly(g, pts, c) {
+    if (!c) return;
+    var n = pts.length >> 1, y0 = 1e9, y1 = -1e9, i, j, y;
+    for (i = 0; i < n; i++) { if (pts[i * 2 + 1] < y0) y0 = pts[i * 2 + 1]; if (pts[i * 2 + 1] > y1) y1 = pts[i * 2 + 1]; }
+    y0 = Math.floor(y0); y1 = Math.ceil(y1);
+    col(g, c);
+    for (y = y0; y < y1; y++) {
+      var sy = y + 0.5, k = 0;
+      for (i = 0, j = n - 1; i < n; j = i++) {
+        var ay = pts[i * 2 + 1], by = pts[j * 2 + 1];
+        if ((ay <= sy && by > sy) || (by <= sy && ay > sy)) xs[k++] = pts[i * 2] + (sy - ay) / (by - ay) * (pts[j * 2] - pts[i * 2]);
+      }
+      if (k < 2) continue;
+      if (k === 2) { if (xs[0] > xs[1]) { var t = xs[0]; xs[0] = xs[1]; xs[1] = t; } }
+      else { xs.length = k; xs.sort(function (a, b) { return a - b; }); }
+      for (i = 0; i + 1 < k; i += 2) { var a = Math.round(xs[i]), b = Math.round(xs[i + 1]); if (b > a) g.fillRect(a, y, b - a, 1); }
+    }
+  }
+  // A line `th` pixels thick, as a polygon (th 1 is stepped pixel by pixel).
+  function line(g, x0, y0, x1, y1, c, th) {
+    if (!c) return;
+    th = th || 1;
+    if (th <= 1) {
+      col(g, c);
+      x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+      var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, e = dx + dy, guard = 0;
+      while (guard++ < 2000) { g.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; var e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+      return;
+    }
+    var lx = x1 - x0, ly = y1 - y0, l = Math.sqrt(lx * lx + ly * ly) || 1, nx = -ly / l * th / 2, ny = lx / l * th / 2;
+    poly(g, [x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny], c);
+  }
+  function disc(g, cx, cy, r, c) {
+    if (!c || r <= 0) return; col(g, c);
+    for (var y = -Math.ceil(r); y <= Math.ceil(r); y++) { var w = Math.sqrt(r * r - (y + 0.5) * (y + 0.5)); if (!(w > 0)) continue; var a = Math.round(cx - w), b = Math.round(cx + w); if (b > a) g.fillRect(a, Math.round(cy) + y, b - a, 1); }
+  }
+  function text(g, s, x, y, c, o) { R.Font.draw(g, s, Math.round(x), Math.round(y), c, o); }
+  // Text wrapped to maxPx, centred on cx, first line at y. Returns the height used.
+  function para(g, s, cx, y, maxPx, c, scale) {
+    var lines = R.Font.wrap(s, maxPx, scale || 1), lh = (R.Font.lineH || 9) * (scale || 1);
+    for (var i = 0; i < lines.length; i++) R.Font.draw(g, lines[i], Math.round(cx), Math.round(y + i * lh), c, { align: 'center', scale: scale || 1 });
+    return lines.length * lh;
+  }
+  // The three blows as small flat marks, 7 x 7. Strike: a blade. Guard: a bar held across. Feint: a hook.
+  var ICON = {
+    S: ['......#', '.....##', '....##.', '...##..', '#.##...', '.##....', '#.#....'],
+    G: ['.#####.', '#######', '#######', '#######', '.#####.', '..###..', '...#...'],
+    F: ['..###..', '.#...#.', '.....#.', '....#..', '...#...', '..#....', '..####.']
+  };
+  function icon(g, k, x, y, c, s) {
+    var rows = ICON[k]; if (!rows || !c) return; s = s || 1; col(g, c);
+    for (var j = 0; j < 7; j++) for (var i = 0; i < 7; i++) if (rows[j][i] === '#') g.fillRect(x + i * s, y + j * s, s, s);
+  }
+  R.D = { rect: rect, poly: poly, line: line, disc: disc, text: text, para: para, icon: icon, col: col };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/art/figure.js ----
+// SHOW ME MY RIVAL 2.0 - R.Fig: the two fighters as flat shapes with one inner tone (the plain stage's bodies).
+// The hood is a cloak and the dark in it: no face. The Rival is black, a bone mask and a red scarf, and his six
+// blows are six blades in his back: a blade he has thrown hangs dark until his hand comes back.
+// A pose is a few numbers; R.Fig.mix blends two poses. Authored facing right, feet at (0,0), about 46 pixels tall.
+(function (R) {
+  'use strict';
+  var D;
+  //            lean  crouch arm    ext  blade  stride lift
+  var P = {
+    idle:   [ 0.06, 0.00,  0.55, 0.7, -1.15, 0.30, 0],
+    ready:  [ 0.12, 0.12,  0.20, 0.8, -0.95, 0.45, 0],
+    windS:  [-0.30, 0.05, -2.30, 1.0, -2.75, 0.55, 0],
+    hitS:   [ 0.55, 0.20,  0.05, 1.0,  0.10, 1.00, 0],
+    windG:  [-0.05, 0.10, -0.60, 0.6, -1.57, 0.35, 0],
+    hitG:   [ 0.10, 0.22, -0.25, 0.9, -1.75, 0.50, 0],
+    windF:  [ 0.25, 0.35,  2.20, 0.9,  2.70, 0.50, 0],
+    hitF:   [ 0.40, 0.25, -0.75, 1.0, -0.80, 0.90, 0],
+    recoil: [-0.55, 0.10, -1.90, 0.8, -2.60, -0.35, 2],
+    stagger:[-0.30, 0.25,  1.20, 0.6,  1.90, 0.15, 0],
+    fly:    [-1.10, 0.30, -2.60, 0.9, -3.00, 0.80, 0],
+    kneel:  [ 0.30, 0.75,  1.30, 0.5,  1.45, 0.10, 0],
+    down:   [ 1.45, 0.90,  0.40, 0.6,  0.20, 0.60, 0],
+    walk1:  [ 0.14, 0.02,  0.60, 0.7, -1.05, 0.75, 0],
+    walk2:  [ 0.14, 0.06,  0.50, 0.7, -1.10, -0.55, 0]
+  };
+  function mix(a, b, t) { a = typeof a === 'string' ? P[a] : a; b = typeof b === 'string' ? P[b] : b; var o = []; for (var i = 0; i < 7; i++) o.push(a[i] + (b[i] - a[i]) * t); return o; }
+
+  // o: { who:'p'|'r', pose:name|numbers, x, y, s (scale), flip, t (seconds, for cloth), cols:{body,inner,blade,mask,scarf,dark},
+  //      hand:[{k,spent}] (the Rival's six blades), flat:colour (one colour: a shadow or a flash), noBlade }
+  function draw(g, o) {
+    D = R.D;
+    var p = typeof o.pose === 'string' ? (P[o.pose] || P.idle) : o.pose, s = o.s || 1, f = o.flip ? -1 : 1, X = o.x, Y = o.y - (p[6] || 0) * s;
+    var who = o.who, c = o.cols || {}, flat = o.flat || 0, t = o.t || 0, big = who === 'r' ? 1.18 : 1;
+    var body = flat || c.body, inner = flat || c.inner || body, bladeC = flat || c.blade, dark = flat || c.dark || 1;
+    s *= big;
+    function px(x) { return X + f * x * s; } function py(y) { return Y + y * s; }
+    var lean = p[0], cr = p[1], hipY = -19 * (1 - cr * 0.55), hipX = -lean * 3;
+    var sn = Math.sin(lean), cs = Math.cos(lean);
+    var chX = hipX + sn * 13, chY = hipY - cs * 13, hdX = chX + Math.sin(lean * 1.25) * 7, hdY = chY - Math.cos(lean * 1.25) * 7;
+    var st = p[5], ff = st * 8, bf = -st * 7;
+    // legs
+    D.line(g, px(hipX - 1), py(hipY), px(bf), py(0), body, Math.max(2, 3 * s));
+    D.line(g, px(hipX + 1), py(hipY), px(ff), py(0), body, Math.max(2, 3 * s));
+    D.rect(g, Math.min(px(ff), px(ff + 3)), py(-1), Math.max(2, 3 * s), Math.max(1, s), body);
+    D.rect(g, Math.min(px(bf), px(bf + 3)), py(-1), Math.max(2, 3 * s), Math.max(1, s), body);
+    // the Rival's six blades, behind the body
+    if (who === 'r' && o.hand && !o.noBlade) {
+      for (var i = 0; i < o.hand.length; i++) {
+        var a = -2.75 + i * 0.36 + lean * 0.5 + Math.sin(t * 1.3 + i) * 0.03, len = o.hand[i].k === 'G' ? 15 : o.hand[i].k === 'F' ? 18 : 21;
+        var bx = chX - 2, by = chY + 3, ex = bx + Math.cos(a) * len, ey = by + Math.sin(a) * len;
+        var bc = flat || (o.hand[i].spent ? (c.spent || 4) : bladeC), th = Math.max(2, (o.hand[i].k === 'G' ? 3 : 2) * s);
+        D.line(g, px(bx), py(by), px(ex), py(ey), bc, th);
+        if (o.hand[i].k === 'F') D.line(g, px(ex), py(ey), px(ex + Math.cos(a + 1.5) * 4), py(ey + Math.sin(a + 1.5) * 4), bc, Math.max(2, 2 * s));
+        if (o.hand[i].k === 'G') D.line(g, px(ex - Math.cos(a + 1.57) * 3), py(ey - Math.sin(a + 1.57) * 3), px(ex + Math.cos(a + 1.57) * 3), py(ey + Math.sin(a + 1.57) * 3), bc, Math.max(2, 2 * s));
+      }
+    }
+    // cloak: shoulders to a hem that hangs behind and swings a little
+    var sway = Math.sin(t * 2.1 + (who === 'r' ? 1 : 0)) * 1.2 - lean * 6, hemB = hipX - 9 + sway, hemF = hipX + 6 + sway * 0.3, hemY = Math.min(-5, hipY + 12);
+    D.poly(g, [px(chX - 5), py(chY - 1), px(chX + 5), py(chY), px(hemF), py(hemY), px(hipX), py(hemY + 2), px(hemB), py(hemY - 1)], body);
+    if (inner !== body) D.poly(g, [px(chX + 1), py(chY + 2), px(chX + 4), py(chY + 2), px(hemF - 1), py(hemY - 2), px(hipX + 1), py(hemY - 1)], inner);
+    // scarf: his alone, red, trailing behind
+    if (who === 'r' && (flat || c.scarf)) {
+      var w1 = Math.sin(t * 3) * 2, w2 = Math.sin(t * 3 + 1.4) * 3;
+      D.poly(g, [px(chX - 3), py(chY - 3), px(chX + 4), py(chY - 2), px(chX + 3), py(chY + 1), px(chX - 9), py(chY + 2 + w1), px(chX - 19 - lean * 8), py(chY + 6 + w2), px(chX - 17 - lean * 8), py(chY + 1 + w2), px(chX - 8), py(chY - 1 + w1)], flat || c.scarf);
+    }
+    // hood and the dark in it
+    D.poly(g, [px(hdX - 6), py(hdY - 3), px(hdX - 3), py(hdY - 8), px(hdX + 3), py(hdY - 7), px(hdX + 6), py(hdY - 2), px(hdX + 5), py(hdY + 5), px(hdX - 5), py(hdY + 5)], body);
+    if (!flat) {
+      if (who === 'r') {
+        D.poly(g, [px(hdX), py(hdY - 4), px(hdX + 5), py(hdY - 3), px(hdX + 5), py(hdY + 2), px(hdX + 2), py(hdY + 5), px(hdX), py(hdY + 2)], c.mask || 10);
+        D.rect(g, Math.min(px(hdX + 2), px(hdX + 4)), py(hdY - 2), Math.max(1, Math.round(2 * s)), Math.max(1, Math.round(s)), dark);
+      } else D.poly(g, [px(hdX + 1), py(hdY - 4), px(hdX + 5), py(hdY - 2), px(hdX + 5), py(hdY + 3), px(hdX + 1), py(hdY + 3)], dark);
+    }
+    // the arm and the blade in the hand: the brightest thing on the screen
+    var shX = chX + 2, shY = chY + 2, hx = shX + Math.cos(p[2]) * 9 * p[3], hy = shY + Math.sin(p[2]) * 9 * p[3];
+    D.line(g, px(shX), py(shY), px(hx), py(hy), body, Math.max(2, 3 * s));
+    if (!o.noBlade) {
+      var bl = who === 'r' ? 24 : 22, tx = hx + Math.cos(p[4]) * bl, ty = hy + Math.sin(p[4]) * bl;
+      D.line(g, px(hx), py(hy), px(tx), py(ty), bladeC, Math.max(2, 2 * s));
+      D.line(g, px(hx - Math.sin(p[4]) * 2), py(hy + Math.cos(p[4]) * 2), px(hx + Math.sin(p[4]) * 2), py(hy - Math.cos(p[4]) * 2), body, Math.max(2, 2 * s));
+      o.tip = { x: px(tx), y: py(ty) }; o.grip = { x: px(hx), y: py(hy) };
+    }
+    o.head = { x: px(hdX), y: py(hdY) }; o.chest = { x: px(chX), y: py(chY) };
+    return o;
+  }
+  R.Fig = { draw: draw, mix: mix, P: P };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/art/hud.js ----
+// SHOW ME MY RIVAL 2.0 - R.Hud: what the fight shows besides the fight: two health bars, two hands, the tie bonus.
+// Every figure on it is a fact of the rule. `view` is a fight state F (or a copy of it frozen for the animation).
+(function (R) {
+  'use strict';
+  var INK = 10, DIM = 5, BACK = 2, EDGE = 4, HOT = 23;
+  function bar(g, x, y, w, hp, max, lag, c) {
+    var D = R.D;
+    D.rect(g, x, y, w, 5, BACK);
+    if (lag > hp) D.rect(g, x, y, Math.round(w * Math.min(1, lag / max)), 5, HOT);
+    D.rect(g, x, y, Math.round(w * Math.max(0, hp) / max), 5, c);
+    R.Font.draw(g, String(Math.max(0, hp)), x + w + 4, y - 1, INK);
+  }
+  // His bar, y 0..15: health, what his next blow weighs, his six blows.
+  function his(g, view, lag, rule) {
+    var D = R.D, s = view.r.slots, i, w = -1;
+    D.rect(g, 0, 0, 180, 16, 1);
+    bar(g, 4, 5, 84, view.r.hp, view.r.max, lag, 18);
+    for (i = 0; i < s.length; i++) { D.icon(g, s[i].k, 124 + i * 9 + (i > 1 ? 1 : 0) + (i > 3 ? 1 : 0), 4, s[i].spent ? EDGE : INK); if (!s[i].spent && w < 0) w = i; }
+    if (w >= 0 && rule) R.Font.draw(g, String(rule.weight(view, 'r', w)), 119, 4, HOT, { align: 'right' });
+  }
+  function yours(g, view, lag, y) {
+    var D = R.D;
+    D.rect(g, 0, y, 180, 12, 1);
+    bar(g, 4, y + 4, 84, view.p.hp, view.p.max, lag, INK);
+    if (view.pot > 0) R.Font.draw(g, 'NEXT HIT +' + view.pot, 176, y + 3, HOT, { align: 'right' });
+  }
+  // The three buttons. st: { y, h, pressed:kind|null, on:bool (may be tapped), marks:fn(kind)->colour }
+  function rects(y, h) { return [{ k: 'S', x: 2, y: y, w: 57, h: h }, { k: 'G', x: 61, y: y, w: 58, h: h }, { k: 'F', x: 121, y: y, w: 57, h: h }]; }
+  function hand(g, view, st, rule) {
+    var D = R.D, rs = rects(st.y, st.h), i, j;
+    D.rect(g, 0, st.y - 2, 180, st.h + 4, 1);
+    for (i = 0; i < 3; i++) {
+      var b = rs[i], k = b.k, n = rule.left(view, 'p', k), can = n > 0 && st.on, down = st.pressed === k && can;
+      var fg = down ? 1 : (n > 0 ? INK : EDGE), bgc = down ? INK : BACK, mc = st.marks ? st.marks(k) : 0;
+      D.rect(g, b.x, b.y, b.w, b.h, n > 0 ? (down ? INK : EDGE) : 3);
+      D.rect(g, b.x + 1, b.y + 1, b.w - 2, b.h - 2, bgc);
+      if (mc && n > 0) D.rect(g, b.x + 1, b.y + 1, b.w - 2, 2, mc);
+      D.icon(g, k, b.x + 5, b.y + 7, fg, 3);
+      R.Font.draw(g, R.NAME[k], b.x + (b.w >> 1), b.y + 32, fg, { align: 'center' });
+      var s = view.p.slots, shown = 0;
+      for (j = 0; j < s.length; j++) if (s[j].k === k) { D.icon(g, k, b.x + (b.w >> 1) - 9 + shown * 11, b.y + 44, s[j].spent ? (down ? 8 : EDGE) : fg); shown++; }
+      if (n > 0) {
+        var slot = rule.slotOf(view, 'p', k), w = rule.weight(view, 'p', slot) + view.pot;
+        R.Font.draw(g, String(w), b.x + b.w - 6, b.y + 8, down ? 1 : HOT, { align: 'right', scale: 2 });
+        if (rule.left(view, 'r', k) > 0) {
+          var tw = rule.tieWinner(view, k);
+          R.Font.draw(g, tw === 'p' ? 'TIE: YOURS' : tw === 'r' ? 'TIE: HIS' : 'TIE: +' + view.cfg.tieStep, b.x + (b.w >> 1), b.y + 57, tw === 'p' ? fg : (down ? 3 : 7), { align: 'center' });
+        }
+      } else R.Font.draw(g, 'SPENT', b.x + (b.w >> 1), b.y + 57, EDGE, { align: 'center' });
+    }
+  }
+  function hitTest(x, y, st) { var rs = rects(st.y, st.h); for (var i = 0; i < 3; i++) if (x >= rs[i].x && x < rs[i].x + rs[i].w && y >= rs[i].y && y < rs[i].y + rs[i].h) return rs[i].k; return null; }
+  // A card over the fight: a few short lines, centred. Returns nothing; the scene waits for the tap.
+  function card(g, rect, lines, o) {
+    var D = R.D, lh = 11, i, n = 0, wrapped = [];
+    o = o || {};
+    for (i = 0; i < lines.length; i++) { var w = R.Font.wrap(lines[i], rect.w - 28); for (var j = 0; j < w.length; j++) wrapped.push({ s: w[j], head: i === 0 && o.head }); wrapped.push(null); }
+    wrapped.pop(); n = wrapped.length;
+    var h = n * lh + 22, y = rect.y + Math.round((rect.h - h) / 2);
+    D.rect(g, rect.x + 6, y, rect.w - 12, h, INK); D.rect(g, rect.x + 7, y + 1, rect.w - 14, h - 2, 1);
+    for (i = 0; i < n; i++) if (wrapped[i]) R.Font.draw(g, wrapped[i].s, rect.x + (rect.w >> 1), y + 8 + i * lh, wrapped[i].head ? HOT : INK, { align: 'center' });
+    if (o.tap) R.Font.draw(g, 'TAP', rect.x + (rect.w >> 1), y + h + 4, 7, { align: 'center' });
+  }
+  R.Hud = { his: his, yours: yours, hand: hand, hitTest: hitTest, card: card, bar: bar };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/art/stage0.js ----
+// SHOW ME MY RIVAL 2.0 - R.Stage0: the plain stage. It has the interface of the move library (R.Beats.stage) and
+// stands in until that library is in the build. One exchange is four drawings held on a stepped clock: a wind-up,
+// a smear, the contact and the recoil. The heavier the blow, the longer the wind-up and the longer the hit holds.
+//   place = { bg:[far, mid, near] palette numbers, accent, floor (0..1 of H), you:{body,inner,blade,dark},
+//             he:{body,inner,blade,mask,scarf,dark,spent}, back(g, x, y, W, H, t, st), front(g, x, y, W, H, t, st), shadows:bool }
+(function (R) {
+  'use strict';
+  var STEP = 1 / 12;
+  var YOU = { body: 11, inner: 12, blade: 23, dark: 1 }, HE = { body: 1, inner: 2, blade: 23, mask: 10, scarf: 18, dark: 1, spent: 5 };
+  var WIND = { S: 'windS', G: 'windG', F: 'windF' }, HIT = { S: 'hitS', G: 'hitG', F: 'hitF' };
+
+  function stage(o) {
+    var W = o.W, H = o.H, place = o.place || {}, bg = place.bg || [1, 2, 3], t = 0;
+    var floorY = Math.round(H * (place.floor || 0.8));
+    var you = { who: 'p', pose: 'idle', x: 52, home: 52, cols: place.you || YOU, flash: 0 };
+    var he = { who: 'r', pose: 'idle', x: W - 52, home: W - 52, cols: place.he || HE, flash: 0, flip: true, hand: null, far: 1 };
+    var seq = null, seqT = 0, shake = 0, cut = null, num = null;
+    var st = { W: W, H: H, you: you, he: he, floorY: floorY, far: 1, t: 0 };
+
+    function key(tm, fn) { seq.push({ t: tm, fn: fn, done: false }); }
+    function play(x) {
+      var w = Math.max(1, x.weight || 1), heavy = Math.min(1, (w - 1) / 10), wind = 0.30 + heavy * 0.45, hold = 0.14 + heavy * 0.30;
+      var yw = x.won === 'you', hw = x.won === 'he', mid = W / 2, cues = [];
+      seq = []; seqT = 0;
+      var tHit = wind + 0.09, tEnd = tHit + hold + 0.42;
+      key(0, function () { you.pose = WIND[x.you]; he.pose = WIND[x.he]; you.x = you.home - (yw ? 6 : 2); he.x = he.home + (hw ? 6 : 2); });
+      key(wind, function () {   // the smear: one drawing, bodies jump to contact
+        you.pose = HIT[x.you]; he.pose = HIT[x.he]; you.x = mid - 17; he.x = mid + 17;
+        cut = { t: 0.09, k: yw ? x.you : hw ? x.he : null, dir: yw ? 1 : -1 };
+      });
+      key(tHit, function () {
+        if (yw) { he.pose = 'recoil'; he.flash = 0.09; he.x = mid + 22 + heavy * 10; shake = 2 + heavy * 5; }
+        else if (hw) { you.pose = 'recoil'; you.flash = 0.09; you.x = mid - 22 - heavy * 10; shake = 2 + heavy * 5; }
+        else { shake = 2; you.x = mid - 20; he.x = mid + 20; }
+        if (x.shown) num = { n: x.shown, x: yw ? he.x : you.x, y: floorY - 62, t: 0.9, c: yw ? 23 : 19 };
+      });
+      key(tHit + hold, function () { if (yw) he.pose = 'stagger'; else if (hw) you.pose = 'stagger'; });
+      key(tEnd - 0.12, function () { you.pose = 'ready'; he.pose = 'ready'; you.x = you.home; he.x = he.home; });
+      key(tEnd, function () { you.pose = 'idle'; he.pose = 'idle'; seq = null; });
+      cues.push({ t: 0, name: 'windup' }, { t: tHit, name: 'hit' }, { t: tEnd - 0.12, name: 'land' });
+      return { sec: tEnd, cues: cues };
+    }
+    function update(dt) {
+      t += dt; st.t = t;
+      if (shake > 0) shake = Math.max(0, shake - dt * 22);
+      if (you.flash > 0) you.flash -= dt; if (he.flash > 0) he.flash -= dt;
+      if (cut) { cut.t -= dt; if (cut.t <= 0) cut = null; }
+      if (num) { num.t -= dt; if (num.t <= 0) num = null; }
+      if (!seq) return;
+      seqT += dt;
+      for (var i = 0; seq && i < seq.length; i++) if (!seq[i].done && seqT >= seq[i].t) { seq[i].done = true; seq[i].fn(); }
+    }
+    function body(g, f, x, y, x0, y0, s, flat) {
+      return R.Fig.draw(g, { who: f.who, pose: f.pose, x: x0 + x, y: y0 + y, s: s, flip: f.flip, t: Math.floor(t / STEP) * STEP, cols: f.cols, hand: f.hand, flat: flat });
+    }
+    function draw(g, x, y) {
+      var D = R.D, sx = shake > 0 ? Math.round((Math.floor(t / 0.04) % 2 ? 1 : -1) * shake) : 0;
+      g.save(); g.beginPath(); g.rect(x, y, W, H); g.clip();
+      D.rect(g, x, y, W, H, bg[0]);
+      if (place.back) place.back(g, x + sx, y, W, H, t, st);
+      if (place.shadows) {            // the fighters' own shapes, huge, on the back wall
+        body(g, you, (you.x - W / 2) * 1.9 + W / 2 - 14, floorY + 6, x + sx, y, 2.6, bg[1]);
+        body(g, he, (he.x - W / 2) * 1.9 + W / 2 + 14, floorY + 6, x + sx, y, 2.6, bg[1]);
+      }
+      D.rect(g, x, y + floorY, W, H - floorY, bg[2]);
+      if (place.mid) place.mid(g, x + sx, y, W, H, t, st);
+      var far = st.far, hs = far, hy = floorY - (1 - far) * (floorY - H * 0.52), hx = he.x + (1 - far) * (W * 0.62 - he.x) * (seq ? 0 : 1);
+      if (seq) { hs = 1; hy = floorY; hx = he.x; }
+      body(g, he, hx, hy, x + sx, y, hs, he.flash > 0 ? 23 : 0);
+      var yo = body(g, you, you.x, floorY, x + sx, y, 1, you.flash > 0 ? 23 : 0);
+      if (cut && cut.k) {             // the one impact drawing: a wedge of white along the blow
+        var cx = x + W / 2, cy = y + floorY - 26, d = cut.dir;
+        D.poly(g, [cx - 44 * d, cy + 12, cx + 40 * d, cy - 10, cx + 46 * d, cy - 4, cx - 40 * d, cy + 16], 23);
+        D.poly(g, [cx - 30 * d, cy + 22, cx + 34 * d, cy + 2, cx + 36 * d, cy + 5, cx - 28 * d, cy + 24], place.accent || 20);
+      }
+      if (place.front) place.front(g, x + sx, y, W, H, t, st);
+      if (num) R.Font.draw(g, String(num.n), x + Math.round(num.x), y + Math.round(num.y - (0.9 - num.t) * 14), num.c, { align: 'center', scale: 3 });
+      g.restore();
+      st.youAt = yo;
+    }
+    return {
+      st: st, play: play, update: update, draw: draw,
+      idle: function () { seq = null; you.pose = 'idle'; he.pose = 'idle'; you.x = you.home; he.x = he.home; },
+      skip: function () { if (seq) { for (var i = 0; i < seq.length; i++) if (!seq[i].done) { seq[i].done = true; seq[i].fn(); } } },
+      pose: function (who, name) { (who === 'r' || who === 'he' ? he : you).pose = name; },
+      setHand: function (slots) { he.hand = slots; },          // the Rival's six blades (plain stage only)
+      setFar: function (f) { st.far = f; },                    // 1 = at arm's length, smaller = further up the road
+      busy: function () { return !!seq; }
+    };
+  }
+  R.Stage0 = { stage: stage };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/fights/_fights.js ----
+// SHOW ME MY RIVAL 2.0 - R.Fights: the list of fights the fight scene can play. See v2/INTERFACES.md.
+(function (R) {
+  'use strict';
+  var all = {};
+  R.Fights = {
+    add: function (def) { all[def.id] = def; return def; },
+    get: function (id) { return all[id] || null; },
+    all: all
+  };
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/fights/hunt1.js ----
+// SHOW ME MY RIVAL 2.0 - the ruthless fight 7, first stage: the steps. He walks at you down a road under a black
+// sun. The further he is thrown back, the smaller he stands on the road. When no step is left he has you: the
+// beating, which is played, not watched: one press at the top of it kicks him off and takes back half of it.
+(function (R) {
+  'use strict';
+  var KICK = 3;
+  function far(gap) { return Math.max(0.34, 1 - gap * 0.125); }
+  function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* silent */ } }
+
+  function* beating(sc, ev) {
+    var E = R.Engine, F = sc.F, n = ev.n, first = !R.Save.data.seen.beat, hits = first ? 30 : 14, B = { t: 0, count: 0, h: 0, vh: 0, phase: 'grab', kick: null, ring: 0, flash: 0, x: 0, done: false };
+    sc.hud = false; sc.cover = function (g) { drawBeating(g, sc, B); };
+    try { if (R.Audio.pummel) R.Audio.pummel(true); } catch (e) { /* silent */ }
+    sfx('guard_break'); E.shake(4, 0.3); yield 0.55;
+    B.phase = 'up';
+    for (var i = 1; i <= hits; i++) {
+      B.count = i; B.vh = 34 + i * 3; B.flash = 0.05;
+      sfx('hit', { vol: 0.6 + i / hits * 0.5, pitch: 0.8 + i / hits * 0.7 }); E.shake(2 + Math.round(i / hits * 3), 0.08);
+      if (E.buzz) E.buzz([8]);
+      yield Math.max(0.055, 0.30 - i * (first ? 0.011 : 0.022));
+      if (!first && sc.tapped()) break;                      // a beating you have seen may be cut short
+    }
+    // the top of it: one press kicks him off
+    B.phase = 'top'; B.ring = 1; sc.taps = 0;
+    var win = 1.1, t = 0;
+    sfx('seal');
+    while (t < win && B.kick === null) { yield 0; t += 1 / 60; B.ring = 1 - t / win; if (t > 0.12 && sc.tapped()) B.kick = true; }
+    if (B.kick === null) B.kick = false;
+    if (B.kick) {
+      B.phase = 'kick'; B.flash = 0.12; sfx('clang', { vol: 1 }); sfx('whoosh_s'); E.shake(4, 0.25);
+      R.Rule.heal(F, 'p', KICK, null);
+      yield 0.9;
+    } else {
+      B.phase = 'line'; sfx('whoosh_s', { pitch: 0.6 }); yield 0.38;
+      B.phase = 'hit'; B.flash = 0.16; sfx('deathblow', { vol: 1.2 }); sfx('hit', { vol: 1.3, pitch: 0.45 }); E.hitStop(0.22); E.shake(7, 0.5);
+      if (E.buzz) E.buzz([90]);
+      yield 0.3;
+      B.phase = 'orbit'; yield 1.5;
+      B.phase = 'crash'; B.flash = 0.1; sfx('hit', { vol: 1.1, pitch: 0.6 }); E.shake(6, 0.4); yield 0.6;
+    }
+    R.Save.data.seen.beat = true;
+    try { if (R.Audio.pummel) R.Audio.pummel(false); } catch (e) { /* silent */ }
+    sc.cover = null; sc.hud = true;
+    sc.view = F; sc.lag.p = F.p.hp;
+    sc.say(B.kick ? 'YOU KICKED HIM OFF: ' + (F.room.beat - KICK) + '. YOUR ' + R.NAME[ev.k] + ' IS TORN' : 'HE HAD YOU: ' + F.room.beat + '. YOUR ' + R.NAME[ev.k] + ' IS TORN');
+    if (sc.stage.setFar) sc.stage.setFar(far(F.room.gap));
+    yield 0.8;
+  }
+
+  function drawBeating(g, sc, B) {
+    var E = R.Engine, D = R.D, W = E.W, H = E.H, t = E.time, i;
+    if (B.vh > 0) { B.h += B.vh * 0.016 * 6; B.vh *= 0.86; }
+    var h = B.h, sky = h < 500 ? 12 : h < 1400 ? 7 : 1, ink = sky === 1 ? 10 : 1;
+    D.rect(g, 0, 0, W, H, sky);
+    if (B.flash > 0) { B.flash -= 0.016; D.rect(g, 0, 0, W, H, 23); }
+    // the ground falls away, then the round of the earth
+    if (h < 500) { D.rect(g, 0, H - 60 + h * 0.5, W, H, 1); D.disc(g, 132, 70 + h * 0.2, 26, 1); }
+    else D.disc(g, W / 2, H + 520 - Math.min(380, (h - 500) * 0.3), 560, sky === 1 ? 5 : 1);
+    if (sky === 1) for (i = 0; i < 24; i++) D.rect(g, (i * 53) % W, ((i * 97 + Math.floor(h * 0.4)) % H), 1, 1, 10);
+    for (i = 0; i < 7; i++) { var ly = ((i * 61 + h * 2.2) % (H + 40)) - 20; D.rect(g, (i * 37) % W, ly, 1, 16, ink); }    // speed
+    if (B.phase === 'grab') { R.Fig.draw(g, { who: 'r', pose: 'hitF', x: 112, y: H - 62, s: 2.4, flip: true, t: t, cols: { body: 1, blade: 23, mask: 10, scarf: 18 }, noBlade: true }); R.Fig.draw(g, { who: 'p', pose: 'recoil', x: 70, y: H - 100, s: 1.4, cols: { body: 3, dark: 1 }, noBlade: true }); return; }
+    var cy = Math.round(H * 0.42);
+    if (B.count > 0 && (B.phase === 'up' || B.phase === 'top')) R.Font.draw(g, String(B.count), W >> 1, cy - 96, sky === 1 ? 4 : 13, { align: 'center', scale: 9 });
+    if (B.phase === 'up' || B.phase === 'top') {
+      var bob = Math.round(B.vh * 0.25);
+      R.Fig.draw(g, { who: 'p', pose: 'fly', x: W / 2 - 4, y: cy - bob, s: 1.2, cols: { body: sky === 1 ? 11 : 3, dark: 1 }, noBlade: true });
+      R.Fig.draw(g, { who: 'r', pose: B.vh > 18 ? 'hitF' : 'windF', x: W / 2 + 22, y: cy + 46 - (B.vh > 18 ? 12 : 0), s: 1.5, flip: true, t: t, cols: { body: sky === 1 ? 5 : 1, mask: 10, scarf: 18, blade: 23 }, noBlade: true });
+    }
+    if (B.phase === 'top') {
+      var rr = Math.round(14 + B.ring * 46);
+      D.disc(g, W / 2, cy - 22, rr + 2, 23); D.disc(g, W / 2, cy - 22, rr, sky);
+      R.Fig.draw(g, { who: 'p', pose: 'fly', x: W / 2 - 4, y: cy, s: 1.2, cols: { body: sky === 1 ? 11 : 3, dark: 1 }, noBlade: true });
+      D.rect(g, 0, H - 64, W, 30, 1); R.Font.draw(g, 'TAP: KICK HIM OFF', W >> 1, H - 56, 23, { align: 'center', scale: 1 });
+      D.rect(g, 20, H - 42, Math.round(140 * B.ring), 3, 23);
+    }
+    if (B.phase === 'kick') { R.Fig.draw(g, { who: 'p', pose: 'hitS', x: W / 2 - 14, y: cy, s: 1.3, cols: { body: sky === 1 ? 11 : 3, dark: 1 }, noBlade: true }); R.Fig.draw(g, { who: 'r', pose: 'fly', x: W / 2 + 40 + (E.time % 1) * 30, y: cy + 30 + (E.time % 1) * 60, s: 1.3, flip: true, t: t, cols: { body: sky === 1 ? 5 : 1, mask: 10, scarf: 18 }, noBlade: true }); }
+    if (B.phase === 'line') { B.x += 14; R.Fig.draw(g, { who: 'p', pose: 'fly', x: W / 2 - 4, y: cy, s: 1.2, cols: { body: sky === 1 ? 11 : 3, dark: 1 }, noBlade: true }); D.rect(g, 0, cy - 30, W, 3, 18); R.Fig.draw(g, { who: 'r', pose: 'hitS', x: W + 30 - B.x, y: cy + 10, s: 2.2, flip: true, t: t, cols: { body: sky === 1 ? 5 : 1, mask: 10, scarf: 18 }, noBlade: true }); }
+    if (B.phase === 'hit') { D.rect(g, 0, 0, W, H, 1); D.poly(g, [0, cy - 4, W, cy - 40, W, cy - 12, 0, cy + 30], 23); D.poly(g, [0, cy + 36, W, cy - 2, W, cy + 6, 0, cy + 44], 18); }
+    if (B.phase === 'orbit') {      // across the earth: a small white streak round a black world
+      D.rect(g, 0, 0, W, H, 1); D.disc(g, W / 2, H / 2 - 10, 56, 5); D.disc(g, W / 2 - 6, H / 2 - 16, 50, 4);
+      var a = (E.time * 4.6) % 6.283, ox = W / 2 + Math.cos(a) * 72, oy = H / 2 - 10 + Math.sin(a) * 30;
+      for (i = 0; i < 9; i++) { var a2 = a - i * 0.09; D.rect(g, W / 2 + Math.cos(a2) * 72, H / 2 - 10 + Math.sin(a2) * 30, 2, 2, i < 3 ? 23 : 8); }
+      D.rect(g, ox - 1, oy - 1, 3, 3, 23);
+    }
+    if (B.phase === 'crash') { D.rect(g, 0, 0, W, H, 12); D.rect(g, 0, H - 90, W, 90, 1); D.poly(g, [60, H - 90, 74, H - 150, 82, H - 90], 1); D.poly(g, [84, H - 90, 100, H - 170, 110, H - 90], 1); R.Fig.draw(g, { who: 'p', pose: 'down', x: 88, y: H - 88, s: 1.2, cols: { body: 3, dark: 1 }, noBlade: true }); }
+  }
+
+  R.Fights.add({
+    id: 'hunt1', name: 'THE HUNT', form: 'hunt', stage: 1, sentence: 'hunt.steps', row: 7, hpR: 10, sloppy: 0, depth: 3, music: 'hunt1', fallbackMusic: 'boss2',
+    room: { walk: 0 },
+    place: {
+      bg: [12, 13, 1], accent: 18, floor: 0.82,
+      you: { body: 3, inner: 4, blade: 23, dark: 1 },
+      he: { body: 1, inner: 2, blade: 23, mask: 10, scarf: 18, dark: 1, spent: 6 },
+      back: function (g, x, y, W, H) {
+        var D = R.D, fy = y + Math.round(H * 0.82), hy = y + Math.round(H * 0.52);
+        D.disc(g, x + 128, y + Math.round(H * 0.26), 30, 1);                                // the black sun
+        D.rect(g, x, hy, W, fy - hy, 13);                                                    // the plain
+        D.poly(g, [x + 96, hy, x + 122, hy, x + W + 40, fy, x - 30, fy], 1);                 // the road, running at you
+      }
+    },
+    enter: function (sc) { if (sc.stage.setFar) sc.stage.setFar(far(sc.F.room.gap)); try { if (R.Audio.prowl) R.Audio.prowl(Math.max(0, 3 - sc.F.room.gap)); } catch (e) { /* silent */ } },
+    draw: function (g, sc) {        // the steps between you, counted: a fact, not a hint
+      var D = R.D, r = sc.rect, F = sc.F, n = F.room.gapMax, gap = sc.gapShown === undefined ? F.room.gap : sc.gapShown, i, y = r.y + 6;
+      if (!sc.hud) return;
+      for (i = 0; i < n; i++) D.rect(g, 6 + i * 9, y, 7, 4, i < gap ? 23 : 13);
+      R.Font.draw(g, gap + (gap === 1 ? ' STEP' : ' STEPS'), 6 + n * 9 + 3, y - 2, gap <= 1 ? 18 : 1);
+    },
+    on: function* (sc, res) {
+      var i, ev, F = sc.F;
+      for (i = 0; i < res.ev.length; i++) {
+        ev = res.ev[i];
+        if (ev.t === 'room' && (ev.what === 'back' || ev.what === 'closer')) { sc.gapShown = ev.gap; if (sc.stage.setFar) sc.stage.setFar(far(ev.gap)); sfx('step'); yield 0.25; }
+        if (ev.t === 'room' && ev.what === 'caught') { var tr = null; for (var j = i; j < res.ev.length; j++) if (res.ev[j].t === 'tear') tr = res.ev[j]; yield* beating(sc, { n: ev.n, k: tr ? tr.k : res.p.k }); }
+      }
+      sc.gapShown = undefined;
+      if (sc.stage.setFar) sc.stage.setFar(far(F.room.gap));
+      try { if (R.Audio.prowl) R.Audio.prowl(Math.max(0, 3 - F.room.gap)); } catch (e) { /* silent */ }
+    },
+    ends: false
+  });
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/fights/kiln.js ----
+// SHOW ME MY RIVAL 2.0 - fight 3, the Kiln. The fire is the only light: two black shapes before an orange wall,
+// their shadows huge on it, hundreds of blades hanging above and one great hammer on a chain.
+(function (R) {
+  'use strict';
+  var BL = []; (function () { var s = 7; for (var i = 0; i < 26; i++) { s = (s * 73 + 11) % 997; BL.push([4 + i * 7 + (s % 3), 8 + (s % 34), s % 5 === 0 ? 2 : 1]); } })();
+  R.Fights.add({
+    id: 'kiln', name: 'THE KILN', sentence: 'kiln', row: 3, hpR: 30, sloppy: 0.55, depth: 3, music: 'kiln', fallbackMusic: 'boss',
+    place: {
+      bg: [24, 15, 1], accent: 21, floor: 0.82, shadows: true,
+      you: { body: 2, inner: 14, blade: 23, dark: 1 },
+      he: { body: 1, inner: 16, blade: 23, mask: 10, scarf: 18, dark: 1, spent: 13 },
+      back: function (g, x, y, W, H, t) {
+        var D = R.D, fy = y + Math.round(H * 0.82), fl = Math.floor(t * 6) % 3;
+        // the mouth of the fire, low and wide, the only light
+        D.poly(g, [x + 40, fy, x + 52, fy - 46, x + 90, fy - 58 - fl, x + 128, fy - 46, x + 140, fy], 20);
+        D.poly(g, [x + 56, fy, x + 64, fy - 30, x + 90, fy - 40 - fl * 2, x + 116, fy - 30, x + 124, fy], 21);
+        D.poly(g, [x + 74, fy, x + 80, fy - 14 - fl, x + 90, fy - 22, x + 100, fy - 14 + fl, x + 106, fy], 22);
+      },
+      front: function (g, x, y, W, H, t) {
+        var D = R.D, i, sw = Math.round(Math.sin(t * 0.7) * 2);
+        for (i = 0; i < BL.length; i++) D.rect(g, x + BL[i][0], y, BL[i][2], BL[i][1], 15);       // the hanging blades
+        D.line(g, x + 90, y, x + 90 + sw, y + 30, 15, 1);                                         // the chain
+        D.rect(g, x + 78 + sw, y + 30, 24, 11, 15); D.rect(g, x + 88 + sw, y + 41, 4, 16, 15);    // the great hammer
+      }
+    }
+  });
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/scenes/fight.js ----
+// SHOW ME MY RIVAL 2.0 - the fight scene: one fight under the shared rule, with whatever sentence its room adds.
+// E.go('fight', { fight:'kiln', F?:saved state, sealed?:saved slot }). Contract: v2/INTERFACES.md.
+(function (R) {
+  'use strict';
+  var E, Rule, sc;
+  var WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
+
+  function line(res) {            // one true line about the exchange that just happened
+    var w = res.won, y = WORD[res.p.k], h = WORD[res.r.k];
+    if (!w) return 'BOTH ' + y + '. NEXT HIT +' + res.potNow;
+    if (res.why === 'fewer') return 'BOTH ' + y + '. ' + (w === 'p' ? 'YOU HAD FEWER LEFT: ' : 'HE HAD FEWER LEFT: ') + res.dmg;
+    if (res.why === 'health') return 'BOTH ' + y + '. ' + (w === 'p' ? 'YOU ARE WEAKER: ' : 'HE IS WEAKER: ') + res.dmg;
+    if (res.why === 'steps') return 'YOUR ' + y + ' BEAT HIS ' + h + ': HE IS THROWN BACK';
+    return w === 'p' ? 'YOUR ' + y + ' BEAT HIS ' + h + ': ' + res.dmg : 'HIS ' + h + ' BEAT YOUR ' + y + ': ' + res.dmg;
+  }
+  function leftOf(F, side) { return [Rule.left(F, side, 'S'), Rule.left(F, side, 'G'), Rule.left(F, side, 'F')]; }
+  function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* no sound is not a fault */ } }
+  function music(n) { try { R.Audio.music(n, 0.6); } catch (e) { /* same */ } }
+
+  function* wait(sec) { yield sec; }
+  function* tap() { sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; }
+  function* card(lines, o) { sc.cardLines = lines; sc.cardOpt = o || { tap: true }; yield 0.25; yield* tap(); sc.cardLines = null; sfx('select'); }
+
+  function* main() {
+    var def = sc.def, F = sc.F, G = R.Game, run = G.run, seen = R.Save.data.seen, s = Rule.sentenceOf(F), fightNo = run ? run.fight + 1 : 1;
+    music(def.music && R.Audio && R.Audio.has && R.Audio.has(def.music) ? def.music : (def.fallbackMusic || 'boss'));
+    R.Bus.emit('fight.start', { run: run ? run.n : 0, fight: fightNo, room: def.id, form: def.form || null, stage: def.stage || null, rise: run ? run.rises : 0, F: F });
+    if (def.intro && F.turn === 0) yield* def.intro(sc);
+    if (F.turn === 0) {
+      if (!seen.rule) {
+        yield* card(['SIX BLOWS', 'YOU BOTH HOLD TWO STRIKES, TWO GUARDS, TWO FEINTS. A THROWN BLOW IS SPENT UNTIL ALL SIX ARE THROWN.', 'STRIKE BEATS FEINT. GUARD BEATS STRIKE. FEINT BEATS GUARD.'], { head: true, tap: true });
+        yield* card(['THE LONGER YOU KEEP A BLOW, THE HARDER IT HITS', 'THE NUMBER ON A BUTTON IS WHAT IT HITS FOR NOW. THE LAST OF THE SIX HITS HARDEST.'], { head: true, tap: true });
+        seen.rule = true;
+      }
+      if (s && s.text) yield* card([def.name, s.text], { head: true, tap: true });
+    }
+    while (!F.over) {
+      var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : R.Mind.choose(F, G.rng, { depth: def.depth || 3, skill: 1 - (def.sloppy || 0) });
+      sc.sealed = sealed.slot; G.saveFight(F, sealed.slot);
+      sc.choice = null; sc.picking = true; sc.pickT = E.real || 0; var t0 = Date.now();
+      yield function () { return sc.choice !== null; };
+      sc.picking = false;
+      var ms = Date.now() - t0, pk = sc.choice, before = { p: { pos: F.p.thrown, left: leftOf(F, 'p') }, r: { pos: F.r.thrown, left: leftOf(F, 'r') } };
+      sc.view = Rule.clone(F);
+      var res = Rule.resolve(F, pk, sealed.slot);
+      sc.sealed = null; sc.pressed = null; G.saveFight(F, null);
+      before.p.k = res.p.k; before.p.slot = res.p.slot; before.r.k = res.r.k; before.r.slot = res.r.slot;
+      R.Bus.emit('exchange', { run: run ? run.n : 0, fight: fightNo, room: def.id, form: def.form || null, stage: def.stage || null, rise: run ? run.rises : 0,
+        turn: res.turn, p: before.p, r: before.r, win: res.won, dmg: res.dmg, tie: res.p.k !== res.r.k ? 0 : (res.won ? 1 : 2), hp: { p: F.p.hp, r: F.r.hp }, ms: ms, res: res, F: F });
+      yield* show(res);
+      sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
+      if (sc.stage.setHand) sc.stage.setHand(F.r.slots);
+      if (def.on) yield* def.on(sc, res);
+      sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
+      yield* lessons(res);
+    }
+    yield* finish(F.over);
+  }
+
+  function* show(res) {
+    var F = sc.F, v = sc.view, last = res.over && res.won === res.over.winner;
+    v.p.slots[res.p.slot].spent = true; v.r.slots[res.r.slot].spent = true;       // both blows leave the hands at once
+    if (sc.stage.setHand) sc.stage.setHand(v.r.slots);
+    sc.line = null;
+    if (last) { music(null); yield 0.35; }
+    var w = res.won ? res[res.won].w + res.pot : 1;
+    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: res.last[res.won || 'p'], chain: 0, shown: res.dmg || 0 });
+    var tHit = p.sec * 0.5, i;
+    for (i = 0; i < p.cues.length; i++) if (p.cues[i].name === 'hit') tHit = p.cues[i].t;
+    sfx(res.p.k === 'S' || res.r.k === 'S' ? 'whoosh_s' : 'whoosh_f', { vol: 0.7 });
+    yield tHit;
+    if (res.won) {
+      var heavy = Math.min(1, w / 12);
+      sfx(res.dmg > 0 ? 'hit' : 'clang', { vol: 0.7 + heavy * 0.5, pitch: 1.15 - heavy * 0.5 });
+      if (w >= 9) sfx('deathblow', { vol: 0.8 });
+      if (res.p.k === res.r.k) sfx('clash_' + res.p.k.toLowerCase(), { vol: 0.6 });
+      E.hitStop(0.04 + heavy * 0.14); E.shake(1 + Math.round(heavy * 4), 0.12 + heavy * 0.2);
+      if (E.buzz) E.buzz(res.won === 'r' ? [20 + Math.round(heavy * 60)] : [10]);
+    } else { sfx('clash_' + res.p.k.toLowerCase()); E.shake(1, 0.1); }
+    v.p.hp = F.p.hp; v.r.hp = F.r.hp; v.pot = F.pot;          // the bars move on the hit
+    for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'hurt' && res.ev[i].why !== 'hit') v[res.ev[i].side].hp += res.ev[i].n;   // room damage shows with the room's own scene
+    sc.line = line(res);
+    yield Math.max(0.2, p.sec - tHit);
+    if (res.torn) { sc.line = (res.torn.side === 'p' ? 'YOUR ' : 'HIS ') + WORD[res.torn.k] + ' IS TORN: IT HITS 1 LESS'; sfx('guard_break'); yield 0.9; }
+    for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'refill' && res.ev[i].side === 'p' && !res.over) { sfx('seal', { vol: 0.5 }); break; }
+  }
+
+  function* lessons(res) {
+    var seen = R.Save.data.seen;
+    if (sc.F.over) return;
+    if (res.p.k === res.r.k && !seen.tie) {
+      seen.tie = true;
+      yield* card(['THE SAME BLOW FROM BOTH', 'WHOEVER HAS FEWER OF THAT BLOW LEFT WINS IT. IF THAT IS EVEN, WHOEVER HAS LESS HEALTH. IF THAT IS EVEN TOO, THE NEXT HIT IS 2 HARDER.', 'EVERY BUTTON SAYS WHO WOULD TAKE ITS TIE.'], { head: true, tap: true });
+    } else if (res.torn && !seen.tear) {
+      seen.tear = true;
+      yield* card(['TORN', 'A HIT OF ' + sc.F.cfg.tearAt + ' OR MORE TEARS THE BLOW THE LOSER THREW. BOTH BLOWS OF THAT KIND HIT 1 LESS UNTIL A FIRE MENDS THEM.'], { head: true, tap: true });
+    } else if (sc.F.p.thrown === 0 && sc.F.turn > 0 && !seen.refill) {
+      seen.refill = true;
+      yield* card(['ALL SIX ARE BACK', 'THE COUNT STARTS AGAIN AT 1.'], { head: true, tap: true });
+    }
+  }
+
+  function* finish(over) {
+    var def = sc.def, G = R.Game, run = G.run, fightNo = run ? run.fight + 1 : 1, ending = null;
+    sc.picking = false;
+    if (over.winner === 'p') {
+      if (sc.stage.pose) sc.stage.pose('r', 'kneel');
+      sfx('final_blow'); yield 0.9;
+      if (def.outro) yield* def.outro(sc, over);
+      if (def.ends !== false) {
+        if (R.Karma && R.Karma.ending) ending = yield* R.Karma.ending(sc, { blow: over.finisher, room: def.id, endings: run ? run.endings.slice() : [] });
+        else ending = yield* plainEnding(over);
+      }
+    } else {
+      if (sc.stage.pose) sc.stage.pose('p', 'down');
+      sfx('you_died'); yield 1.2;
+      if (def.lost) yield* def.lost(sc, over);
+    }
+    R.Bus.emit('fight.end', { run: run ? run.n : 0, fight: fightNo, room: def.id, form: def.form || null, stage: def.stage || null, winner: over.winner, finisher: over.finisher, ending: ending, turns: over.turn });
+    G.fightDone(def, over, ending, sc.F);
+  }
+  var END = {
+    S: ['YOU KILLED HIM', 'YOUR LAST BLOW WAS A STRIKE.', 'YOUR STRIKES HIT 2 HARDER FROM NOW ON.'],
+    G: ['YOU SPARED HIM', 'YOUR LAST BLOW WAS A GUARD.', 'YOUR GUARDS HIT 2 HARDER FROM NOW ON.'],
+    F: ['YOU BETRAYED HIM', 'YOUR LAST BLOW WAS A FEINT.', 'YOUR FEINTS HIT 2 HARDER FROM NOW ON.']
+  };
+  function* plainEnding(over) {
+    yield* card(['THE BLOW THAT PUTS HIM DOWN IS THE ENDING'].concat(END[over.finisher]), { head: true, tap: true });
+    return { blow: over.finisher, cost: 0 };
+  }
+
+  var scene = {
+    enter: function (args) {
+      E = R.Engine; Rule = R.Rule; sc = scene;
+      args = args || {};
+      var def = R.Fights.get(args.fight) || R.Fights.get('kiln'), G = R.Game, run = G.run, row = R.Ladder[def.row || 3] || {};
+      if (def.hpR === undefined) def.hpR = row.hpR; if (def.sloppy === undefined) def.sloppy = row.sloppy;
+      var cfg = {}, k; for (k in (def.cfg || {})) cfg[k] = def.cfg[k]; cfg.hpR = def.hpR;
+      sc.def = def;
+      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.room, p: { marks: run && run.marks, tears: run && run.tears } });
+      sc.sealed = (args.F && typeof args.sealed === 'number') ? args.sealed : null;
+      sc.view = sc.F; sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
+      sc.rect = { x: 0, y: 16, w: E.W, h: E.H - 121 };
+      sc.handY = E.H - 90; sc.handH = 88 - (E.safe ? Math.min(8, E.safe.bottom || 0) : 0);
+      var so = { W: sc.rect.w, H: sc.rect.h, pal: R.Pal, place: def.place || {} };
+      sc.stage = (R.Beats && R.Beats.stage && !args.plain) ? R.Beats.stage(so) : R.Stage0.stage(so);
+      if (sc.stage.setHand) sc.stage.setHand(sc.F.r.slots);
+      sc.hud = true; sc.cover = null; sc.cardLines = null; sc.line = null; sc.sayT = 0; sc.picking = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.held = false;
+      if (def.enter) def.enter(sc);
+      sc.co = E.co(main);
+    },
+    say: function (text, sec) { sc.line = text; sc.sayT = sec || 0; },
+    tapped: function () { if (sc.taps > 0) { sc.taps = 0; return true; } return false; },
+    update: function (dt) {
+      sc.stage.update(dt);
+      var l = sc.lag, v = sc.view;
+      if (l.p > v.p.hp) l.p = Math.max(v.p.hp, l.p - dt * 14); else l.p = v.p.hp;
+      if (l.r > v.r.hp) l.r = Math.max(v.r.hp, l.r - dt * 14); else l.r = v.r.hp;
+      if (sc.def.update) sc.def.update(sc, dt);
+    },
+    draw: function (g) {
+      var D = R.D, r = sc.rect, def = sc.def;
+      D.rect(g, 0, 0, E.W, E.H, 1);
+      sc.stage.draw(g, r.x, r.y);
+      if (def.draw) def.draw(g, sc);
+      if (sc.cover) { sc.cover(g, sc); }
+      if (R.Karma && R.Karma.draw) R.Karma.draw(g, sc);
+      if (sc.hud) {
+        R.Hud.his(g, sc.view, sc.lag.r, Rule);
+        R.Hud.yours(g, sc.view, sc.lag.p, E.H - 104);
+        R.Hud.hand(g, sc.view, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
+        if (sc.line && !sc.cardLines) { D.rect(g, 0, r.y + r.h - 12, E.W, 12, 1); R.Font.draw(g, sc.line, E.W >> 1, r.y + r.h - 10, 10, { align: 'center' }); }
+      } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
+      if (sc.cardLines) R.Hud.card(g, r, sc.cardLines, sc.cardOpt);
+    },
+    down: function (x, y) {
+      sc.held = true;
+      if (sc.picking && !sc.cardLines) { var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH }); sc.pressed = (k && Rule.left(sc.F, 'p', k) > 0) ? k : null; if (sc.pressed) sfx('tick'); }
+    },
+    up: function (x, y) {
+      sc.held = false;
+      if (sc.picking && !sc.cardLines) {
+        var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH });
+        if (k && k === sc.pressed && sc.choice === null) { sc.choice = k; return; }
+        sc.pressed = null; return;
+      }
+      if (x > -999) sc.taps++;
+    },
+    key: function (k) {
+      var m = { s: 'S', g: 'G', f: 'F', '1': 'S', '2': 'G', '3': 'F', S: 'S', G: 'G', F: 'F' }[k];
+      if (sc.picking && !sc.cardLines && m && Rule.left(sc.F, 'p', m) > 0 && sc.choice === null) { sc.choice = m; return; }
+      sc.taps++;
+    }
+  };
+  function markColour(k) {
+    var F = sc.view; if (F.p.tears[k] > 0) return 7;
+    if (F.p.marks[k] > 0) return (R.Karma && R.Karma.colour) ? R.Karma.colour(k, F.p.marks[k]) : (k === 'S' ? 18 : k === 'G' ? 27 : 29);
+    return 0;
+  }
+  R.Scenes = R.Scenes || {};
+  R.Scenes.fight = scene;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/scenes/menus.js ----
+// SHOW ME MY RIVAL 2.0 - the small scenes around the fights of the first playable: title, fire, a card, the end.
+(function (R) {
+  'use strict';
+  R.Scenes = R.Scenes || {};
+  function sfx(n) { try { R.Audio.sfx(n); } catch (e) { /* silent */ } }
+  function btn(g, b, label, down) { var D = R.D; D.rect(g, b.x, b.y, b.w, b.h, down ? 10 : 4); D.rect(g, b.x + 1, b.y + 1, b.w - 2, b.h - 2, down ? 10 : 2); R.Font.draw(g, label, b.x + (b.w >> 1), b.y + ((b.h - 7) >> 1), down ? 1 : 10, { align: 'center' }); }
+  function inside(b, x, y) { return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
+
+  var title = {
+    enter: function () { var E = R.Engine; title.b = [{ id: 'go', x: 30, y: E.H - 112, w: 120, h: 26 }, { id: 'new', x: 30, y: E.H - 80, w: 120, h: 20 }, { id: 'snd', x: 30, y: E.H - 54, w: 120, h: 20 }]; title.pr = null; try { R.Audio.music('title', 1); } catch (e) { /* silent */ } },
+    draw: function (g) {
+      var E = R.Engine, D = R.D, t = E.time, run = R.Game.resumable();
+      D.rect(g, 0, 0, E.W, E.H, 1);
+      D.disc(g, 90, 96, 54, 16);
+      R.Fig.draw(g, { who: 'r', pose: 'idle', x: 90, y: 150, s: 2, flip: false, t: Math.floor(t * 12) / 12, cols: { body: 1, inner: 2, blade: 23, mask: 10, scarf: 18, spent: 5 }, hand: R.Rule.makeHand(R.Cfg.hand) });
+      D.rect(g, 0, 150, E.W, 2, 10);
+      R.Font.draw(g, 'SHOW ME MY', 90, 164, 10, { align: 'center' });
+      R.Font.draw(g, 'RIVAL', 90, 176, 10, { align: 'center', scale: 3 });
+      R.Font.draw(g, '2.0  FIRST PLAYABLE', 90, 202, 7, { align: 'center' });
+      btn(g, title.b[0], run ? 'GO ON' : 'FIGHT', title.pr === 'go');
+      if (run) btn(g, title.b[1], 'START AGAIN', title.pr === 'new');
+      btn(g, title.b[2], R.Save.data.settings.muted ? 'SOUND: OFF' : 'SOUND: ON', title.pr === 'snd');
+      R.Font.draw(g, 'Developed by tangoSHELL \u00b7 2026', 90, E.H - 16 - (E.safe ? E.safe.bottom || 0 : 0), 6, { align: 'center' });
+    },
+    down: function (x, y) { title.pr = null; for (var i = 0; i < 3; i++) if (inside(title.b[i], x, y)) title.pr = title.b[i].id; },
+    up: function (x, y) {
+      var d = title.pr, hit = null; title.pr = null;
+      for (var i = 0; i < 3; i++) if (inside(title.b[i], x, y)) hit = title.b[i].id;
+      if (!d || d !== hit) return;
+      sfx('select');
+      if (d === 'snd') { var s = R.Save.data.settings; s.muted = !s.muted; try { R.Audio.setMuted(s.muted); } catch (e) { /* silent */ } R.Save.commit(); }
+      else if (d === 'go') R.Game.resumable() ? R.Game.resume() : R.Game.newRun();
+      else if (d === 'new' && R.Game.resumable()) R.Game.newRun();
+    },
+    key: function () { R.Game.resumable() ? R.Game.resume() : R.Game.newRun(); }
+  };
+
+  // E.go('card', { head, lines:[...], next:function, button:'GO ON', fire:bool, hand:bool })
+  var card = {
+    enter: function (a) { var E = R.Engine; card.a = a || {}; card.b = { x: 30, y: E.H - 60, w: 120, h: 26 }; card.pr = false; card.armed = false; R.Engine.after(0.4, function () { card.armed = true; }); if (card.a.music !== undefined) { try { R.Audio.music(card.a.music, 1); } catch (e) { /* silent */ } } },
+    draw: function (g) {
+      var E = R.Engine, D = R.D, a = card.a, y = 40, i, t = E.time;
+      D.rect(g, 0, 0, E.W, E.H, 1);
+      if (a.fire) {
+        var f = Math.floor(t * 7) % 3; y = 126;
+        D.poly(g, [70, 104, 78, 64 - f * 2, 90, 44 + f * 3, 102, 66 - f, 110, 104], 20); D.poly(g, [79, 104, 84, 78 + f, 90, 64 - f * 2, 97, 80, 101, 104], 22);
+        D.rect(g, 62, 104, 56, 3, 13);
+        R.Fig.draw(g, { who: 'p', pose: 'kneel', x: 40, y: 107, s: 1, cols: { body: 3, inner: 4, dark: 1 }, noBlade: true });
+        R.Fig.draw(g, { who: 'r', pose: 'kneel', x: 142, y: 107, s: 1, flip: true, t: Math.floor(t * 12) / 12, cols: { body: 2, inner: 2, mask: 10, scarf: 18, blade: 8, spent: 5 }, hand: R.Rule.makeHand(R.Cfg.hand), noBlade: false });
+      }
+      if (a.head) { R.Font.draw(g, a.head, 90, y, 23, { align: 'center' }); y += 16; }
+      for (i = 0; i < (a.lines || []).length; i++) y += R.D.para(g, a.lines[i], 90, y, 160, 10) + 6;
+      if (a.hand && R.Game.run) {
+        var m = R.Game.run.marks, tr = R.Game.run.tears, ks = ['S', 'G', 'F']; y += 4;
+        for (i = 0; i < 3; i++) { var x = 34 + i * 44, c = tr[ks[i]] ? 7 : m[ks[i]] ? [18, 27, 29][i] : 10; D.icon(g, ks[i], x, y, c, 2); D.icon(g, ks[i], x + 17, y, c, 2); R.Font.draw(g, (m[ks[i]] ? '+' + m[ks[i]] * R.Cfg.mark : '') + (tr[ks[i]] ? ' -' + tr[ks[i]] : '') || ' ', x + 15, y + 18, c, { align: 'center' }); }
+      }
+      btn(g, card.b, a.button || 'GO ON', card.pr);
+    },
+    down: function (x, y) { card.pr = inside(card.b, x, y); },
+    up: function (x, y) { var d = card.pr; card.pr = false; if (d && card.armed && inside(card.b, x, y)) { sfx('select'); card.armed = false; if (card.a.next) card.a.next(); } },
+    key: function () { if (card.armed) { card.armed = false; if (card.a.next) card.a.next(); } }
+  };
+  R.Scenes.title = title; R.Scenes.card = card;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+;
+// ---- v2/src/main.js ----
+// SHOW ME MY RIVAL 2.0 - boot and the run of the first playable (R.Game): title, the Kiln, a fire, the first stage
+// of the hunt, an end card. Developed by tangoSHELL · 2026.
+(function (R) {
+  'use strict';
+  var E;
+  var ORDER = ['kiln', 'hunt1'];
+  function seed() { return ((Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0x100000000)) >>> 0; }
+  function zero() { return { S: 0, G: 0, F: 0 }; }
+
+  var G = R.Game = {
+    run: null, rng: null,
+    save: function () { R.Save.data.run = G.run; return R.Save.commit(); },
+    // The fight in progress and the Rival's sealed blow are saved every turn: a reload cannot reroll him.
+    saveFight: function (F, sealed) { if (!G.run) return; G.run.F = F; G.run.sealed = sealed; G.save(); },
+    resumable: function () { var r = R.Save.data.run; return !!(r && r.order && r.fight < r.order.length && !r.over); },
+    newRun: function () {
+      var m = R.Save.data.meta; m.runs = (m.runs || 0) + 1;
+      G.run = { n: m.runs, fight: 0, order: (G.order || ORDER).slice(), endings: [], marks: zero(), tears: zero(), rises: 0, F: null, sealed: null, over: false, hpNext: null, hpRNext: 0 };
+      G.save();
+      R.Bus.emit('run.start', { run: G.run.n, rules: R.RULES_VERSION, t: Date.now() });
+      G.startFight();
+    },
+    resume: function () { G.run = R.Save.data.run; if (G.run.F && !G.run.F.over) E.go('fight', { fight: G.run.order[G.run.fight], F: G.run.F, sealed: G.run.sealed }); else G.startFight(); },
+    startFight: function () { G.run.F = null; G.run.sealed = null; E.go('fight', { fight: G.run.order[G.run.fight] }); },
+    // Called by the fight scene when a fight is over. ending = { blow, cost } from karma, or null.
+    fightDone: function (def, over, ending, F) {
+      var run = G.run; run.F = null; run.sealed = null;
+      if (over.winner !== 'p') {
+        run.rises++; G.save();
+        E.go('card', { head: def.form ? 'HE HAS YOU' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN. WHAT IS TORN STAYS TORN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', 'IT STAYS ON HIS MASK THAT HE PUT YOU DOWN HERE.'], button: 'AGAIN', next: G.startFight, music: 'death' });
+        return;
+      }
+      run.tears = { S: F.p.tears.S, G: F.p.tears.G, F: F.p.tears.F };
+      if (ending) { run.endings.push(ending.blow); run.marks = (R.Karma && R.Karma.marks) ? R.Karma.marks(run.endings) : G.marksOf(run.endings); }
+      run.fight++; run.rises = 0;
+      if (run.fight >= run.order.length) {
+        run.over = true; R.Save.data.meta.wins = (R.Save.data.meta.wins || 0) + 1; G.save();
+        R.Bus.emit('run.end', { run: run.n, won: true, endings: run.endings.slice() });
+        E.go('card', { head: 'HE IS DOWN', lines: ['THIS IS AS FAR AS THE FIRST PLAYABLE GOES.', 'ONE ROOM AND THE FIRST STAGE OF THE HUNT, ON THE NEW RULE.'], button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
+        return;
+      }
+      G.save(); G.fire();
+    },
+    marksOf: function (endings) { var m = zero(); for (var i = 0; i < endings.length; i++) m[endings[i]]++; return m; },
+    // The fire between two fights. Health is per fight; the fire mends one torn kind.
+    fire: function () {
+      var run = G.run, torn = null, ks = ['S', 'G', 'F'], i;
+      for (i = 0; i < 3; i++) if (run.tears[ks[i]] > 0 && (torn === null || run.tears[ks[i]] > run.tears[torn])) torn = ks[i];
+      if (torn) run.tears[torn]--;
+      G.save();
+      R.Bus.emit('fire', { run: run.n, after: run.fight, healed: 0, mended: torn });
+      E.go('card', { fire: true, hand: true, head: 'THE FIRE', lines: [torn ? 'IT MENDS YOUR TORN ' + R.NAME[torn] + '.' : 'NOTHING OF YOURS IS TORN.', 'HE SITS ACROSS FROM YOU. HE COMES BACK. HE ALWAYS COMES BACK.', 'THIS IS YOUR HAND NOW.'], button: 'GO ON', next: G.startFight, music: 'bonfire' });
+    }
+  };
+
+  function boot() {
+    var storage = null, name, q = '';
+    E = R.Engine;
+    try { storage = window.localStorage; storage.getItem('x'); } catch (e) { storage = null; }
+    R.Save.init(storage);
+    G.rng = R.RNG.create(seed());
+    try { q = window.location.search || ''; } catch (e2) { q = ''; }
+    E.init(document.getElementById('game'));
+    for (name in R.Scenes) E.scene(name, R.Scenes[name]);
+    var m = /[?&]fight=([a-z0-9.]+)/.exec(q);          // ?fight=hunt1 starts a run at that fight (for tests and films)
+    if (m && R.Fights.get(m[1])) { G.order = [m[1]]; E.start(); G.newRun(); G.order = null; }
+    else { E.go('title', null, 0.3); E.start(); }
+    var flush = function () { if (G.run) G.save(); };
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+    window.addEventListener('pagehide', flush);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})(globalThis.RIVAL = globalThis.RIVAL || {});
+
+</script>
+</body>
+</html>
