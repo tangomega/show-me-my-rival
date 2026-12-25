@@ -1,6 +1,6 @@
 # Fights 1, 2, 4, 5 and 6 on the 2.0 rule
 
-Five rooms, each one sentence on the shared rule (`fights/<id>.rule.js`, pure) and one place in the one look (`fights/rooms5.js`). The Kiln (fight 3) is the core's. Open one with `?fight=nave`, `bell`, `wake`, `feast` or `moon`. They are not in the run's order yet (`main.js` is the core's).
+Five rooms, each one sentence on the shared rule (`fights/<id>.rule.js`, pure) and one place in the one look (`fights/_rooms.js` and `fights/<id>.js`). The Kiln (fight 3) is the core's. Open one with `?fight=nave`, `bell`, `wake`, `feast` or `moon`. They are not in the run's order yet (`main.js` is the core's).
 
 | Fight | Sentence | Shape | His health, sloppy |
 | --- | --- | --- | --- |
