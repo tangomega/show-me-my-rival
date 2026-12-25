@@ -203,6 +203,15 @@
     };
   }
 
+  // mayThrow(F, side) -> [S, G, F]: what that seat may throw now under the real rule, as the hand the chooser asks
+  // for. It is not the same as what the seat holds: with LET GO (rule sheet 7) a fighter with one blow left may name
+  // another kind, so a recorded blow of a kind that is spent can still be legal and must not be skipped.
+  function mayThrow(F, side) {
+    var Rule = R.Rule, legal = Rule.legal(F, side), out = [0, 0, 0], i, k;
+    for (i = 0; i < 3; i++) { k = MOVES[i]; if (legal.indexOf(k) >= 0) out[i] = Math.max(1, Rule.left(F, side, k)); }
+    return out;
+  }
+
   // replayFor(record, room, rise, opts) -> { choose, pick }
   //   rise 0 and 1: a replayChooser over pickList. rise 2 and later is a hook: opts.later(ctx) returns the chooser
   //   (ctx = {record, room, rise, pick, replayChooser, opts}; pick is the rise 1 list). Without opts.later the
@@ -225,7 +234,7 @@
   var Replay = {
     ROOMS: ROOMS,
     movesOf: movesOf, handOf: handOf, slotOf: slotOf,
-    replayChooser: replayChooser, pickList: pickList, replayFor: replayFor
+    replayChooser: replayChooser, pickList: pickList, replayFor: replayFor, mayThrow: mayThrow
   };
   R.Replay = Replay;
   if (typeof module !== 'undefined' && module && module.exports) module.exports = Replay;
