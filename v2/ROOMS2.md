@@ -64,7 +64,10 @@ These three no longer change numbers, they change how you win. Everything above 
 |---|---|---|---|---|---|
 | 1 Nave | A Strike does not hurt, it pushes one step (two if it would hit for 4 or more). A landed Guard takes one step back. No step left: out of the door | 16, 16; 0.6 (measured at 0.4) | 38 / 25 / 64 | 6, 11, 14 | 51% |
 | 3 Kiln | Two heavy blows of one kind in a row win. Heavy is 3 or more | 20, 20; 0.45 | 35 / 31 / 60 | 6, 10, 14 | 52% |
-| 5 Feast | A landed blow takes the dish of its kind. All three dishes win | 26, 26; 0.15 | 36 / 23 / 53 | 4, 11, 16 | 75% |
+| 5 Feast | A landed blow of 3 or more takes the dish of its kind. All three dishes win | 22, 22; 0.15 | 25 / 22 / 58 | 7, 12, 16 | 43 to 58% |
 
 The first Feast of this family (each collects his own three kinds) was played on the screen by three fresh Claude players: changed what I wanted 8, 8, 7, fun 5, 6, 5, and two of three fights were over in 4 or 5 exchanges with no way back. With shared dishes a planner who is a dish or more behind still wins about 4 in 10.
 A Strike in the Nave shows PUSH and the steps in place of its hit (`face` in the sentence, read by `R.Hud.hand`).
+
+Three fresh Claude players on the screen, one sitting each, Nave, Kiln, Feast (before the last changes below): changed what I wanted 9 9 5, 8 7 8, 7 8 8; fun 8 8 5, 6 6 6, 4 4 7; fair 7 8 6, 6 4 4, 6 3 6. Changed after that, not played again: the Feast's dishes go only to blows of 3 or more (it was over in 4 or 5 exchanges in five of seven fights), the Kiln's card and threats (players read "in a row" as "without a hit in between"; it threatened with kinds already spent), the Nave shows the one who is out going through the door.
+What two or three of them said about every room: underneath it is still the same counting, "see what he has run out of, press what cannot lose".

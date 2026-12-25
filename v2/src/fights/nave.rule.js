@@ -8,7 +8,7 @@
   'use strict';
   function push(n) { return n >= 4 ? 2 : 1; }
   R.Rule.sentence('nave', {
-    text: 'A STRIKE DOES NOT HURT, IT PUSHES. A LANDED GUARD TAKES ONE STEP BACK. NO STEP LEFT: OUT OF THE DOOR',
+    text: 'A STRIKE DOES NOT HURT, IT PUSHES. A LANDED GUARD WINS YOU ONE STEP. NO STEPS LEFT: OUT OF THE DOOR',
     push: push,
     // What a button says in place of its number (R.Hud.hand): a Strike shows the steps it pushes.
     face: function (F, o) { return o.k === 'S' ? { n: push(o.w), word: 'PUSH' } : null; },

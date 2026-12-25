@@ -70,6 +70,7 @@ ok(res.dmg === 1 && F.room.holder === 'p', 'wake: without the coffin a winning b
 // the Feast: a landed blow takes the dish of its kind; all three win at once
 const slotR = k => F.r.slots.findIndex(s => s.k === k && !s.spent), FE = Rule.sentences.feast, give = (a, b, c) => { F.room.dish = { S: a, G: b, F: c }; };
 F = nf('feast');
+Rule.resolve(F, 'S', slotR('F')); ok(F.room.dish.S === null && F.room.min === 3, 'feast: a light blow takes no dish'); F = nf('feast', { room: { min: 1 } });
 res = Rule.resolve(F, 'S', slotR('F'));
 ok(F.room.dish.S === 'p' && FE.count(F, 'p') === 1 && FE.need(F, 'p') === null, 'feast: a landed Strike takes the Strike dish');
 res = Rule.resolve(F, 'F', slotR('S'));
@@ -81,7 +82,7 @@ res = Rule.resolve(F, 'F', slotR('G'));
 ok(F.over && F.over.winner === 'p' && F.over.finisher === 'F' && F.room.full === 'p' && F.room.hp > 0, 'feast: the third dish wins at once, whatever health is left, and its blow is the ending');
 F = nf('feast'); give('p', 'p', null); res = Rule.resolve(F, 'S', slotR('F'));
 ok(!F.over && !res.ev.some(e => e.what === 'dish'), 'feast: a kind you hold already moves nothing');
-F = nf('feast'); F.r.slots[F.r.slots.findIndex(s => s.k === 'S')].spent = true;
+F = nf('feast'); F.room.min = 1; F.r.slots[F.r.slots.findIndex(s => s.k === 'S')].spent = true;
 res = Rule.resolve(F, 'S', slotR('S'));
 ok(res.won === 'r' && F.room.dish.S === 'r', 'feast: a tie that is won counts as landing that kind');
 F = nf('feast'); F.r.hp = 1; Rule.resolve(F, 'S', slotR('F'));

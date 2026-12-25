@@ -10,7 +10,7 @@
   // Would kind k, thrown now, win at once if it lands? (it is his hot iron and it is heavy)
   function ends(F, side, k) { return F.room.hot[side] === k && R.Rule.can(F, side, k) && R.Rule.weightOf(F, side, k) + F.pot >= HEAVY; }
   R.Rule.sentence('kiln', {
-    text: 'LAND TWO HEAVY BLOWS OF ONE KIND IN A ROW AND YOU WIN. HEAVY IS 3 OR MORE',
+    text: 'A LANDED BLOW OF 3 OR MORE MAKES ITS KIND HOT. LAND THE HOT KIND AGAIN AT 3 OR MORE AND YOU WIN',
     heavy: HEAVY, ends: ends,
     setup: function (F) { F.room.hot = { p: null, r: null }; F.room.full = null; },
     after: function (F, res) {

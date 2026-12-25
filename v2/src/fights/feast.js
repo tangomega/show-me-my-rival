@@ -5,7 +5,7 @@
   var FS = {}, KS = ['S', 'G', 'F'], NONE = { S: null, G: null, F: null };
   function dishes() { return (FS.F && FS.F.room.dish) || NONE; }
   R.Fights.add({
-    id: 'feast', name: 'THE FEAST', sentence: 'feast', row: 5, hpR: 26, sloppy: 0.15, cfg: { hpP: 26 }, bookY: 20, depth: 3, music: 'feast', fallbackMusic: 'boss',
+    id: 'feast', name: 'THE FEAST', sentence: 'feast', row: 5, hpR: 22, sloppy: 0.15, cfg: { hpP: 22 }, bookY: 20, depth: 3, music: 'feast', fallbackMusic: 'boss',
     enter: fresh(FS),
     look: {
       look: 'feast', form: 'feast',

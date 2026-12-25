@@ -20,12 +20,14 @@
     },
     on: function* (sc, res) {
       var h = X.evs(res, 'hot'), f = X.evs(res, 'full'), n;
-      if (f) { X.breakOpen(KL, sc, ''); X.sfx('deathblow'); R.Engine.shake(6, 0.6); n = NAME[f.k]; sc.say(f.side === 'p' ? 'TWO HEAVY ' + n + 'S IN A ROW. HE BREAKS' : 'TWO HEAVY ' + n + 'S IN A ROW. YOU BREAK', 2); yield 1.8; return; }
+      if (f) { X.breakOpen(KL, sc, ''); X.sfx('deathblow'); R.Engine.shake(6, 0.6); n = NAME[f.k]; sc.say(f.side === 'p' ? 'YOUR HOT ' + n + ' LANDS AGAIN. HE BREAKS' : 'HIS HOT ' + n + ' LANDS AGAIN. YOU BREAK', 2); yield 1.8; return; }
       if (res.over) return;
       if (h) {
         X.sfx('clang', { vol: 0.8, pitch: 0.8 }); R.Engine.shake(2, 0.2); n = NAME[h.k];
-        sc.say(h.side === 'p' ? 'YOUR ' + n + ' IS HOT. LAND ANOTHER AT 3 OR MORE AND YOU WIN' : 'HIS ' + n + ' IS HOT. ANOTHER AT 3 OR MORE AND YOU LOSE', 1.8); yield 1.6;
-      } else if (X.half(sc) && X.breakOpen(KL, sc, 'THE GREAT HAMMER COMES DOWN')) yield 1.4;
+        // a threat only while that kind is still in the hand; otherwise it says what the heat is worth later
+        var me = h.side === 'p', who = me ? 'YOUR ' : 'HIS ', has = R.Rule.left(sc.F, h.side, h.k) > 0;
+        sc.say(who + n + ' IS HOT' + (h.from ? ', ' + who + NAME[h.from] + ' IS COLD' : '') + '. ' + (has ? 'ONCE MORE AT 3 OR MORE AND ' + (me ? 'YOU WIN' : 'YOU LOSE') : (me ? 'IT STAYS HOT FOR YOUR NEXT HAND' : 'IT STAYS HOT FOR HIS NEXT HAND')), 2.2); yield 1.9;
+      }
     },
     place: {
       bg: [24, 15, 1], accent: 21, floor: 0.82, shadows: true,
