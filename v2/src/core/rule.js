@@ -88,6 +88,12 @@
     if (c.tieSecond === 'health') { var sp = F.p.hp * F.r.max, sr = F.r.hp * F.p.max; if (sp < sr) return 'p'; if (sr < sp) return 'r'; }   // the smaller share of his own health (rule sheet 5)
     return null;
   }
+  // The same as a fact for the screen: if either would have to let go to throw k, his hand is counted as the fresh one.
+  function tieShown(F, k) {
+    var a = lets(F, 'p', k), b = lets(F, 'r', k), C = F;
+    if (a || b) { C = clone(F); if (a) refill(C, 'p'); if (b) refill(C, 'r'); }
+    return tieWinner(C, k);
+  }
   function tieWhy(F, k) {
     var c = F.cfg;
     if (c.tieFirst === 'fewer' && left(F, 'p', k) !== left(F, 'r', k)) return 'fewer';
@@ -178,7 +184,7 @@
     sentence: function (id, hooks) { hooks.id = id; SENT[id] = hooks; return hooks; },
     sentences: SENT, sentenceOf: sent,
     newFight: newFight, resolve: resolve, peek: peek, clone: clone, other: other,
-    weight: weight, weightOf: weightOf, slotOf: slotOf, legal: legal, lets: lets, letPrice: letPrice, can: can, live: live, left: left, tieWinner: tieWinner, tieWhy: tieWhy,
+    weight: weight, weightOf: weightOf, slotOf: slotOf, legal: legal, lets: lets, letPrice: letPrice, can: can, live: live, left: left, tieWinner: tieWinner, tieShown: tieShown, tieWhy: tieWhy,
     hurt: hurt, heal: heal, tear: tear, mend: mend, refill: refill, makeHand: makeHand
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
