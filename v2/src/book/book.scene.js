@@ -82,7 +82,6 @@
     enter: function (a) {
       var E = R.Engine;
       fire.next = a.next; fire.pr = null; fire.armed = false; fire.upK = null;
-      Book.leanOn(null);                                  // the last fire's lean ends here
       fire.set('top');
       E.after(0.4, function () { fire.armed = true; });
       try { R.Audio.music('bonfire', 1); } catch (e) { /* silent */ }
@@ -94,7 +93,8 @@
       if (step === 'top') {
         (torn.length ? list : off).push({ id: 'mend', label: 'MEND', sub: torn.length ? (torn.length === 1 ? 'YOUR ' + NAME[torn[0]] : 'ONE TORN BLOW') + ' IS WHOLE AGAIN' : 'NOTHING OF YOURS IS TORN' });
         (f.pages.length ? list : off).push({ id: 'burn', label: 'BURN A PAGE', sub: f.pages.length ? 'START THE NEXT FIGHT ' + C.burn + ' DOWN' : 'HE HOLDS NO PAGE ON YOU' });
-        list.push({ id: 'lean', label: 'LEAN', sub: 'ONE KIND +' + C.leanUp + ', ANOTHER -' + C.leanDown });
+        var ln = Book.leaning();                           // a lean stands until it is aimed anew (sheet v12)
+        list.push({ id: 'lean', label: ln ? 'LEAN ANOTHER WAY' : 'LEAN', sub: ln ? 'NOW: ' + NAME[ln.up] + ' +' + C.leanUp + ', ' + NAME[ln.down] + ' -' + C.leanDown : 'ONE KIND +' + C.leanUp + ', ANOTHER -' + C.leanDown });
         fire.head = 'PICK ONE'; fire.all = [{ id: 'mend' }, { id: 'burn' }, { id: 'lean' }].map(function (o) { for (var j = 0; j < list.length; j++) if (list[j].id === o.id) return list[j]; for (j = 0; j < off.length; j++) if (off[j].id === o.id) { off[j].off = true; return off[j]; } });
       } else {
         var ks = step === 'mend' ? torn : step === 'burn' ? f.pages : step === 'down' ? R.MOVES.filter(function (k) { return k !== fire.upK; }) : R.MOVES.slice();
@@ -143,7 +143,7 @@
       if (st === 'burn') { Book.burnAt(id); sfx('guard_break'); return fire.done(['HIS PAGE ON YOUR ' + NAME[id] + ' BURNS. YOU START THE NEXT FIGHT ' + C.burn + ' DOWN.'], { pick: 'burn', mended: null }); }
       if (st === 'up') { fire.upK = id; return fire.set('down'); }
       Book.leanOn(fire.upK, id);
-      fire.done(['UNTIL THE NEXT FIRE YOUR ' + NAME[fire.upK] + ' HITS ' + C.leanUp + ' HARDER AND YOUR ' + NAME[id] + ' ' + C.leanDown + ' LIGHTER.'], { pick: 'lean', mended: null });
+      fire.done(['FROM NOW ON YOUR ' + NAME[fire.upK] + ' HITS ' + C.leanUp + ' HARDER AND YOUR ' + NAME[id] + ' ' + C.leanDown + ' LIGHTER.'], { pick: 'lean', mended: null });
     },
     hit: function (x, y) { for (var i = 0; i < fire.b.length; i++) if (inside(fire.b[i], x, y)) return fire.b[i].id; return null; },
     down: function (x, y) { fire.pr = fire.hit(x, y); },
