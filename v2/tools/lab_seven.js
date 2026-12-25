@@ -25,7 +25,7 @@ for (const es of list) {
       for (let s = 1; s <= S; s++) {
         let entry = carry, here = 0; hpIn[s - 1] += entry.hp;
         for (;;) { const F = play(P.stage(plan, s, entry, state), bots[name], rng); turns += F.turn; P.after(plan, state, F);
-          if (F.over && F.over.winner === 'p') { carry = P.rest(F); break; }
+          if (F.over && F.over.winner === 'p') { carry = P.rest(F, entry); break; }
           here++; f++; per[s - 1]++; if (here > 60) break; entry = P.again(entry, here).carry; }
       }
       falls += f; if (!f) clean++; most = Math.max(most, f);

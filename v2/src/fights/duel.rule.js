@@ -6,7 +6,7 @@
 //   A held blow is not part of the hand it sits beside: that hand counts its own blows only (how heavy the next blow
 //   is, when the last one comes, when all come back), and the held blow weighs what the next own blow weighs, plus 2.
 // At half health each fighter falls, once a stage. The blow that fells hits in full, but it never kills. The one
-// standing then holds (pays some of his own health to get the other up; paying never fells the payer) or cuts
+// standing then holds (pays some of his own health to get the other up; only a blow fells, paying never does) or cuts
 // (R.Duel.thumb). A cut is owed back: the next blow of the one who was cut that lands hits that much harder, and he
 // no longer pays for the one who cut. Nothing is asked of a bot: if no choice was made before the next exchange, the
 // one standing held. The Rival always holds.
@@ -47,7 +47,7 @@
     r.down = null;
     if (!held) { r.cuts[s]++; var c = Math.min(r.cut, F[d].hp - 1); F[d].hp -= c; r.owed[d] += c; if (ev) ev.push({ t: 'room', what: 'cut', by: s, n: c }); return { cut: c }; }
     if (r.cuts[d]) { if (ev) ev.push({ t: 'room', what: 'alone', side: d }); return { paid: 0 }; }   // he cut: nobody pays for him
-    var n = Math.max(0, Math.min(r.pay, F[s].hp - (r.fell[s] ? 1 : half(F, s) + 1))); F[s].hp -= n; F[d].hp = Math.min(F[d].max, F[d].hp + n); r.paid[s] += n;
+    var n = Math.min(r.pay, F[s].hp - 1); F[s].hp -= n; F[d].hp = Math.min(F[d].max, F[d].hp + n); r.paid[s] += n;
     if (ev) ev.push({ t: 'room', what: 'paid', by: s, n: n });
     return { paid: n };
   }
@@ -91,8 +91,8 @@
       if (w && res.dmg > 0 && !res[w].held) { i = res[w].slot; give(F, w, i, res.ev); res.gave = w; }
       // own hands that are used up come back, one short if a blow is away
       for (n = 0; n < 2; n++) { s = sides[n]; if (ownLive(F, s) === 0) { sl = F[s].slots; for (i = 0; i < sl.length; i++) sl[i].spent = false; F[s].thrown = away(F, s); res.ev.push({ t: 'refill', side: s }); } }
-      // the fall at half health
-      for (n = 0; n < 2; n++) { s = sides[n]; if (!r.fell[s] && F[s].hp > 0 && F[s].hp <= half(F, s)) { r.fell[s] = true; if (F[other(s)].hp > 0) { settle(F, res.ev); r.down = s; res.ev.push({ t: 'room', what: 'fall', side: s }); } } }
+      // the fall at half health. Only a blow fells: paying for the other never does.
+      for (n = 0; n < 2; n++) { s = sides[n]; if (!r.fell[s] && F[s].hp > 0 && F[s].hp <= half(F, s) && w === other(s) && res.dmg > 0) { r.fell[s] = true; if (F[other(s)].hp > 0) { settle(F, res.ev); r.down = s; res.ev.push({ t: 'room', what: 'fall', side: s }); } } }
     }
   });
 

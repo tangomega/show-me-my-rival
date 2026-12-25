@@ -67,10 +67,10 @@
     o = o || {};
     for (i = 0; i < lines.length; i++) { var w = R.Font.wrap(lines[i], rect.w - 28); for (var j = 0; j < w.length; j++) wrapped.push({ s: w[j], head: i === 0 && o.head }); wrapped.push(null); }
     wrapped.pop(); n = wrapped.length;
-    var h = n * lh + 22, y = rect.y + Math.round((rect.h - h) / 2);
+    var h = n * lh + 22 + (o.tap ? 10 : 0), y = rect.y + Math.round((rect.h - h) / 2);
     D.rect(g, rect.x + 8, y + 2, rect.w - 12, h, NIGHT); D.rect(g, rect.x + 6, y, rect.w - 12, h, NIGHT); D.rect(g, rect.x + 7, y + 1, rect.w - 14, h - 2, BONE);
     for (i = 0; i < n; i++) if (wrapped[i]) R.Font.draw(g, wrapped[i].s, rect.x + (rect.w >> 1), y + 8 + i * lh, wrapped[i].head ? RED : NIGHT, { align: 'center' });
-    if (o.tap) R.Font.draw(g, 'TAP', rect.x + (rect.w >> 1), y + h + 4, 7, { align: 'center' });
+    if (o.tap) R.Font.draw(g, 'TAP', rect.x + (rect.w >> 1), y + h - 13, 7, { align: 'center' });   // inside the card, never over the fighters
   }
   R.Hud = { his: his, yours: yours, hand: hand, hitTest: hitTest, card: card, bar: bar };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

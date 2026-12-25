@@ -49,13 +49,14 @@
     marksOf: function (endings) { var m = zero(); for (var i = 0; i < endings.length; i++) m[endings[i]]++; return m; },
     // The fire between two fights. Health is per fight; the fire mends one torn kind.
     fire: function () {
-      var run = G.run, torn = null, ks = ['S', 'G', 'F'], i;
-      for (i = 0; i < 3; i++) if (run.tears[ks[i]] > 0 && (torn === null || run.tears[ks[i]] > run.tears[torn])) torn = ks[i];
-      if (torn) run.tears[torn]--;
+      var run = G.run, torn = null, ks = ['S', 'G', 'F'], i, pick = !!(R.Book && R.Book.atFire);
+      // With the book in the build the fire mends nothing by itself: the player picks one of MEND, BURN, LEAN there.
+      if (!pick) { for (i = 0; i < 3; i++) if (run.tears[ks[i]] > 0 && (torn === null || run.tears[ks[i]] > run.tears[torn])) torn = ks[i]; if (torn) run.tears[torn]--; }
       G.save();
-      R.Bus.emit('fire', { run: run.n, after: run.fight, healed: 0, mended: torn });
-      var show = function (more) { E.go('card', { fire: true, hand: true, head: 'THE FIRE', lines: [torn ? 'IT MENDS YOUR TORN ' + R.NAME[torn] + '.' : 'NOTHING OF YOURS IS TORN.'].concat(more || [], ['HE SITS ACROSS FROM YOU. HE COMES BACK. HE ALWAYS COMES BACK.', 'THIS IS YOUR HAND NOW.']), button: 'GO ON', next: G.startFight, music: 'bonfire' }); };
-      if (R.Book && R.Book.atFire) R.Book.atFire(show); else show();   // the book may ask first whether a page burns
+      var show = function (more, what) {
+        R.Bus.emit('fire', { run: run.n, after: run.fight, healed: 0, mended: what ? what.mended : torn, pick: what ? what.pick : null });
+        E.go('card', { fire: true, hand: true, head: 'THE FIRE', lines: (pick ? [] : [torn ? 'IT MENDS YOUR TORN ' + R.NAME[torn] + '.' : 'NOTHING OF YOURS IS TORN.']).concat(more || [], ['HE SITS ACROSS FROM YOU. HE COMES BACK. HE ALWAYS COMES BACK.', 'THIS IS YOUR HAND NOW.']), button: 'GO ON', next: G.startFight, music: 'bonfire' }); };
+      if (pick) R.Book.atFire(show); else show();
     }
   };
 

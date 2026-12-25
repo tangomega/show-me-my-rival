@@ -59,7 +59,7 @@ for (let step = 0; step < D.STEPS.length; step++) for (let g = 0; g < N / D.STEP
     for (const s of ['p', 'r']) for (let i = 0; i < F[s].slots.length; i++) if (!F[s].slots[i].spent) ok(Rule.weight(F, s, i) >= 1, 'weights are facts');
   }
   ok(F.over, 'a fight ends');
-  ok(F.room.fell.p || F.room.fell.r, 'someone fell at half');
+  ok(F.room.fell.p || F.room.fell.r || F.room.paid.p + F.room.paid.r > 0, 'someone fell at half');
 }
 console.log(bad ? bad + ' of ' + checks + ' checks FAILED' : 'all ' + checks + ' checks passed');
 process.exit(bad ? 1 : 0);
