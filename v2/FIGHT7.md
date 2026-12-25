@@ -57,7 +57,7 @@ a = R.Seven.again(entry, falls)        // the player fell: a.carry (what he gets
 ```
 - Every stage is a checkpoint. You get up where the stage began.
 - Every stage starts at full health. Getting up mends the tears of the lost try; a won stage mends one tear (rule sheet v7). Marks stay.
-- A fall never makes the stage you fell in harder. It is paid later: each fall gives him 1 more health in every later stage, 6 at most in one fight 7 (`carry.deaths`; pass the old carry to `R.Seven.rest(F, entry)`).
+- A fall never makes the stage you fell in harder. It is paid later: each fall gives him 1 more health in every later stage, 6 at most in the whole run: fight 7 starts from `R.Game.run.deaths` if the run counts the deaths of fights 1 to 6 there, else from 0 (`carry.deaths`; pass the old carry to `R.Seven.rest(F, entry)`).
 - He keeps what he learned: `a.pages` (one page a fall, two a stage at most) is for the book. `a.short` says his finishing blow has been seen in full in this stage and plays as a cut.
 - In the last stage (and the seventh) his blows carry the six endings: every second ending of a kind, rounded up, adds 1 to both of his blows of that kind (`slots[].bonus`, so it shows in the weight on his blows). His hand stays two of each.
 
