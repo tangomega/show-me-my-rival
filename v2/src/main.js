@@ -50,7 +50,8 @@
       if (torn) run.tears[torn]--;
       G.save();
       R.Bus.emit('fire', { run: run.n, after: run.fight, healed: 0, mended: torn });
-      E.go('card', { fire: true, hand: true, head: 'THE FIRE', lines: [torn ? 'IT MENDS YOUR TORN ' + R.NAME[torn] + '.' : 'NOTHING OF YOURS IS TORN.', 'HE SITS ACROSS FROM YOU. HE COMES BACK. HE ALWAYS COMES BACK.', 'THIS IS YOUR HAND NOW.'], button: 'GO ON', next: G.startFight, music: 'bonfire' });
+      var show = function (more) { E.go('card', { fire: true, hand: true, head: 'THE FIRE', lines: [torn ? 'IT MENDS YOUR TORN ' + R.NAME[torn] + '.' : 'NOTHING OF YOURS IS TORN.'].concat(more || [], ['HE SITS ACROSS FROM YOU. HE COMES BACK. HE ALWAYS COMES BACK.', 'THIS IS YOUR HAND NOW.']), button: 'GO ON', next: G.startFight, music: 'bonfire' }); };
+      if (R.Book && R.Book.atFire) R.Book.atFire(show); else show();   // the book may ask first whether a page burns
     }
   };
 
@@ -59,8 +60,9 @@
     E = R.Engine;
     try { storage = window.localStorage; storage.getItem('x'); } catch (e) { storage = null; }
     R.Save.init(storage);
-    G.rng = R.RNG.create(seed());
     try { q = window.location.search || ''; } catch (e2) { q = ''; }
+    var sm = /[?&]seed=(\d+)/.exec(q);                 // ?seed=7: the same Rival every time (tests and test players)
+    G.rng = R.RNG.create(sm ? +sm[1] : seed());
     E.init(document.getElementById('game'));
     for (name in R.Scenes) E.scene(name, R.Scenes[name]);
     G.plain = /[?&]plain\b/.test(q);                    // ?plain: the plain stage instead of the move library

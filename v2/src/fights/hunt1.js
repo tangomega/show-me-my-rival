@@ -9,7 +9,7 @@
 
   function* beating(sc, ev) {
     var E = R.Engine, F = sc.F, n = ev.n, first = !R.Save.data.seen.beat, hits = first ? 30 : 14, B = { t: 0, count: 0, h: 0, vh: 0, phase: 'grab', kick: null, ring: 0, flash: 0, x: 0, done: false };
-    sc.hud = false; sc.cover = function (g) { drawBeating(g, sc, B); };
+    sc.hud = false; sc.cover = function (g) { sc.beatPhase = B.phase; drawBeating(g, sc, B); };
     try { if (R.Audio.pummel) R.Audio.pummel(true); } catch (e) { /* silent */ }
     sfx('guard_break'); E.shake(4, 0.3); yield 0.55;
     B.phase = 'up';

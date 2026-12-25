@@ -1,6 +1,6 @@
 # Fight 7 in 2.0: how it is put together, and what a form or a room hands in
 
-Code: `v2/src/fights/seven.rule.js` (`R.Seven`, pure). Test: `node v2/tools/test_seven.js`. Whole fights by bots: `node v2/tools/lab_seven.js`.
+Code: `v2/src/fights/_seven.rule.js` (`R.Seven`, pure). Test: `node v2/tools/test_seven.js`. Whole fights by bots: `node v2/tools/lab_seven.js`.
 Design text for Frank: https://claude.ai/artifact/PD7jHqAp3YV9smZjF7b8ja . This file is the contract for builders and adds to `INTERFACES.md`.
 
 ## The plan
@@ -32,6 +32,12 @@ R.Seven.form('duel', { steps: [
 - `fight` is the id given to `R.Fights.add` for the screen side (place, intro, `on`, outro).
 - `hpR`, `sloppy`, `depth` are optional. Left out: his health by stage is `R.Seven.TUNE.HPR` = 14, 16, 18, 20, 22, 24, 26 and he never plays sloppily.
 - A step that is missing falls back to the highest step that exists, then to the shared rule alone, so the whole fight can be played from the first day.
+
+A form with a secret that runs through the whole fight (the liar's one lie) adds hooks to the same call: `begin(plan, rng) -> state` (plain JSON, saved with the run), `arm(st, state) -> st` before each stage, `after(state, F)` after each stage or fall, `choose(F, rng, opts)` for his choice and `view(F)` for everything the player's side may see. Fight 7 calls them as `R.Seven.begin / stage(plan, n, carry, state) / after / choose / view`.
+
+`_seven.rule.js` loads first in `fights/`, so a form or a room can register in its own rule file.
+
+On the screen (`v2/src/fights/seven.js`, the fight `'seven'`, opened alone with `?fight=seven&endings=SSSSGS&stage=5`) a stage borrows place, music, `draw`, `on` and `update` from the fight named in `fight`.
 
 ## What a room hands in
 

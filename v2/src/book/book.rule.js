@@ -1,5 +1,6 @@
 // SHOW ME MY RIVAL 2.0 - R.Book, the rule (pure): what he writes about you, and what it does (rule sheet v3, "The book").
-//   He writes a page when one kind of your blows lands on him twice in a row. His answer to that kind then hits 2 harder.
+//   He writes a page when two blows of yours that land on him one after the other are of one kind (what he lands in
+//   between does not count). His answer to that kind then hits 2 harder.
 //   Beat that answer twice and the page is yours: that kind hits 1 harder for you until the fight ends, and the page
 //   is banked for fight 7, where each banked page is one sure hit of 3 at the start, three at most.
 //   At a fire you may burn a page he still holds; that fire then heals 2 less.
@@ -7,11 +8,12 @@
 //
 // In a fight the book lives in F.book (plain JSON), and its weights are slot bonuses, so R.Rule.weight shows them,
 // R.Rule.peek carries them and the Rival's mind sees a page coming when it looks ahead. A fight without F.book is
-// untouched. "Lands" means the exchange is yours, by beating his blow or by taking a tie. An even tie leaves the row
-// as it is; a blow of his that lands breaks it.
-//   F.book = { row: null|'S'|'G'|'F' (the kind that landed last, while nothing of his landed since),
+// untouched. "Lands" means the exchange is yours, by beating his blow or by taking a tie. An even tie and a blow of his
+// that lands both leave the row as it is: only another kind of yours landing changes it. (Lab, 2026-12-25: when his
+// hits broke the row a careful player saw about two pages in six fights; this way it is four to five.)
+//   F.book = { row: null|'S'|'G'|'F' (the kind of yours that landed last),
 //              pages: { S|G|F: null | { st:'open'|'turned', cracks, from:'fight'|'held' } } }   // keyed by YOUR kind
-// Through a run the book is one more plain object (kept by book.js in the save):
+// Through a run the book is one more plain object (kept by book.run.js in the save):
 //   B = { held:[kinds he holds, oldest first], banked:n, wrote:n, turned:n, burnt:n }
 (function (R) {
   'use strict';
@@ -36,7 +38,7 @@
   function step(F, res) {
     var B = F.book, k, pk, pg;
     if (!B || !res || !res.won) return;
-    if (res.won === 'r') { B.row = null; return; }
+    if (res.won === 'r') return;
     pk = R.BEATS[res.r.k]; pg = B.pages[pk];                    // was the blow he lost with the answer of a page?
     if (pg && pg.st === 'open') {
       pg.cracks++;

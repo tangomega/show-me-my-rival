@@ -12,6 +12,9 @@
 //   Six endings of one kind: no slips, and a seventh stage that nobody else sees.
 // A form's thread registers its steps:   R.Seven.form('hunt', { steps: [ { sentence:'hunt.steps', room:{...}, cfg:{...}, fight:'hunt1' }, ... ] })
 // A room's thread registers its slip:    R.Seven.slip('feast', { sentence:'feast', room:{...}, cfg:{...}, fight:'feast' })
+// A form may add hooks for a secret that runs through the whole fight (the liar's one lie):
+//   begin(plan, rng) -> state (plain JSON) ; arm(st, state) -> st ; after(state, F) ; choose(F, rng, opts) ; view(F)
+// This file loads first in fights/ (its name begins with _), so every form and room can register when it loads.
 // A step that is not there yet falls back to the highest one that is, and at last to the shared rule alone.
 (function (R) {
   'use strict';
@@ -60,7 +63,7 @@
 
   // PUBLIC: what stage n (from 1) of `plan` hands to R.Rule.newFight. carry: { hp, max, marks, tears } of the player now.
   // -> { opts (for newFight), sloppy, depth, fight (an R.Fights id or null), stage (the plan's entry), missing (true if a fallback was used) }
-  function stage(plan, n, carry) {
+  function stage(plan, n, carry, state) {
     var s = plan.stages[n - 1], def = null, missing = false, row = R.Ladder[7], c = carry || {};
     if (!s) return null;
     if (s.kind === 'slip') { def = slips[s.room]; missing = !def; }
@@ -71,10 +74,19 @@
       r.slots = R.Cfg.hand.map(function (k) { return { k: k, spent: false, bonus: Math.ceil(TUNE.ECHO * plan.echo[k]) }; });
     }
     var max = c.max || R.Cfg.hpP;
-    return { opts: { id: 'seven.' + n, sentence: def.sentence || null, cfg: cfg, room: copy(def.room),
+    var out = { opts: { id: 'seven.' + n, sentence: def.sentence || null, cfg: cfg, room: copy(def.room),
         p: { hp: Math.min(max, c.hp || max), max: max, marks: copy(c.marks), tears: copy(c.tears) }, r: r },
       sloppy: def.sloppy === undefined ? row.sloppy : def.sloppy, depth: def.depth || 3, fight: def.fight || null, stage: s, missing: missing };
+    var fd = forms[plan.form];
+    if (fd && fd.arm && state) out = fd.arm(out, state) || out;
+    return out;
   }
+  // PUBLIC: the form's own state for one whole fight 7 (null if it keeps none), and what it does after a stage or a fall.
+  function begin(plan, rng) { var fd = forms[plan.form]; return fd && fd.begin ? fd.begin(plan, rng) : null; }
+  function after(plan, state, F) { var fd = forms[plan.form]; if (fd && fd.after && state) fd.after(state, F); return state; }
+  // PUBLIC: his choice and what the player's side may see, through the form if it has a say (the liar), else as always.
+  function choose(plan, F, rng, opts) { var fd = forms[plan.form]; return fd && fd.choose && F.sentence && F.sentence.indexOf(plan.form) === 0 ? fd.choose(F, rng, opts) : R.Mind.choose(F, rng, opts); }
+  function view(plan, F) { var fd = forms[plan.form]; return fd && fd.view && F.sentence && F.sentence.indexOf(plan.form) === 0 ? fd.view(F) : F; }
   // PUBLIC: a stage is won. What you carry into the next one.
   function rest(F) {
     var t = copy(F.p.tears), m = TUNE.MEND, i;
@@ -89,7 +101,7 @@
     return { carry: out, lifted: entry.hp < floor, pages: Math.min(falls, TUNE.PAGES), short: falls > 1 };
   }
 
-  R.Seven = { TUNE: TUNE, ROOMS: ROOMS, KINDS: KINDS, of: of, formOf: formOf, form: form, slip: slip, stage: stage, rest: rest, again: again };
+  R.Seven = { TUNE: TUNE, ROOMS: ROOMS, KINDS: KINDS, of: of, formOf: formOf, form: form, slip: slip, stage: stage, rest: rest, again: again, begin: begin, after: after, choose: choose, view: view };
   // What is built so far: the hunt's first step and the Kiln as a slip.
   if (R.Rule && R.Rule.sentence) { form('hunt', { steps: [{ sentence: 'hunt.steps', fight: 'hunt1' }] }); slip('kiln', { sentence: 'kiln', fight: 'kiln' }); }
 })(globalThis.RIVAL = globalThis.RIVAL || {});
