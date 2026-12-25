@@ -14,7 +14,7 @@
     var y = Math.max(0, Math.round(fy) + Math.max(e.aisle.oy, e.arches.oy)) + 1, i, m = g.getTransform(); if (y < 3) return;
     g.save(); g.imageSmoothingEnabled = false; g.drawImage(g.canvas, m.e, m.f + y * m.d, 180 * m.a, m.d, 0, 0, 180, y); for (i = 0; i < 4; i++) { g.globalAlpha = 0.28; g.fillStyle = R.Pal.hex[1]; g.fillRect(0, 0, 180, Math.round(y * (4 - i) / 4)); } g.restore();
   }
-  function church(o) { return function () { var a = R.Art.ROOMS.nave; return { id: 'nave', back: function (g, t, cam, op) { a.bg(g, t, cam, op); upward(g, a.prime(), op.floorY - cam.y); }, front: a.fg, o: o, style: 1, tag: 'n', bounds: [-20, 440], light: R.Art.LIGHT6.nave, prime: a.prime }; }; }
+  function church(o) { var rough = R.Art.gritNave ? R.Art.gritNave(o) : null; return function () { if (rough && R.Grit.style) return rough; var a = R.Art.ROOMS.nave; return { id: 'nave', back: function (g, t, cam, op) { a.bg(g, t, cam, op); upward(g, a.prime(), op.floorY - cam.y); }, front: a.fg, o: o, style: 1, tag: 'n', bounds: [-20, 440], light: R.Art.LIGHT6.nave, prime: a.prime }; }; }
   var on = options(), og = options();
   R.Classic.set('n_nave', { own: true, arena: church(on), who: 'r1', pwho: 'ash7', near: 76, far: 92, walkSpeed: 30, mid: 200, o: on, lamp: [1, 0.86, 0.62] });
   R.Classic.set('n_gate', { own: true, arena: church(og), who: 'k4', pwho: 'ash7', near: 76, far: 92, walkSpeed: 30, mid: 200, o: og, lamp: [0.8, 0.9, 1] });
@@ -27,6 +27,7 @@
   N.PACE = 34;
 
   N.make = function (sc, name) {
+    if (R.Grit) R.Grit.use(name === 'n_road' ? '' : name === 'kiln' ? 'soot' : 'ash');                 // the hand each place is painted in (src/art/grit7.js); the road keeps the hunt's own
     var S = R.Classic.stage(sc, name), set = R.Classic.sets[name], o = set.o, k = S.kit, q, z;
     S.name = name; S.o = o || {}; S.church = !!o;
     if (o) {

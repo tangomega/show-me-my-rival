@@ -25,7 +25,7 @@ const lst = (d, n) => n.map(f => path.join(d, f));
 const files = [].concat(
   lst(old, ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/fx.js']), lst(path.join(v2, 'show'), SHOW_ART),
   lst(old, ['art/light6.js', 'art/rooms_a.js', 'art/body7_4.js']), oldAudio, [path.join(v2, 'show', 'core/engine.js')], lst(path.join(v2, 'show'), SHOW_SCENES), lst(old, ['scenes/_moves_a.js']),
-  lst(src, ['core/save.js', 'art/draw.js', 'art/mask.js', 'art/body7_smith.js', 'art/place7_kiln.js']), ls(path.join(src, 'audio')),
+  lst(src, ['core/save.js', 'art/draw.js', 'art/mask.js', 'art/body7_smith.js', 'art/place7_kiln.js', 'art/grit7.js', 'art/place7_grit.js', 'art/place7_grit_nave.js']), ls(path.join(src, 'audio')),
   lst(src, ['beats/classic.js', 'beats/kiln_his.js', 'beats/kiln_set.js', 'beats/kiln_yours.js', 'fights/hunt.beat.js']),
   ls(path.join(src, 'night'), f => f.endsWith('.rule.js')), ls(path.join(src, 'night'), f => !f.endsWith('.rule.js') && f !== 'night_main.js'), lst(src, ['night/night_main.js']));
 

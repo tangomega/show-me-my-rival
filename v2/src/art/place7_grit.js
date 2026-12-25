@@ -93,7 +93,7 @@
     A.pal = [INK, P.night[1]].concat(E, Y, B, C, W, P.stone, P.steel);
     A.prime = function () { if (!SET[s]) build(s); }; A.warm = function () { A.prime(); return true; };
     A.back = function (g, t, cam, o) {
-      var cx = cam && cam.x || 0, fy = o.floorY, v = M.floor(t * 6) % 3, q, i, x, a, z, f = M.floor(t * 16), S = R.Lens7.state(), fl_ = LIVE.flare || 0, jt = LIVE.jolt || 0; A.prime(); q = SET[s]; z = S.gl && !S.dead && S.sw > 90 ? 180 / S.sw : 1;
+      var cx = cam && cam.x || 0, fy = o.floorY, v = M.floor(t * 6) % 3, q, i, x, a, z, f = M.floor(t * 16), S = R.Lens7.state(), fl_ = LIVE.flare || 0, jt = LIVE.jolt || 0; A.prime(); if (G.rush.k > 0) { G.smear(g, 180, fy, -cx * 3 - t * 900 * (G.rush.x || 0.2), [INK, E[0], E[1], E[2], Y[3], Y[5]]); if (R.Lens7.place) R.Lens7.place(true); return; } q = SET[s]; z = S.gl && !S.dead && S.sw > 90 ? 180 / S.sw : 1;
       if (f !== FQ || FS !== s) { FQ = f; FS = s; fire(s, f, fl_); }
       x = M.round(-cx * PW);
       if (s !== 'soot') g.drawImage(FB.c, x, fy - 4 - 170);
@@ -114,5 +114,5 @@
       g.fillStyle = R.Pal.hex[s === 'soot' ? (i % 3 ? INK : E[2]) : i % 3 ? E[2] : Y[4]]; g.fillRect(M.floor(x), fy + M.floor(y), w, 1 + (i & 1)); }
   }
   R.Art.gritArena = { soot: make('soot'), cut: make('cut'), rust: make('rust') };
-  G.arena = function (plain) { return G.style ? R.Art.gritArena[G.style] : plain; };
+  G.arena = function (plain) { return G.style ? R.Art.gritArena[G.style] || plain : plain; };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -38,6 +38,17 @@
       if (him) return l > 0.45 && s > 205 ? P.ember[1] : INK;
       return l > 0.62 && f > 70 ? P.wood[4] : l > 0.42 && s > 165 ? P.wood[3] : INK;
     },
+    // the Nave: no colour but his scarf and blood. You are worn cloth, he is a hole in the light. What you did last lies on both of you as a rim (R.Grit.stain)
+    ash: function (c, l, f, s, e, w, him) {
+      var S = G.stain, m = S && S.ramp();
+      if (w === 'bone') return l > 0.5 ? (f < 12 ? INK : WHITE) : l > 0.3 && s > 120 ? P.bone[3] : INK;
+      if (w === 'steel') return l > 0.5 ? WHITE : l > 0.3 && s > 90 ? P.bone[3] : him && s > 200 ? P.steel[2] : INK;
+      if (w === 'gold') return P.gold[4];
+      if (w === 'cloth') return l > 0.7 ? (f > 26 ? P.cloth[4] : P.cloth[2]) : l > 0.5 ? (s > 96 ? P.cloth[3] : P.cloth[1]) : l > 0.3 && s > 150 ? P.cloth[2] : INK;
+      if (e && f > 70) return m ? m[4] : P.bone[3];
+      if (him) return l > 0.5 && s > 200 ? P.steel[2] : INK;
+      return l > 0.62 && f > 44 ? P.wood[5] : l > 0.44 && s > 100 ? P.wood[4] : l > 0.3 && s > 170 ? P.wood[3] : INK;
+    },
     cut: function (c, l, f, s, e, w, him) {
       if (w === 'ember') return l > 0.7 ? P.gold[4] : l > 0.35 ? P.ember[3] : INK;
       if (w === 'bone') return l > 0.45 ? WHITE : INK;
@@ -58,7 +69,7 @@
     }
   };
   // how much is torn off the outline and put on it, of 256
-  var TEAR = { soot: [66, 40], cut: [40, 14], rust: [76, 24] };
+  var TEAR = { soot: [66, 40], ash: [58, 36], cut: [40, 14], rust: [76, 24] };
 
   function skin(S, B, K) {
     var ink = INKS[G.style]; if (!ink) return;
@@ -92,6 +103,31 @@
     var X = o.px, W = 180, n = W * o.h, j, b = beat() % 4 * 41, c, lim = G.style === 'cut' ? 70 : 56; for (j = 0; j < n; j++) if ((c = X[j]) && STROKE[(((j / W | 0) + b) & 127) * N + ((j % W + b) & 127)] < lim) X[j] = 0;
   }
   G.over = function () { var o = R.Lens7.over, p = o.paint; if (!p || p.grit) return; o.paint = function (V, q) { p(V, q); if (!q.cover) chew(q); }; o.paint.grit = true; };
+
+  // The whole picture as one drawing for the instant of a blow (v2/show/art/hit7.js): its cut edges are torn, its flat pages brushed on, and in the Nave they lose their colour
+  var CP = null, TO = null;
+  function dull() { var m = {}, a = function (r, i) { var q = R.Pal.rgb[P[r][i]]; return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }; [[['night', 2], ['bone', 1]], [['night', 3], ['bone', 1]], [['night', 4], ['bone', 4]], [['violet', 1], ['steel', 0]], [['violet', 3], ['steel', 3]], [['cloth', 1], ['cloth', 0]], [['cloth', 2], ['cloth', 1]], [['cloth', 3], ['cloth', 4]], [['wood', 3], ['bone', 3]]].forEach(function (q) { m[a(q[0][0], q[0][1])] = a(q[1][0], q[1][1]); }); m.ink = a('night', 0); return m; }
+  function tornPlate(o) {
+    var X = o.px, W = 180, H = o.h, n = W * H, j, x, y, q, c, b = beat() % 4 * 41; TO = TO || dull(); if (!CP || CP.length < n) CP = new Uint32Array(n); CP.set(X.subarray(0, n));
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      j = y * W + x; q = FINE[((y + b) & 127) * N + ((x + b) & 127)]; c = CP[j + (q < 56 && x > 2 ? -2 : q > 200 && x < W - 2 ? 2 : 0)]; if (G.style === 'ash' && TO[c]) c = TO[c];
+      if (c !== TO.ink && STROKE[((y * 2 + b) & 127) * N + ((x * 2) & 127)] < 26) c = TO.ink; X[j] = c;
+    }
+  }
+  G.rush = { k: 0, x: 0, y: 0 };                                     // the place smears behind a dash or a fall: painted by the rough places themselves, not by the lens
+  if (R.Art.hit7) (function (F, L) {
+    R.Art.hit7.frame = function () { var r = F.apply(this, arguments), o = R.Lens7.over, p = o.paint; if (r && G.style && p && !p.grit) { o.paint = function (V, q) { p(V, q); tornPlate(q); }; o.paint.grit = true; } return r; };
+    R.Art.hit7.lights = function () { var r = L.apply(this, arguments), q = R.Lens7.look; if (G.style && q) { G.rush.k = q.drag || 0; G.rush.x = q.dragX || 0; G.rush.y = q.dragY || 0; q.drag = 0; } return r; };
+  })(R.Art.hit7.frame, R.Art.hit7.lights);
+
+  // dry strokes of a wide brush over the whole page, in the tones m (dark to light); fy the floor, u how far the place has run
+  G.smear = function (g, w, fy, u, m) {
+    var K = G.rush, i, y, x, l, n = 46, c, b = beat(), up = M.abs(K.y) > M.abs(K.x); g.fillStyle = R.Pal.hex[m[0]]; g.fillRect(0, 0, w, 700);
+    for (i = 0; i < n; i++) {
+      l = 50 + h(i, 1, 51) * 190; x = ((h(i, 2, 51) * 420 + u * (0.5 + h(i, 3, 51))) % 420 + 420) % 420 - 200; y = h(i, 4, 51); c = m[1 + M.floor(M.pow(h(i, 5, 51), 1.5) * (m.length - 1.01))]; g.fillStyle = R.Pal.hex[c];
+      var th = 1 + M.floor(h(i, 6, 51) * h(i, 6, 51) * 12), k, r, e; for (k = 0; k < th; k++) { r = h(i, k, 52) * 34; e = h(i, k, 53 + (b & 1)) * 44; if (h(k, i, 54) < 0.12) continue; if (up) g.fillRect(M.round(y * w) + k, M.round(x * 2 + r), 1, M.max(1, M.round(l * 1.4 - r - e))); else g.fillRect(M.round(x + r), M.round(y * (fy + 60)) + k, M.max(1, M.round(l - r - e)), 1); }
+    }
+  };
 
   function use(s) { G.style = INKS[s] ? s : ''; R.Rig7.skin = G.style ? skin : null; }
 })(globalThis.RIVAL = globalThis.RIVAL || {});
