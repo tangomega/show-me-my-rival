@@ -110,6 +110,7 @@
     },
     on: function* (sc, res) {
       var i, ev, F = sc.F;
+      if (res.won === 'p' && res.dmg > 0) { try { if (R.Audio.stagger) R.Audio.stagger(); } catch (e) { /* silent */ } }
       for (i = 0; i < res.ev.length; i++) {
         ev = res.ev[i];
         if (ev.t === 'room' && (ev.what === 'back' || ev.what === 'closer')) { sc.gapShown = ev.gap; if (sc.stage.setFar) sc.stage.setFar(far(ev.gap)); sfx('step'); yield 0.25; }
@@ -119,6 +120,6 @@
       if (sc.stage.setFar) sc.stage.setFar(far(F.room.gap));
       try { if (R.Audio.prowl) R.Audio.prowl(Math.max(0, 3 - F.room.gap)); } catch (e) { /* silent */ }
     },
-    ends: false
+    bookY: 16, ends: false
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -15,6 +15,7 @@
   }
   function leftOf(F, side) { return [Rule.left(F, side, 'S'), Rule.left(F, side, 'G'), Rule.left(F, side, 'F')]; }
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* no sound is not a fault */ } }
+  function accent() { try { return (R.Audio.accent && R.Audio.accent()) || 0; } catch (e) { return 0; } }
   function music(n) { try { R.Audio.music(n, 0.6); } catch (e) { /* same */ } }
 
   function* wait(sec) { yield sec; }
@@ -23,7 +24,7 @@
 
   function* main() {
     var def = sc.def, F = sc.F, G = R.Game, run = G.run, seen = R.Save.data.seen, s = Rule.sentenceOf(F), fightNo = run ? run.fight + 1 : 1;
-    music(def.music && R.Audio && R.Audio.has && R.Audio.has(def.music) ? def.music : (def.fallbackMusic || 'boss'));
+    music(def.music || 'boss');
     R.Bus.emit('fight.start', { run: run ? run.n : 0, fight: fightNo, room: def.id, form: def.form || null, stage: def.stage || null, rise: run ? run.rises : 0, F: F });
     if (def.intro && F.turn === 0) yield* def.intro(sc);
     if (F.turn === 0) {
@@ -64,7 +65,7 @@
     sc.line = null;
     if (last) { music(null); yield 0.35; }
     var w = res.won ? res[res.won].w + res.pot : 1;
-    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: res.last[res.won || 'p'], chain: 0, shown: res.dmg || 0 });
+    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: res.last[res.won || 'p'], shown: res.dmg || 0, hitAt: accent() });
     var tHit = p.sec * 0.5, i;
     for (i = 0; i < p.cues.length; i++) if (p.cues[i].name === 'hit') tHit = p.cues[i].t;
     sfx(res.p.k === 'S' || res.r.k === 'S' ? 'whoosh_s' : 'whoosh_f', { vol: 0.7 });
@@ -80,7 +81,9 @@
     v.p.hp = F.p.hp; v.r.hp = F.r.hp; v.pot = F.pot;          // the bars move on the hit
     for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'hurt' && res.ev[i].why !== 'hit') v[res.ev[i].side].hp += res.ev[i].n;   // room damage shows with the room's own scene
     sc.line = line(res);
+    var bk = R.Book && R.Book.say ? R.Book.say(res) : null;
     yield Math.max(0.2, p.sec - tHit);
+    if (bk && !res.over) { sc.line = bk[0]; sfx('type'); yield 1.1; if (bk[1]) { sc.line = bk[1]; yield 1.3; } }
     if (res.torn) { sc.line = (res.torn.side === 'p' ? 'YOUR ' : 'HIS ') + WORD[res.torn.k] + ' IS TORN: IT HITS 1 LESS'; sfx('guard_break'); yield 0.9; }
     for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'refill' && res.ev[i].side === 'p' && !res.over) { sfx('seal', { vol: 0.5 }); break; }
   }
@@ -166,6 +169,7 @@
       D.rect(g, 0, 0, E.W, E.H, 1);
       sc.stage.draw(g, r.x, r.y);
       if (def.draw) def.draw(g, sc);
+      if (sc.hud && R.Book && R.Book.draw && sc.F.book) R.Book.draw(g, sc.F, 122, r.y + (def.bookY || 2));
       if (sc.cover) { sc.cover(g, sc); }
       if (R.Karma && R.Karma.draw) R.Karma.draw(g, sc);
       if (sc.hud) {
