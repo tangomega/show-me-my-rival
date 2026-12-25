@@ -48,6 +48,10 @@
     def.form = plan.form; def.stage = sv.n; def.sentence = st.opts.sentence; def.cfg = st.opts.cfg; def.room = st.opts.room;
     def.hpR = st.opts.r.hp; def.sloppy = st.sloppy; def.depth = st.depth;
     def.ends = lastOne;                                   // only the blow that ends the whole fight is an ending
+    var P7 = R.Places7 && R.Beats && R.Beats.stage ? R.Places7 : null, before = 0, i;
+    for (i = 0; i < sv.n - 1; i++) if (plan.stages[i].kind === 'slip') before++;
+    def.arena = null;
+    if (P7 && (slip || !def.place)) { def.arena = def.place = P7.arena(plan.form, { broken: Math.min(3, before) }); if (s.place === 'moon' && !slip) def.arena.moon(true); }
     if (!def.place) def.place = PLACE[slip ? s.room : (s.place || plan.form)] || PLACE[plan.form];
     if (!def.music) def.music = 'boss';
     def.plan = plan; def.st = st;
@@ -58,21 +62,36 @@
         sc.F = R.Rule.newFight(st.opts); sc.view = sc.F; sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
         if (sc.stage.setHand) sc.stage.setHand(sc.F.r.slots);
       }
+      if (slip && def.arena && sc.F.turn > 0) def.arena.slip(P7ROOM[s.room] || s.room, { x: 0, y: 44, ang: 74, side: 1 });      // a saved fight opened again
       if (base && base.enter) base.enter(sc);
     };
     def.intro = function* (sc) {
       if (sv.fallen !== sv.n || !sv.falls) {              // not after a fall: he does not arrive twice
-        if (slip) yield* tear(sc, s); else if (sv.n > 1) yield* cut(sc);
+        if (slip && def.arena) yield* slipIn(sc, def.arena, s); else if (slip) yield* tear(sc, s); else if (sv.n > 1) yield* cut(sc);
         if (sv.n === 1 && base && base.intro) yield* base.intro(sc);
-      }
+      } else if (slip && def.arena) def.arena.slip(P7ROOM[s.room] || s.room, { x: 0, y: 44, ang: 74, side: 1 });      // after a fall the room is simply there
       was = def.place;
+      if (s.kind === 'last' && def.arena && R.Places7.walk && !sv.falls) yield* R.Places7.walk(sc, def.arena, { skip: true, sec: 0.5, each: function (room, i) { sfx('clang', { vol: 0.5, pitch: 0.7 + i * 0.08 }); } });
       if (s.kind === 'last' || s.kind === 'beyond') yield* echo(sc, plan, s);
     };
-    def.outro = function* (sc, over) { if (base && base.outro && lastOne) yield* base.outro(sc, over); };
+    def.outro = function* (sc, over) {
+      if (slip && def.arena) { sfx('guard_break', { vol: 0.8 }); yield def.arena.close() + 0.5; }      // the tear shuts on him and leaves a scar
+      if (base && base.outro && lastOne) yield* base.outro(sc, over);
+    };
     built = sv.n;
     return def;
   }
 
+  var P7ROOM = { tower: 'bell' };
+  // A slip in the real places: a white line where the last blow went, and the room stands on his side of it.
+  function* slipIn(sc, place, s) {
+    var E = R.Engine;
+    sc.hud = false; yield 0.35;
+    sfx('whoosh_s', { pitch: 0.7 }); yield 0.1;
+    place.slip(P7ROOM[s.room] || s.room, { x: 0, y: 44, ang: 74, side: 1 });
+    sfx('guard_break', { vol: 1 }); sfx('deathblow', { vol: 0.6 }); E.shake(4, 0.3); if (E.hitStop) E.hitStop(0.12);
+    sc.say(ROOM[s.room], 0); yield 1.1; sc.line = null; sc.hud = true;
+  }
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* no sound is not a fault */ } }
   // A slip: the arena is torn open along the line of the last blow and the room stands behind it.
   function* tear(sc, s) {
