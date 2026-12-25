@@ -1,7 +1,7 @@
 // looks at the moves without a browser. node tools/beats/sheet.js <out.png> [move id | 'stances' | 'play'] [place] [zoom]
 'use strict';
 const path = require('path'), root = path.resolve(__dirname, '../../..');
-globalThis.RIVAL = globalThis.RIVAL || {}; const dir = path.join(root, 'v2/src/beats'); if (!RIVAL.Beats) for (const f of require('fs').readdirSync(dir).sort()) require(path.join(dir, f));
+globalThis.RIVAL = globalThis.RIVAL || {}; const dir = path.join(root, 'v2/src/beats'); if (!RIVAL.Beats) for (const f of require('fs').readdirSync(dir).filter(f => f.endsWith('.js')).sort()) require(path.join(dir, f));
 const { writePNG } = require('../../../tools/png.js'), B = RIVAL.Beats;
 function sheet(file, pics, w, h, cols, s) {
   const rows = Math.ceil(pics.length / cols), W = cols * (w * s + 4), H = rows * (h * s + 4), o = Buffer.alloc(W * H * 4, 255);

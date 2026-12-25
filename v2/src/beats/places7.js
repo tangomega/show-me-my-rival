@@ -71,7 +71,7 @@
     },
     // the Blood Moon, stood upon: the stone with its three eyes is the ground, and the hill of flowers hangs in the sky
     moon: {
-      pal: { paper: '#bdb7b4', mid: '#847d7c', ink: '#131012', accent: '#c8141c' },
+      pal: { paper: '#bdb7b4', mid: '#847d7c', ink: '#131012', accent: '#8e1522' },
       back: function (d) {
         d.fill('mid'); d.disc(0, 138, 50, 'accent', 0.25); d.disc(0, 138, 45, 'paper', 0.25);   // the hill you fought on, far off, in its red ring
         d.disc(-17, 142, 5, 'ink', 0.25); d.disc(0, 148, 6, 'ink', 0.25); d.disc(17, 142, 5, 'ink', 0.25);   // it has the three eyes now
@@ -138,16 +138,17 @@
         d.floor('ink');
       }
     },
-    // the Cruel: no light of its own. One white door a long way off. Every room that breaks in leaves another door, nearer
+    // the Cruel: black, a floor line, doors far off, nothing else. Here the fighters are the light ones.
+    // Every room that breaks in leaves another door, nearer; the last one stands open
     cruel: {
-      pal: { paper: '#5a1116', mid: '#33090c', ink: '#070304', blade: '#ffffff', mask: '#ffffff', red: '#e8222c', accent: '#f1ece0', edge: '#070304', gone: '#000000' },
+      pal: { paper: '#0b0a10', mid: '#16141f', ink: '#cfc4a6', blade: '#ffffff', mask: '#ffffff', red: '#a3242a', accent: '#74768c', edge: '#0b0a10', gone: '#ecebe4', line: '#2f2c3d' },
       back: function (d, cam, n) {
-        d.fill('paper'); d.box(-600, -40, 1200, 62, 'mid', 0.25);
-        d.box(-6, 8, 9, 30, 'accent', 0.25);
-        if (n > 0) { d.box(-92, 2, 17, 58, 'ink', 0.45); d.box(-90, 2, 13, 54, 'accent', 0.45); }
-        if (n > 1) { d.box(96, 0, 30, 98, 'ink', 0.7); d.box(99, 0, 24, 94, 'accent', 0.7); }
-        if (n > 2) { d.box(-44, 0, 60, 190, 'ink', 0.9); d.box(-39, 0, 50, 184, 'gone', 0.9); }   // the last one stands open, and there is nothing in it
-        d.floor('ink');
+        d.fill('paper');
+        d.box(-58, 34, 3, 9, 'accent', 0.25); d.box(-6, 36, 3, 8, 'accent', 0.25); d.box(40, 34, 2, 6, 'accent', 0.25); d.box(86, 35, 4, 10, 'accent', 0.25);
+        if (n > 0) d.box(-92, 2, 13, 54, 'accent', 0.45);
+        if (n > 1) d.box(98, 0, 24, 94, 'accent', 0.7);
+        if (n > 2) { d.box(-9, 0, 18, 190, 'accent', 0.9); d.box(-6, 0, 12, 186, 'gone', 0.9); }   // and in its light they are hard to see
+        d.floor('mid'); d.box(-900, -1, 1800, 1, 'line');
       }
     }
   };

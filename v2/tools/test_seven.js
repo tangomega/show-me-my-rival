@@ -26,7 +26,8 @@ all.forEach(e => {
     const st = P.stage(p, s.n, { hp: 17, max: 30, marks: { S: 1, G: 0, F: 0 }, tears: { S: 0, G: 1, F: 0 } }), F = R.Rule.newFight(st.opts);
     ok(F.p.hp === 17 && F.p.max === 30 && F.p.marks.S === 1 && F.p.tears.G === 1 && F.r.hp > 0, id + ' stage ' + s.n + ': carries the player over');
     const last = s.kind === 'last' || s.kind === 'beyond';
-    ok(F.r.slots.every(x => x.bonus === (last ? Math.ceil(P.TUNE.ECHO * c(x.k)) : 0)) && F.r.slots.map(x => x.k).join('') === 'SSGGFF', id + ' stage ' + s.n + ': his hand is two of each, and only the last stages carry the endings');
+    const duel = F.sentence === 'duel', echoOf = x => (x.hb === undefined ? x.bonus : x.hb);      // the duel opens with a blow held, so his hand is 5 or 7 there, and keeps the echo in hb
+    ok(F.r.slots.every(x => x.from || echoOf(x) === (last ? Math.ceil(P.TUNE.ECHO * c(x.k)) : 0) || duel && x.bonus >= 0) && (duel || F.r.slots.map(x => x.k).join('') === 'SSGGFF'), id + ' stage ' + s.n + ': his hand is two of each, and only the last stages carry the endings');
     if (s.n === 1 || last) { const res = R.Rule.resolve(F, R.Rule.legal(F, 'p')[0], R.Rule.legal(F, 'r')[0]); ok(res && F.turn === 1, id + ' stage ' + s.n + ': plays'); }
   });
 });
@@ -41,6 +42,14 @@ ok(P.stage(ex, 5).missing && P.stage(ex, 5).opts.sentence === null && P.stage(P.
   ok(a.carry.hp >= hp && a.carry.hp >= Math.ceil(max / P.TUNE.FLOOR) && a.carry.hp <= max && a.lifted === (a.carry.hp > hp) && a.pages === Math.min(d, P.TUNE.PAGES) && a.short === (d > 1) && a.carry.tears.S === 1, 'again ' + hp + '/' + max + ' x' + d);
 }));
 const Fr = R.Rule.newFight(P.stage(ex, 1, { hp: 28, max: 30 }).opts); Fr.p.hp = 27; ok(P.rest(Fr).hp === 30, 'the rest never goes above full'); Fr.p.hp = 5; ok(P.rest(Fr).hp === Math.min(30, 5 + P.TUNE.REST), 'the rest gives health back');
+{ // falls are paid in later stages, never in the one you fell in (rule sheet v7)
+  const pl = P.of(['G', 'G', 'G', 'F', 'G', 'G']), e0 = { hp: 30, max: 30 }, h = c => R.Rule.newFight(P.stage(pl, 2, c).opts).r.hp, base = h(e0);
+  const a1 = P.again(e0, 1).carry, a2 = P.again(a1, 2).carry, F2 = R.Rule.newFight(P.stage(pl, 1, a2).opts);
+  ok(R.Rule.newFight(P.stage(pl, 1, a2).opts).r.hp === R.Rule.newFight(P.stage(pl, 1, e0).opts).r.hp, 'a fall never makes the same stage harder');
+  const c2 = P.rest(F2, a2); ok(c2.deaths === 2 && !c2.fell && h(c2) === base + 2 * P.TUNE.DEATH, 'two falls: 2 more health for him in every later stage');
+  ok(h({ hp: 30, max: 30, deaths: 99 }) === base + P.TUNE.DEATHS * P.TUNE.DEATH && h({ hp: 30, max: 30, deaths: 99, before: 99 }) === base + (P.TUNE.DEATHS + P.TUNE.BEFORE) * P.TUNE.DEATH && P.rest(F2, { before: 2 }).before === 2, 'never more than the cap, and the run\'s own deaths count beside it');
+  F2.p.tears = { S: 2, G: 1, F: 0 }; const t = P.rest(F2, a2).tears; ok(t.S + t.G + t.F === 3 - P.TUNE.MEND, 'a won stage mends one tear');
+}
 console.log(JSON.stringify({ forms, slips, shapes: seen.size }));
 console.log(bad ? 'test_seven: FAILED ' + bad : 'test_seven: all ' + n + ' checks passed');
 process.exit(bad ? 1 : 0);
