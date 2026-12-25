@@ -17,7 +17,7 @@
   }
 
   R.Fights.add({
-    id: 'moon', name: 'THE BLOOD MOON', sentence: 'moon', row: 6, hpR: 34, sloppy: 0, depth: 3, music: 'moon', fallbackMusic: 'boss',
+    id: 'moon', name: 'THE BLOOD MOON', sentence: 'moon', row: 6, hpR: 24, sloppy: 0, cfg: { hpP: 22 }, bookY: 20, depth: 3, music: 'moon', fallbackMusic: 'boss',
     enter: fresh(MN), update: tick(MN), moment: cross,
     look: {
       look: 'moon', form: 'moon',
@@ -32,18 +32,19 @@
         d.floor('ink');
       }
     },
+    // your last hand in the order you threw it. The place he stands at now is his red one, with what it means beside it
     draw: function (g, sc) {
-      var D = R.D, y = strip(g, sc), rm = sc.view.room, i, x = 4;
-      if (!rm.path) { R.Font.draw(g, 'NO PATH YET: ' + (rm.cur ? rm.cur.length : 0) + ' OF 6', x, y, 7); return; }
-      R.Font.draw(g, 'PATH', x, y, 7); x += 24;
-      for (i = 0; i < rm.path.length; i++) { var now = i === rm.cur.length; if (now) D.rect(g, x - 2, y - 2, 11, 11, 18); D.icon(g, rm.path[i], x, y, now ? 10 : i < rm.cur.length ? 4 : 7); x += 13; }
+      var D = R.D, rm = sc.view.room, i, x = 4, y = sc.rect.y, W = R.Engine.W, k = R.Rule.sentences.moon.pathNow(sc.view), p = rm.path || rm.cur;
+      D.rect(g, 0, y, W, 19, 1);
+      R.Font.draw(g, rm.path ? 'YOUR LAST HAND' : 'HE WATCHES YOUR HAND', 4, y + 1, 7);
+      for (i = 0; i < 6; i++) { var now = rm.path && i === rm.cur.length; if (now) D.rect(g, x - 2, y + 9, 12, 10, 18); if (p[i]) D.icon(g, p[i], x, y + 10, now ? 10 : rm.path && i < rm.cur.length ? 4 : rm.path ? 7 : 10); else D.rect(g, x + 2, y + 14, 4, 1, 4); x += 14; }
+      if (k) { R.Font.draw(g, 'HIS ' + NAME[k], W - 4, y + 1, 18, { align: 'right' }); R.Font.draw(g, 'HITS DOUBLE', W - 4, y + 10, 18, { align: 'right' }); }
     },
     on: function* (sc, res) {
-      var p = evs(res, 'path'), on = evs(res, 'on'), off = evs(res, 'off'), rep = evs(res, 'repeat');
-      if (on) { sc.say('HE WALKED YOUR PATH: DOUBLE', 1); yield 0.7; } else if (off) { sc.say('HE LEFT THE PATH: 1', 1); yield 0.6; }
-      if (rep) { sc.say('YOUR OWN REPEAT CANNOT KILL. HE STANDS AT 1', 1.6); yield 1.3; }
+      var p = evs(res, 'path'), on = evs(res, 'on'), off = evs(res, 'off');
+      if (on) { sc.say('HE COPIED YOUR ' + NAME[res.r.k] + ': DOUBLE', 1); yield 0.7; } else if (off) { sc.say('NOT WHAT YOU THREW HERE LAST TIME: HE HITS FOR 1', 1.2); yield 0.8; }
       if (res.over) return;
-      if (p) { sc.say('THE HAND YOU JUST THREW IS HIS PATH NOW', 1.4); sfx('seal', { vol: 0.6 }); yield 1.1; }
+      if (p) { sc.say('NOW HE WILL COPY THE HAND YOU JUST THREW', 1.4); sfx('seal', { vol: 0.6 }); yield 1.1; }
       if ((half(sc) || (sc.F.p.hp <= 5 && sc.F.r.hp <= 5)) && breakOpen(MN, sc, 'THE MOON COMES DOWN TO LOOK')) { sfx('deathblow'); yield* X.moment(MN, sc, 'moon', 3.4, cross); }
     }
   });

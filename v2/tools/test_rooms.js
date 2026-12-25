@@ -63,9 +63,11 @@ F = nf('wake');
 ok(F.room.holder === 'r' && Rule.weight(F, 'p', 0) === 1, 'wake: he carries it first and your blows weigh 1');
 Rule.resolve(F, 'G', F.r.slots.findIndex(s => s.k === 'F'));             // he wins with the coffin: 1, and you carry it
 ok(F.room.holder === 'p' && F.p.hp === 29, 'wake: a blow landed with the coffin passes it on');
-ok(Rule.weight(F, 'p', Rule.slotOf(F, 'p', 'S')) === 2 && Rule.weight(F, 'r', Rule.slotOf(F, 'r', 'S')) === 1, 'wake: the carrier hits in full, the other for 1');
+ok(Rule.weightOf(F, 'p', 'S') === 2 && Rule.weightOf(F, 'r', 'S') === 1, 'wake: the carrier hits in full, the other for half');
+F.r.thrown = 4; ok(Rule.weightOf(F, 'r', 'S') === 2, 'wake: a bare blow of 5 does 2'); F.r.thrown = 1;
 res = Rule.resolve(F, 'F', F.r.slots.findIndex(s => s.k === 'S'));       // he wins without it
-ok(res.dmg === 1 && F.room.holder === 'p', 'wake: without the coffin a winning blow deals 1 and it stays');
+ok(res.dmg === 1 && F.room.holder === 'p', 'wake: without the coffin a winning blow deals half and it stays');
+F.pot = 4; F.p.thrown = 5; ok(Rule.weightOf(F, 'p', 'S') + F.pot === 9, 'wake: no coffin blow passes 9');
 
 // the Feast: a landed blow takes the dish of its kind; all three win at once
 const slotR = k => F.r.slots.findIndex(s => s.k === k && !s.spent), FE = Rule.sentences.feast, give = (a, b, c) => { F.room.dish = { S: a, G: b, F: c }; };
@@ -96,11 +98,9 @@ if (!F.over) {
   ok(JSON.stringify(F.room.path) === JSON.stringify(order), 'moon: the hand you threw is his path');
   const on = Rule.slotOf(F, 'r', 'S'), off = Rule.slotOf(F, 'r', 'G');
   ok(Rule.weight(F, 'r', on) === 2 && Rule.weight(F, 'r', off) === 1, 'moon: on the path he hits double, off it 1');
-  F.r.hp = 1; F.p.hp = 30;
-  res = Rule.resolve(F, 'S', Rule.slotOf(F, 'r', 'F'));
-  ok(res.won === 'p' && F.r.hp === 1 && !F.over, 'moon: repeating your own path cannot kill');
-  res = Rule.resolve(F, 'F', Rule.slotOf(F, 'r', 'G'));                  // place 2 of the path is Guard: a Feint is no repeat
-  ok(F.over && F.over.winner === 'p', 'moon: a blow off your own path can');
+  ok(Rule.weightOf(F, 'p', 'S') === 1 && Rule.weightOf(F, 'p', 'G') === 1, 'moon: your own blows are as everywhere');
+  F.r.hp = 1; F.p.hp = 30; res = Rule.resolve(F, 'S', Rule.slotOf(F, 'r', 'F'));
+  ok(F.over && F.over.winner === 'p', 'moon: your own repeat may kill');
 }
 
 // every room: random play always ends, state stays plain JSON, and peek leaves F untouched
