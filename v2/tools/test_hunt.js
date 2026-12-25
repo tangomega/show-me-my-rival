@@ -39,7 +39,7 @@ MINE.forEach(id => { const L = Rule.sentences[id].lines; ok(L.length <= 8 && L.e
 })();
 // Caught: the beating, a tear on the kind you threw, he stands over you. The tap: only the braced part, mended, far.
 (function () {
-  const mk = o => Rule.newFight(Object.assign({ sentence: 'hunt.road', cfg: big, room: { gap: 1, gapMax: 5, braced: 10, beat: 15 } }, o || {}));
+  const mk = o => Rule.newFight(Object.assign({ sentence: 'hunt.road', cfg: big, room: { gap: 1, gapMax: 5, braced: 10, beat: 15, land: 1, tear: 1 } }, o || {}));
   const F = mk(); let r = Rule.resolve(F, 'F', 'S'), c = room(r, 'caught');
   eq([c.n, c.beat, c.braced, c.pin, c.k], [1, 15, 10, false, 'F'], 'event caught says which beating');
   eq([F.p.hp, F.p.tears.F, F.room.gap, room(r, 'run').gap], [99 - 15, 1, 1, 1], 'until the tap: 15, the Feint torn, he is at 1 step');
@@ -57,6 +57,18 @@ MINE.forEach(id => { const L = Rule.sentences[id].lines; ok(L.length <= 8 && L.e
   const S = Rule.newFight({ sentence: 'hunt.steps', cfg: big, room: { gap: 1, beat: 6, back: 3 } });
   Rule.resolve(S, 'F', 'S'); const o = R.Hunt.press(S, true, { k: 'F', beat: 6 }); eq([o.ok, o.k, o.mended, o.healed], [true, 'F', true, 3], 'press on hunt.steps');
 })();
+// The third tuning's defaults: caught costs 18 and you run, the tap makes it 12, nothing is torn; an even tie is nobody's.
+(function () {
+  const F = Rule.newFight({ sentence: 'hunt.walk', cfg: big, room: { gap: 1 } });
+  eq([Rule.tieWinner(F, 'S'), Rule.resolve(F, 'S', 'S').won, F.room.gap], [null, null, 1], 'same blow, equal count: nobody wins, nobody moves');
+  Rule.resolve(F, 'G', 'F'); eq(Rule.tieWinner(F, 'G'), 'p', 'fewer of that kind left still takes the tie');
+  const G = Rule.newFight({ sentence: 'hunt.walk', cfg: big, room: { gap: 1 } }); Rule.resolve(G, 'F', 'S');
+  eq([G.p.hp, G.p.tears.F, G.room.gap], [99 - 18, 0, 4], 'caught: 18, nothing torn, you ran to the far end');
+  R.Hunt.press(G, true); eq([G.p.hp, G.room.gap], [99 - 12, 4], 'tap in time: only 12');
+  const H = Rule.newFight({ sentence: 'hunt.hands', cfg: big, room: { gap: 1, gapStart: 1, gapMax: 1 } });
+  Rule.resolve(H, 'G', 'S'); eq(H.room.gap, 1, 'sash of 1: a won Guard only holds him off');
+  eq(Rule.sentenceOf(H).linesFor(H)[2], 'OTHER WINS ONLY HOLD HIM OFF', 'and the line says so');
+})();
 // THE ROAD: a Strike that lands breaks a step for good, down to the road's floor.
 (function () {
   const F = Rule.newFight({ sentence: 'hunt.road', cfg: big, room: { gap: 5, gapStart: 5, gapMax: 5, roadMin: 3, fresh: 0 } });
@@ -70,12 +82,12 @@ MINE.forEach(id => { const L = Rule.sentences[id].lines; ok(L.length <= 8 && L.e
 // BARE HANDS: the sash is 2 steps, the beating ends in a pin, the tap gets you to the end of the sash.
 (function () {
   const F = Rule.newFight({ sentence: 'hunt.hands', cfg: big });
-  eq([F.room.gap, F.room.gapMax, F.room.braced, F.room.beat], [2, 2, 10, 15], 'you start at the end of the sash');
+  eq([F.room.gap, F.room.gapMax, F.room.braced, F.room.beat], [2, 2, 12, 18], 'you start at the end of the sash');
   let r = Rule.resolve(F, 'G', 'S'); eq([F.room.gap, room(r, 'back').n, !!room(r, 'pull')], [2, 0, true], 'a won Guard at the end of the sash: it goes taut');
   r = Rule.resolve(F, 'G', 'F'); eq([r.won, F.room.gap], ['r', 1], 'his Feint wins: 1 step');
   eq(Rule.weight(F, 'p', Rule.slotOf(F, 'p', 'S')), 3 * 2, 'at 1 step the Strike is double');
-  r = Rule.resolve(F, 'F', 'S'); eq([room(r, 'caught').pin, F.room.pend.pin, room(r, 'pull').gap, room(r, 'run'), F.room.gap], [true, true, 1, null, 1], 'caught in his hands: a pin');
-  eq([R.Hunt.press(F, true).gap, F.room.gap, F.p.hp], [2, 2, 99 - 10], 'the bridge: out to the end of the sash for 10');
+  r = Rule.resolve(F, 'F', 'S'); eq([room(r, 'caught').pin, F.room.pend.pin, room(r, 'pull').gap, room(r, 'run'), F.room.gap], [true, true, 2, null, 2], 'caught in his hands: a pin');
+  eq([R.Hunt.press(F, true).gap, F.room.gap, F.p.hp], [2, 2, 99 - 12], 'the bridge: out to the end of the sash for 12');
 })();
 // Bounds over random play: gap in 0..gapMax, road never under its floor, sash never over 2, tears only by beatings.
 (function () {
@@ -116,7 +128,9 @@ MINE.forEach(id => { const L = Rule.sentences[id].lines; ok(L.length <= 8 && L.e
   for (let i = 1; i <= 7; i++) {
     const s = R.Seven.stage(plan, i); eq([s.missing, s.opts.sentence], [false, st[i - 1].sentence], 'stage ' + i + ' is the ladder\'s');
     const F = Rule.newFight(s.opts); eq([F.p.hp, F.p.tears], [30, { S: 0, G: 0, F: 0 }], 'stage ' + i + ' starts whole');
-    eq(R.Hunt.lines(F), Rule.sentences[s.opts.sentence].lines, 'stage ' + i + ': the lines shown are this step\'s own numbers');
+    const L = R.Hunt.lines(F); ok(L.length <= 8 && L.every(l => l.length <= 28 && l === l.toUpperCase()), 'stage ' + i + ': at most 8 lines of 28 capitals');
+    eq(L[L.length - 1], ['THE STAIR IS 4 STEPS LONG', 'THE STAIR IS 3 STEPS LONG', 'EACH HIT BREAKS 1 STEP OFF', 'THE SASH IS 2 STEPS LONG', 'EACH HIT BREAKS 2 STEPS OFF', 'EACH HIT BREAKS 1 STEP OFF', 'THE SASH IS 1 STEP LONG'][i - 1], 'stage ' + i + ': its own last line');
+    eq([L[3], L[4], L[5]], ['HIS WINS BRING HIM ' + (i === 6 ? 2 : 1) + ' CLOSER', 'CAUGHT AT 0: LOSE 18' + (i === 7 ? '' : ' AND RUN'), 'TAP IN TIME: LOSE ONLY 12'], 'stage ' + i + ': the lines say this step\'s numbers');
   }
   eq(R.Seven.stage(plan, 4).opts.r.hp, st[3].hpR, 'his health is the step\'s own');
   ok(st.every(s => s.sentence !== 'hunt.steps'), 'no step uses the first tuning\'s sentence');

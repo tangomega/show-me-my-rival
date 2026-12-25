@@ -25,7 +25,7 @@
     done: function (over, ending, F) {
       if (over.winner !== 'p') { S.falls++; S.fallen = (S.fallen || 0) + 1; S.carry = R.Seven.again(S.entry, S.falls).carry; S.title(true); return; }
       S.carry = R.Seven.rest(F); S.entry = null; S.falls = 0; S.n++;
-      if (S.n > S.plan.stages.length) { R.Engine.go('card', { head: 'HE IS DOWN', lines: [(FORM[S.plan.form] || 'FIGHT 7') + ' IS OVER: ALL ' + S.plan.stages.length + ' STAGES WON.', S.fallen ? 'YOU FELL ' + S.fallen + (S.fallen === 1 ? ' TIME.' : ' TIMES.') : 'YOU DID NOT FALL.'], button: 'TO THE TITLE', next: function () { R.Engine.go('title'); }, music: null }); return; }
+      if (S.n > S.plan.stages.length) { R.Engine.go('card', { head: 'HE IS DOWN', lines: [(FORM[S.plan.form] || 'FIGHT 7') + ' IS OVER: ALL ' + S.plan.stages.length + ' STAGES WON.', S.plan.form === 'hunt' && R.HuntStages && R.HuntStages.tally ? R.HuntStages.tally(S.fallen) : S.fallen ? 'YOU FELL ' + S.fallen + (S.fallen === 1 ? ' TIME.' : ' TIMES.') : 'YOU DID NOT FALL.'], button: 'TO THE TITLE', next: function () { R.Engine.go('title'); }, music: null }); return; }
       S.title();
     }
   };

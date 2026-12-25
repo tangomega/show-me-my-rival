@@ -8,7 +8,7 @@
 (function (R) {
   'use strict';
   var cur = null;                                  // the fight scene while one of these fights plays (for the place's own drawing)
-  var seq = { last: -1, firsts: { 0: 1 } };        // beatings across one fight 7: hunt1 opens with 0 (UP)
+  var seq = { last: -1, firsts: { 0: 1 }, catches: 0 };        // beatings across one fight 7: hunt1 opens with 0 (UP)
   var KIND = { 'hunt.steps': 'steps', 'hunt.walk': 'steps', 'hunt.road': 'road', 'hunt.hands': 'hands' };
   var TITLE = { steps: 'THE STEPS', road: 'THE ROAD YOU BREAK', hands: 'BARE HANDS' };
   var MUSIC = [null, 'hunt1', 'hunt2', 'hunt3', 'hunt4', 'hunt5', 'hunt3', 'hunt5'];
@@ -37,8 +37,8 @@
   // What the rule adds to your Strike now: the weight the button shows, less the weight the same blow has under no sentence.
   function strikeBonus(F) {
     var Rule = R.Rule, i, s = F.p.slots, slot = -1, bare;
-    for (i = 0; i < s.length; i++) if (s[i].k === 'S' && (slot < 0 || !s[i].spent)) { slot = i; if (!s[i].spent) break; }
-    if (slot < 0) return 0;
+    for (i = 0; i < s.length; i++) if (s[i].k === 'S' && !s[i].spent) { slot = i; break; }
+    if (slot < 0) return 0;                        // no Strike in your hand: nothing to say about it
     try { bare = Rule.clone(F); bare.sentence = null; return Rule.weight(F, 'p', slot) - Rule.weight(bare, 'p', slot); } catch (e) { return 0; }
   }
 
@@ -51,8 +51,7 @@
   }
   function slabX(m, i) { return 22 + i * m.sw; }
   function band(g, sc) {
-    var D = R.D, F = sc.F, r = sc.rect, m = room(sc), kind = kindOf(F), y0 = r.y, fy = y0 + 28, i, x, b = sc.brk, txt, bonus = sc.picking || sc.bonusSeen === undefined ? strikeBonus(F) : sc.bonusSeen, hx;
-    if (sc.picking) sc.bonusSeen = bonus;
+    var D = R.D, F = sc.F, r = sc.rect, m = room(sc), kind = kindOf(F), y0 = r.y, fy = y0 + 28, i, x, b = sc.brk, txt, bonus = strikeBonus(sc.view && sc.view.p ? sc.view : F), hx;      // read from what the hand shows now
     m.sw = Math.max(12, Math.min(30, Math.floor(150 / m.road)));
     D.rect(g, 0, y0, 180, BAND, 1);
     R.Font.draw(g, 'STAGE ' + num(sc.def.stage, 1) + ': ' + rules(F, sc.def).name, 4, y0 + 1, 6);      // which stage, small, always
@@ -159,23 +158,37 @@
     else { n = (sc.beatLast + 1) % 4; if (n === seq.last) n = (n + 1) % 4; }
     sc.beatLast = seq.last = n; return n;
   }
+  // Which blow beat which, in one line, held before the cut to the beating.
+  function hasYou(res) {
+    var W = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, y = W[res.p.k], h = W[res.r.k];
+    return (res.p.k === res.r.k ? 'BOTH ' + y + '. THE TIE IS HIS' : 'HIS ' + h + ' BEAT YOUR ' + y) + '. HE HAS YOU';
+  }
+  // Would a tap in time save you from a catch that kills? Asked of the rule itself, on a copy of the fight.
+  function tapSaves(F) {
+    var c, pr;
+    try { c = R.Rule.clone(F); pr = R.Hunt.press ? R.Hunt.press(c, true) : null; return !!(pr && !c.over && c.p.hp > 0); } catch (e) { return false; }
+  }
   function* caught(sc, ev, res) {
-    var F = sc.F, kind = kindOf(F), n = pickBeat(sc, kind), out = null, pr = null, j, torn = null, beat = num(ev.beat, num(F.room.beat, 0)), ok, name;
+    var F = sc.F, kind = kindOf(F), kill = !!F.over, ask = !kill || tapSaves(F), n = pickBeat(sc, kind), out = null, pr = null, j, torn = null, beat = num(ev.beat, num(F.room.beat, 0)), ok, name;
     for (j = 0; j < res.ev.length; j++) if (res.ev[j].t === 'tear' && res.ev[j].side === 'p') torn = res.ev[j].k;
     sc.gapShown = 0;                                                                                // he has you: no step is left
+    seq.catches++;
+    sc.say(hasYou(res)); yield 0.6;                                                                 // which blow it was, before the picture is cut away
     if (real()) {
-      try { out = yield* R.HuntShow.beat(sc, n, { short: R.HuntShow.seen(n), pin: kind === 'hands', brace: kind !== 'hands', window: num(F.room.window, Math.max(0.4, 0.6 - 0.03 * (num(sc.def.stage, 2) - 1))) }); }
+      // A catch that kills is played too. The tap is asked only where the rule lets it change something.
+      try { out = yield* R.HuntShow.beat(sc, n, { short: R.HuntShow.seen(n), bare: kind === 'hands', pin: ask && kind === 'hands', brace: ask && kind !== 'hands', breath: num(F.room.breath, 0), window: num(F.room.window, Math.max(0.4, 0.6 - 0.03 * (num(sc.def.stage, 2) - 1))) }); }
       catch (e) { if (typeof console !== 'undefined') console.error('the hunt, beating ' + n + ': ' + (e && e.stack || e)); }
     } else yield 0.5;
     ok = !!(out && (out.braced || out.kicked));
     try { pr = R.Hunt.press ? R.Hunt.press(F, ok) : null; } catch (e2) { pr = null; }                 // the only place this fight heals or mends
+    if (F.over) { HS_last = { ok: ok, killed: true, asked: ask }; return; }                           // it was the last: his finishing blow follows (fight.js, def.lost)
     // The line states what happened, from the state itself: the health the beating took (what you had when he caught
     // you, less what you have now) and whether the blow you threw is torn now.
     var k = (pr && pr.k) || ev.k || torn || res.p.k, lost = Math.max(0, num(sc.hpCaught, F.p.hp) - F.p.hp), tornNow = !!(F.p.tears && F.p.tears[k] > 0);
     name = R.NAME[k];
     sc.view = F; sc.lag.p = Math.max(sc.lag.p, F.p.hp);
     sc.gapSeen = num(F.room.gap, 0); sc.gapShown = undefined;                                       // he has let you go: now the band shows where you stand
-    sc.say((ok ? (kind === 'hands' ? 'YOU KICKED OUT' : 'YOU HELD ON') : 'HE HAD YOU') + '. HEALTH -' + lost + '\nYOUR ' + name + (tornNow ? ' IS TORN' : ' IS WHOLE'));
+    sc.say((ok ? (kind === 'hands' ? 'YOU KICKED OUT' : 'YOU HELD ON') : 'HE HAD YOU') + '. HEALTH -' + lost + (F.room.tear || tornNow ? '\nYOUR ' + name + (tornNow ? ' IS TORN' : ' IS WHOLE') : ok ? '\nYOU GOT AWAY' : ''));
     HS_last = { ok: ok, lost: lost, torn: tornNow, k: k, line: sc.line };
     yield 1.5;
   }
@@ -221,6 +234,7 @@
         var ru = rules(sc.F, sc.def), again = !!sc.def.again || !!(R.Game.run && R.Game.run.rises > 0);
         sc.ruleCard = ['STAGE ' + (WORDS[sc.def.stage] || sc.def.stage) + ': ' + ru.name, ru.lines.join('\n')];
         if (!again) yield* card(sc.ruleCard, { head: true, tap: true });
+        else yield 0.7;                                // the picture fades in first: no blow is asked on a black screen
       },
       tap: function (sc, x, y) {
         if (sc.rulesOpen) { sc.rulesOpen = false; sfx('select'); return true; }
@@ -250,11 +264,12 @@
           else if (ev.what === 'break') { yield* breaks(sc, ev); sc.maxSeen = num(ev.gapMax, sc.maxSeen); }
           else if (ev.what === 'run' && typeof ev.gap === 'number') { sc.gapShown = ev.gap; redraw(sc); }
           else if (ev.what === 'pull' && !F.over) { if (typeof ev.gap === 'number') sc.gapShown = ev.gap; yield* pull(sc); }
-          else if (ev.what === 'caught' && !F.over) yield* caught(sc, ev, res);
+          else if (ev.what === 'caught' && (!F.over || F.over.winner === 'r')) yield* caught(sc, ev, res);
         }
         sc.gapSeen = num(F.room.gap, 0); sc.maxSeen = num(F.room.gapMax, 5); sc.gapShown = undefined; sc.view = F; redraw(sc); prowl(F);
       },
-      lost: function* (sc, over) { if (real()) { try { yield* R.HuntShow.fall(sc, over.finisher); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, his last blow: ' + (e && e.stack || e)); } } },
+      lost: function* (sc, over) { if (real()) { try { yield* R.HuntShow.fall(sc, over.finisher, { bare: kindOf(sc.F) === 'hands' }); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, his last blow: ' + (e && e.stack || e)); } } },
+      hud: { big: true, number: false },             // his six blows large, spent ones crossed out; no weight beside them (his blows do no damage here)
       bookY: BAND + 2, ends: false
     };
     if (typeof step.hpR === 'number') def.hpR = step.hpR; else def.hpR = (R.Seven && R.Seven.TUNE && R.Seven.TUNE.HPR[n - 1]) || 20;
@@ -264,6 +279,8 @@
   for (i = 1; i < steps.length && i < 7; i++) if (steps[i] && !R.Fights.get(steps[i].fight || 'hunt' + (i + 1))) R.Fights.add(make(steps[i], i + 1));
 
   // Stage 1 of the chain is made here too (steps[0]), so that it has the band, the card, the press and the line of the others.
-  R.HuntStages = { reset: function () { seq.last = -1; seq.firsts = { 0: 1 }; }, title: function (def) { return sentence(def && def.sentence).name || (def && def.title) || TITLE[KIND[def && def.sentence]] || TITLE.steps; }, bonus: strikeBonus, TITLE: TITLE,
+  R.HuntStages = { reset: function () { seq.last = -1; seq.firsts = { 0: 1 }; seq.catches = 0; }, catches: function () { return seq.catches; },
+    // what is true at the end: how often you fell and how often he caught you
+    tally: function (falls) { var c = seq.catches; return (falls ? 'YOU FELL ' + falls + (falls === 1 ? ' TIME' : ' TIMES') : 'YOU DID NOT FALL') + '. HE CAUGHT YOU ' + (c ? c + (c === 1 ? ' TIME.' : ' TIMES.') : 'NOT ONCE.'); }, title: function (def) { return sentence(def && def.sentence).name || (def && def.title) || TITLE[KIND[def && def.sentence]] || TITLE.steps; }, bonus: strikeBonus, TITLE: TITLE,
     first: steps[0] ? make(steps[0], 1) : null, rules: rules, lineOf: lineOf, last: function () { return HS_last; }, RB: RB };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

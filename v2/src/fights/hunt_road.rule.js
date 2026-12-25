@@ -12,6 +12,9 @@
 //          (never your last point), the kind you threw is torn and he stands over you at `land` step.
 //   road:  each Strike of yours that lands breaks `breaks` step of road for good: gapMax falls, never below roadMin.
 //   hands: the sash is gapMax (2) steps long from the first moment and a beating ends in a pin (pin: 1).
+//   Third tuning (25 Dec): caught costs `beat` and you run to the far end (land 9 = gapMax), a tap in time makes it
+//          `braced`; nothing is torn unless room.tear; same blow at an equal count: nobody wins (room.tie 1);
+//          room.window is the share of the usual tap window the screen should give (1, bare hands at step 7: 0.6).
 //   teach: 1 = the stage cannot kill you before one Strike has landed and one step was bought (off by default).
 //   chipS, closeS, safe: tried in the lab and left off; kept so the lab can show why.
 // The one timed tap of a beating is R.Hunt.press(F, ok): see below. Until it is called F.room.pend holds the beating.
@@ -19,7 +22,7 @@
   'use strict';
   var TEXT = 'ONLY YOUR STRIKES HURT HIM. EVERY OTHER WIN BUYS STEPS';
   // The numbers every line of `lines` is written from. A step of the ladder may change them; the lines follow.
-  var BASE = { gap: 3, gapStart: 3, gapMax: 4, push: 1, close: 1, closeS: 0, chipS: 0, dbl: 2, dblAt: 1, beat: 15, braced: 15, land: 1, fresh: 1,
+  var BASE = { gap: 3, gapStart: 3, gapMax: 4, push: 1, close: 1, closeS: 0, chipS: 0, dbl: 2, dblAt: 1, beat: 18, braced: 12, land: 9, fresh: 1, tie: 1, tear: 0, window: 1,
     safe: 0, breaks: 0, roadMin: 2, pin: 0, press: 0.7, teach: 0, fear: 1 };
   var NAMES = { steps: 'THE STEPS', road: 'THE ROAD YOU BREAK', hands: 'BARE HANDS' };
   function defaults(over) { var d = {}, k; for (k in BASE) d[k] = BASE[k]; for (k in over) d[k] = over[k]; return d; }
@@ -27,14 +30,15 @@
 
   // The whole rule of a place, from its numbers `r` (a room or the defaults). Every line is always true.
   function linesOf(kind, r) {
-    var L = ['ONLY YOUR STRIKES HURT HIM', 'OTHER WINS PUSH HIM ' + r.push + ' STEP' + (r.push > 1 ? 'S' : ''),
-      'EVERY WIN OF HIS: ' + r.close + ' CLOSER'];
+    var st = function (n) { return n + ' STEP' + (n > 1 ? 'S' : ''); }, far = r.land >= r.gapMax;
+    var L = ['ONLY YOUR STRIKES HURT HIM', 'AT ' + st(r.dblAt) + ' THEY HIT ' + (r.dbl === 2 ? 'DOUBLE' : 'X' + r.dbl),
+      r.gapMax > 1 ? 'OTHER WINS PUSH HIM ' + st(r.push) : 'OTHER WINS ONLY HOLD HIM OFF', 'HIS WINS BRING HIM ' + r.close + ' CLOSER'];
     if (r.chipS) L.push('HIS STRIKE ALSO HURTS YOU');
-    L.push('STRIKE AT ' + r.dblAt + ' STEP HITS ' + (r.dbl === 2 ? 'DOUBLE' : 'X' + r.dbl));
-    if (r.braced < r.beat) { L.push('AT 0 STEPS, TAP: ' + r.braced + ', YOU RUN'); L.push('NO TAP: ' + r.beat + ', TORN, HE IS AT ' + r.land); }
-    else { L.push('AT 0 STEPS HE BEATS YOU: ' + r.beat); L.push('TAP: YOU RUN. NO: TORN, AT ' + r.land); }
-    if (r.fresh) L.push('ONE KIND LEFT: A NEW HAND');
-    L.push(kind === 'road' ? 'EACH HIT BREAKS ' + r.breaks + ' STEP OFF' : kind === 'hands' ? 'THE SASH IS ' + r.gapMax + ' STEPS LONG' : 'THE STAIR IS ' + r.gapMax + ' STEPS LONG');
+    L.push(far ? 'CAUGHT AT 0: LOSE ' + r.beat + (r.gapMax > 1 ? ' AND RUN' : '') : 'CAUGHT AT 0: ' + r.beat + ', HE IS AT ' + r.land);
+    if (r.braced < r.beat) L.push('TAP IN TIME: LOSE ONLY ' + r.braced);
+    else if (!far) L.push('TAP IN TIME AND YOU RUN');
+    if (r.fresh) L.push(r.fresh > 1 ? 'ONE KIND LEFT: A NEW HAND' : 'YOUR LAST KIND: A NEW HAND');
+    L.push(kind === 'road' ? 'EACH HIT BREAKS ' + st(r.breaks) + ' OFF' : (kind === 'hands' ? 'THE SASH IS ' : 'THE STAIR IS ') + st(r.gapMax) + ' LONG');
     return L;
   }
 
@@ -91,7 +95,7 @@
             res.ev.push({ t: 'room', what: 'caught', n: r.caught, beat: r.beat, braced: r.braced, pin: !!r.pin, k: res.p.k });
             Rule.hurt(F, 'p', all, res.ev, 'beating');
             if (F.p.hp > 0) {
-              Rule.tear(F, 'p', res.p.k, res.ev);
+              if (r.tear) Rule.tear(F, 'p', res.p.k, res.ev);
               r.gap = Math.min(r.land, r.gapMax);
               r.pend = { k: res.p.k, beat: r.beat, back: all - r.braced, n: r.caught, pin: !!r.pin };
             } else r.gap = Math.min(r.land, r.gapMax);
@@ -101,6 +105,15 @@
         // One kind left in your hand: it comes back now, so no blow of yours is ever forced (fresh 2: his too).
         if (r.fresh && Rule.live(F, 'p') > 0 && kindsLeft(F, 'p') === 1) { Rule.refill(F, 'p'); res.ev.push({ t: 'refill', side: 'p' }); }
         if (r.fresh > 1 && Rule.live(F, 'r') > 0 && kindsLeft(F, 'r') === 1) { Rule.refill(F, 'r'); res.ev.push({ t: 'refill', side: 'r' }); }
+      },
+      // Same blow, same count of that kind left: nobody wins and nobody moves (tie 1). The shared rule's first
+      // tie-breaker (fewer of that kind left) stands. tie 3 (lab): it goes to the one who lost the last exchange.
+      tie: function (F, c) {
+        var r = F.room;
+        if (!r.tie || R.Rule.left(F, 'p', c.k) !== R.Rule.left(F, 'r', c.k)) return undefined;
+        if (r.tie === 2) return undefined;
+        if (r.tie === 3 && F.last && F.last.won) return F.last.won === 'p' ? 'r' : 'p';
+        return 'even';
       },
       before: function (F, res) { res.kinds1 = kindsLeft(F, 'p') === 1; },
       floor: function (F, c) { return (F.room.teach && c.side === 'p' && !(F.room.struck && F.room.bought)) ? 1 : 0; },
@@ -114,7 +127,7 @@
 
   R.Rule.sentence('hunt.walk', make('steps', {}));
   R.Rule.sentence('hunt.road', make('road', { gapMax: 5, breaks: 1, roadMin: 2 }));
-  R.Rule.sentence('hunt.hands', make('hands', { gap: 2, gapStart: 2, gapMax: 2, braced: 10, pin: 1 }));
+  R.Rule.sentence('hunt.hands', make('hands', { gap: 2, gapStart: 2, gapMax: 2, pin: 1 }));
 
   // The one timed tap inside a beating (the brace on the road, the bridge out of the pin). Pure: the screen says
   // whether the tap was in time. In time: the beating is only `braced` (the rest comes back), the blow that was torn

@@ -11,9 +11,21 @@
     R.Font.draw(g, String(Math.max(0, hp)), x + w + 4, y - 1, INK);
   }
   // His bar, y 0..15: health, what his next blow weighs, his six blows.
-  function his(g, view, lag, rule) {
-    var D = R.D, s = view.r.slots, i, w = -1;
+  // o (a fight's def.hud, optional): { big: his six blows twice the size, a spent one grey and crossed out in red,
+  // number: false leaves out the weight of his next blow (a fight in which his blows do no damage) }
+  function his(g, view, lag, rule, o) {
+    var D = R.D, s = view.r.slots, i, w = -1, x;
     D.rect(g, 0, 0, 180, 16, 1);
+    if (o && o.big) {
+      bar(g, 4, 5, 52, view.r.hp, view.r.max, lag, 18);
+      for (i = 0; i < s.length; i++) {
+        x = 82 + i * 16 + (i > 1 ? 1 : 0) + (i > 3 ? 1 : 0);
+        D.icon(g, s[i].k, x, 1, s[i].spent ? DIM : INK, 2);
+        if (s[i].spent) { D.line(g, x, 14, x + 13, 1, 1, 3); D.line(g, x, 14, x + 13, 1, 18, 1); } else if (w < 0) w = i;
+      }
+      if (w >= 0 && rule && o.number !== false) R.Font.draw(g, String(rule.weight(view, 'r', w)), 80, 4, HOT, { align: 'right' });
+      return;
+    }
     bar(g, 4, 5, 84, view.r.hp, view.r.max, lag, 18);
     for (i = 0; i < s.length; i++) { D.icon(g, s[i].k, 124 + i * 9 + (i > 1 ? 1 : 0) + (i > 3 ? 1 : 0), 4, s[i].spent ? EDGE : INK); if (!s[i].spent && w < 0) w = i; }
     if (w >= 0 && rule) R.Font.draw(g, String(rule.weight(view, 'r', w)), 119, 4, HOT, { align: 'right' });

@@ -173,11 +173,11 @@
       D.rect(g, 0, 0, E.W, E.H, 1);
       sc.stage.draw(g, r.x, r.y);
       if (def.draw) def.draw(g, sc);
-      if (sc.hud && R.Book && R.Book.draw && sc.F.book) R.Book.draw(g, sc.F, 122, r.y + (def.bookY || 2));
+      if (sc.hud && R.Book && R.Book.draw && sc.F.book && def.bookSay !== false) R.Book.draw(g, sc.F, 122, r.y + (def.bookY || 2));
       if (sc.cover) { sc.cover(g, sc); }
       if (sc.hud) {
         var vw = def.view ? def.view(sc.view) : sc.view;
-        R.Hud.his(g, vw, sc.lag.r, Rule);
+        R.Hud.his(g, vw, sc.lag.r, Rule, def.hud);
         R.Hud.yours(g, vw, sc.lag.p, E.H - 104);
         R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
         if (sc.line && !sc.cardLines) {                       // one line, or two when it is longer than the screen is wide
