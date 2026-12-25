@@ -86,18 +86,33 @@
         sc.say(e.to === 'r' ? 'HE TAKES YOUR ' + NAME[e.k] + ': +' + F.room.lent : 'YOU TAKE HIS ' + NAME[e.k] + ': +' + F.room.lent);
         t = st ? yield* run(sc, sec, 'duelB' + sz) : 0; sec = 0;
         if (t < 0.9) yield 0.9 - t;
-        if (!s.duelYours && !F.over) { s.duelYours = true; sc.cardLines = ['WHAT HITS YOU IS YOURS', 'THE BLOW THAT LANDED IS HELD BY THE ONE IT HIT, 2 HEAVIER. HE THROWS IT ONCE AND IT GOES HOME.', 'UNTIL THEN THE HAND IT CAME FROM IS ONE BLOW SHORT.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
+        if (!s.duelYours && !F.over) { s.duelYours = true; sc.cardLines = ['WHAT HITS YOU IS YOURS', 'THE BLOW THAT LANDED IS HELD BY THE ONE IT HIT, 2 HEAVIER. HE THROWS IT ONCE AND IT GOES HOME.', 'UNTIL THEN THE HAND IT CAME FROM IS ONE BLOW SHORT. EACH HOLDS ONE AT A TIME: A NEW ONE SENDS THE OLD ONE HOME.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
       }
       else if (e.what === 'fall' && !F.over) {
         if (st) { if (sec) yield* run(sc, sec, 'duelB' + sz); sec = 0; sc.line = null; yield* run(sc, st.fall(e.side), 'duelF' + e.side); }
         if (e.side === 'r') {
-          if (!s.duelThumb) { s.duelThumb = true; sc.cardLines = ['HE IS DOWN', 'HOLD YOUR THUMB ON THE SCREEN AND HE GETS UP. IT COSTS YOU ' + F.room.pay + ' HEALTH, AND HE GETS IT.', 'LIFT IT AND YOUR BLADE COMES DOWN: ' + F.room.cut + '. HIS NEXT HIT GIVES IT BACK, AND HE WILL NOT GET YOU UP. TOUCH AGAIN BEFORE IT LANDS TO TAKE IT BACK.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sc.held = false; }
+          if (!s.duelThumb) { s.duelThumb = true; sc.cardLines = ['HE IS DOWN', 'AT HALF HEALTH EACH OF YOU FALLS, ONCE.', 'HOLD YOUR THUMB ON THE SCREEN AND HE GETS UP. IT COSTS YOU ' + F.room.pay + ' HEALTH, AND HE GETS IT.', 'LIFT IT AND YOUR BLADE COMES DOWN: ' + F.room.cut + '. HIS NEXT HIT GIVES IT BACK, AND HE WILL NOT GET YOU UP. TOUCH AGAIN BEFORE IT LANDS TO TAKE IT BACK.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sc.held = false; }
           yield* thumbYou(sc);
-        } else yield* thumbHe(sc);
+        } else {
+          if (!s.duelDown) { s.duelDown = true; sc.cardLines = ['YOU ARE DOWN', 'AT HALF HEALTH EACH OF YOU FALLS, ONCE.', 'HE GETS YOU UP AND PAYS ' + F.room.pay + ' OF HIS HEALTH FOR IT, UNLESS YOU HAVE CUT HIM.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
+          yield* thumbHe(sc);
+        }
       }
     }
     if (st && sec) yield* run(sc, sec, 'duelB' + sz);
   }
+
+  // The end of a stage, drawn by the duel's stage. Won: he gets up and honours it, another way each hour (under 3 s).
+  // Lost: he walks to you, one clean large cut beside you, and then his hand (about 5 s). The fight 7 frame calls a
+  // base fight's outro only in its last stage, so both are also R.Duel.won(sc, over) and R.Duel.lost(sc, over).
+  function* ending(sc, which) {
+    var st = mine(sc), n = 0; if (!st || !st[which]) return;
+    sc.line = null; st[which]();
+    while (st.busy() && n++ < 600) yield 0;
+  }
+  function* outro(sc, over) { yield* ending(sc, 'won'); }
+  function* lost(sc, over) { yield* ending(sc, 'lost'); }
+  R.Duel.won = outro; R.Duel.lost = lost;
 
   function draw(g, sc) {
     var D = R.D, r = sc.rect, E = R.Engine, T = thumbS, cx = r.x + (r.w >> 1), i;
@@ -140,7 +155,7 @@
   for (i = 1; i <= 7; i++) {
     def = R.Duel.STEPS[i - 1];
     // 'duel3': what fight 7 borrows (its arena is the place). 'duel3p': the same step alone, in the plain place.
-    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, enter: enterAs(i) });
-    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, place: PLACE, enter: enterAs(i) });
+    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, outro: outro, lost: lost, enter: enterAs(i) });
+    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, outro: outro, lost: lost, place: PLACE, enter: enterAs(i) });
   }
 })(globalThis.RIVAL = globalThis.RIVAL || {});

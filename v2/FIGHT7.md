@@ -30,6 +30,8 @@ R.Seven.form('duel', { steps: [
 ] });
 ```
 - `sentence` is an id registered with `R.Rule.sentence`. One form, one sentence in words; the steps make it harder through `room` and `cfg`, never by adding a second sentence.
+- **A stage may change one thing about the form's rule, said in one short line.** Players of the duel and the hunt scored "stages feel different" 2 to 3 of 10 when a form had one sentence for all stages. So a step may carry `line:'TONIGHT HE THROWS IT BACK AT ONCE'` (capitals, one line of 28 letters, two at most) and make it true through `room` or `cfg` alone. The frame shows the form's sentence once in a fight 7 and the step's line at the start of that stage, every time. The line must be a fact for the whole stage. No second system: one number or one switch of the same rule.
+- A form may also give `won(sc, over)` and `lost(sc, over)`, generators the frame plays after every won or lost stage of the form (the duel's are `R.Duel.won` and `R.Duel.lost`).
 - `fight` is the id given to `R.Fights.add` for the screen side (place, intro, `on`, outro).
 - `hpR`, `sloppy`, `depth` are optional. Left out: his health by stage is `R.Seven.TUNE.HPR` = 14, 16, 18, 20, 22, 24, 26 and he never plays sloppily.
 - A step that is missing falls back to the highest step that exists, then to the shared rule alone, so the whole fight can be played from the first day.

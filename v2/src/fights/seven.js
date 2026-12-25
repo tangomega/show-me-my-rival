@@ -41,6 +41,8 @@
     def.name = slip ? ROOM[s.room] : NAME[plan.form] + ' ' + ROMAN[s.step];
     def.form = plan.form; def.stage = sv.n; def.sentence = st.opts.sentence; def.cfg = st.opts.cfg; def.room = st.opts.room;
     def.hpR = st.opts.r.hp; def.sloppy = st.sloppy; def.depth = st.depth;
+    sv.said = sv.said || {};
+    def.said = !!(def.sentence && sv.said[def.sentence]); def.line = st.line;      // the sentence is shown once in a fight 7, a stage's own line every time
     def.ends = lastOne;                                   // only the blow that ends the whole fight is an ending
     var P7 = R.Places7 && R.Beats && R.Beats.stage ? R.Places7 : null, before = 0, i;
     for (i = 0; i < sv.n - 1; i++) if (plan.stages[i].kind === 'slip') before++;
@@ -50,6 +52,8 @@
     if (def.arena && def.arena.moon) def.arena.moon(s.place === 'moon' && !slip);
     if (!def.place) def.place = PLACE[slip ? s.room : (s.place || plan.form)] || PLACE[plan.form];
     if (!def.music) def.music = 'boss';
+    var fd = S.form(plan.form) || {}, fx = { won: fd.won || (plan.form === 'duel' && R.Duel && R.Duel.won) || null, lost: fd.lost || (plan.form === 'duel' && R.Duel && R.Duel.lost) || null };
+    if (!slip && !def.lost && fx.lost) def.lost = fx.lost;                                  // and for a lost one
     def.plan = plan; def.st = st;
     def.done = function (over, ending, F) { stageDone(over, ending, F); };
     def.choose = function (F, rng, opts) { return S.choose(plan, F, rng, opts); };     // his choice and the player's view go through the form
@@ -67,12 +71,13 @@
         if (slip && def.arena) yield* slipIn(sc, def.arena, s); else if (slip) yield* tear(sc, s); else if (sv.n > 1) yield* cut(sc);
         if (!slip && s.step === 1 && base && base.intro) yield* base.intro(sc);      // the form arrives once, in its first stage, wherever that falls
       } else if (slip && def.arena) def.arena.slip(P7ROOM[s.room] || s.room, { x: 0, y: 44, ang: 74, side: 1 });      // after a fall the room is simply there
-      was = def.place;
+      was = def.place; if (def.sentence) sv.said[def.sentence] = 1;
       if (s.kind === 'last' && def.arena && R.Places7.walk && !sv.falls) yield* R.Places7.walk(sc, def.arena, { skip: true, sec: 0.5, each: function (room, i) { sfx('clang', { vol: 0.5, pitch: 0.7 + i * 0.08 }); } });
       if (s.kind === 'last' || s.kind === 'beyond') yield* echo(sc, plan, s);
     };
     def.outro = function* (sc, over) {
-      if (slip && def.arena) { sfx('guard_break', { vol: 0.8 }); yield def.arena.close() + 0.5; }      // the tear shuts on him and leaves a scar
+      if (slip && def.arena) { sfx('guard_break', { vol: 0.8 }); yield def.arena.close() + 0.5; }
+      if (!slip && !lastOne && fx.won) yield* fx.won(sc, over);                              // the form's own beat for a won stage      // the tear shuts on him and leaves a scar
       if (base && base.outro && lastOne) yield* base.outro(sc, over);                      // a form with its own last scene unmasks him itself
       else if (lastOne && R.Unmask && R.Unmask.play) { sc.hud = false; yield* R.Unmask.play(sc, {}); sc.hud = true; }      // every won fight 7 ends with the mask coming off
     };
@@ -118,7 +123,7 @@
   function* cut(sc) {
     var E = R.Engine, D = R.D, T = { t: 0 }, r = sc.rect;
     sc.hud = false;
-    sc.cover = function (g) { D.rect(g, 0, 0, E.W, E.H, 1); var h = Math.round(Math.min(1, T.t / 0.18) * r.h / 2); D.rect(g, r.x, r.y + r.h / 2 - h, r.w, h * 2, T.t < 0.24 ? 23 : 1); if (T.t >= 0.24) R.Font.draw(g, def.name, E.W >> 1, r.y + (r.h >> 1) - 4, 10, { align: 'center' }); };
+    sc.cover = function (g) { D.rect(g, 0, 0, E.W, E.H, 1); if (T.t < 0.24) D.rect(g, r.x, r.y + (r.h >> 1) - 1, Math.round(Math.min(1, T.t / 0.18) * r.w), 2, 10); if (T.t >= 0.24) R.Font.draw(g, def.name, E.W >> 1, r.y + (r.h >> 1) - 4, 10, { align: 'center' }); };
     sfx('clang', { vol: 0.8, pitch: 0.7 });
     while (T.t < 0.9) { yield 0; T.t += 1 / 60; if (T.t > 0.3 && sc.tapped()) break; }
     sc.cover = null; sc.hud = true;
@@ -129,7 +134,7 @@
     for (i = 0; i < e.length; i++) { sc.say((i + 1) + ': ' + WORD[e[i]], 0); sfx(e[i] === 'S' ? 'hit' : e[i] === 'G' ? 'clang' : 'whoosh_f', { vol: 0.7, pitch: 0.8 + i * 0.06 }); R.Engine.shake(1 + (i >> 1), 0.1); yield 0.32; if (sc.tapped()) break; }
     sc.line = null;
     for (i = 0; i < 3; i++) { n = Math.ceil(S.TUNE.ECHO * plan.echo[ks[i]]); if (n) lines.push('HIS ' + R.NAME[ks[i]] + 'S HIT ' + n + ' HARDER.'); }
-    sc.cardLines = [s.kind === 'beyond' ? 'NOBODY ELSE SEES THIS' : 'WHAT YOU DID TO HIM', e.map(function (k) { return WORD[k]; }).join(' ')].concat(lines);
+    sc.cardLines = [s.kind === 'beyond' ? 'NOBODY ELSE SEES THIS' : 'YOUR SIX ENDINGS', e.map(function (k) { return WORD[k]; }).join(' ')].concat(lines);
     sc.cardOpt = { head: true, tap: true }; yield 0.3; sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sfx('select');
   }
 
@@ -140,7 +145,8 @@
       if (sv.fallen !== sv.n) { sv.fallen = sv.n; sv.falls = 0; }
       sv.falls++; run.rises++;
       var a = S.again(sv.carry, sv.falls); sv.carry = a.carry; G.save();
-      E.go('card', { head: 'HE HAS YOU', lines: ['YOU GET UP WHERE THIS STAGE BEGAN.', 'HE KEEPS WHAT HE LEARNED.'], button: 'AGAIN', next: G.startFight, music: 'death' });
+      var owes = (sv.carry.deaths || 0) + (sv.carry.fell || 0) <= S.TUNE.DEATHS && sv.n < plan.stages.length;
+      E.go('card', { head: 'YOU GET UP', lines: ['THIS STAGE BEGINS AGAIN, AS YOU ENTERED IT.'].concat(owes ? ['HE HAS ' + S.TUNE.DEATH + ' MORE HEALTH IN EVERY LATER STAGE.'] : []), button: 'AGAIN', next: G.startFight, music: 'death' });
       return;
     }
     // A pure duel: if you cut him at one of his falls, the mask is cracked and the seventh stage stays shut.

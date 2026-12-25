@@ -15,6 +15,7 @@
 // A form may add hooks for a secret that runs through the whole fight (the liar's one lie):
 //   begin(plan, rng) -> state (plain JSON) ; arm(st, state) -> st ; after(state, F) ; choose(F, rng, opts) ; view(F)
 // This file loads first in fights/ (its name begins with _), so every form and room can register when it loads.
+// A step may carry one line of its own (`line`) for the one thing it changes about the form's rule through room or cfg.
 // A step that is not there yet falls back to the highest one that is, and at last to the shared rule alone.
 (function (R) {
   'use strict';
@@ -77,7 +78,7 @@
     var max = c.max || R.Cfg.hpP;
     var out = { opts: { id: 'seven.' + n, sentence: def.sentence || null, cfg: cfg, room: copy(def.room),
         p: { hp: Math.min(max, c.hp || max), max: max, marks: copy(c.marks), tears: copy(c.tears) }, r: r },
-      sloppy: def.sloppy === undefined ? row.sloppy : def.sloppy, depth: def.depth || 3, fight: def.fight || null, stage: s, missing: missing };
+      sloppy: def.sloppy === undefined ? row.sloppy : def.sloppy, depth: def.depth || 3, fight: def.fight || null, stage: s, missing: missing, line: (!missing && def.line) || null };
     var fd = forms[plan.form];
     if (fd && fd.arm && state) out = fd.arm(out, state) || out;
     return out;
