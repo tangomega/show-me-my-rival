@@ -63,7 +63,7 @@
           r.done++; r.lastK = ''; r.owed = '';
           res.ev.push({ t: 'room', what: 'goal', goal: WHAT[g], n: r.done, of: r.plan.length, k: k });
           if (r.breaks && r.gapMax > r.roadMin && r.done < r.plan.length) {
-            r.gapMax = Math.max(r.roadMin, r.gapMax - r.breaks); r.broken = r.road - r.gapMax;
+            r.gapMax = Math.max(r.roadMin, r.gapMax - r.breaks); r.broken = r.road - r.gapMax; if (r.gapStart > r.gapMax) r.gapStart = r.gapMax;
             res.ev.push({ t: 'room', what: 'break', gapMax: r.gapMax, gap: Math.min(r.gap, r.gapMax), n: r.broken });
           }
           to = r.gapMax; if (to !== r.gap) res.ev.push({ t: 'room', what: 'back', n: to - r.gap, gap: to });

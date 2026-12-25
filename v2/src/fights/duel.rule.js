@@ -208,6 +208,6 @@
   var STEPS = STAGES;
   R.Duel.STAGES = STAGES;
   R.Duel.STEPS = STEPS;
-  R.Duel.register = function () { if (R.Seven && R.Seven.form) R.Seven.form('duel', { count: 4, steps: STEPS.map(function (s, i) { return { sentence: 'duel', room: s.room, hpR: s.hpR, cfg: { letGo: false }, fight: 'duel' + (i + 1) }; }), choose: chooseR }); };
+  R.Duel.register = function () { if (R.Seven && R.Seven.form) R.Seven.form('duel', { count: 4, skip: [2], steps: STEPS.map(function (s, i) { return { sentence: 'duel', room: s.room, hpR: s.hpR, cfg: { letGo: false }, fight: 'duel' + (i + 1) }; }), choose: chooseR }); };
   R.Duel.register();      // the frame (_seven.rule.js) loads first
 })(globalThis.RIVAL = globalThis.RIVAL || {});
