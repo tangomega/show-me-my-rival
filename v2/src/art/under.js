@@ -11,6 +11,8 @@
 //   R.Under.draw(g, record, o)              -> o, with o.head, o.hand, o.chest, o.top set (screen points)
 //     o: { x, y (feet), s, flip (true: it faces left), t (seconds), pose (a name of R.Fig.P or {lean, crouch, reach}),
 //          up (0..7: how many joints have stood up, arms at 7; default all), lag (pixels the cut parts trail),
+//          hung:true (upside down, its feet on a ceiling at y),
+//          legs:false (it has none),
 //          to:{x,y} (screen point the striking arm goes for), cols:{bone, inner}, flat:colour, still:true (no tremble) }
 // Authored facing right, feet at (0,0), about 92 pixels tall when nothing bows it. Flat shapes, two tones, whole pixels.
 (function (R) {
@@ -60,13 +62,13 @@
     if (is(3, 'b')) lean = a1;
     if (is(4, 's')) lean += 0.5;
     var a2 = fold(4, lean + 0.22, 1), neck = add(chest, dir(a2), 12);
-    var a3 = fold(5, is(5, 's') ? a2 + 1.15 : is(5, 'b') ? a2 - 2.55 : a2 + 0.12, -1), head = add(neck, dir(a3), 9);
+    var a3 = fold(5, is(5, 's') ? a2 + 1.15 : is(5, 'b') ? a2 - 2.55 : a2 + 0.12, -1), head = add(neck, dir(a3), 12);
     // ---- cuts: each moves all above it to one side, and the sides take turns up the body
     var off = [[0, 0]], sg = 1, lag = o.lag || 0, n = 0;
     for (i = 0; i < 6; i++) { var q = off[i].slice(); if (is(i, 'k') && stood(i) > 0.5) { n++; q[0] += 5 * sg - lag * 0.5; q[1] -= 2; sg = -sg; } off.push(q); }
     var step = M.floor(t * 8), who = o.still ? -1 : (step * 7 + 3) % 11;         // one piece trembles at a time
     function X(p, l) { return o.x + f * (p[0] + off[l][0] + (who === l ? ((step >> 1) % 2 ? 1 : -1) : 0)) * s; }
-    function Y(p, l) { return o.y + (p[1] + off[l][1]) * s; }
+    function Y(p, l) { return o.y + (o.hung ? -1 : 1) * (p[1] + off[l][1]) * s; }      // hung: it stands on the ceiling, feet at o.y
     function bar(a, b, l, w, col, l2) { D.line(g, X(a, l), Y(a, l), X(b, l2 === undefined ? l : l2), Y(b, l2 === undefined ? l : l2), col, M.max(2, w * s)); }
     function quad(a, b, wa, wb, l, col) {                               // a tapering slab from a to b
       var dx = b[0] - a[0], dy = b[1] - a[1], d = M.sqrt(dx * dx + dy * dy) || 1, nx = -dy / d, ny = dx / d;
@@ -75,42 +77,50 @@
     }
     function leg(k, col) {
       var h = [hip[0] + hipsX[k], hip[1]], ft = feet[k], kp = knee(h, ft, L, kn), fd = is(0, 'b') ? -1 : 1;
-      bar(ft, [ft[0] + fd * 7, ft[1]], 0, 2.4, col);                   // the foot: backwards if the ankles were betrayed
-      bar([ft[0], ft[1] - 3], [kp[0] + (kp[0] - ft[0]) * -0.08, kp[1] + 2], 1, 3.2, col);
-      bar([kp[0], kp[1] - 2], h, 2, 4, col);
-      if (!is(1, 'k')) D.rect(g, X(kp, 1) - s * 2, Y(kp, 1) - s * 2, M.max(2, 4 * s), M.max(2, 4 * s), col);
+      quad([ft[0] + fd * 2, ft[1] - 0.5], [ft[0], ft[1] - 6], 0.7, 1.3, 0, col);                    // no foot: the leg comes to a point, bent the wrong way if the ankles were betrayed
+      quad([ft[0], ft[1] - 6], [kp[0], kp[1] + 2], 1.3, 2.6, 1, col);
+      quad([kp[0], kp[1] - 2], h, 2.4, 4.2, 2, col);
+      if (!is(1, 'k')) D.disc(g, X(kp, 1), Y(kp, 1), M.max(2, 3.6 * s), col);                         // the knee, a knob
+    }
+    function fingers(h, a, col) {                                      // three long fingers from a hand, fanned round angle a
+      for (var q = -1; q <= 1; q++) bar(h, [h[0] + M.cos(a + q * 0.42) * 8, h[1] + M.sin(a + q * 0.42) * 8], 5, 1.4, col);
     }
     // ---- the arms: the blow thrown most. Offsets are from the shoulder, forward and down.
     var sd = is(4, 'b') ? -1 : 1, hang = is(4, 's') ? 8 : 0, sh = [chest[0], chest[1] + 2], armsOn = up >= 6.5, reach = P.reach || 0, hand = null;
     function at(x, y) { return [sh[0] + sd * x + hang, M.min(-2 - off[5][1], sh[1] + y)]; }
-    function farArm() { if (rec.most === 'G' || !armsOn) return; var el = at(-4, 27), h = at(-7 + (reach < 0 ? reach * 8 : 0), 55); bar(sh, el, 5, 2.4, inner); bar(el, h, 5, 2, inner); }
+    function farArm() { if (rec.most === 'G' || !armsOn) return; var el = at(-4, 27), h = at(-7 + (reach < 0 ? reach * 8 : 0), 55); bar(sh, el, 5, 3.4, inner); bar(el, h, 5, 2.6, inner); fingers(h, M.PI / 2, inner); }
     function nearArm() {
       if (!armsOn) return;
       var r = sat(reach), back = reach < 0 ? -reach : 0, tgt = o.to ? [(o.to.x - o.x) / (f * s) - off[5][0], (o.to.y - o.y) / s - off[5][1]] : [sh[0] + 46, sh[1] + 20], el, h, e2;
       if (rec.most === 'S') {                                          // far too long; at rest the hand lies flat on the ground, toward you
         el = [mixn(sh[0] + sd * 15 + hang - back * 22, (sh[0] + tgt[0]) / 2, r), mixn(M.min(-12, sh[1] + 30) - back * 26, (sh[1] + tgt[1]) / 2 - 12, r)];
         h = [mixn(sh[0] + sd * 44 + hang - back * 30, tgt[0], r), mixn(-2 - off[5][1] - back * 30, tgt[1], r)];
-        bar(sh, el, 5, 2.8, bone); bar(el, h, 5, 2.2, bone);
-        bar(h, [h[0] + (r > 0.5 ? 0 : sd * 9), h[1] + (r > 0.5 ? 0 : 0)], 5, 2, bone); hand = h;
+        bar(sh, el, 5, 4, bone); bar(el, h, 5, 3, bone); D.disc(g, X(el, 5), Y(el, 5), M.max(2, 3 * s), bone);
+        fingers(h, r > 0.5 ? M.atan2(tgt[1] - el[1], tgt[0] - el[0]) : (sd > 0 ? 0 : M.PI), bone); hand = h;
       } else if (rec.most === 'F') {                                   // two elbows
         el = at(-15 - back * 6, 17); e2 = at(13, 33); h = [mixn(at(-11, 57)[0], tgt[0], r), mixn(at(-11, 57)[1], tgt[1], r)];
         if (r > 0) e2 = [mixn(e2[0], (el[0] + tgt[0]) / 2 + 6, r), mixn(e2[1], (el[1] + tgt[1]) / 2 + 12, r)];
-        bar(sh, el, 5, 2.8, bone); bar(el, e2, 5, 2.4, bone); bar(e2, h, 5, 2, bone);
-        D.rect(g, X(el, 5) - s * 2, Y(el, 5) - s * 2, M.max(2, 4 * s), M.max(2, 4 * s), bone); D.rect(g, X(e2, 5) - s * 2, Y(e2, 5) - s * 2, M.max(2, 4 * s), M.max(2, 4 * s), bone); hand = h;
+        bar(sh, el, 5, 4, bone); bar(el, e2, 5, 3.4, bone); bar(e2, h, 5, 2.8, bone); fingers(h, r > 0.5 ? M.atan2(tgt[1] - e2[1], tgt[0] - e2[0]) : M.PI / 2, bone);
+        D.disc(g, X(el, 5), Y(el, 5), M.max(2, 3.2 * s), bone); D.disc(g, X(e2, 5), Y(e2, 5), M.max(2, 3.2 * s), bone); hand = h;
       } else {                                                         // Guard: both forearms are one bar across the chest. No hands
         var push = r * 16 - back * 5, s2 = [chest[0] - 3, chest[1] + 4], e0 = [sh[0] + sd * 14 + hang + push, sh[1] + 11], e1 = [sh[0] + sd * 11 + hang + push, sh[1] + 31];
-        bar(s2, e1, 5, 2.2, inner); bar(sh, e0, 5, 2.6, bone); bar([e0[0], e0[1] - 2], [e1[0], e1[1] + 2], 5, 5, bone); hand = [(e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2];
+        bar(s2, e1, 5, 3.2, inner); bar(sh, e0, 5, 4, bone); bar([e0[0], e0[1] - 3], [e1[0], e1[1] + 3], 5, 7, bone); hand = [(e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2];
       }
     }
     // ---- far things first
-    leg(1, inner); farArm(); leg(0, bone);
-    quad(hip, waist, 5.5, 3.2, 3, bone);
-    quad(waist, [chest[0], chest[1]], 3.4, 7.5, 4, bone);
-    if (!is(3, 'k')) quad([waist[0], waist[1] + 1], add(waist, dir(a1), 4), 3.2, 3.6, 4, bone);
-    quad(add(waist, dir(a1), 8), add(waist, dir(a1), 19), 1.2, 2.6, 4, inner);              // the one inner tone: the hollow of the ribs
-    bar(chest, neck, 5, 2.6, bone);
+    if (o.legs !== false) leg(1, inner);
+    farArm(); if (o.legs !== false) leg(0, bone);
+    var tb = dir(a1 - M.PI / 2), mid1 = add(waist, dir(a1), 13);       // tb: toward its back
+    quad(hip, waist, 7.5, 3.4, 3, bone);                               // the hips, a wedge
+    D.disc(g, X(add(mid1, tb, 3), 4), Y(add(mid1, tb, 3), 4), M.max(3, 10.5 * s), bone);   // the barrel of the ribs, and the hump of the back
+    quad(waist, chest, 3.6, 9.5, 4, bone);
+    D.disc(g, X(add(chest, tb, 5), 5), Y(add(chest, tb, 5), 5), M.max(3, 7.5 * s), bone);
+    if (!is(3, 'k')) quad([waist[0], waist[1] + 1], add(waist, dir(a1), 4), 3.2, 3.8, 4, bone);
+    for (i = 0; i < 4; i++) { var rb = add(waist, dir(a1), 5 + i * 4.2), fw = [-tb[0], -tb[1]]; bar(add(rb, fw, 0.5), add(rb, fw, 5.5 + i * 1.3), 4, 1.3, inner); }   // the one inner tone: the gaps between the ribs
+    for (i = 0; i < 5; i++) { var vb = add(add(hip, dir(a0), 4), dir(a1), i * 6.5); bar(add(vb, tb, 6 + (i > 1 ? 4 : 0)), add(vb, tb, 10.5 + (i > 1 ? 5 : 0)), i < 2 ? 3 : 4, 1.6, bone); }   // the spine stands out of its back
+    quad(chest, neck, 2.6, 1.8, 5, bone);
     // the head: a rim round a hole in the shape of the mask. One polygon, the hole cut by the even-odd rule
-    var ha = a3 + (is(5, 'b') ? M.PI : 0), cs = M.cos(ha), sn = M.sin(ha), ring = [], hole = [], pts = [], rim = [[-6, -8], [1, -10], [7, -6], [8, 2], [5, 9], [-3, 10], [-7, 4]], msk = [[0, -5], [5, -4], [5, 3], [2, 7], [0, 3]];
+    var ha = a3 + (is(5, 'b') ? M.PI : 0), cs = M.cos(ha), sn = M.sin(ha), ring = [], hole = [], pts = [], rim = [[-8, -10], [1, -13], [9, -8], [10, 3], [6, 12], [-4, 13], [-9, 5]], msk = [[-1, -7], [6, -6], [6, 4], [2, 9], [-1, 4]];
     function hp(v) { var x = v[0] * cs - v[1] * sn + head[0], y = v[0] * sn + v[1] * cs + head[1]; return [X([x, y], 6), Y([x, y], 6)]; }
     for (i = 0; i <= rim.length; i++) ring = ring.concat(hp(rim[i % rim.length]));
     for (i = 0; i <= msk.length; i++) hole = hole.concat(hp(msk[i % msk.length]));

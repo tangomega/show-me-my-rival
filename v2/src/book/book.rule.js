@@ -35,6 +35,16 @@
     for (var i = 0; held && i < held.length; i++) if (MOVES.indexOf(held[i]) >= 0 && !F.book.pages[held[i]]) write(F, held[i], 'held', null);
     return F.book;
   }
+  // Pages that were turned earlier in the same fight 7: they are yours from the first blow of this stage on.
+  function keep(F, kinds) {
+    if (!F || !F.book || F.book.kept) return;
+    F.book.kept = true;
+    for (var i = 0; kinds && i < kinds.length; i++) {
+      var k = kinds[i], pg = F.book.pages[k]; if (MOVES.indexOf(k) < 0 || pg && pg.st === 'turned') continue;
+      if (pg) add(F, 'r', answer(k), -num(F, 'page'));
+      F.book.pages[k] = { st: 'turned', cracks: num(F, 'cracks'), from: 'kept' }; add(F, 'p', k, num(F, 'turned'));
+    }
+  }
   // After every exchange (called from inside R.Rule.resolve and peek, see the wrap below).
   function step(F, res) {
     var B = F.book, k, pk, pg;
@@ -86,6 +96,7 @@
     for (i = 0; P && i < 3; i++) {
       k = MOVES[i]; at = B.held.indexOf(k);
       if (!P[k]) continue;
+      if (P[k].from === 'kept') continue;                          // counted when it was turned
       if (P[k].st === 'turned') { if (at >= 0) B.held.splice(at, 1); B.banked++; B.turned++; out.turned.push(k); if (P[k].from === 'fight') B.wrote++; }
       else if (at < 0) { B.held.push(k); B.wrote++; out.wrote.push(k); }
     }
@@ -104,6 +115,6 @@
   // The run is over: the pages that go with him into your next one (the newest).
   function carry(B) { return B.held.slice(-R.Cfg.book.carry); }
 
-  R.Book = { answer: answer, open: open, step: step, pages: pages, wouldWrite: wouldWrite,
+  R.Book = { answer: answer, open: open, keep: keep, step: step, pages: pages, wouldWrite: wouldWrite,
     start: start, enter: enter, leave: leave, lean: lean, burn: burn, cash: cash, carry: carry, sane: sane };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

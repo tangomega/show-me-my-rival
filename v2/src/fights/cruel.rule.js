@@ -5,8 +5,10 @@
 //      that kind this turn (R.Cruel.pinOf(F), shown before you choose).
 //   2. If it wounds you on such a turn, it offers him: "He can carry that." Take the wound, or hand it to him, even
 //      the wound that would end you.
-//   3. He takes it whole, and that turn of his is dark for the rest of fight 7: on it nobody holds the thing, nobody
+//      What he carries, the thing takes back out of him: it heals by half as much (F.room.feed times the wound, rounded up).
+//   3. That turn of his is then dark for the rest of fight 7: on it nobody holds the thing, nobody
 //      offers, and its blow is heavier still (F.room.bare).
+//   Nothing is let go here: with one blow left, you throw it, and so does the thing (rule sheet 7's LET GO is off).
 //   4. Win a stage without handing him anything and one dark turn of his comes back. Fall, and you get up where the
 //      stage began, with the turns he had then.
 // The choice is the player's and is not part of an exchange, so the rule can leave the wound open:
@@ -18,22 +20,27 @@
 (function (R) {
   'use strict';
   var KINDS = ['S', 'G', 'F'];
-  var D = { heavy: 4, low: 12, auto: 4, need: 3, back: 0, bare: 3, ask: 0 };
+  var D = { heavy: 4, low: 12, auto: 4, need: 3, back: 0, bare: 3, ask: 0, feed: 0.5, every: 1 };
 
   function held(F) { var out = []; for (var i = 0; i < 3; i++) if (R.Rule.left(F, 'r', KINDS[i]) > 0) out.push(KINDS[i]); return out; }
   // The kind he holds back now, or null. A fact of the visible state: the kind it has most of; of equals, they take turns.
   function pinOf(F) {
     var r = F.room, t = F.r.thrown % 6, h = held(F), best = [], n = 0, i;
-    if (!r.turns[t] || h.length < r.need) return null;
+    if (!r.turns[t] || h.length < r.need || (r.every > 1 && t % r.every)) return null;      // every: a tired mask holds only every second turn
     for (i = 0; i < h.length; i++) { var c = R.Rule.left(F, 'r', h[i]); if (c > n) { n = c; best = [h[i]]; } else if (c === n) best.push(h[i]); }
     return best[(F.p.hp + F.r.hp + F.r.thrown) % best.length];
   }
+  // Why nothing is held back now: 'dark' (he lost this turn), 'tired' (a stage's own line), 'few' (it holds fewer than three kinds), or null.
+  function why(F) { var r = F.room, t = F.r.thrown % 6; return !r.turns[t] ? 'dark' : (r.every > 1 && t % r.every) ? 'tired' : held(F).length < r.need ? 'few' : null; }
   function left(F) { var n = 0; for (var i = 0; i < 6; i++) n += F.room.turns[i] ? 1 : 0; return n; }
   // The player's answer to an open offer. give: true hands the wound to him. Returns what happened.
   function answer(F, give) {
     var r = F.room, o = r.open; if (!o) return null;
     r.open = null;
-    if (give) { r.turns[o.turn] = 0; r.given++; r.carried += o.dmg; if (r.back) r.owed++; return { gave: true, dmg: o.dmg, turn: o.turn, left: left(F) }; }
+    if (give) {                                                       // he takes it whole, and the thing takes as much back out of him: it heals
+      var fed = Math.ceil(o.dmg * r.feed); F.r.hp += fed; if (F.r.hp > F.r.max) F.r.max = F.r.hp;
+      r.turns[o.turn] = 0; r.given++; r.carried += o.dmg; if (r.back) r.owed++; return { gave: true, dmg: o.dmg, fed: fed, turn: o.turn, left: left(F) };
+    }
     F.p.hp = Math.max(0, F.p.hp - o.dmg);
     if (F.p.hp <= 0 && !F.over) F.over = { winner: 'r', finisher: o.k, turn: F.turn, by: 'blow' };
     return { gave: false, dmg: o.dmg, turn: o.turn, left: left(F), over: F.over };
@@ -41,6 +48,7 @@
 
   R.Rule.sentence('cruel', {
     text: 'HE CAN CARRY THAT',
+    textOf: function () { return 'THE MASK IS ON YOUR SIDE NOW. EACH TURN IT HOLDS BACK ONE BLOW OF THE PALE ONE. WHEN THE PALE ONE WOUNDS YOU ANYWAY: HE CAN CARRY THAT.'; },
     defaults: D,
     setup: function (F) {
       var r = F.room, k;
@@ -48,8 +56,10 @@
       if (!Array.isArray(r.turns)) { r.turns = [1, 1, 1, 1, 1, 1]; for (k = 0; k < (r.dark || 0); k++) r.turns[k] = 0; }
       r.given = 0; r.carried = 0; r.owed = 0; r.open = null;
     },
+    // LET GO (rule sheet 7) is off here for both, on purpose: what you were handed you throw. With it on for the player
+    // alone a planner falls less than once in a whole fight 7 (bots); on for the thing, its sixth turn never comes.
+    letgo: function () { return false; },
     weight: function (F, c) { return c.side === 'r' ? c.w + F.room.heavy + (F.room.turns[F.r.thrown % 6] ? 0 : F.room.bare) : c.w; },
-    letgo: function () { return false; },      // LET GO (rule sheet 7) is off here until the pin and the dark turns are fitted to it
     legal: function (F, c) {
       var pin = c.side === 'r' ? pinOf(F) : null;
       return pin ? c.kinds.filter(function (k) { return k !== pin; }) : c.kinds;
@@ -64,6 +74,7 @@
     after: function (F, res) {
       var r = F.room;
       var ask = r.ask; r.ask = 0;
+      if (r.open && ask) { res.dmg = r.open.dmg; res.waits = true; }      // the screen may say what the blow is worth while the wound waits
       if (r.open && !ask) {
         var give = r.auto === 3 || (r.auto === 2 && (r.open.lethal || F.p.hp - r.open.dmg <= r.low)) || (r.auto === 4 && r.open.lethal);
         var a = answer(F, give); res.ev.push({ t: 'room', what: give ? 'carried' : 'kept', n: a.dmg, turn: a.turn, left: a.left });
@@ -72,8 +83,14 @@
     value: function (F, side) { var v = (left(F) - 6) * 0.03; return side === 'p' ? v : -v; }
   });
   // ---- the form in fight 7: five steps at most, one sentence; a step is harder through its weight and his health alone
-  var HP = [14, 14, 16, 16, 18, 18, 18], HEAVY = [4, 4, 4, 5, 5, 5, 5], steps = [];
-  for (var i = 0; i < 7; i++) steps.push({ sentence: 'cruel', fight: 'cruel', hpR: HP[i], room: { heavy: HEAVY[i], bare: 3 } });
+  // One line and one change a step, made true through room alone.
+  var HP = [16, 16, 18, 18, 20, 20, 20], HEAVY = [3, 3, 3, 4, 4, 4, 4], steps = [];      // softer than the bots asked for: two fresh players found 20 health and blows 5 heavier too much
+  var OWN = [null,
+    { line: 'THE MASK IS TIRED. IT HOLDS BACK ONLY THE FIRST BLOW OF SIX', room: { every: 6 } },
+    { line: 'WHAT THE MASK CARRIES NOW HEALS THE PALE ONE IN FULL', room: { feed: 1 } },
+    { line: 'ON A DARK TURN ITS BLOW IS 6 HEAVIER', room: { bare: 6 } },
+    { line: 'THE MASK IS TIRED, AND WHAT IT CARRIES HEALS IN FULL', room: { every: 6, feed: 1 } }, null, null];
+  for (var i = 0; i < 7; i++) { var one = { sentence: 'cruel', fight: 'cruel', hpR: HP[i], room: { heavy: HEAVY[i], bare: 3 } }, own = OWN[i], kk; if (own) { one.line = own.line; for (kk in own.room) one.room[kk] = own.room[kk]; } steps.push(one); }
   function isCruel(F) { return !!(F && F.sentence === 'cruel' && F.room && F.room.turns); }
   if (R.Seven) R.Seven.form('cruel', {
     steps: steps,
@@ -91,5 +108,5 @@
     },
     choose: function (F, rng, opts) { return R.Mind.choose(F, rng, opts); }
   });
-  R.Cruel = { answer: answer, pinOf: pinOf, left: left, held: held, habit: 0, HP: HP, HEAVY: HEAVY };
+  R.Cruel = { answer: answer, pinOf: pinOf, why: why, left: left, held: held, habit: 0, HP: HP, HEAVY: HEAVY };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

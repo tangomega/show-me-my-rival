@@ -9,7 +9,10 @@
 //         n: 0 UP, 1 DOWN, 2 OUT, 3 SKYLINE (sword), 4 THROWN, 5 SUPLEX (bare hands). pin (4 and 5 only): it ends at his
 //         feet and the count follows. out = { braced: true|false|null (no hold-on asked), kicked: true|false|null (no pin),
 //         skipped: bool, sec }
-//   yield* R.HuntShow.fall(sc, m)   his finishing blow on you, m 'S'|'G'|'F'
+//   yield* R.HuntShow.fall(sc, m, { bare })   his finishing blow on you, m 'S'|'G'|'F'. bare (a bare-hands stage): no sword
+//         is drawn there, so it is the ground's count to THREE with nobody asked. One fall seen in full: a tap skips to the end of any.
+//   opts of beat: bare (both hands empty; default n > 3), breath (the pin's window in seconds), flip (default: every second
+//         showing of a seen beating is mirrored)
 //   R.HuntShow.seen(n)              has this beating been watched for 3 seconds (R.Save.data.seen['hunt.beat' + n])
 //   R.HuntShow.demo(n|'fall', opts) for films and tests: plays it now on the fight scene; R.HuntShow.busy, R.HuntShow.last
 //
@@ -28,7 +31,9 @@
     return !!(HS.ON && E && E.W === 180 && E.lay && R.Stage && R.Stage.create && R.Beat7 && R.Beat7.create && R.Beat7.more && R.Beat7.more[4] && R.Beat7.more[5] && R.Pin7 && R.HuntEnd7 && R.Hands7 && R.Rig7 && R.Lens7 && R.Art && R.Art.body7);
   };
   HS.seen = function (n) { var s = R.Save && R.Save.data && R.Save.data.seen; return !!(s && s['hunt.beat' + (n | 0)]); };
-  function mark(n) { var s = R.Save && R.Save.data && R.Save.data.seen; if (s) s['hunt.beat' + (n | 0)] = true; }
+  function keep() { try { if (R.Save && R.Save.commit) R.Save.commit(); } catch (e) { /* it stays in memory */ } }
+  function mark(n) { var s = R.Save && R.Save.data && R.Save.data.seen; if (s && !s['hunt.beat' + (n | 0)]) { s['hunt.beat' + (n | 0)] = true; keep(); } }
+  var shown = {};                                  // how often each beating has played since the page opened: every second showing of one seen before is mirrored
 
   // The old stage, made once. It gets the whole screen, as in the first game while a beating plays (_altar.js, "wide").
   function stage() {
@@ -45,50 +50,98 @@
   // The stage's clock is the scene's own update, with the same dt and in the same order as in the first game
   // (coroutines first, then the scene), so every hit-stop and slow motion of a beating is what it was.
   function* show(sc, o, body) {
-    var E = R.Engine, s = stage(), was = { cover: sc.cover, hud: sc.hud, update: sc.update, picking: sc.picking, line: sc.line }, warm = 8, T = { q: false, held: null, pin: false, skip: true, t0: 0 }, out;
+    var E = R.Engine, s = stage(), was = { cover: sc.cover, hud: sc.hud, update: sc.update, picking: sc.picking, line: sc.line, shake: E.shake }, SH = { mag: 0, t: 0, dur: 1 }, warm = 8, T = { q: false, held: null, pin: false, skip: true, t0: 0, jump: false }, out, inked = false;
     HS.busy = true; HS.state = 'in';
     try {
       s.setAct(8, ACT); s.skip = false;
       if (o.flip) { s.p.x = s.p.px = 130; s.r.x = s.r.px = 50; s.p.flip = true; s.r.flip = false; }
-      R.Hands7.bare(s, !!o.bare);
+      R.Hands7.bare(s, !!o.bare); R.Art.bareYou7 = !!o.bare;                              // bare hands: no sword in his hand (k8b) nor in yours
       sc.picking = false; sc.line = null; sc.hud = false; sc.taps = 0;
-      sc.cover = function (g) { g.fillStyle = '#000'; g.fillRect(0, 0, E.W, E.H); if (warm > 0) return; s.draw(g); };
+      // No black strips when the picture shakes: under it lies the frame before, a little larger. The engine's own shake
+      // moves the whole screen and leaves its edges bare, so while a beating plays E.shake is taken here and the picture
+      // is moved inside the screen instead, over the same underlay.
+      sc.cover = function (g) {
+        if (warm > 0 || !inked) { g.fillStyle = '#000'; g.fillRect(0, 0, E.W, E.H); } else { try { g.drawImage(g.canvas, 0, 0, E.W, E.H, -6, -6, E.W + 12, E.H + 12); } catch (e) { g.fillStyle = '#000'; g.fillRect(0, 0, E.W, E.H); } }
+        if (warm > 0) return;
+        var k = SH.t > 0 ? Math.max(1, Math.round(SH.mag * SH.t / SH.dur)) : 0, dx = k ? ((Math.random() * (2 * k + 1)) | 0) - k : 0, dy = k ? ((Math.random() * (2 * k + 1)) | 0) - k : 0;
+        if (SH.t > 0) SH.t -= 1 / 60;
+        g.save(); g.translate(dx, dy); try { s.draw(g); } finally { g.restore(); } inked = true;
+        if (o.hint && HS.state === 'on' && E.time - T.t0 < 3) { g.fillStyle = '#000'; g.fillRect(E.W - 66, E.H - 13, 66, 13); R.Font.draw(g, o.hint, E.W - 33, E.H - 10, 10, { align: 'center' }); }
+      };
+      E.shake = function (px, sec) { SH.mag = Math.min(6, px > 0 ? px : 0); SH.dur = SH.t = sec > 0 ? sec : 0; };
       sc.update = function (dt) {
         was.update.call(sc, dt); s.update(dt);
         if (!sc.tapped()) return;
         if (T.pin || T.held && T.held()) T.q = true;                                   // the answer of a played moment
-        else if (T.skip && s.long && E.time - T.t0 > 0.5) s.skip = true;               // or the wish to go past it
+        else if (T.skip && s.long && E.time - T.t0 > 0.5) T.jump = true;               // or the wish to go past it: drive() decides how far
       };
       while (warm > 0) { yield 0; warm--; }                                            // the place paints itself behind a blink of black
       T.t0 = E.time; HS.state = 'on';
       out = yield* body(s, T);
       return out;
     } finally {
-      HS.state = ''; HS.busy = false;
+      HS.state = ''; HS.busy = false; R.Art.bareYou7 = false;
       pummel(false); E.timeScale = 1;
       try { if (s.huntEnd) s.huntEnd.clear(); s.skip = false; s.long = false; } catch (e) { /* the picture is given back all the same */ }
       audio(function (A) { if (A.place) A.place(null); });
-      sc.update = was.update; sc.cover = was.cover; sc.hud = was.hud; sc.picking = was.picking; sc.line = was.line; sc.taps = 0;
+      E.shake = was.shake; sc.update = was.update; sc.cover = was.cover; sc.hud = was.hud; sc.picking = was.picking; sc.line = was.line; sc.taps = 0;
     }
   }
 
+  // Plays a long sequence of the old stage by the engine's clock, as st.quick does, but a wish to go past it (ctl.jump()
+  // -> a function stop(t) or null) runs it unheard and unseen only until stop(t) is true: the wind-up of the TAP NOW, or
+  // the last seconds of his finishing blow. ctl.t is the time played, ctl.jumped: something was passed over.
+  function* drive(s, gen, ctl) {
+    var E = R.Engine, r, w = 0, t0, t = 0, n, stop = null;
+    s.long = true;
+    try {
+      for (;;) {
+        r = gen.next(); if (r.done) break;
+        w += +r.value > 0 ? +r.value : 0.001;
+        while (w > 0 && !stop) { t0 = E.time; yield 0; w -= E.time - t0; t += E.time - t0; ctl.t = t; stop = ctl.jump ? ctl.jump(t) : null; }
+        if (!stop) continue;
+        if (s.fast) s.fast(true); E.timeScale = 1; n = 0; ctl.jumped = true;
+        while (n++ < 4000 && !stop(t)) {
+          while (w > 0) { t0 = Math.min(w, 1 / 30); s.update(t0); w -= t0; t += t0; }
+          if (stop(t)) break;
+          r = gen.next(); if (r.done) break; w += +r.value > 0 ? +r.value : 1 / 30;
+        }
+        if (s.fast) s.fast(false); stop = null; ctl.t = t; E.timeScale = 1;
+        if (r.done) break;
+        while (w > 0) { t0 = E.time; yield 0; w -= E.time - t0; t += E.time - t0; }
+      }
+    } finally { try { gen.return(); } catch (e) { /* it is over all the same */ } if (s.fast) s.fast(false); E.timeScale = 1; s.long = false; s.skip = false; }
+  }
+  function never() { return false; }
+  function E0() { return R.Engine; }
+  var FALL = { S: 25.3, G: 24, F: 25.6 };              // about how long each of his finishing blows is, in seconds, until its own length has been kept
+
   HS.beat = function* (sc, n, o) {
     o = o || {}; n = n | 0; if (n < 0 || n > 5) n = 0;
+    var times = shown[n] = (shown[n] || 0) + 1, flip = o.flip === undefined ? !!(o.short && times % 2 === 0) : !!o.flip;
     var E = R.Engine, res = { braced: null, kicked: null, skipped: false, sec: 0 }, pin = !!o.pin && n > 3, ask = !!o.brace && !pin && !o.dead;
-    yield* show(sc, { bare: n > 3, flip: o.flip }, function* (s, T) {
-      var t0 = E.time, b = null, c = { m: o.m || 'S', dead: !!o.dead, short: !!o.short, pin: pin ? 1 : 0, hit: function () { if (E.buzz) E.buzz([30]); }, say: function () {} };
+    yield* show(sc, { bare: o.bare === undefined ? n > 3 : !!o.bare, flip: flip }, function* (s, T) {
+      var t0 = E.time, b = null, was = HS.seen(n), ctl = { t: 0, jumped: false }, c = { m: o.m || 'S', dead: !!o.dead, short: !!o.short, pin: pin ? 1 : 0, hit: function () { if (E.buzz) E.buzz([30]); }, say: function () {} };
       if (ask) {
         res.braced = false;
-        b = c.brace = { window: o.window || 0.6, asked: function () { var a = T.q; T.q = false; return a; }, done: function (ok) { res.braced = !!ok; } };
-        HS.brace = b; T.held = function () { return !b.free; };                                      // until its window is past a tap is kept for it, and skips nothing
+        b = c.brace = { window: o.window || 0.6, wind: o.wind === undefined ? 0.8 : o.wind, asked: function () { var a = T.q; T.q = false; return a; }, done: function (ok) { res.braced = !!ok; } };
+        HS.brace = b; T.held = function () { return !!(b.winding || (b.open && !b.past)); };       // a tap is the answer while the ring closes and while the window stands; before that it is the wish to go on to it
       }
       pummel(true);
-      try { yield* s.quick(s.beat(n, c)); } finally { pummel(false); T.held = null; HS.brace = null; }
-      res.skipped = !!s.skip; res.sec = E.time - t0;
+      // A beating seen before: a tap before the TAP NOW goes to the wind-up of it, never past it; a tap after it (or in a
+      // beating that asks nothing) goes to its end. A beating not seen before is played in full.
+      ctl.jump = function () {
+        if (!T.jump) return null; T.jump = false;
+        if (!was) return null;
+        if (b && !b.past) return function () { return !!(b.winding || b.open || b.past); };
+        return never;
+      };
+      try { yield* drive(s, s.beat(n, c), ctl); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, beating ' + n + ': ' + (e && e.stack || e)); } finally { pummel(false); T.held = null; HS.brace = null; }
+      res.skipped = !!ctl.jumped; res.sec = E.time - t0;
       if (!res.skipped && res.sec >= 3) mark(n);
       if (pin && !o.dead) {                                                            // the ground counts: one press in time (never inside quick)
         var kick = false; T.pin = true; T.q = false; T.skip = false; E.timeScale = 1; pummel(2);
-        try { kick = (yield* R.Pin7.create(s).play({ kick: function () { kick = true; return true; }, asked: function () { var a = T.q; T.q = false; return a; }, dead: !!o.pinDead })) === true || kick; } finally { T.pin = false; pummel(false); }
+        try { kick = (yield* R.Pin7.create(s).play({ kick: function () { kick = true; return true; }, asked: function () { var a = T.q; T.q = false; return a; }, dead: !!o.pinDead, fair: true, breath: o.breath > 0 ? o.breath : undefined, stand: function () { HS.pinAt = E.time; } })) === true || kick; } finally { T.pin = false; pummel(false); }
         res.kicked = !!kick;
       }
       yield 0.1;
@@ -96,11 +149,28 @@
     return res;
   };
 
-  HS.fall = function* (sc, m) {
-    m = m === 'G' || m === 'F' ? m : 'S';
-    yield* show(sc, { bare: false }, function* (s) {
+  HS.fall = function* (sc, m, o) {
+    m = m === 'G' || m === 'F' ? m : 'S'; o = o || {};
+    // Bare hands: no sword is drawn in this stage, so his last blow is the count itself. Nobody is asked: ONE, TWO, THREE.
+    if (o.bare && R.Pin7) {
+      yield* show(sc, { bare: true }, function* (s, T) {
+        T.skip = false; pummel(2);
+        try { yield* R.Pin7.create(s).play({ asked: never, dead: true, over: true, line: false, fair: true }); } finally { pummel(false); }
+        HS.fallSec = E0().time - T.t0; HS.fallJumped = false; HS.fallBare = true;
+        yield 0.8;
+      });
+      return;
+    }
+    HS.fallBare = false;
+    // The first time in full. After that a tap goes to its last 4 seconds (its length is kept from the first time).
+    var seen = R.Save && R.Save.data && R.Save.data.seen, key = 'hunt.fall' + m, any = !!(seen && (seen['hunt.fallS'] || seen['hunt.fallG'] || seen['hunt.fallF'])), len = seen && +seen[key] || (any ? FALL[m] : 0), ctl = { t: 0, jumped: false };      // one fall watched in full: a tap goes to the last 4 seconds of any of the three
+    HS.fallLen = len;
+    yield* show(sc, { bare: false, hint: len > 5 ? 'TAP: SKIP' : '' }, function* (s, T) {
+      ctl.jump = function () { if (!T.jump) return null; T.jump = false; if (!(len > 5) || ctl.jumped || ctl.t >= len - 4) return null; return function (t) { return t >= len - 4; }; };
       pummel(true);
-      try { yield* s.quick(s.huntEnd.fall({ m: m, dead: true, pin: 0, hit: function () {}, say: function () {} })); } finally { pummel(false); }
+      try { yield* drive(s, s.huntEnd.fall({ m: m, dead: true, pin: 0, hit: function () {}, say: function () {} }), ctl); } finally { pummel(false); }
+      if (seen && !ctl.jumped && ctl.t > 5) { seen[key] = Math.round(ctl.t * 10) / 10; keep(); }
+      HS.fallSec = ctl.t; HS.fallJumped = ctl.jumped;
       yield 0.6;
     });
   };
@@ -113,7 +183,7 @@
     var E = R.Engine, sc = R.Scenes && R.Scenes.fight;
     if (!sc || !sc.F || HS.busy || !HS.ready()) return false;
     HS.last = null; HS.busy = true;
-    E.co(function* () { HS.last = n === 'fall' ? (yield* HS.fall(sc, (o || {}).m), { fall: true }) : yield* HS.beat(sc, n, o || {}); });
+    E.co(function* () { HS.last = n === 'fall' ? (yield* HS.fall(sc, (o || {}).m, o), { fall: true }) : yield* HS.beat(sc, n, o || {}); });
     return true;
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

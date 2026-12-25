@@ -21,6 +21,7 @@
   'use strict';
   var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'], END = { S: 'KILLED', G: 'SPARED', F: 'BETRAYED' };
   var SND = { S: ['guard_break', 1.3], G: ['seal', 0.5], F: ['clash_f', 0.6] }, WIND = { S: 'windS', G: 'windG', F: 'windF' }, HIT = { S: 'hitS', G: 'hitG', F: 'hitF' };
+  function tk() { var n = R.Engine.time || 0, d = n - (tk.last === undefined ? n : tk.last); tk.last = n; return d > 0.1 || d <= 0 ? 1 / 60 : d; }      // seconds since the frame before, on any screen
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* silent */ } }
   // the mask alone, as a lid
   function mask(g, x, y, flat) { var D = R.D; D.poly(g, [x - 4, y - 5, x + 2, y - 5, x + 2, y + 2, x - 1, y + 6, x - 4, y + 2], flat || 10); if (!flat) D.rect(g, x - 3, y - 2, 2, 1, 1); }
@@ -50,14 +51,14 @@
     if (o.open) { yield* o.open(sc, U); U.lid = Math.max(U.lid, 0.01); }
     else {                                                            // the lid lifts off and is set down
       sfx('tick'); var y0 = U.mask.y;
-      while (U.lid < 1) { yield 0; U.lid = Math.min(1, U.lid + (quick ? 0.08 : 0.02)); U.mask.y = y0 - Math.sin(U.lid * Math.PI) * 26 + U.lid * (U.floorY - 6 - y0); U.mask.x = U.x - 8 + U.lid * 44; U.slack = Math.max(0, U.lid * 2 - 1); }
+      while (U.lid < 1) { yield 0; U.lid = Math.min(1, U.lid + tk() * (quick ? 5 : 1.2)); U.mask.y = y0 - Math.sin(U.lid * Math.PI) * 26 + U.lid * (U.floorY - 6 - y0); U.mask.x = U.x - 8 + U.lid * 44; U.slack = Math.max(0, U.lid * 2 - 1); }
     }
     U.lid = 1; U.slack = 1; sfx('guard_break', { vol: 0.6, pitch: 0.5 }); yield quick ? 0.1 : 0.5;
     for (i = 0; i < 6; i++) {
       var k = rec.endings[i], w = 0; sc.taps = 0;
-      if (!quick) while (w < 1.6 && !sc.tapped()) { yield 0; w += 1 / 60; }
+      if (!quick) while (w < 1.6 && !sc.tapped()) { yield 0; w += tk(); }
       U.label = ['FIGHT ' + ROMAN[i], 'YOU ' + END[k]]; sfx(SND[k][0], { vol: 0.9, pitch: SND[k][1] + i * 0.05 }); E.shake(2, 0.1);
-      var from = U.up; w = 0; while (w < 1) { yield 0; w += quick ? 0.25 : 0.12; U.up = from + Math.min(1, w); }
+      var from = U.up; w = 0; while (w < 1) { yield 0; w += tk() * (quick ? 15 : 7); U.up = from + Math.min(1, w); }
       U.up = i + 1; if (quick) yield 0.06;
     }
     yield quick ? 0.1 : 0.7; U.label = null; U.up = 7; sfx('deathblow', { vol: 0.9, pitch: 0.6 }); E.shake(3, 0.2);       // the arms, last

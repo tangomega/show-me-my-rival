@@ -37,10 +37,10 @@
     if (turned && wrote) { sfx('type'); yield* two(sc, T.write(wrote.k), 1.0); }   // both happened: the turn was shown, now what he wrote
     if (wrote && !seen.book) {
       seen.book = true;
-      yield* card(sc, ['HE WRITES YOU DOWN', 'TWO BLOWS OF YOURS LANDED ONE AFTER THE OTHER AND BOTH WERE ' + NAME[wrote.k] + 'S. HE HAS A PAGE ON YOUR ' + NAME[wrote.k] + ' NOW: HIS ' + NAME[wrote.a] + ' HITS ' + wrote.n + ' HARDER.', 'BEAT HIS ' + NAME[wrote.a] + ' TWICE AND THE PAGE IS YOURS. A PAGE HE KEEPS COMES WITH HIM TO THE NEXT FIGHT.']);
+      yield* card(sc, ['HE WRITES YOU DOWN', 'TWO BLOWS OF YOURS LANDED ONE AFTER THE OTHER AND BOTH WERE ' + NAME[wrote.k] + 'S. HE HAS A PAGE ON YOUR ' + NAME[wrote.k] + ' NOW: HIS ' + NAME[wrote.a] + ' HITS ' + wrote.n + ' HARDER.', 'BEAT HIS ' + NAME[wrote.a] + ' TWICE AND THE PAGE IS YOURS. A PAGE HE KEEPS COMES WITH HIM TO THE NEXT ' + (sc.def && sc.def.seven ? 'STAGE.' : 'FIGHT.')]);
     } else if (turned && !seen.bookTurn) {
       seen.bookTurn = true;
-      yield* card(sc, ['THE PAGE IS YOURS', 'YOUR ' + NAME[turned.k] + ' HITS ' + turned.n + ' HARDER UNTIL THIS FIGHT ENDS.', 'IN THE LAST FIGHT EVERY PAGE THAT IS YOURS IS ONE SURE HIT OF ' + R.Cfg.book.sure + ' BEFORE THE FIRST BLOW.']);
+      yield* card(sc, ['THE PAGE IS YOURS', 'YOUR ' + NAME[turned.k] + ' HITS ' + turned.n + ' HARDER UNTIL THIS FIGHT ENDS.'].concat(sc.def && sc.def.seven ? [] : ['IN THE LAST FIGHT EVERY PAGE THAT IS YOURS IS ONE SURE HIT OF ' + R.Cfg.book.sure + ' BEFORE THE FIRST BLOW.']));
     }
   };
   // The strip sits in the top left corner of the stage. A note stands on a button whose blow he would write, has

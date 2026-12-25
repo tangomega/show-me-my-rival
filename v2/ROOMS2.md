@@ -1,20 +1,20 @@
 # Fights 1, 2, 4, 5 and 6 on the 2.0 rule
 
-Five rooms, each one sentence on the shared rule (`fights/<id>.rule.js`, pure) and one place in the one look (`fights/rooms5.js`). The Kiln (fight 3) is the core's. Open one with `?fight=nave`, `bell`, `wake`, `feast` or `moon`. They are not in the run's order yet (`main.js` is the core's).
+Five rooms, each one sentence on the shared rule (`fights/<id>.rule.js`, pure) and one place in the one look (`fights/_rooms.js` and `fights/<id>.js`). The Kiln (fight 3) is the core's. Open one with `?fight=nave`, `bell`, `wake`, `feast` or `moon`. They are not in the run's order yet (`main.js` is the core's).
 
 | Fight | Sentence | Shape | His health, sloppy |
 | --- | --- | --- | --- |
 | 1 Nave | The loser steps back one stone and gets his whole hand back. No stone left behind him: out the door. | ground | 18, 0.6 |
 | 2 Bell Tower | Every blow that lands comes back to its thrower's hand two exchanges later. | time | 28, 0.6 |
 | 4 Wake | Without the coffin a winning blow deals only 1; land a blow with the coffin and he carries it. | a burden one carries | 22, 0.1 |
-| 5 Feast | What you beat, you eat: every beaten blow crosses the table into the winner's hand. | exchange between the hands | 30, 0.15 |
+| 5 Feast | Land a Strike, a Guard and a Feint. The first to all three wins. | which kind of blow lands | 20 (you 20 too), 0.15 |
 | 6 Blood Moon | Your last hand is his path: on it he hits double, off it 1, and repeating it yourself cannot kill. | your own past | 30, 0.05 |
 
 Details that follow from each sentence and are in the code:
 - Nave: two free stones behind each at the start; the winner gains the stone the loser gives up. An even tie goes to the one with fewer stones behind him, not to the one with less health (with the shared tie-break one point of his health flipped the whole fight).
 - Bell Tower: a blow that came back is `slot.bronze`. It makes the next hit one smaller. If the whole hand came back first, the hanging blow is lost.
 - Wake: he carries the coffin first. A carrier who loses takes 1 and keeps it.
-- Feast: the winner's thrown blow is replaced in its slot by the blow he beat, so every hand keeps six slots and holds 1 to 6. A hand comes back as 2, 2, 2 only when its owner holds nothing. This is the one room where the two hands differ in size on purpose.
+- Feast: three marks for each fighter. A won tie counts as landing that kind. Health stays, so a fighter at 0 falls too. The blow that brings the third kind is also the ending, so the order in which you land your kinds decides what you do to him.
 - Blood Moon: the first hand has no path. His weights on the screen already show double and 1.
 
 ## Bots on the real rule code (`node v2/tools/lab.js sentence=<id> n=300 skill=<1 - sloppy> hpR=<n>`, the Nave with `stones0=2`)
@@ -45,3 +45,14 @@ The exact models of the six designers (the Rival at his best mix, lazy policies,
 
 ## Fight 7
 The Nave, the Bell Tower, the Wake and the Feast are registered as slips (`R.Seven.slip`), word for word. Against a Rival who never plays a random blow, a planner wins 77, 81, 86, 79 at his health 14 and 55, 61, 53, 45 at 26; random buttons 39, 43, 66, 36 and 22, 17, 4, 10. The Wake at 14 is too easy for random buttons: one point of his health is a cliff there.
+
+## State on rule sheet 8 (25 December, after the first fresh players)
+- The Bell Tower is reworked: "The bell keeps one landed blow two exchanges, then lands it again, or on its thrower if it is beaten." Designer's notes, played fights and dropped candidates: /mnt/project-files/fights-1-to-6-2.0/bell/v2/rework.md. `node v2/tools/lab_bell.js` has its own bots.
+- The Wake and the Blood Moon change what a blow hits for only in the weight hook now, so the buttons are true (`test_shown.js` is clean for all five rooms). In the Moon a repeat of your own path weighs at most what leaves him at 1.
+- One core line changed: `slotOf` starts from -1e9, so a weight below 0 (the Moon cancelling a waiting tie bonus) still finds its slot.
+- Sheet 8 (LET GO, ties no longer by health) moved every number; about 20% of exchanges are now even ties in every room. Rough retune, 200 fights a line, random / Strike when he can / planner: Nave 18 and 0.6: 50, 68, 67 (broken: one button equals the planner). Bell Tower 24 and 0.5: 40, 39, 79. Wake 26 and 0.1: 39, 22, 69, still 24 to 26 exchanges. Feast 30 and 0.15: 15, 15, 55. Blood Moon 34 and 0: 18, 10, 57.
+- Reworks of the Kiln, the Feast and the Nave exist as designers' candidates, not built in: /mnt/project-files/fights-1-to-6-2.0/<room>/v2/rework.md. The Nave's leaned on ties by health, which sheet 8 removed. The Kiln and the Feast wait for a goal about which kind of blow lands.
+- No fresh player has played any reworked room.
+- The Wake is cut to about half its length: both come to it with less health (you 16, he 14, sloppy 0.1). 200 fights a line: random 35, Strike when he can 22, one turn ahead 35, planner 66, 13 to 14 exchanges (before: 24 to 26). The coffin now stands over the grave, because the fighters change sides.
+- First staged moments (`R.Rooms.scene`, a few seconds without bars and buttons, a tap skips): the bell tearing loose and falling with both on it, the coffin swung round out of the grave onto him, two specks crossing the moon and one shadow landing. They are flat drawings of my own, not yet in the move library's look, and none shows his body of that room.
+- The Feast has a new goal (the rule thread's THREE KINDS, tested there with three text players: changed what I wanted 8, 7, 6; fun 7, 7, 7). The old sentence about beaten blows crossing the table is gone; every older Feast number in this file belongs to it. 300 fights at 20 against 20, sloppy 0.15: random 31, Strike when he can 27, one turn ahead 44, planner 54, 7 to 9 exchanges. Weak spots: random is a little above half a planner, the fight is short, and health sometimes ends it before the goal does. No player has seen it on the screen.
