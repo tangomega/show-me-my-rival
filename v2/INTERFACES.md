@@ -64,7 +64,7 @@ R.Rule.sentence('kiln', {
   weight(F, {side, slot, k, w}) -> n        // change what a blow weighs (shown on the buttons, so it must be a fact)
   legal(F, {side, kinds}) -> kinds          // narrow what may be thrown (never to nothing)
   letgo(F, {side, slot, k}) -> false        // forbid LET GO; asked for each blow he would drop (cfg.letAt blows or fewer left, price cfg.letCost)
-  face(F, {k, w}) -> {n, word} | null       // what the button shows instead of the hit, if this blow does something else
+  face(F, {k, w}) -> {n, word, foot} | null // what the button shows instead of the hit, if this blow does something else
   noPage: true                              // the book writes no page in this room
   tie(F, {k}) -> 'p'|'r'|'even'|undefined   // decide a tie yourself
   before(F, res)      // may change res.won and res.why

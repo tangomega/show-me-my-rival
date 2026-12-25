@@ -54,9 +54,9 @@
       if (live && (vl || lg)) {
         var w = Math.max(0, (rule.weightOf ? rule.weightOf(v, 'p', k) : rule.weight(v, 'p', rule.slotOf(v, 'p', k))) + v.pot);
         var sn = rule.sentenceOf && rule.sentenceOf(v), fc = sn && sn.face ? sn.face(v, { k: k, w: w }) : null;      // a sentence may turn a blow into something that is not a hit: { n, word }
-        if (fc) { w = fc.n; R.Font.draw(g, fc.word, b.x + dy + b.w - 8, b.y + dy + 23, fg, { align: 'right' }); }
+        if (fc) { w = fc.n; if (fc.word) R.Font.draw(g, fc.word, b.x + dy + b.w - 8, b.y + dy + 23, fg, { align: 'right' }); if (fc.foot && st.h >= 78) R.Font.draw(g, fc.foot, b.x + dy + ((b.w - 2) >> 1), b.y + dy + (lg ? 77 : 67), RED, { align: 'center' }); }      // word: at most four letters, foot: at most nine
         R.Font.draw(g, String(w), b.x + dy + b.w - 8, b.y + dy + 8, fg, { align: 'right', scale: 2 });
-        if (lg) { var pr = rule.letPrice ? rule.letPrice(v, 'p') : 0; R.Font.draw(g, pr ? 'LET GO: -' + pr : 'LET GO', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, RED, { align: 'center' }); }
+        if (lg) { var pr = rule.letPrice ? rule.letPrice(v, 'p') : 0; R.Font.draw(g, rule.letPrice ? 'LET GO: ' + (pr ? '-' + pr : '0') : 'LET GO', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, RED, { align: 'center' }); }
         if ((rule.left(v, 'r', k) > 0 || rule.lets && rule.lets(v, 'r', k)) && st.h >= 70) {
           var ty = lg ? 67 : 57, tw = (rule.tieShown || rule.tieWinner)(v, k), more = Math.min(v.cfg.tieStep, v.cfg.tieCap - v.pot);      // what an even tie still adds: nothing once the bonus is full
           R.Font.draw(g, tw === 'p' ? 'TIE: YOURS' : tw === 'r' ? 'TIE: HIS' : !v.cfg.tieStep ? 'TIE: NONE' : more > 0 ? 'TIE: +' + more : 'TIE: EVEN', b.x + dy + ((b.w - 2) >> 1), b.y + dy + ty, tw === 'p' ? fg : soft, { align: 'center' });

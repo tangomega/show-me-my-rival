@@ -74,7 +74,8 @@
   }
 
   function form(id, def) { if (def) forms[id] = def; return forms[id] || null; }
-  function slip(room, def) { if (def) slips[room] = def; return slips[room] || null; }
+  // The Bell Tower's thread calls its room 'bell'; the endings and the texts here call it 'tower'. Both names are one slip.
+  function slip(room, def) { if (room === 'bell') room = 'tower'; if (def) slips[room] = def; return slips[room] || null; }
   function copy(o) { return o ? JSON.parse(JSON.stringify(o)) : {}; }
 
   // PUBLIC: what stage n (from 1) of `plan` hands to R.Rule.newFight. carry: { hp, max, marks, tears } of the player now.
