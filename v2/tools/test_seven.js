@@ -1,4 +1,4 @@
-// Fight 7 as a whole (v2/src/fights/seven.rule.js): all 729 orders of six endings, and what a stage hands to the rule.
+// Fight 7 as a whole (v2/src/fights/_seven.rule.js): all 729 orders of six endings, and what a stage hands to the rule.
 //   node v2/tools/test_seven.js
 'use strict';
 const R = require('./load.js')(), P = R.Seven, K = ['S', 'G', 'F'];

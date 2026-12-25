@@ -159,6 +159,8 @@
     o = o || {};
     var W = o.W || 180, H = o.H || 200, ras = raster(W, H), place = o.place && o.place.back && o.place.pal ? o.place : PLACES[placeName(o.place)] || PLACES.steps, pal = {}, rgb = [], i;
     for (i = 0; i < KEYS.length; i++) { pal[KEYS[i]] = i + 1; rgb[i + 1] = hex(place.pal[KEYS[i]]); } rgb[0] = [0, 0, 0];
+    for (i in place.pal) if (!pal[i]) { rgb.push(hex(place.pal[i])); pal[i] = rgb.length - 1; }   // a place may bring more colours of its own (a second ground behind a tear)
+    var spare = null;
     var st = { name: 'A', youLeft: true, streak: 0, who: 0 }, tl = null, time = 0, shown = -1, dirty = true, size = 'mid', seed = o.seed || 7, cam = { x: 0, y: 40, z: SIZES.mid }, idleT = 0, canvas = null, img = null, drawn = 0;
     function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
     function hex(s) { return [parseInt(s.substr(1, 2), 16), parseInt(s.substr(3, 2), 16), parseInt(s.substr(5, 2), 16)]; }
@@ -173,7 +175,10 @@
       tri: function (x0, y0, x1, y1, x2, y2, c, k) { ras.poly([sx(x0, k), sy(y0, k), sx(x1, k), sy(y1, k), sx(x2, k), sy(y2, k)], pal[c]); },
       poly: function (p, c, k) { for (var q = [], j = 0; j < p.length; j += 2) q.push(sx(p[j], k), sy(p[j + 1], k)); ras.poly(q, pal[c]); },
       floor: function (c) { var y = M.round(sy(0)); if (y < H) ras.rect(0, y, W, H - y, pal[c]); },
-      W: W, H: H
+      W: W, H: H, pal: pal, X: sx, Y: sy,
+      px: function () { return ras.px; },
+      // draws fn() on a second sheet of the same size and gives back its pixels, so a place can lay one ground into another
+      layer: function (fn) { var keep = ras, out; ras = spare || (spare = raster(W, H)); fn(); out = ras.px; ras = keep; return out; }
     };
     function put(shapes) {
       var j, s, q, n, th = M.max(2, M.round(2.1 * cam.z));
@@ -267,6 +272,7 @@
     }
     function update(dt) {
       var j, n;
+      if (place.update && place.update(dt)) dirty = true;                                     // a place that moves by itself says so
       if (tl) { time += dt; for (n = -1, j = 0; j < tl.length; j++) if (tl[j].t <= time) n = j; if (time >= tl.end) { tl = null; idleT = 0; dirty = true; } else if (n !== shown) { shown = n; dirty = true; } }
       else { j = M.floor(idleT / 0.55); idleT += dt; if (M.floor(idleT / 0.55) !== j) dirty = true; }
     }
