@@ -288,7 +288,7 @@
 
   // The fire, the title and the end have floors of their own: a cue that belongs to none of the fights takes the place away.
   var music = A.music;
-  A.music = function (name, fade) { if (typeof name === 'string' && !/^(altar|room_|boss)/.test(name)) place(null); return music(name, fade); };
+  A.music = function (name, fade) { if (typeof name === 'string' && !/^(altar|room_|boss|hunt)/.test(name)) place(null); return music(name, fade); };
 
   A.place = place;                                         // (id|null)  safe before init()
   A._fight = { TAKES: TAKES, PLACES: PLACES, force: function (k) { forced = k; }, heat: function () { return heat; }, here: function () { return here; }, last: last };

@@ -1,0 +1,75 @@
+// SHOW ME MY RIVAL 2.0 - boot and the run of the first playable (R.Game): title, the Kiln, a fire, the first stage
+// of the hunt, an end card. Developed by tangoSHELL · 2026.
+(function (R) {
+  'use strict';
+  var E;
+  var ORDER = ['kiln', 'hunt1'];
+  function seed() { return ((Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0x100000000)) >>> 0; }
+  function zero() { return { S: 0, G: 0, F: 0 }; }
+
+  var G = R.Game = {
+    run: null, rng: null,
+    save: function () { R.Save.data.run = G.run; return R.Save.commit(); },
+    // The fight in progress and the Rival's sealed blow are saved every turn: a reload cannot reroll him.
+    saveFight: function (F, sealed) { if (!G.run) return; G.run.F = F; G.run.sealed = sealed; G.save(); },
+    resumable: function () { var r = R.Save.data.run; return !!(r && r.order && r.fight < r.order.length && !r.over); },
+    newRun: function () {
+      var m = R.Save.data.meta; m.runs = (m.runs || 0) + 1;
+      G.run = { n: m.runs, fight: 0, order: (G.order || ORDER).slice(), endings: [], marks: zero(), tears: zero(), rises: 0, F: null, sealed: null, over: false, hpNext: null, hpRNext: 0 };
+      G.save();
+      R.Bus.emit('run.start', { run: G.run.n, rules: R.RULES_VERSION, t: Date.now() });
+      G.startFight();
+    },
+    resume: function () { G.run = R.Save.data.run; if (G.run.F && !G.run.F.over) E.go('fight', { fight: G.run.order[G.run.fight], F: G.run.F, sealed: G.run.sealed }); else G.startFight(); },
+    startFight: function () { G.run.F = null; G.run.sealed = null; E.go('fight', { fight: G.run.order[G.run.fight] }); },
+    // Called by the fight scene when a fight is over. ending = { blow, cost } from karma, or null.
+    fightDone: function (def, over, ending, F) {
+      var run = G.run; run.F = null; run.sealed = null;
+      if (over.winner !== 'p') {
+        run.rises++; G.save();
+        E.go('card', { head: def.form ? 'HE HAS YOU' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN. WHAT IS TORN STAYS TORN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', 'IT STAYS ON HIS MASK THAT HE PUT YOU DOWN HERE.'], button: 'AGAIN', next: G.startFight, music: 'death' });
+        return;
+      }
+      run.tears = { S: F.p.tears.S, G: F.p.tears.G, F: F.p.tears.F };
+      if (ending && ending.cost) { if (ending.cost.side === 'p') run.hpNext = Math.max(1, R.Cfg.hpP - ending.cost.hp); else run.hpRNext = ending.cost.hp; }
+      if (ending) { run.endings.push(ending.blow); run.marks = (R.Karma && R.Karma.marks) ? R.Karma.marks(run.endings) : G.marksOf(run.endings); }
+      run.fight++; run.rises = 0;
+      if (run.fight >= run.order.length) {
+        run.over = true; R.Save.data.meta.wins = (R.Save.data.meta.wins || 0) + 1; G.save();
+        R.Bus.emit('run.end', { run: run.n, won: true, endings: run.endings.slice() });
+        E.go('card', { head: 'HE IS DOWN', lines: ['THIS IS AS FAR AS THE FIRST PLAYABLE GOES.', 'ONE ROOM AND THE FIRST STAGE OF THE HUNT, ON THE NEW RULE.'], button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
+        return;
+      }
+      G.save(); G.fire();
+    },
+    marksOf: function (endings) { var m = zero(); for (var i = 0; i < endings.length; i++) m[endings[i]]++; return m; },
+    // The fire between two fights. Health is per fight; the fire mends one torn kind.
+    fire: function () {
+      var run = G.run, torn = null, ks = ['S', 'G', 'F'], i;
+      for (i = 0; i < 3; i++) if (run.tears[ks[i]] > 0 && (torn === null || run.tears[ks[i]] > run.tears[torn])) torn = ks[i];
+      if (torn) run.tears[torn]--;
+      G.save();
+      R.Bus.emit('fire', { run: run.n, after: run.fight, healed: 0, mended: torn });
+      E.go('card', { fire: true, hand: true, head: 'THE FIRE', lines: [torn ? 'IT MENDS YOUR TORN ' + R.NAME[torn] + '.' : 'NOTHING OF YOURS IS TORN.', 'HE SITS ACROSS FROM YOU. HE COMES BACK. HE ALWAYS COMES BACK.', 'THIS IS YOUR HAND NOW.'], button: 'GO ON', next: G.startFight, music: 'bonfire' });
+    }
+  };
+
+  function boot() {
+    var storage = null, name, q = '';
+    E = R.Engine;
+    try { storage = window.localStorage; storage.getItem('x'); } catch (e) { storage = null; }
+    R.Save.init(storage);
+    G.rng = R.RNG.create(seed());
+    try { q = window.location.search || ''; } catch (e2) { q = ''; }
+    E.init(document.getElementById('game'));
+    for (name in R.Scenes) E.scene(name, R.Scenes[name]);
+    G.plain = /[?&]plain\b/.test(q);                    // ?plain: the plain stage instead of the move library
+    var m = /[?&]fight=([a-z0-9.]+)/.exec(q);          // ?fight=hunt1 starts a run at that fight (for tests and films)
+    if (m && R.Fights.get(m[1])) { G.order = [m[1]]; E.start(); G.newRun(); G.order = null; }
+    else { E.go('title', null, 0.3); E.start(); }
+    var flush = function () { if (G.run) G.save(); };
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+    window.addEventListener('pagehide', flush);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})(globalThis.RIVAL = globalThis.RIVAL || {});
