@@ -11,6 +11,8 @@
   var NAME = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, HOT = 23, INK = 10;
   var RISE = 2.2, SWING = 1.3;                      // seconds to get him up; seconds the cut takes to arrive
   var fly = null, thumbS = null;                    // what def.draw shows over the fight
+  var lastT = 0;
+  function step() { var t = R.Engine.time || 0, d = t - lastT; lastT = t; return d > 0 && d < 0.1 ? d : 1 / 60; }      // seconds since the last frame, by the engine's clock
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* no sound is not a fault */ } }
   function seen() { var s = R.Save.data.seen; return s; }
   function mine(sc) { return sc.stage && sc.stage.after ? sc.stage : null; }      // the duel's own stage
@@ -26,7 +28,7 @@
     var r = sc.rect, a = { x: 30 + 'SGF'.indexOf(k) * 59, y: r.y + r.h - 6 }, b = { x: 150, y: r.y + 4 };
     fly = { k: k, t: 0, from: to === 'r' ? a : b, to: to === 'r' ? b : a, c: back ? INK : HOT };
     sfx('whoosh_f', { vol: 0.5, pitch: to === 'r' ? 1.2 : 0.8 });
-    while (fly.t < 1) { yield 0; fly.t += (1 / 60) / 0.42; }
+    step(); while (fly.t < 1) { yield 0; fly.t += step() / 0.42; }
     sfx(back ? 'tick' : 'seal', { vol: 0.6 }); fly = null;
   }
 
@@ -38,7 +40,7 @@
     yield 0.5;
     for (;;) {
       yield 0;
-      var dt = 1 / 60;
+      var dt = step();
       if (sc.held) { T.touched = true; T.swing = Math.max(0, T.swing - dt * 3); if (T.swing === 0) T.rise += dt / RISE; }
       else if (T.touched) T.swing += dt / SWING;
       T.paid = Math.min(pay, Math.floor(T.rise * (pay + 0.999)));
@@ -59,7 +61,7 @@
     if (!mine(sc) && sc.stage.pose) sc.stage.pose('you', 'down');
     sc.line = null; sfx('guard_break', { vol: 0.7 });
     yield 0.6;
-    while (T.rise < 1) { yield 0; T.rise += (1 / 60) / (alone ? RISE * 1.5 : RISE); T.paid = Math.min(pay, Math.floor(T.rise * (pay + 0.999)));
+    step(); while (T.rise < 1) { yield 0; T.rise += step() / (alone ? RISE * 1.5 : RISE); T.paid = Math.min(pay, Math.floor(T.rise * (pay + 0.999)));
       sc.view = R.Rule.clone(F); sc.view.p.hp = hp0 + T.paid; sc.view.r.hp = hr0 - T.paid; }
     if (sc.stage.pose) sc.stage.pose('you', 'rise');
     var out = R.Duel.thumb(F, true, null);
