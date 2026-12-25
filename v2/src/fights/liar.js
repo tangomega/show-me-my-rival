@@ -5,10 +5,10 @@
 // rule (liar.rule.js) keeps the truth, and everything drawn here comes from R.Liar.view.
 // After his lie he hands the gun back through the hole: once, hold that button and your blow is not what it shows.
 // When you fall: the hand (his finishing blow on you, about 24 seconds; a seen one can be cut short by a tap).
-// Not built yet: the unmasking.
+// When he falls for good: the mask turns edge-on and is a line, then the shared unmasking (R.Unmask).
 (function (R) {
   'use strict';
-  var SHOT = 3, BX = { S: 2, G: 61, F: 121 };
+  var WHITE = { ink: 'blade', mask: 'ink', red: 'blade' }, SHOT = 3, BX = { S: 2, G: 61, F: 121 };
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* silent */ } }
   function mem() { var d = R.Save.data; d.liar = d.liar || { hole: null, met: 0 }; return d.liar; }
   // The one lie of this fight 7, kept in the run so that a reload or a fall cannot move it or bring it back.
@@ -73,7 +73,7 @@
     stand: P(ST, {}), stepA: P(ST, { t: 82, lf: [15, 0], lb: [-13, 2], c: -120 }), stepB: P(ST, { t: 82, lf: [-11, 2], lb: [13, 0], c: -120 }),
     offer: P(ST, { y: 38, t: 60, h: -14, af: [-28, -22], lf: [15, 0], lb: [-14, 0], c: -110 }),
     lift: P(ST, { y: 44, t: 78, af: [-40, 10], lf: [12, 0], lb: [-10, 0] }),
-    aim: P(ST, { t: 88, af: [118, 172], tw: -0.3 }), bow: P(ST, { y: 42, t: 48, h: -22, c: -80, cl: 0.6 })
+    aim: P(ST, { t: 88, af: [118, 172], tw: -0.3, prop: 'gun', b: 176 }), bow: P(ST, { y: 42, t: 48, h: -22, c: -80, cl: 0.6 })
   };
   var YOU = {
     down: { y: 7, t: 172, tw: 0.2, h: 0, af: [170, 150], ab: [-160, -170], b: 160, lf: [26, 0], lb: [14, 0], c: 180, cl: 0.7 },
@@ -84,7 +84,13 @@
   };
   function mixPose(a, b, u) {
     var o = {}, k, v; u = u < 0 ? 0 : u > 1 ? 1 : u; u = u * u * (3 - 2 * u);
-    for (k in a) { v = b[k] === undefined ? a[k] : b[k]; o[k] = typeof a[k] === 'number' ? a[k] + (v - a[k]) * u : [a[k][0] + (v[0] - a[k][0]) * u, a[k][1] + (v[1] - a[k][1]) * u]; }
+    for (k in a) {
+      v = b[k] === undefined ? a[k] : b[k];
+      if (typeof a[k] === 'number' && typeof v === 'number') o[k] = a[k] + (v - a[k]) * u;
+      else if (a[k] && v && a[k].length === 2 && v.length === 2) o[k] = [a[k][0] + (v[0] - a[k][0]) * u, a[k][1] + (v[1] - a[k][1]) * u];
+      else o[k] = u < 0.5 ? a[k] : v;                    // no blade, a thing in the hand: these switch, they do not blend
+    }
+    for (k in b) if (!(k in a)) o[k] = u < 0.5 ? undefined : b[k];
     return o;
   }
   function at(pose, x, f) { var q = P(pose, {}); q.x = x; q.f = f; return q; }
@@ -92,6 +98,7 @@
     var E = R.Engine, st = sc.stage, seen = R.Save.data.seen, again = !!seen.liarHand;
     if (!st.render) { sc.say('HE HELPS YOU UP. HE DOES NOT CUT.'); yield 2.5; return; }
     var X = { t: 0, text: null, flash: 0, black: 0, canvas: null, img: null, hole: false }, YX = -34, tookIt = null;
+    var k0; for (k0 in HE) if (HE[k0].b !== 176) HE[k0].b = null;      // his hands are empty: the gun is the only thing he ever holds
     function drawing(t) {
       var he, you, cam = { x: 4, y: 54, z: 0.74 }, fx = {}, hx, w;
       if (t < 2.5) { he = at(HE.stand, 62, -1); you = at(YOU.down, YX, 1); }
@@ -145,6 +152,23 @@
     yield 0.3;
   }
 
+  // The liar's own first second of the unmasking: his mask turns edge-on and is a line. It was as thin as a plate,
+  // and it was his face. Then the line tips over and falls flat like a lid, and he sinks.
+  function* edgeOn(sc, U) {
+    var D = R.D, r = sc.rect, quick = U.quick, M = { w: 6, tip: 0, drop: 0 }, t;
+    U.mask.on = false;
+    U.draw = function (g) {
+      var x = r.x + U.mask.x - 1, y0 = r.y + U.mask.y, fy = r.y + U.floorY - 1, y = y0 + (fy - y0) * M.drop, a = M.tip * Math.PI / 2, h = 11;
+      if (M.w > 1.5) { var w = Math.round(M.w); D.poly(g, [x - w / 2, y - 5, x + w / 2, y - 5, x + w / 2, y + 2, x, y + 6, x - w / 2, y + 2], 10); if (w > 3) D.rect(g, x - 1, y - 2, 2, 1, 1); }
+      else D.line(g, x - Math.sin(a) * h / 2, y - Math.cos(a) * h / 2 + (1 - M.drop) * 0, x + Math.sin(a) * h / 2, y + Math.cos(a) * h / 2, 23, 1);
+    };
+    sfx('tick'); t = 0; while (t < 1) { yield 0; t += quick ? 0.2 : 1 / 50; M.w = 6 - 5 * Math.min(1, t); }       // it turns: six pixels, then one
+    M.w = 1; sfx('seal', { pitch: 1.8, vol: 0.5 });
+    if (!quick) { sc.say && (U.label = ['IT WAS AS THIN AS A PLATE', 'HIS FACE']); yield 1.4; U.label = null; }
+    t = 0; while (t < 1) { yield 0; t += quick ? 0.25 : 1 / 36; M.tip = Math.min(1, t * 1.3); M.drop = t * t; U.slack = Math.min(1, t); }   // it tips over and falls flat, like a lid
+    M.tip = 1; M.drop = 1; U.slack = 1; sfx('clang', { vol: 0.4, pitch: 2.2 });
+    yield quick ? 0.05 : 0.4;
+  }
   function make(n) {
     R.Fights.add({
       id: 'liar' + n, name: 'THE LIAR', form: 'liar', stage: n, sentence: 'liar', row: 7, sloppy: 0, depth: 3, music: 'liar', fallbackMusic: 'boss',
@@ -163,6 +187,7 @@
         if (sc.F.room.gun >= 1) gun(sc, false);
         sc.L = { hold: 0, gun: (mem().hole && sc.F.room.gun < 1) ? 'floor' : null, flash: 0, shot: !!(run && run.liar && run.liar.shot), said: 0 };
         if (sc.stage.setFar) sc.stage.setFar(far(n));
+        if (sc.stage.dress) sc.stage.dress('he', WHITE);       // in this form he wears white
         sc.view = R.Liar.view(sc.F); if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);      // whoever made F: nothing shows through the cloth
       },
       intro: function* (sc) {
@@ -232,7 +257,13 @@
         if (R.Game.run && R.Game.run.liar) R.Liar.told(R.Game.run.liar, sc.F);
       },
       // The stage is over, won or lost: a lie that was thrown is never thrown again, one he did not get to throw moves on.
-      outro: function* (sc) { if (R.Game.run && R.Game.run.liar) R.Liar.told(R.Game.run.liar, sc.F); yield 0; },
+      outro: function* (sc) {
+        var run = R.Game.run;
+        if (run && run.liar) R.Liar.told(run.liar, sc.F);
+        // After the blow that ends the whole fight the mask comes off. ('seven' calls this outro in its last stage only.)
+        if (R.Unmask && run && (run.seven || run.fight >= run.order.length - 1)) yield* R.Unmask.play(sc, { open: edgeOn, pose: 'kneel' });
+        else yield 0;
+      },
       lost: function* (sc) { if (R.Game.run && R.Game.run.liar) R.Liar.told(R.Game.run.liar, sc.F); yield* theHand(sc); },
       ends: false
     });
