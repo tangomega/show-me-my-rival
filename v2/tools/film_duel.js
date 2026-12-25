@@ -78,6 +78,34 @@ function inPage() {
     } else if (job === 'poses') {     // every pose of both, held (for whoever sets them)
       page = await open(5);
       url = await page.evaluate(() => { const R = RIVAL, sc = R.Scenes.fight, st = sc.stage, fr = [], names = Object.keys(R.DuelStage.PL); names.forEach(n => { st.idle(); st.show('p', n); if (R.DuelStage.RV[n]) st.show('r', n); window.__step(1); fr.push(window.__grab()); }); return window.__sheet(fr, 10, 1); });
+    } else if (/^a-/.test(job)) {     // builder A: letting go (a-letp, a-lethe, a-lethe2) and the blunted blow (a-blunt-<he|you>-<raw>[-<kind>][-tie])
+      const m = job.split('-');
+      if (m[1] === 'letp') {
+        page = await open(1);
+        const r = await page.evaluate(() => { const R = RIVAL, sc = R.Scenes.fight, F = sc.F, fr = []; window.__weigh('p', 9, 'S'); window.__step(2); fr.push(window.__grab());
+          R.Duel.letGo(F, 'p'); sc.view = F; const sec = sc.stage.letGo('p'); let n = 0; while (sc.stage.busy() && n++ < 200) { window.__step(1); fr.push(window.__grab()); }
+          window.__step(2); fr.push(window.__grab()); let ex = window.__ex('S', 'F'); window.__pick(ex, 6).forEach(f => fr.push(f)); ex = window.__ex('G', 'S'); window.__pick(ex, 6).forEach(f => fr.push(f)); ex = window.__ex('F', 'G'); window.__pick(ex, 6).forEach(f => fr.push(f)); return { url: window.__sheet(fr, 8, 1), len: sec.toFixed(2) + ' (' + n + ' frames)' }; });
+        url = r.url; secs = 'seconds of the letting go: ' + r.len;
+      } else if (m[1] === 'lethe' || m[1] === 'lethe2') {
+        page = await open(m[1] === 'lethe' ? 1 : 2);
+        const r = await page.evaluate(twice => { const R = RIVAL, sc = R.Scenes.fight, un = R.Duel.unseal, out = [], len = [];
+          const one = () => { window.__weigh('r', 9, 'S'); R.Duel.unseal = F => { R.Duel.unseal = un; un(F, null); R.Duel.letGo(F, 'r'); const s = R.Rule.slotOf(F, 'r', 'S'); window.__his = s; return { slot: s, let: true }; };
+            const fr = window.__ex('F', 'S'); len.push((fr.length / 30).toFixed(1)); return fr; };
+          let fr = one(); window.__pick(fr.slice(0, Math.round(fr.length * 0.62)), 24).forEach(f => out.push(f)); window.__pick(fr.slice(Math.round(fr.length * 0.62)), 8).forEach(f => out.push(f));
+          if (twice) { fr = one(); window.__pick(fr.slice(0, Math.round(fr.length * 0.5)), 16).forEach(f => out.push(f)); }
+          return { url: window.__sheet(out, 8, 1), len: len.join(' ') }; }, m[1] === 'lethe2');
+        url = r.url; secs = 'seconds with the exchange: ' + r.len;
+      } else {
+        page = await open(m[1] === 'blunt4' ? 6 : 2);
+        const r = await page.evaluate(a => { const R = RIVAL, sc = R.Scenes.fight, F = sc.F, he = a[2] === 'he', A = he ? 'r' : 'p', B = he ? 'p' : 'r', raw = +a[3], k = a[4] && a[4] !== 'tie' ? a[4] : 'S', tie = a.indexOf('tie') > 0, lose = { S: 'F', G: 'S', F: 'G' }[k];
+          const i = F[A].slots.findIndex(s => s.k === k && !s.from), b = F[A].slots.splice(i, 1)[0]; F[B].slots.push({ k: b.k, spent: false, bonus: F.room.lent, hb: b.bonus || 0, from: A });
+          window.__weigh(A, raw, k); F.room.fell = { p: true, r: true };
+          const pk = he ? (tie ? k : lose) : k, rk = he ? k : (tie ? k : lose);
+          if (!he) R.Duel.ownFirst(F, 'p', 1);
+          const un = R.Duel.unseal; R.Duel.unseal = G => { R.Duel.unseal = un; un(G, null); return { slot: R.Rule.slotOf(G, 'r', rk), let: false }; };      // the stage is told of the blow the film forces
+          const fr = window.__ex(pk, rk), n = Math.min(fr.length, Math.round(fr.length * 0.8)); return { url: window.__sheet(window.__pick(fr.slice(0, n), 32), 8, 1), len: (fr.length / 30).toFixed(1), log: (window.__log || []).join(' | ') }; }, m);
+        url = r.url; secs = 'seconds: ' + r.len + '\n  ' + r.log;
+      }
     } else { console.log('unknown sheet ' + job); continue; }
     save(job, url); if (secs) console.log('  ' + secs);
     await page.context().close();

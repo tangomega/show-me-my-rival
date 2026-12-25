@@ -264,6 +264,7 @@
       for (j = 0; j < HEk.near; j++) sword(h.home + NEAR[j][0], NEAR[j][1], -90 + NEAR[j][2], NEAR[j][1] + 3, 'gold', 1);
       for (k = 0; k < 2; k++) { b = k ? h : a; for (j = 0; j < b.planted; j++) { x = slot(b.who, j); sword(x + (j % 2 ? 7 : -4) * (k ? -1 : 1), 30 + (j % 3) * 2, k ? -100 + (j % 2) * 14 : -80 - (j % 2) * 14, 31 + (j % 3) * 2, k ? 'red' : 'blue', 1); } }
       for (j = 0; j < S.ring.length; j++) sword(S.ring[j][0] + S.ring[j][1], 28, -90 - (S.ring[j][1] > 0 ? 9 : -9), 29, 'red', 1);
+      if (stg.marks) stg.marks();      // A1: the blades that were let go
       near = M.abs(a.x - h.x) < 52;
       if (S.front === 'p') { figure(h); figure(a, near); } else { figure(a); figure(h, near); }
       if (S.inB) { b = S.inB.f; d = S.inB.d; if (b.pose.y < 16) sword(b.chest[0] - d * 3, b.chest[1] + 30, -90 + d * 8, 34, S.inB.c, 0); else sword(b.chest[0] - d * 21, b.chest[1] + 5, d > 0 ? -9 : 189, 36, S.inB.c, 0); }
@@ -726,11 +727,154 @@
     // duel.js calls these when they exist. Each returns the seconds it plays (the stage is busy() meanwhile).
     // ---- A1 (builder A): stg.letGo(side). A fighter lets his last blow go: the blade into the ground, a fresh hand drawn.
     //      His: stg.heLet is true when play() starts and he let go before this blow.
+    // The last blow of a hand would have hit 9. He takes it from his back, turns the point down and drives it into
+    // the ground before him. It stays standing there, taller than the spent ones, for the rest of the stage: a mark
+    // of what was not thrown. The spent blades come home to his back: a fresh hand. Yours takes a second while you
+    // go on picking. His opens the exchange: the first of a stage he winds the blow up whole before he gives it up.
+    S.marks = []; var letN = { p: 0, r: 0 }, play0 = play, look0 = stg.look, NAMES = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
+    function markN(f) { for (var j = 0, k = 0; k < S.marks.length; k++) if (S.marks[k][3] === f.who) j++; return j; }
+    stg.marks = function () {      // drawn behind the fighters (one call in render): never spent, so the steel is still white
+      for (var j = 0, m; j < S.marks.length; j++) { m = S.marks[j]; wline(m[0] - 12, -1, m[0] + 12, -1, 2, 'far'); wline(m[0] - 5, -4, m[0] + 7, -4, 1, 'far'); sword(m[0], m[2], -90, m[2] + 2, m[1], 0); }
+    };
+    stg.look = function (n) { S.marks.length = 0; letN.p = letN.r = 0; look0(n); };
+    function letSeq(f, t, full) {
+      var prop = f.who === 'r' && HEk.prop, sd = f.f, r0 = f.set.rest, me = f.who === 'p', k = me ? 1 : 1.14, hd, mx, top;
+      var UP = P(r0, { tw: 0.3, af: [72, 96], ab: 'grip', b: -84, lf: [13, 0], lb: [-12, 0] });                       // both hands over the head, the point down
+      var DN = P(r0, { tw: 0.3, h: -14, af: [-80, 30], ab: 'grip', lf: [15, 0], lb: [-13, 0], c: -70, cl: 1.1 });     // both hands on the pommel: the blade is the mark
+      hd = R.Beats.body(P(DN, { x: f.home, f: sd }), me ? 'you' : 'rival').hand; mx = f.home + (hd[0] - f.home) * k - sd * markN(f) * 5; top = M.round(hd[1] * k) - 1;
+      K(t, 0, function () { f.bc = col(f); f.bl = 46; if (full) { both(0.6, { y: -30 }); hush(true); } else shot({ x: f.home * 0.62, z: 1.25, y: 6 }); pose(f, prop ? 'grab' : 'draw0'); });
+      K(t + 0.1, 0, function () { pose(f, prop ? 'grab' : 'draw1'); f.n = M.max(0, f.n - 1); sfx('tick', { vol: 0.5 }); });
+      t += 0.22;
+      if (full) {              // the blow it would have been: wound up whole, held, and not thrown
+        K(t, 0, function () { pose(f, 'windS'); });
+        K(t + 0.55, 0, function () { shot({ x: f.home * 0.9, z: 1.5, y: 30 }); S.fx.lines = sd; });
+        K(t + 1.15, 0, function () { S.fx.lines = 0; f.pose = UP; });
+        t += 1.5;
+      } else { K(t, 0, function () { f.pose = UP; }); t += 0.14; }
+      K(t, 0, function () {
+        f.pose = DN; S.marks.push([mx, col(f), top, f.who]); if (S.marks.length > 8) S.marks.shift();
+        dust(mx + 9, 1); dust(mx - 9, -1); S.shud = full ? 2 : 1; sfx('hit', { vol: full ? 0.9 : 0.5, pitch: 0.5 }); sfx('tick', { vol: 0.8, pitch: 0.5 });
+        if (full) { S.fx.inv = 1; shot({ x: f.home * 0.8, z: 1.3, y: 14 }); S.furrows.push([mx - 20, mx + 20]); if (S.furrows.length > 7) S.furrows.shift(); }
+        if (!me && sc && sc.say) sc.say('HE LETS HIS LAST BLOW GO');
+      });
+      if (full) {              // far off: the field takes it (the ground opens both ways, the great sword shakes), and he stays bowed over it
+        K(t + 0.08, 0, function () { S.fx.inv = 0; both(0.62, { y: -26, r: -3 * sd }); S.furrows[S.furrows.length - 1] = [mx - 60, mx + 60]; S.fx.dust = [mx + 9, 1, mx - 9, -1, mx + 34, 1, mx - 34, -1]; });
+        K(t + 0.16, 0, function () { S.furrows[S.furrows.length - 1] = [mx - 110, mx + 110]; S.fx.dust = [mx + 34, 1, mx - 34, -1, mx + 70, 1, mx - 70, -1]; });
+        K(t + 0.24, 0, function () { S.shud = 0; S.fx.dust = [mx + 100, 1, mx - 100, -1]; both(0.62, { y: -26 }); f.pose = P(DN, { h: -30 }); hush(false); });
+        K(t + 0.34, 0, function () { S.fx.dust = null; });
+        K(t + 0.75, 0, function () { shot({ x: f.home * 0.8, z: 1.4, y: 10 }); });
+        t += 1.3;
+        K(t, 0, function () { pose(f, 'open'); shot(BASE); });      // the hand leaves it
+        t = refill(f, t + 0.1);
+      } else {
+        K(t + 0.14, 0, function () { S.shud = 0; S.fx.dust = null; });
+        K(t + 0.26, 0, function () { pose(f, 'open'); shot({ x: f.home * 0.3, z: M.min(1, L.z), y: 0 }); });
+        t = refill(f, t + 0.2);
+      }
+      K(t, 0, function () { pose(f, 'rest'); });
+      return t + 0.06;
+    }
+    stg.letGo = function (side) {
+      var f = S[side], t, e;
+      if (busy()) skip();
+      home(); t = T + 0.02; e = letSeq(f, t, false); letN[side]++;
+      K(e, 0, function () { home(); sync(); });
+      return e - T;
+    };
+    // His letting go, and the blunted blow, open or replace the exchange the scene asks for.
+    stg.play = function (x) {
+      var res = stg.res, bl = stg.blunted, he = stg.heLet, w = res && res.won, out, main, e, j, n0;
+      stg.blunted = null; stg.heLet = false;
+      out = res && w && bl && bl[w] > 1 && !res.over && !res[w].held ? blunt(res, bl[w]) : play0(x);
+      if (!he || !res) return out;
+      main = keys.splice(0, keys.length); n0 = S.r.planted;
+      e = letSeq(S.r, 0, !letN.r); letN.r++;
+      K(e, 0, function () { S.r.n = n0 + 1; S.r.planted = 0; });
+      for (j = 0; j < main.length; j++) { main[j].t += e; keys.push(main[j]); }
+      stg.tR += e; out.sec += e; for (j = 0; j < out.cues.length; j++) if (out.cues[j].t > 0) out.cues[j].t += e;
+      return out;
+    };
     // ---- end A1
     //
     //
     // ---- A2 (builder A): the blunted blow. stg.blunted = { p: rawWeight } and/or { r: rawWeight } when play() starts:
     //      that side's blow hits 1 because the other holds his blade of that kind; rawWeight is what it would have hit.
+    // The blow is wound up and thrown as what it would have been (from 9 the far, quiet shot of a last blow), and it
+    // stops dead on his own blade, which the other holds up in one hand without a step. Nothing turns white, nothing
+    // shakes: the picture stands still, longer the more weight was lost, and only the dust of the run goes on past
+    // him. Then the blade comes off and touches him: a tap. From 2 to 4 it is the tap from a step in, on the blade.
+    var bluntN = 0, look1 = stg.look; stg.look = function (n) { bluntN = 0; look1(n); };
+    function blunt(res, raw) {
+      var A = S[res.won], B = S[A.who === 'p' ? 'r' : 'p'], dA, wk = res[A.who].k, lk = res[B.who].k, BH = !!res[B.who].held, ev = res.ev || [], j, fell = false;
+      var big = raw >= 5, far = raw >= 9 && !bluntN, again = big && bluntN > 0, heavy = M.min(1, (raw - 1) / 8), tS, tStop, tTap, tR, hold, low = wk === 'F', sep = big ? (low ? 72 : 70) : A.who === 'r' ? 72 : 66, cA, cB, mid, cAc, me, BLK, hy;
+      for (j = 0; j < ev.length; j++) if (ev[j].t === 'room' && ev[j].what === 'fall') fell = true;
+      if (big) bluntN++;       // the first heavy one of a stage is told whole, the later ones shorter
+      stg.res = null; skip(); home(); T = 0; dA = A.f; cAc = col(A); me = B.who === 'p';
+      stg.size = 1; stg.alt = (res.turn || 0) % 2; stg.fell = null; stg.mode = !S.gave && !fell ? 'rite' : 'offer';
+      if (big) { cB = B.home; cA = cB - dA * sep; } else { cA = A.home + dA * 24; cB = cA + dA * sep; }
+      mid = (cA + cB) / 2; hy = big ? (low ? 24 : 100) : 62;
+      // how he holds it up: one hand, upright, the body at rest
+      BLK = P(B.set.rest, big ? (low ? { af: [-48, -30], b: -22 } : { af: [38, 52], b: 60 }) : { af: [-12, 34], b: 97 });
+      function d0(f, held) { if (!(f.who === 'r' && HEk.prop)) pose(f, held ? 'hip0' : 'draw0'); }
+      function d1(f, held) { var prop = f.who === 'r' && HEk.prop; f.bl = BL[res[f.who].k]; f.bc = (f.who === 'p') === !held ? 'blue' : 'red'; pose(f, prop ? 'grab' : held ? 'hip1' : 'draw1', prop ? null : { bl: 22 }); if (held) f.held = null; else f.n = M.max(0, f.n - 1); }
+      K(0, 0, function () { shot(BASE); d0(A, false); d0(B, BH); });
+      K(0.12, 0, function () { d1(A, false); d1(B, BH); sfx('tick', { vol: 0.5 }); });
+      if (far) {
+        K(0.45, 0, function () { both(0.5, { y: -40 }); pose(A, 'wind' + wk); pose(B, 'wind' + lk); hush(true); });
+        K(1.45, 0, function () { shot({ x: A.x * 0.9, z: 1.5, y: 30 }); S.fx.lines = dA; });
+        tS = 1.95;
+      } else if (big) {
+        K(0.26, 0, function () { pose(A, 'wind' + wk); pose(B, 'wind' + lk); hush(true); shot({ x: A.x * 0.72, z: 1.3, y: 8 }); });
+        tS = 0.6 + heavy * 0.4;
+      } else { K(0.26, 0, function () { pose(A, 'wind' + wk); pose(B, 'wind' + lk); }); tS = 0.46; }
+      // the blow he threw himself was beaten: it leaves his hand, and he takes the held one from his hip
+      if (!BH) { K(tS - 0.14, 0, function () { B.held = null; B.bc = cAc; B.bl = BL[wk]; pose(B, 'hip1'); }); drop(B, tS - 0.15, B, 0.4); }
+      K(tS, 0, function () {
+        S.front = A.who; B.x = cB; B.bc = cAc; B.bl = BL[wk]; B.pose = BLK; S.fx.hit = null;
+        if (big) { A.x = cA - dA * 36; pose(A, 'hit' + wk); S.fx.lines = dA; aim(A, B, 30, 1.1, 5 * dA); if (far) S.fx.trail = [A.home, A.x, 40]; }
+        else { A.x = cA; pose(A, 'tap'); both(M.min(1.1, L.z + 0.12)); }
+      });
+      tStop = tS + (big ? 0.1 : 0.06); hold = far ? 1.5 : big ? (0.45 + heavy * 0.75) * (again ? 0.6 : 1) : 0.16;
+      K(tStop, 0, function () {         // it stops
+        A.x = cA; if (big) pose(A, low ? 'bindF' : 'bindS', { sw: 0 }); else pose(A, 'tap', { sw: 0 });
+        S.fx.lines = 0; S.fx.trail = null; S.fx.hit = [big ? mid : cB - dA * 13, hy, big ? 10 : 7, 90, 'block'];
+        if (big) { both(1.5, { y: low ? 0 : 16 }); S.fx.dust = [A.x - dA * 26, -dA]; } else both(M.min(1.1, L.z + 0.12));
+        sfx('clang', { vol: 0.45, pitch: 1.7 }); sfx('tick', { vol: 0.7, pitch: 1.5 });
+        if (sc && sc.say && raw >= 2) sc.say(me ? 'YOU HOLD HIS ' + NAMES[wk] + ': HIS ' + raw + ' HITS 1' : 'HE HOLDS YOUR ' + NAMES[wk] + ': YOUR ' + raw + ' HITS 1');
+      });
+      K(tStop + 0.1, 0, function () { S.fx.hit = null; if (big) { S.fx.dust = [cB + dA * 20, dA]; B.pose = P(BLK, { c: dA > 0 ? 150 : 30, cl: 1.3 }); } });
+      if (big) {
+        K(tStop + 0.24, 0, function () { S.fx.dust = [cB + dA * 58, dA]; B.pose = P(BLK, { c: dA > 0 ? 120 : 60, cl: 1.2 }); });
+        if (!far) K(tStop + 0.4, 0, function () { S.fx.dust = null; B.pose = BLK; });
+        // what did not arrive goes on without him: the ground opens behind the one who holds, and he has not moved
+        K(tStop + 0.1, 0, function () { S.furrows.push([cB + dA * 12, cB + dA * 44]); if (S.furrows.length > 7) S.furrows.shift(); });
+        K(tStop + 0.24, 0, function () { S.furrows[S.furrows.length - 1][1] = cB + dA * (far ? 80 : 44 + heavy * 50); });
+        if (far) {             // far off, and then the two grips of one colour, one in each hand
+          K(tStop + 0.34, 0, function () { both(0.55, { y: -34, dx: dA * 56 }); S.furrows[S.furrows.length - 1][1] = cB + dA * 130; S.fx.dust = [cB + dA * 40, dA, cB + dA * 84, dA, cB + dA * 126, dA]; B.pose = BLK; });
+          K(tStop + 0.5, 0, function () { S.furrows[S.furrows.length - 1][1] = cB + dA * 190; S.fx.dust = [cB + dA * 84, dA, cB + dA * 126, dA, cB + dA * 160, dA, cB + dA * 190, dA]; });
+          K(tStop + 0.66, 0, function () { S.furrows[S.furrows.length - 1][1] = cB + dA * 250; S.fx.dust = [cB + dA * 160, dA, cB + dA * 200, dA, cB + dA * 240, dA]; });
+          K(tStop + 0.8, 0, function () { S.fx.dust = null; });
+        }
+        if (far) K(tStop + 0.95, 0, function () { shot({ x: mid + dA * 6, y: hy - 0.22 * H / 2 - 14, z: 2 }); });
+      }
+      tTap = tStop + hold;
+      K(tTap, 0, function () {
+        S.fx.dust = null; if (big) A.x = cB - dA * (me ? 72 : 66); pose(A, 'tap', { sw: 0, b: 6 }); pose(B, 'struck', { h: 8 }); if (!BH) B.held = wk;
+        S.fx.hit = [cB - dA * 4, 58, 8, dA > 0 ? 8 : 172, 'cut']; hush(false); both(big ? 1.25 : M.min(1.1, L.z + 0.12), { y: 4 });
+      });
+      if (BH) drop(B, tTap, A, 0.4, 30);          // the held one he threw goes home
+      K(tTap + 0.16, 0, function () { S.fx.hit = null; pose(B, 'rest', me ? { h: 6 } : null); pose(A, 'rest', { b: -52 }); });      // and the blade is lowered
+      tR = tTap + 0.42;
+      if (fell) {              // the tap fells him all the same: it runs on into the fall, as in play()
+        stg.fell = B.who;
+        if (me) { K(tR, 0, function () { pose(B, 'knee'); }); K(tR + 0.22, 0, function () { pose(B, 'down'); B.x += dA * 10; dust(B.x - 28, -1); dust(B.x + 26, 1); sfx('hit', { vol: 0.5, pitch: 0.5 }); }); }
+        else { K(tR, 0, function () { pose(B, 'half'); }); K(tR + 0.22, 0, function () { var j2, n2 = B.n; pose(B, 'kneel'); for (j2 = 0; j2 < n2; j2++) S.ring.push([B.x, (j2 % 2 ? -1 : 1) * (12 + (j2 >> 1) * 9)]); B.n = 0; dust(B.x + 20, 1); dust(B.x - 20, -1); sfx('tick', { vol: 0.6, pitch: 0.6 }); }); }
+        tR += 0.55;
+      }
+      K(tR, 0, function () { S.fx = {}; S.shud = 0; });
+      stg.tR = tR; stg.cA = cA;
+      return { sec: tTap + 0.3, cues: [{ t: 0, name: 'windup' }, { t: tTap, name: 'hit' }, { t: tR, name: 'land' }] };
+    }
     // ---- end A2
     //
     //

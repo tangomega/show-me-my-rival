@@ -120,7 +120,7 @@
 
   function* on(sc, res) {
     var i, e, s = seen(), F = sc.F, st = mine(sc), sec = 0, t, sz;
-    if (heLet) { heLet = false; sc.say('HE LET HIS LAST BLOW GO'); yield 0.9; if (!s.duelLet && !F.over) { s.duelLet = true; sc.cardLines = ['LET GO', 'WITH ONE BLOW OF YOUR OWN LEFT YOU MAY LET IT GO AND THROW ANY BLOW FROM A FRESH HAND. IT HITS AS THE FIRST OF THAT HAND.', 'SO DOES HE. HIS LAST BLOW IS NEVER CERTAIN.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; } }
+    if (heLet) { heLet = false; if (!(st && st.letGo)) { sc.say('HE LET HIS LAST BLOW GO'); yield 0.9; } if (!s.duelLet && !F.over) { s.duelLet = true; sc.cardLines = ['LET GO', 'WITH ONE BLOW OF YOUR OWN LEFT YOU MAY LET IT GO AND THROW ANY BLOW FROM A FRESH HAND. IT HITS AS THE FIRST OF THAT HAND.', 'SO DOES HE. HIS LAST BLOW IS NEVER CERTAIN.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; } }
     if (st) {
       sz = st.size || 0;
       yield* run(sc, st.left(), 'duelA' + sz);                 // what the weight did
