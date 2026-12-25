@@ -6033,7 +6033,7 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     yield 0.9;
     if (sc.stage.pose) sc.stage.pose('r', 'idle');
     if (m.hole) {                                             // you have met before: the gun already lies there
-      L.gun = 'floor'; L.shot = true;
+      L.gun = 'floor'; gun(sc, true); L.shot = true;
       sc.say('I WON\'T SHOOT YOU TODAY.'); yield 1.6; sc.line = null; return;
     }
     sc.choice = null; sc.pressed = null; sc.picking = true;
@@ -6047,12 +6047,24 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
     sc.say('HE SHOT YOU THROUGH YOUR ' + R.NAME[k] + ': ' + SHOT);
     yield 1.5;
     if (sc.stage.pose) { sc.stage.pose('p', 'idle'); sc.stage.pose('r', 'kneel'); }   // he lays it down, grip toward you
-    L.gun = 'floor'; sfx('step'); yield 0.8;
+    L.gun = 'floor'; gun(sc, true); sfx('step'); yield 0.8;
     if (sc.stage.pose) sc.stage.pose('r', 'idle');
     sc.say('THAT WASN\'T IT.'); yield 1.7; sc.line = null;
     L.shot = true;
   }
 
+  var PLAIN = {
+        bg: [1, 2, 2], accent: 10, floor: 0.82,
+        you: { body: 3, inner: 4, blade: 23, dark: 1 },
+        he: { body: 10, inner: 9, blade: 23, mask: 23, scarf: 10, dark: 9, spent: 4 },
+        mid: function (g, x, y, W, H) {
+          var D = R.D, sc = R.Scenes.fight, L = sc.L, fy = y + Math.round(H * 0.82);
+          D.rect(g, x, fy, W, 1, 4);                                                                   // the one line of the field
+          if (L && L.gun === 'floor') { D.rect(g, x + 84, fy + 6, 9, 2, 10); D.rect(g, x + 84, fy + 8, 3, 4, 10); }   // the gun, grip toward you
+          if (L && L.gun === 'hand') { D.rect(g, x + 96, fy - 30, 12, 2, 1); D.rect(g, x + 106, fy - 28, 3, 4, 1); D.rect(g, x + 60, fy - 30, 36, 1, 23); }
+        }
+      };
+  function gun(sc, on) { var p = sc.def.place; if (p && p.gun) p.gun(on ? 0 : false); }
   function make(n) {
     R.Fights.add({
       id: 'liar' + n, name: 'THE LIAR', form: 'liar', stage: n, sentence: 'liar', row: 7, sloppy: 0, depth: 3, music: 'liar', fallbackMusic: 'boss',
@@ -6064,21 +6076,13 @@ noscript { position: fixed; left: 0; right: 0; top: 45%; text-align: center; fon
         if (!lie) return { wrap: rng.int(6) };
         return R.Liar.arm(st, lie).opts.room;
       },
-      place: {
-        bg: [1, 2, 2], accent: 10, floor: 0.82,
-        you: { body: 3, inner: 4, blade: 23, dark: 1 },
-        he: { body: 10, inner: 9, blade: 23, mask: 23, scarf: 10, dark: 9, spent: 4 },
-        mid: function (g, x, y, W, H) {
-          var D = R.D, sc = R.Scenes.fight, L = sc.L, fy = y + Math.round(H * 0.82);
-          D.rect(g, x, fy, W, 1, 4);                                                                   // the one line of the field
-          if (L && L.gun === 'floor') { D.rect(g, x + 84, fy + 6, 9, 2, 10); D.rect(g, x + 84, fy + 8, 3, 4, 10); }   // the gun, grip toward you
-          if (L && L.gun === 'hand') { D.rect(g, x + 96, fy - 30, 12, 2, 1); D.rect(g, x + 106, fy - 28, 3, 4, 1); D.rect(g, x + 60, fy - 30, 36, 1, 23); }
-        }
-      },
+      place: (R.Places7 && R.Beats && R.Beats.stage) ? R.Places7.arena('liar', {}) : PLAIN,      // the painted sky on a cloth, from the places of fight 7
       enter: function (sc) {
         var run = R.Game.run;
+        gun(sc, !!mem().hole);
         sc.L = { gun: mem().hole ? 'floor' : null, flash: 0, shot: !!(run && run.liar && run.liar.shot), said: 0 };
         if (sc.stage.setFar) sc.stage.setFar(far(n));
+        sc.view = R.Liar.view(sc.F); if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);      // whoever made F: nothing shows through the cloth
       },
       intro: function* (sc) {
         var run = R.Game.run;
