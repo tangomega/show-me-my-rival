@@ -36,7 +36,8 @@
       if (s && s.text) yield* card([def.name, s.textOf ? s.textOf(F) : s.text], { head: true, tap: true });
     }
     while (!F.over) {
-      var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : R.Mind.choose(F, G.rng, { depth: def.depth || 3, skill: 1 - (def.sloppy || 0) });
+      var mo = { depth: def.depth || 3, skill: 1 - (def.sloppy || 0) };
+      var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : (def.choose ? def.choose(F, G.rng, mo) : R.Mind.choose(F, G.rng, mo));
       sc.sealed = sealed.slot; G.saveFight(F, sealed.slot);
       sc.choice = null; sc.picking = true; sc.pickT = E.real || 0; var t0 = Date.now();
       yield function () { return sc.choice !== null; };
@@ -120,7 +121,7 @@
       if (def.lost) yield* def.lost(sc, over);
     }
     R.Bus.emit('fight.end', { run: run ? run.n : 0, fight: fightNo, room: def.id, form: def.form || null, stage: def.stage || null, winner: over.winner, finisher: over.finisher, ending: ending, turns: over.turn });
-    G.fightDone(def, over, ending, sc.F);
+    if (def.done) def.done(over, ending, sc.F); else G.fightDone(def, over, ending, sc.F);
   }
   var END = {
     S: ['YOU KILLED HIM', 'YOUR LAST BLOW WAS A STRIKE.', 'YOUR STRIKES HIT 2 HARDER FROM NOW ON.'],
@@ -172,9 +173,10 @@
       if (sc.hud && R.Book && R.Book.draw && sc.F.book) R.Book.draw(g, sc.F, 122, r.y + (def.bookY || 2));
       if (sc.cover) { sc.cover(g, sc); }
       if (sc.hud) {
-        R.Hud.his(g, sc.view, sc.lag.r, Rule);
-        R.Hud.yours(g, sc.view, sc.lag.p, E.H - 104);
-        R.Hud.hand(g, sc.view, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
+        var vw = def.view ? def.view(sc.view) : sc.view;
+        R.Hud.his(g, vw, sc.lag.r, Rule);
+        R.Hud.yours(g, vw, sc.lag.p, E.H - 104);
+        R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
         if (sc.line && !sc.cardLines) { D.rect(g, 0, r.y + r.h - 12, E.W, 12, 1); R.Font.draw(g, sc.line, E.W >> 1, r.y + r.h - 10, 10, { align: 'center' }); }
       } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
       if (R.Karma && R.Karma.draw) R.Karma.draw(g, sc);      // after the bars are blacked out: karma draws its own button there

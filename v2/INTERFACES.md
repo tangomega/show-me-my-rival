@@ -122,6 +122,10 @@ R.Fights.add({
   draw: function (g, sc) {},     // optional, each frame over the stage picture (room state such as the road's steps)
   on: function* (sc, res) {},    // optional, after each exchange has been shown: play room events (a beating)
   outro: function* (sc, over) {} // optional, after the last blow, before the ending
+  choose: function (F, rng, {depth, skill}) -> { slot },   // optional: his choice, instead of R.Mind.choose
+  view: function (F) -> F',      // optional: the state the bars and buttons are drawn from (the liar's covered blade)
+  done: function (over, ending, F) {},   // optional: called instead of R.Game.fightDone when the fight is over
+  look: 'kiln',                  // the move library's place; without it the plain stage and `place` are used
 });
 E.go('fight', { fight:'kiln' })
 ```
@@ -222,9 +226,10 @@ The first playable is: title → the Kiln → a fire → the first stage of the 
 ## Tools
 
 ```
-node v2/tools/build.js              // writes v2/index.html
+node v2/tools/build.js              // writes v2/index.html (built, not tracked in git: never commit it)
 node v2/tools/test_rule.js          // the rule against the rule sheet
 node v2/tools/test_book.js          // the book against the rule sheet
 node v2/tools/lab.js sentence=kiln n=400 skill=0.4 hpR=22     // bots on the real rule code
-node v2/tools/test_play.js          // plays the built page in a browser with real taps (planned)
+node v2/tools/test_play.js          // plays the built page in a browser with real taps, to the end card
+// ?fight=<id> in the page's address starts a run at that one fight; ?plain uses the plain stage
 ```
