@@ -61,7 +61,7 @@
         if (lg) { R.Font.draw(g, 'LET GO', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, soft, { align: 'center' }); var pr = rule.letPrice ? rule.letPrice(v, 'p') : 0; if (pr && st.h >= 78) R.Font.draw(g, 'COSTS ' + pr, b.x + dy + ((b.w - 2) >> 1), b.y + dy + 67, RED, { align: 'center' }); }
         else if (rule.left(v, 'r', k) > 0 && st.h >= 70) {
           var tw = rule.tieWinner(v, k), more = Math.min(v.cfg.tieStep, v.cfg.tieCap - v.pot);      // what an even tie still adds: nothing once the bonus is full
-          R.Font.draw(g, tw === 'p' ? 'TIE: YOURS' : tw === 'r' ? 'TIE: HIS' : more > 0 ? 'TIE: +' + more : 'TIE: EVEN', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, tw === 'p' ? fg : soft, { align: 'center' });
+          R.Font.draw(g, tw === 'p' ? 'TIE: YOURS' : tw === 'r' ? 'TIE: HIS' : !v.cfg.tieStep ? 'TIE: NONE' : more > 0 ? 'TIE: +' + more : 'TIE: EVEN', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, tw === 'p' ? fg : soft, { align: 'center' });
         }
       } else if (!live) R.Font.draw(g, 'SPENT', b.x + ((b.w - 2) >> 1), b.y + 57, EDGE, { align: 'center' });
     }
