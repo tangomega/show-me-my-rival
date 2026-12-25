@@ -264,6 +264,22 @@
         // He talks to the one holding the phone. Every line is a fact.
         var F = sc.F, L = sc.L, ks = ['S', 'G', 'F'], save = null;
         if (F.over) return;
+        // The victory that is taken back. In his last stage he cannot fall before he has lied (the rule's floor). If your
+        // blow would have put him down while the false blow is still in his hand, the ending begins, and he gets up
+        // through it: he promised. It is no lie of his, it only comes if you are that fast, and it tells you the truth:
+        // the wrapped blow is the one.
+        if (!L.refused && res.won === 'p' && F.r.hp === 1 && F.room.must && F.room.lie && F.room.cloth && res.p.w + res.pot > res.dmg) {
+          L.refused = true; glass(false);
+          try { R.Audio.music(null, 0.2); } catch (e) { /* silent */ }
+          if (sc.stage.pose) sc.stage.pose('he', 'kneel');
+          sfx('final_blow'); yield 0.9;
+          sc.cardLines = ['THE BLOW THAT PUTS HIM DOWN IS THE ENDING', res.p.k === 'S' ? 'YOU KILLED HIM' : res.p.k === 'G' ? 'YOU SPARED HIM' : 'YOU BETRAYED HIM']; sc.cardOpt = { head: true };
+          yield 2.2;
+          sfx('guard_break', { vol: 0.8, pitch: 0.6 }); R.Engine.shake(3, 0.2);
+          if (sc.stage.pose) sc.stage.pose('he', 'rise');
+          yield* tapCard(sc, ['NOT YET', 'I HAVE NOT LIED TO YOU. I PROMISED I WOULD.', 'HE STANDS AT 1 UNTIL THE WRAPPED BLOW IS THROWN.']);
+          try { R.Audio.music(sc.def.music, 0.6); } catch (e) { /* silent */ }
+        }
         if (n === 3 && !L.saidHp && res.won === 'r') { L.saidHp = true; sc.say('YOU HAVE ' + F.p.hp + ' LEFT.'); yield 1.5; }
         if (n >= 5 && !L.saidSave && F.p.thrown === 4) {
           for (i = 0; i < 3; i++) if (R.Rule.left(F, 'p', ks[i]) === 2) save = ks[i];
