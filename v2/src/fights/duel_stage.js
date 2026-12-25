@@ -17,8 +17,8 @@
   function hush(on) { try { if (R.Audio.windup) R.Audio.windup(on); } catch (e) { /* same */ } }
 
   // ------------------------------------------------------------------ the morning: seven hours of one field
-  var KEYS = ['sky', 'band', 'band2', 'far', 'ground', 'gmark', 'sword', 'swordL', 'gold', 'sun', 'ink', 'mid', 'paper', 'red', 'mask', 'blade', 'edge', 'blue'];
-  var FIX = { ink: '#05060a', edge: '#05060a', mid: '#6f86a8', paper: '#6f86a8', red: '#c8141c', mask: '#ffffff', blade: '#ffffff', blue: '#2f74d8', gold: '#d9a52b', sun: '#ffffff' };
+  var KEYS = ['sky', 'band', 'band2', 'far', 'ground', 'gmark', 'sword', 'swordL', 'gold', 'sun', 'ink', 'mid', 'paper', 'red', 'mask', 'blade', 'edge', 'blue', 'you'];
+  var FIX = { ink: '#05060a', edge: '#05060a', mid: '#6f86a8', paper: '#6f86a8', red: '#c8141c', mask: '#ffffff', blade: '#ffffff', blue: '#2f74d8', you: '#d9d2bd', gold: '#d9a52b', sun: '#ffffff' };
   // sx, ss: where the great sword stands and how near. z, cx: how the hour is framed. bh: height of the light on the horizon.
   var LOOKS = [
     { sky: '#141a2e', band: '#24324f', band2: '#3a5074', far: '#1b2540', ground: '#090b12', gmark: '#131827', sword: '#1c2744', swordL: '#1c2744', gold: '#6e5522', stars: 26, bh: 84, sx: 0, ss: 1, z: 1, cx: 0 },
