@@ -151,4 +151,6 @@
     lost: function* (sc, over) { if (real()) { try { yield* R.HuntShow.fall(sc, over.finisher); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, his last blow: ' + (e && e.stack || e)); } } },
     bookY: 16, ends: false, tremble: 0.3
   });
+  // Alone (?fight=hunt1) the first stage is the same one the chain plays: the ladder's first step (hunt.stages.js).
+  if (R.HuntStages && R.HuntStages.first && R.HuntStages.first.id === 'hunt1') R.Fights.add(R.HuntStages.first);
 })(globalThis.RIVAL = globalThis.RIVAL || {});
