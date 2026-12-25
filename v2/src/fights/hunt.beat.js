@@ -23,6 +23,7 @@
   var st = null, AR = { y: 0, h: 0 };
   var ACT = { souls: 40, k: 0.55, karma: { heat: 1, time: 1, trust: 0, step: 2, broken: null, found: false, lying: false, sign: null, signs: [] } };
 
+  var SWAP = {}; for (var ak in ACT) SWAP[ak] = ACT[ak]; SWAP.swap = true;      // the two bodies trade places: you give the beating, he takes it (the end of the hunt)
   function audio(f) { try { if (R.Audio) f(R.Audio); } catch (e) { /* no sound is not a fault */ } }
   function pummel(on) { audio(function (A) { if (A.pummel) A.pummel(on); }); }
 
@@ -53,7 +54,8 @@
     var E = R.Engine, s = stage(), was = { cover: sc.cover, hud: sc.hud, update: sc.update, picking: sc.picking, line: sc.line, shake: E.shake }, SH = { mag: 0, t: 0, dur: 1 }, warm = 8, T = { q: false, held: null, pin: false, skip: true, t0: 0, jump: false }, out, inked = false;
     HS.busy = true; HS.state = 'in';
     try {
-      s.setAct(8, ACT); s.skip = false;
+      ACT.shed = SWAP.shed = sc.F && sc.F.swords !== undefined ? 6 - sc.F.swords : undefined;      // a fight that counts the swords in his back shows that many
+      s.setAct(8, o.swap ? SWAP : ACT); s.skip = false;
       if (o.flip) { s.p.x = s.p.px = 130; s.r.x = s.r.px = 50; s.p.flip = true; s.r.flip = false; }
       R.Hands7.bare(s, !!o.bare); R.Art.bareYou7 = !!o.bare;                              // bare hands: no sword in his hand (k8b) nor in yours
       sc.picking = false; sc.line = null; sc.hud = false; sc.taps = 0;
@@ -98,7 +100,7 @@
       for (;;) {
         r = gen.next(); if (r.done) break;
         w += +r.value > 0 ? +r.value : 0.001;
-        while (w > 0 && !stop) { t0 = E.time; yield 0; w -= E.time - t0; t += E.time - t0; ctl.t = t; stop = ctl.jump ? ctl.jump(t) : null; }
+        while (w > 0 && !stop) { t0 = E.time; yield 0; w -= E.time - t0; t += E.time - t0; ctl.t = t; if (ctl.until && t >= ctl.until) return; stop = ctl.jump ? ctl.jump(t) : null; }
         if (!stop) continue;
         if (s.fast) s.fast(true); E.timeScale = 1; n = 0; ctl.jumped = true;
         while (n++ < 4000 && !stop(t)) {
@@ -118,10 +120,10 @@
 
   HS.beat = function* (sc, n, o) {
     o = o || {}; n = n | 0; if (n < 0 || n > 5) n = 0;
-    var times = shown[n] = (shown[n] || 0) + 1, flip = o.flip === undefined ? !!(o.short && times % 2 === 0) : !!o.flip;
+    var times = o.swap ? 1 : (shown[n] = (shown[n] || 0) + 1), flip = o.flip === undefined ? !!(o.short && times % 2 === 0) : !!o.flip;
     var E = R.Engine, res = { braced: null, kicked: null, skipped: false, sec: 0 }, pin = !!o.pin && n > 3, ask = !!o.brace && !pin && !o.dead;
-    yield* show(sc, { bare: o.bare === undefined ? n > 3 : !!o.bare, flip: flip }, function* (s, T) {
-      var t0 = E.time, b = null, was = HS.seen(n), ctl = { t: 0, jumped: false }, c = { m: o.m || 'S', dead: !!o.dead, short: !!o.short, pin: pin ? 1 : 0, hit: function () { if (E.buzz) E.buzz([30]); }, say: function () {} };
+    yield* show(sc, { bare: o.bare === undefined ? n > 3 : !!o.bare, flip: flip, swap: !!o.swap }, function* (s, T) {
+      var t0 = E.time, b = null, was = HS.seen(n), ctl = { t: 0, jumped: false, until: o.until || 0 }, c = { m: o.m || 'S', dead: !!o.dead, short: !!o.short, pin: pin ? 1 : 0, hit: function () { if (E.buzz) E.buzz([30]); }, say: function () {} };
       if (ask) {
         res.braced = false;
         b = c.brace = { window: o.window || 0.6, wind: o.wind === undefined ? 0.8 : o.wind, asked: function () { var a = T.q; T.q = false; return a; }, done: function (ok) { res.braced = !!ok; } };
@@ -132,13 +134,14 @@
       // beating that asks nothing) goes to its end. A beating not seen before is played in full.
       ctl.jump = function () {
         if (!T.jump) return null; T.jump = false;
+        if (o.swap) return ctl.t > 2 ? never : null;                                        // your own beating of him: past it whenever you like
         if (!was) return null;
         if (b && !b.past) return function () { return !!(b.winding || b.open || b.past); };
         return never;
       };
       try { yield* drive(s, s.beat(n, c), ctl); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, beating ' + n + ': ' + (e && e.stack || e)); } finally { pummel(false); T.held = null; HS.brace = null; }
       res.skipped = !!ctl.jumped; res.sec = E.time - t0;
-      if (!res.skipped && res.sec >= 3) mark(n);
+      if (!res.skipped && res.sec >= 3 && !o.swap) mark(n);
       if (pin && !o.dead) {                                                            // the ground counts: one press in time (never inside quick)
         var kick = false; T.pin = true; T.q = false; T.skip = false; E.timeScale = 1; pummel(2);
         try { kick = (yield* R.Pin7.create(s).play({ kick: function () { kick = true; return true; }, asked: function () { var a = T.q; T.q = false; return a; }, dead: !!o.pinDead, fair: true, breath: o.breath > 0 ? o.breath : undefined, stand: function () { HS.pinAt = E.time; } })) === true || kick; } finally { T.pin = false; pummel(false); }

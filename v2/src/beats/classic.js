@@ -13,23 +13,28 @@
 //       first game's vocabulary (play, cut, go, hop, blow, settle, arc ...), S.st its stage. c.done must be made true by blow(c, ...) or c.fire().
 (function (R) {
   'use strict';
-  var C = R.Classic = { sets: {}, ON: true }, st = null, AR = { y: 0, h: 0 }, FLOOR = 196, LOW = 240, fl = FLOOR;
+  var C = R.Classic = { sets: {}, ON: true }, st = null, own = {}, AR = { y: 0, h: 0 }, FLOOR = 196, LOW = 240, FL = [FLOOR, LOW], fl = FLOOR;
 
   C.set = function (name, q) { q.name = name; q.moves = (C.sets[name] && C.sets[name].moves) || q.moves || []; C.sets[name] = q; return q; };
   C.add = function (name, cell, id, who, flags, fn) { var s = C.sets[name] || (C.sets[name] = { name: name, moves: [] }); s.moves.push({ cell: cell, id: id, who: who, heavy: flags.indexOf('h') >= 0, last: flags.indexOf('z') >= 0, light: flags.indexOf('l') >= 0, fn: fn, used: -99 }); };
   C.ready = function (name) { var E = R.Engine, s = C.sets[name]; return !!(C.ON && s && s.arena && s.arena() && s.moves.length && E && E.W === 180 && R.Stage && R.Stage.create && R.Lens7 && R.Rig7 && R.Art && R.Art.anim(s.who, 'idle')); };
 
-  function base() {
-    if (!st) st = R.Stage.create({ sfx: function (n, q) { try { R.Audio.sfx(n, q); } catch (e) { /* no sound is not a fault */ } }, getArena: function () { AR.y = 0; AR.h = R.Engine.H; return AR; }, getFloorY: function () { return fl; } });
-    return st;
+  // set.own: a stage of its own, for a room that brings phrases of its own or takes some away (the Nave)
+  function base(name) {
+    if (name) { if (!own[name]) own[name] = make(); return own[name]; }
+    if (!st) st = make(); return st;
+  }
+  function make() {
+    return R.Stage.create({ sfx: function (n, q) { try { R.Audio.sfx(n, q); } catch (e) { /* no sound is not a fault */ } }, getArena: function () { AR.y = 0; AR.h = R.Engine.H; return AR; }, getFloorY: function () { return fl; } });
   }
   function nothing() { /* the flat stage's word, not needed here */ }
 
   C.stage = function (sc, name) {
-    var set = C.sets[name], s = base(), k = s.kit, P = s.p, V = s.r, E = R.Engine, ar = set.arena(), tick = 0, idle = 0, plan = null;
-    var S = { st: s, kit: k, P: P, V: V, set: set, classic: true, floor: FLOOR, live: ar.live || {}, busy: false, over: null, wound: nothing, setHand: nothing, hands: nothing, form: nothing, skip: nothing };
-    var arena = {}, q; for (q in ar) arena[q] = ar[q]; arena.opts = { who: set.who, pwho: set.pwho, souls: 0, k: 0 }; arena.bold = function (y) { return (fl - 30) / (74 - y); }; arena.ghost = set.ghost || [28, 20]; s.lamp = set.lamp || null; s.tone = set.tone ? set.tone() : null; fl = FLOOR; s.setArena(arena);
-    P.hidden = V.hidden = false; P.y = V.y = 0; P.x = P.px = 90 - (set.near || 78) / 2; V.x = V.px = 90 + (set.near || 78) / 2; P.flip = false; V.flip = true; P.mt = P.md = V.mt = V.md = 0; k.play(P, 'idle'); k.play(V, 'idle');
+    var set = C.sets[name], s = base(set.own && name), k = s.kit, P = s.p, V = s.r, E = R.Engine, ar = set.arena(), mid = set.mid === undefined ? 90 : set.mid, tick = 0, idle = 0, plan = null;
+    var S = { st: s, kit: k, P: P, V: V, set: set, classic: true, sides: !!sc.sides, floor: FLOOR, mid: mid,      // mid: where in the place the two of them stand; a room may move it (the Nave: the steps to the gate)
+      live: ar.live || {}, busy: false, over: null, wound: nothing, setHand: nothing, hands: nothing, form: nothing, skip: nothing };
+    var arena = {}, q; for (q in ar) arena[q] = ar[q]; arena.opts = { who: set.who, pwho: set.pwho, souls: 0, k: 0 }; arena.bold = function (y) { return (fl - 30) / (74 - y); }; arena.ghost = set.ghost || [28, 20]; s.lamp = set.lamp || null; s.tone = set.tone ? set.tone() : null; fl = FLOOR; if (set.act) s.setAct(set.act, set.actOpts); else s.setArena(arena); if (set.act) { P.who = R.Art.body7(set.pwho, 'player'); }
+    P.hidden = V.hidden = false; P.y = V.y = 0; P.x = P.px = mid - (set.near || 78) / 2; V.x = V.px = mid + (set.near || 78) / 2; s.cam.foc = mid; s.cam.hold = null; s.cam.zf = 0; P.flip = false; V.flip = true; P.mt = P.md = V.mt = V.md = 0; k.play(P, 'idle'); k.play(V, 'idle');
     if (ar.prime) ar.prime(); s.breathe(true);
 
     S.flare = function (v, sec) { S.live.flare = Math.max(S.live.flare || 0, v); S.flareT = sec || 0.8; };
@@ -44,13 +49,13 @@
       if ((plan.t -= dt) > 0) return;
       plan.n++; gap = V.x - P.x; c = (V.x + P.x) / 2; want = plan.n & 1 ? (set.far || 100) : (set.near || 78);
       if (V.mt >= V.md && V.clip !== 'idle') k.play(V, 'idle', 0.2); if (P.mt >= P.md && P.clip !== 'idle') k.play(P, 'idle', 0.2);
-      if (plan.n % 3 === 0) { a = P; x = P.x + (Math.abs(gap) - want) * (gap > 0 ? 1 : -1) * 0.6 + (90 - c) * 0.3; if (Math.abs(x - P.x) < 5) x += 7 * (gap > 0 ? -1 : 1); t = Math.abs(x - a.x) / 34; }
+      if (plan.n % 3 === 0) { a = P; x = P.x + (Math.abs(gap) - want) * (gap > 0 ? 1 : -1) * 0.6 + (S.mid - c) * 0.3; if (Math.abs(x - P.x) < 5) x += 7 * (gap > 0 ? -1 : 1); t = Math.abs(x - a.x) / 34; }
       else { a = V; x = P.x + (gap > 0 ? want : -want); if (Math.abs(x - V.x) < 5) x += 9 * (gap > 0 ? 1 : -1); t = Math.abs(x - a.x) / (set.walkSpeed || 26); }
       k.play(a, a === V ? set.walk || 'walk' : 'walk'); k.go(a, x, t, k.eLin); a.flip = a === V ? gap > 0 : gap < 0; plan.a = a; plan.end = t; plan.t = t + 0.02;
       plan.n2 = 1; S.pace = { a: a, t: t };
     }
     S.update = function (dt) {
-      var u = sc.wideK || 0, l = S.live; fl = FLOOR + Math.round((LOW - FLOOR) * u * u * (3 - 2 * u)); S.floor = fl; s.update(dt);      // your hand slides away, the floor sinks, and there is air above for a leap
+      var u = sc.wideK || 0, l = S.live; q = sc.floors || FL; fl = q[0] + Math.round((q[1] - q[0]) * u * u * (3 - 2 * u)); S.floor = fl; s.update(dt);      // your hand slides away, the floor sinks, and there is air above for a leap
       if (l.flare > 0) l.flare = Math.max(0, l.flare - dt / (S.flareT || 0.8)); if (l.jolt > 0) l.jolt = Math.max(0, l.jolt - dt * 1.4);
       if (!S.busy) { if (S.pace && (S.pace.t -= dt) <= 0) { k.play(S.pace.a, 'idle', 0.24); S.pace = null; plan.t = 0.7 + Math.random() * 1.3; } if (!S.pace) rest(dt); if (set.rest) set.rest(S, dt); }
     };
@@ -71,14 +76,14 @@
       function once() { if (done) return; done = true; if (hit) hit(); }
       S.busy = true; S.pace = null; plan = null; s.breathe(false); k.halt(P); k.halt(V); S.last = cell + ':' + (m ? m.id : '-');
       var old = { pm: res.p, rm: res.r, winner: same ? 'clash' : res.won, clash: same, dmgP: res.won === 'r' ? Math.max(1, res.w * 0.5) : 0, dmgR: res.won === 'p' ? Math.max(1, res.w * 0.5) : 0, heavy: heavy, over: res.last ? res.won : null, events: [] };
-      yield* s.exchange(old, { hit: once, last: !!res.last, heavy: heavy, fatal: !!res.last, scene: m ? { id: S.last, fn: function* (c, A, L, d) { c.fire = function () { if (!c.done) { c.done = true; once(); } }; if (same && res.won) { A = res.won === 'p' ? P : V; L = A === P ? V : P; d = L.x > A.x ? 1 : -1; } c.w = res.w; c.won = res.won; yield* m.fn(c, A, L, d, S); } } : undefined });
+      yield* s.exchange(old, { push: x && x.push, hit: once, last: !!res.last, heavy: heavy, fatal: !!res.last, scene: m ? { id: S.last, fn: function* (c, A, L, d) { c.fire = function () { if (!c.done) { c.done = true; once(); } }; if (same && res.won) { A = res.won === 'p' ? P : V; L = A === P ? V : P; d = L.x > A.x ? 1 : -1; } c.w = res.w; c.won = res.won; yield* m.fn(c, A, L, d, S); } } : undefined });
       once();
       if (res.last) { S.over = res.won; } else yield* S.settle();
       S.busy = false; s.breathe(true);
     };
     // back to a distance from which the next blow can start, on their feet and by their own steps
     S.settle = function* () {
-      var g = V.x - P.x, d = g >= 0 ? 1 : -1, near = set.near || 78, mid = Math.max(60, Math.min(120, (P.x + V.x) / 2)), a = mid - d * near / 2, b = mid + d * near / 2, t = 0;
+      var g = V.x - P.x, d = g >= 0 || S.sides ? 1 : -1, near = set.near || 78, m = S.moved ? S.mid : Math.max(S.mid - 30, Math.min(S.mid + 30, (P.x + V.x) / 2)), a = m - d * near / 2, b = m + d * near / 2, t = 0;
       [P, V].forEach(function (f) { if (f.down || f.clip === 'tumble' || f.clip === 'slam' || f.clip === 'launch' || f.clip === 'kneel') { k.play(f, 'rise'); t = Math.max(t, 0.45); } });
       if (t) yield t;
       if (Math.abs(P.x - a) > 6) { k.play(P, Math.abs(P.x - a) > 30 ? 'dash' : 'walk', 0.1); P.flip = a < P.x; k.go(P, a, Math.min(0.36, Math.abs(P.x - a) / 90), k.eIO); }
