@@ -722,6 +722,26 @@
     stg.look = function (n) { dress(n); for (i = 0; i < KEYS.length; i++) rgb[i + 1] = hex(L[KEYS[i]] || FIX[KEYS[i]]); BASE = { x: L.cx, y: 0, z: L.z, r: 0 }; S.gave = 0; home(); };
     stg.show = function (who, name, o) { pose(S[who], name, o); };      // for the film tool: one pose, held
     stg.cam = function (o) { shot(o); };
+    // ================================================================== THE FOUR STAGED MOMENTS (25 Dec)
+    // duel.js calls these when they exist. Each returns the seconds it plays (the stage is busy() meanwhile).
+    // ---- A1 (builder A): stg.letGo(side). A fighter lets his last blow go: the blade into the ground, a fresh hand drawn.
+    //      His: stg.heLet is true when play() starts and he let go before this blow.
+    // ---- end A1
+    //
+    //
+    // ---- A2 (builder A): the blunted blow. stg.blunted = { p: rawWeight } and/or { r: rawWeight } when play() starts:
+    //      that side's blow hits 1 because the other holds his blade of that kind; rawWeight is what it would have hit.
+    // ---- end A2
+    //
+    //
+    // ---- B1 (builder B): stg.choose(by, kinds, shown) then stg.chosen(by, kind). The one who was hit ('p' or 'r') goes
+    //      to the other's blades and takes the one he likes. After chosen() the blade is his: after(res) with
+    //      res.chosenShown must not hand it over a second time.
+    // ---- end B1
+    //
+    //
+    // ---- B2 (builder B): stg.standoff(). The last stage, once: each holds a blade of the other, both blunted.
+    // ---- end B2
     home(); sync();
     return stg;
   }

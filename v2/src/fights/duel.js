@@ -87,19 +87,24 @@
     if (pickS) { b = pickBoxes(sc); for (i = 0; i < b.length; i++) if (inBox(b[i], x, y)) { pickS.k = b[i].k; sfx('select'); } return true; }
     if (!sc.picking || sc.choice !== null) return false;
     b = boxes(sc);
-    if (inBox(b.let, x, y)) { D.letGo(F, 'p'); sc.view = F; sfx('seal', { vol: 0.6 }); sc.say('YOU LET IT GO. A FRESH HAND: THIS BLOW HITS AS THE FIRST'); return true; }
+    if (inBox(b.let, x, y)) { D.letGo(F, 'p'); sc.view = F; if (mine(sc) && sc.stage.letGo) sc.stage.letGo('p'); sfx('seal', { vol: 0.6 }); sc.say('YOU LET IT GO. A FRESH HAND: THIS BLOW HITS AS THE FIRST'); return true; }
     if (inBox(b.own, x, y)) { D.ownFirst(F, 'p', !F.room.own.p); sc.view = F; sfx('tick'); return true; }
     return false;
   }
   function before(sc, pk, sealed) {
-    var u = R.Duel.unseal(sc.F, null); heLet = !!(u && u.let);
+    var F = sc.F, Rule = R.Rule, u = R.Duel.unseal(F, null), st = mine(sc), rs, ps, bl = null; heLet = !!(u && u.let);
+    rs = u && u.slot >= 0 ? u.slot : sealed.slot; ps = typeof pk === 'number' ? pk : Rule.slotOf(F, 'p', pk);
+    // a blunted blow: what it would have weighed without the held blade (the stage draws the difference)
+    if (F.room.blunt && st) { bl = {}; [['p', ps], ['r', rs]].forEach(function (a) { var sl = F[a[0]].slots[a[1]], w, on; if (!sl || sl.from) return; w = Rule.weight(F, a[0], a[1]); if (w !== 1) return; on = F.room.blunt; F.room.blunt = 0; var raw = Rule.weight(F, a[0], a[1]); F.room.blunt = on; if (raw > 1) bl[a[0]] = raw; }); }
+    if (st) { st.heLet = heLet; st.blunted = bl; }
     return u && u.slot >= 0 ? { p: pk, r: u.slot } : null;
   }
   // The choosing stage: the one who was hit takes the blow he likes. Returns after F holds the choice.
   function* choosing(sc, res) {
-    var F = sc.F, D = R.Duel, p = F.room.picked, s = seen(), ks, k, i;
+    var F = sc.F, D = R.Duel, p = F.room.picked, s = seen(), st = mine(sc), ks, k, i;
     if (!p || F.over) return;
     ks = D.pickable(F);
+    if (st && st.choose) yield* run(sc, st.choose(p.by, ks, p.k), 'duelC' + p.by);      // the one who was hit goes to the other's blades
     if (p.by === 'r') k = D.mindPick(F, 2) || p.k;
     else if (ks.length < 2) k = p.k;
     else {
@@ -110,6 +115,7 @@
     }
     for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'room' && res.ev[i].what === 'yours') res.ev[i].k = k;
     sc.view = F;
+    if (st && st.chosen) { sc.say(p.by === 'r' ? 'HE CHOOSES YOUR ' + NAME[k] : 'YOU CHOOSE HIS ' + NAME[k]); yield* run(sc, st.chosen(p.by, k), 'duelD' + p.by); res.chosenShown = true; }      // he draws it; st.after must not hand it over again
   }
 
   function* on(sc, res) {
@@ -146,6 +152,8 @@
       }
     }
     if (st && sec) yield* run(sc, sec, 'duelB' + sz);
+    // the last stage: the first time each holds a blade of the other, both blunted, the picture stops for it
+    if (st && st.standoff && F.room.blunt && F.room.choose && !F.over && !F.room.down && !sc.duelStood && R.Duel.held(F, 'p') && R.Duel.held(F, 'r')) { sc.duelStood = true; sc.line = null; yield* run(sc, st.standoff(), 'duelS'); }
   }
 
   // The end of a stage, drawn by the duel's stage. Won: he gets up and honours it, another way each hour (under 3 s).
@@ -208,7 +216,7 @@
   R.Duel.buttons = function (sc) { return sc.picking && !sc.cardLines ? boxes(sc) : {}; };
   R.Duel.thumbing = function () { return thumbS ? thumbS.who : null; };      // for tests: who is down and being decided on
   // The scene has made its stage; the duel puts its own in its place. Every step is another hour of the morning.
-  function enterAs(n) { return function (sc) { if (!R.DuelStage || !R.Beats || !R.Beats.body) return; sc.stage = R.DuelStage.stage({ W: sc.rect.w, H: sc.rect.h, sc: sc, step: n }); sc.stage.thumb = function () { return thumbS; }; }; }
+  function enterAs(n) { return function (sc) { sc.duelStood = false; if (!R.DuelStage || !R.Beats || !R.Beats.body) return; sc.stage = R.DuelStage.stage({ W: sc.rect.w, H: sc.rect.h, sc: sc, step: n }); sc.stage.thumb = function () { return thumbS; }; }; }
   R.Bus.on('exchange', function (e) { var sc = R.Scenes && R.Scenes.fight, st = sc && sc.stage && sc.stage.after ? sc.stage : null; if (st && e.form === 'duel') st.res = e.res; });
   var i, def;
   for (i = 1; i <= 7; i++) {
