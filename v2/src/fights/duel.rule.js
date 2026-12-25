@@ -5,11 +5,14 @@
 //   one blow short. Each holds one at a time: a new one sends the old one home.
 //   A held blow is not part of the hand it sits beside: that hand counts its own blows only (how heavy the next blow
 //   is, when the last one comes, when all come back), and the held blow weighs what the next own blow weighs, plus 2.
-// At half health each fighter falls, once a stage: the blow that fells stops there. The one standing then holds
-// (pays some of his own health to get the other up) or cuts (R.Duel.thumb). Nothing is asked of a bot: if no choice
-// was made before the next exchange, the one standing held. The Rival always holds; after a cut of yours he no
-// longer pays for you.
-// F.room = { lent, pay, cut, teach, open:{p,r}, fell:{p,r}, down, cuts:{p,r}, paid:{p,r}, moved:{p,r}, homed }
+// At half health each fighter falls, once a stage. The blow that fells hits in full, but it never kills. The one
+// standing then holds (pays some of his own health to get the other up; paying never fells the payer) or cuts
+// (R.Duel.thumb). A cut is owed back: the next blow of the one who was cut that lands hits that much harder, and he
+// no longer pays for the one who cut. Nothing is asked of a bot: if no choice was made before the next exchange, the
+// one standing held. The Rival always holds.
+// A tie that the count of blows does not decide goes to whoever has the smaller SHARE of his health left, so that
+// equal fighters with bars of different length start even.
+// F.room = { lent, pay, cut, teach, open:{p,r}, fell:{p,r}, down, cuts:{p,r}, owed:{p,r}, paid:{p,r}, moved:{p,r}, homed }
 // Slots gain { from:'p'|'r' } while they are held by the other side, and keep their own bonus in `hb`.
 (function (R) {
   'use strict';
@@ -42,9 +45,9 @@
   function thumb(F, held, ev) {
     var r = F.room, d = r.down, s = d && other(d); if (!d) return null;
     r.down = null;
-    if (!held) { r.cuts[s]++; var c = Math.min(r.cut, F[d].hp - 1); F[d].hp -= c; if (ev) ev.push({ t: 'room', what: 'cut', by: s, n: c }); return { cut: c }; }
+    if (!held) { r.cuts[s]++; var c = Math.min(r.cut, F[d].hp - 1); F[d].hp -= c; r.owed[d] += c; if (ev) ev.push({ t: 'room', what: 'cut', by: s, n: c }); return { cut: c }; }
     if (r.cuts[d]) { if (ev) ev.push({ t: 'room', what: 'alone', side: d }); return { paid: 0 }; }   // he cut: nobody pays for him
-    var n = Math.min(r.pay, F[s].hp - 1); F[s].hp -= n; F[d].hp = Math.min(F[d].max, F[d].hp + n); r.paid[s] += n;
+    var n = Math.max(0, Math.min(r.pay, F[s].hp - (r.fell[s] ? 1 : half(F, s) + 1))); F[s].hp -= n; F[d].hp = Math.min(F[d].max, F[d].hp + n); r.paid[s] += n;
     if (ev) ev.push({ t: 'room', what: 'paid', by: s, n: n });
     return { paid: n };
   }
@@ -55,7 +58,7 @@
     setup: function (F) {
       var r = F.room, k, s, i;
       for (k in D) if (typeof r[k] !== 'number') r[k] = D[k];
-      r.fell = { p: false, r: false }; r.down = null; r.cuts = { p: 0, r: 0 }; r.paid = { p: 0, r: 0 }; r.moved = { p: 0, r: 0 }; r.homed = 0;
+      r.fell = { p: false, r: false }; r.down = null; r.cuts = { p: 0, r: 0 }; r.owed = { p: 0, r: 0 }; r.paid = { p: 0, r: 0 }; r.moved = { p: 0, r: 0 }; r.homed = 0;
       // A stage may open with a blow already held: open.p is the kind of HIS blow that you hold, open.r the kind of yours he holds.
       for (s in { p: 1, r: 1 }) if (r.open && r.open[s]) { var o = F[other(s)].slots; for (i = 0; i < o.length; i++) if (o[i].k === r.open[s] && !o[i].from) { give(F, other(s), i, null); break; } }
       r.moved = { p: 0, r: 0 };
@@ -64,19 +67,24 @@
     // The engine weighs by blows thrown and by blows live in the array. The duel counts own blows only.
     weight: function (F, c) {
       var s = F[c.side].slots, all = 0, i; for (i = 0; i < s.length; i++) if (!s[i].spent) all++;
-      return c.w + (ownLive(F, c.side) === 1 && all > 1 ? F.cfg.lastBonus : 0);
+      return c.w + (ownLive(F, c.side) === 1 && all > 1 ? F.cfg.lastBonus : 0) + (F.room.owed ? F.room.owed[c.side] : 0);      // a cut that is owed sits on every blow until one lands
+    },
+    tie: function (F, c) {
+      var a = R.Rule.left(F, 'p', c.k), b = R.Rule.left(F, 'r', c.k); if (a !== b) return a < b ? 'p' : 'r';
+      var x = F.p.hp * F.r.max, y = F.r.hp * F.p.max; return x < y ? 'p' : y < x ? 'r' : 'even';
     },
     before: function (F, res) { settle(F, res.ev); },
     // The first step shows the rule working once before it can kill: until a blow has gone each way, you keep a point.
-    // And the blow that takes a fighter under half health for the first time stops at half.
+    // And the blow that fells a fighter never kills him.
     floor: function (F, c) {
       var r = F.room, f = F[c.side], h = half(F, c.side), fl = 0;
-      if (!r.fell[c.side] && f.hp > h) fl = h;
+      if (!r.fell[c.side] && f.hp > h) fl = 1;
       if (c.side === 'p' && r.teach && !(r.moved.p && r.moved.r)) fl = Math.max(fl, 1);
       return fl;
     },
     after: function (F, res) {
       var r = F.room, sides = ['p', 'r'], n, s, sl, w = res.won, i;
+      if (w && r.owed[w] && res.dmg > 0) { res.ev.push({ t: 'room', what: 'repaid', by: w, n: r.owed[w] }); r.owed[w] = 0; }
       // a held blow that was thrown goes home, whatever it did. (The engine has marked it spent.)
       for (n = 0; n < 2; n++) { s = sides[n]; i = res[s].slot; sl = F[s].slots[i]; if (sl && sl.from) { F[s].thrown--; res[s].held = true; home(F, s, i, res.ev); } }
       // an own blow that landed goes over
@@ -92,15 +100,15 @@
 
   // The steps of the form, one for every mercy among the six endings (FIGHT7.md). One sentence; a step changes only
   // who opens holding what, and how long his bar is. open.p: his blow that you hold; open.r: yours that he holds.
-  // hpR: bots on this code (v2/tools/lab.js sentence=duel): a planner three blows ahead wins about 70 in 100 against
-  // 22 and about 55 against 26 to 30; random buttons 34 and 17.
+  // hpR: bots on this code (v2/tools/lab.js sentence=duel, 240 fights a line): a planner three blows ahead wins 84 in
+  // 100 against 22, 70 against 26 and 52 against 30; random buttons 38, 28 and 16.
   var STEPS = [
-    { hpR: 22, room: { teach: 1 } },                           // 1 empty hands: what does a hit do?
-    { hpR: 23, room: { open: { p: 'G' } } },                   // 2 you are armed and he is a Guard short: use it or keep him short?
-    { hpR: 24, room: { open: { r: 'G' } } },                   // 3 he holds your Guard, aimed at your Strikes
-    { hpR: 25, room: { open: { p: 'S', r: 'S' } } },           // 4 both hold the same kind
-    { hpR: 26, room: { open: { p: 'F', r: 'G' } } },           // 5 crossed: what you hold beats what he holds
-    { hpR: 28, room: {} },                                     // 6 empty hands again: the plain duel
+    { hpR: 26, room: { teach: 1 } },                           // 1 empty hands: what does a hit do?
+    { hpR: 27, room: { open: { p: 'G' } } },                   // 2 you are armed and he is a Guard short: use it or keep him short?
+    { hpR: 27, room: { open: { r: 'S' } } },                   // 3 he holds your Strike, aimed at your Feints
+    { hpR: 28, room: { open: { p: 'S', r: 'S' } } },           // 4 both hold the same kind
+    { hpR: 29, room: { open: { p: 'F', r: 'G' } } },           // 5 crossed: what you hold beats what he holds
+    { hpR: 30, room: { open: { p: 'G', r: 'F' } } },           // 6 crossed the other way: what he holds beats what you hold
     { hpR: 30, room: { open: { r: 'G' } } }                    // 7 (pure run) he opens holding the blow you need to spare him
   ];
   R.Duel.STEPS = STEPS;

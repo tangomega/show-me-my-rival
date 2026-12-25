@@ -38,7 +38,7 @@
     }
     var held = T.rise >= 1, out;
     if (held) { if (sc.stage.pose) sc.stage.pose('he', 'rise'); sfx('seal'); out = R.Duel.thumb(F, true, null); sc.say('YOU PAID ' + out.paid + ' TO GET HIM UP'); }
-    else { sfx('hit', { vol: 1, pitch: 0.6 }); E.shake(4, 0.3); if (E.hitStop) E.hitStop(0.12); out = R.Duel.thumb(F, false, null); if (sc.stage.pose) sc.stage.pose('he', 'rise'); sc.say('YOU CUT HIM: ' + out.cut + '. HE WILL NOT PAY FOR YOU NOW');
+    else { sfx('hit', { vol: 1, pitch: 0.6 }); E.shake(4, 0.3); if (E.hitStop) E.hitStop(0.12); out = R.Duel.thumb(F, false, null); if (sc.stage.pose) sc.stage.pose('he', 'rise'); sc.say('YOU CUT HIM: ' + out.cut + '. HE OWES IT BACK');
       var run = R.Game && R.Game.run; if (run) run.duelCuts = (run.duelCuts || 0) + 1; }
     thumbS = null; sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp; sc.taps = 0;
     yield 1.4;
@@ -64,6 +64,7 @@
     for (i = 0; i < res.ev.length; i++) {
       e = res.ev[i]; if (e.t !== 'room') continue;
       if (e.what === 'home') { yield* cross(sc, e.k, e.to, true); }
+      else if (e.what === 'repaid') { sc.say(e.by === 'r' ? 'HE HAS GIVEN YOUR CUT BACK: ' + e.n : 'YOU HAVE GIVEN HIS CUT BACK: ' + e.n); yield 0.9; }
       else if (e.what === 'yours') {
         yield* cross(sc, e.k, e.to, false);
         sc.say(e.to === 'r' ? 'YOUR ' + NAME[e.k] + ' IS HIS NOW. IT HITS 2 HARDER' : 'HIS ' + NAME[e.k] + ' IS YOURS NOW. IT HITS 2 HARDER');
@@ -72,7 +73,7 @@
       }
       else if (e.what === 'fall' && !F.over) {
         if (e.side === 'r') {
-          if (!s.duelThumb) { s.duelThumb = true; sc.cardLines = ['HE IS DOWN', 'HOLD YOUR THUMB ON THE SCREEN AND HE GETS UP. IT COSTS YOU ' + F.room.pay + ' HEALTH, AND HE GETS IT.', 'LIFT IT AND YOUR BLADE COMES DOWN: ' + F.room.cut + '. TOUCH AGAIN BEFORE IT LANDS TO TAKE IT BACK.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sc.held = false; }
+          if (!s.duelThumb) { s.duelThumb = true; sc.cardLines = ['HE IS DOWN', 'HOLD YOUR THUMB ON THE SCREEN AND HE GETS UP. IT COSTS YOU ' + F.room.pay + ' HEALTH, AND HE GETS IT.', 'LIFT IT AND YOUR BLADE COMES DOWN: ' + F.room.cut + '. HIS NEXT HIT GIVES IT BACK, AND HE WILL NOT GET YOU UP. TOUCH AGAIN BEFORE IT LANDS TO TAKE IT BACK.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sc.held = false; }
           yield* thumbYou(sc);
         } else yield* thumbHe(sc);
       }
