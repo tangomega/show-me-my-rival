@@ -18,7 +18,8 @@
   var on = options(), og = options();
   R.Classic.set('n_nave', { own: true, arena: church(on), who: 'r1', pwho: 'ash7', near: 76, far: 92, walkSpeed: 30, mid: 200, o: on, lamp: [1, 0.86, 0.62] });
   R.Classic.set('n_gate', { own: true, arena: church(og), who: 'k4', pwho: 'ash7', near: 76, far: 92, walkSpeed: 30, mid: 200, o: og, lamp: [0.8, 0.9, 1] });
-  R.Classic.set('n_road', { own: true, arena: function () { return {}; }, act: 8, actOpts: { souls: 40, k: 0.55, karma: { heat: 1, time: 1, trust: 0, step: 2, broken: null, found: false, lying: false, sign: null, signs: [] } }, who: 'k8', pwho: 'ash7', near: 84, far: 100, walkSpeed: 22, mid: 90 });
+  var ROAD = N.ROAD = { souls: 40, k: 0.55, karma: { heat: 1, time: 1, trust: 0, step: 2, broken: null, found: false, lying: false, sign: null, signs: [] }, shed: 3 };      // shed: how many of the six swords have left his back
+  R.Classic.set('n_road', { own: true, arena: function () { return {}; }, act: 8, actOpts: ROAD, who: 'k8', pwho: 'ash7', near: 84, far: 100, walkSpeed: 22, mid: 90 });
 
   // Where on the floor the two of them stand: his last step is the threshold, yours is the altar.
   N.at = function (F) { var all = F.p.steps + F.r.steps; return X1 - (X1 - X0) * (F.r.steps / Math.max(1, all)); };

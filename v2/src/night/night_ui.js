@@ -10,6 +10,7 @@
   // The four situations, in the same words everywhere, whoever is meant.
   U.HE = U.YOU = U.NOW = { open: 'NEW HAND', hurt: 'WHEN HIT', hit: 'AFTER LANDING', low: 'WHEN BEHIND' };
   U.SO = { open: 'NOW HE HAS A NEW HAND', hurt: 'NOW HE WAS HIT', hit: 'NOW HE JUST LANDED ONE', low: 'NOW HE IS BEHIND' };
+  U.COPY = { open: 'HE COPIES YOU. NEW HAND NOW', hurt: 'HE COPIES YOU, AND WAS HIT', hit: 'HE COPIES YOU, AND JUST LANDED', low: 'HE COPIES YOU, AND IS BEHIND' };
   function T(g, s, x, y, c, a, k) { R.Font.draw(g, s, Math.round(x), Math.round(y), c, { align: a || 'left', scale: k || 1 }); }
   U.T = T;
   function box(g, x, y, w, h, c, e) { R.D.rect(g, x, y, w, h, e); R.D.rect(g, x + 1, y + 1, w - 2, h - 2, c); }
@@ -56,7 +57,7 @@
     return ['HITS ' + N.weight(F, 'p'), false];
   }
   // And who lands it if he throws the same.
-  function same(F, k) { var t = R.Night.tie(F, k); return !(F.r.hand[k] > 0) ? ['NO TIE', false] : [t === 'p' ? 'TIE: YOURS' : t === 'r' ? 'TIE: HIS' : 'TIE: EVEN', t === 'p']; }
+  function same(F, k) { var t = R.Night.tie(F, k); return !(F.r.hand[k] > 0) ? ['NO TIE', false] : [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
   U.hand = function (g, sc) {
     var D = R.D, N = R.Night, L = U.layout(), F = sc.view, bs = rects(L), i, b, n, dn, f, c, fg, glow, m, on = sc.picking, dy = sc.slide || 0, w;
     g.save(); if (dy) g.translate(0, dy);

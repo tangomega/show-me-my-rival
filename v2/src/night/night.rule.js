@@ -1,6 +1,7 @@
 // SHOW ME MY RIVAL 2.0 - R.Night: the rules of the fortress's first piece (pure, plain-JSON state, no DOM, no clock).
 // Three fights on the same six blows (two of each kind). Nobody ever has to throw a blow he did not pick: as soon as one of the
-// two has only one kind left, both get new hands. The same blow from both: the one who is behind lands it.
+// two has only one kind left, both get new hands. The same blow from both: the one who is behind lands it; if nobody is, the one
+// who did not land the last one (at the very start: you). So every exchange moves something.
 //   nave   a line of steps. You land: he goes back 1, by a Strike 2. He lands: you go back the same. Who is out of steps is out of the gate.
 //          After every second hand the floor gives: from then on everything pushes 1 step more.
 //   kiln   health, blows of 1,2,3,4,5. A landed hit of 3 or more makes its kind glow; a glowing kind landed again fells the other.
@@ -22,11 +23,11 @@
 
   // o: { room, hp, hpR, steps:{p,r}, habits:[[sit,kind]], hold, turned:bool, bet:bool, things:{bread,coal} , swords }
   function start(o) {
-    var F = { v: 1, room: o.room, t: 0, turn: 0, pot: 0, res: null, fresh: true, over: null, last: null, now: null,
+    var F = { v: 1, room: o.room, t: 0, turn: 0, res: null, fresh: true, over: null, last: null, now: null,
       p: { hp: o.hp || 20, max: o.hpMax || 20, hand: hand(), steps: 0, glow: [], bet: true },
       r: { hp: o.hpR || 20, max: o.hpRMax || 20, hand: hand(), steps: 0, glow: [], bet: true },
       habits: clone(o.habits || []), hold: o.hold || 0.6, turned: !!o.turned, bets: !!o.bet, shy: null, bread: !!(o.things && o.things.bread), coal: !!(o.things && o.things.coal), coalOn: false,
-      swords: o.swords || 0, open: clone(o.open || []), hands: 0, heavy: 0, log: [], seen: clone(o.seen || {}) };
+      swords: o.swords || 0, open: clone(o.open || []), took: null, hands: 0, heavy: 0, log: [], seen: clone(o.seen || {}) };
     if (o.room === 'nave') { F.p.steps = o.steps ? o.steps.p : 4; F.r.steps = o.steps ? o.steps.r : 3; F.p.max = F.p.steps; F.r.max = F.r.steps; F.line = o.line !== false; }
     return F;
   }
@@ -50,12 +51,12 @@
     return null;
   }
   function weight(F, side) {                                      // what a hit does now (nave: steps are in push)
-    var w = W[Math.min(F.t, 5)] + F.pot; if (side === 'p' && F.coalOn && F.room !== 'nave') w += 4; return w;
+    var w = W[Math.min(F.t, 5)]; if (side === 'p' && F.coalOn && F.room !== 'nave') w += 4; return w;
   }
   function push(F, side, k, bet, same) { return (k === 'S' && !same ? 2 : 1) + (F.heavy || 0) + (bet ? 1 : 0) + (side === 'p' && F.coalOn ? 1 : 0); }
-  function tie(F, k) {                                            // who takes it if both throw k: 'p' 'r' or null
+  function tie(F, k) {                                            // who takes it if both throw k: 'p' or 'r'
     if (F.room === 'hunt') return F.open.indexOf(k) >= 0 ? 'p' : 'r';      // nobody can be behind him: what has hit you is yours, the rest is his
-    var a = F.room === 'nave' ? F.p.steps : F.p.hp, b = F.room === 'nave' ? F.r.steps : F.r.hp; return a < b ? 'p' : b < a ? 'r' : null;
+    var a = F.room === 'nave' ? F.p.steps : F.p.hp, b = F.room === 'nave' ? F.r.steps : F.r.hp; return a < b ? 'p' : b < a ? 'r' : F.took === 'p' ? 'r' : 'p';
   }
   function winner(F, a, b) { return a === b ? tie(F, a) : BEATS[a] === b ? 'p' : 'r'; }
   // Would kind k end the fight at once if this side landed it now?
@@ -111,15 +112,14 @@
 
   // One exchange. a: the player's kind, bet: he bet and was not refused (or the Rival's bet stands). Returns what happened, changes F.
   function resolve(F, a, bet) {
-    var b = F.now.k, w = winner(F, a, b), res = { turn: ++F.turn, p: a, r: b, won: w, why: a === b ? (w ? 'behind' : 'even') : 'beats', dmg: 0, push: 0, bet: !!bet, ev: [], over: null, last: false, w: weight(F, w || 'p') }, l, sw = F.swords, q, h = F.now.habit;
+    var b = F.now.k, w = winner(F, a, b), res = { turn: ++F.turn, p: a, r: b, won: w, why: a === b ? 'same' : 'beats', even: a === b && sits(F, w).indexOf('low') < 0, dmg: 0, push: 0, bet: !!bet, ev: [], over: null, last: false, w: weight(F, w || 'p') }, l, sw = F.swords, q, h = F.now.habit;
     F.log.push([sits(F, 'p'), a, kinds(F.p.hand)]);
     if (h && !F.turned && !h[3]) { q = F.seen[h[0] + h[2]] || (F.seen[h[0] + h[2]] = [0, 0]); q[1]++; if (b === h[2]) q[0]++; }
-    if (F.room !== 'nave' && !w) { F.pot = Math.min(6, F.pot + 2); res.ev.push('pot'); }
     if (w) {
       l = other(w);
       if (F.room === 'nave') { res.push = Math.min(F[l].steps, push(F, w, w === 'p' ? a : b, bet, a === b)); F[l].steps -= res.push; if (F.line) F[w].steps += res.push; if (F[l].steps <= 0) F.over = { winner: w, by: 'gate' }; }
       else {
-        res.dmg = weight(F, w); F.pot = 0;
+        res.dmg = weight(F, w);
         if (F.room === 'hunt') {
           if (w === 'p') { if (F.open.indexOf(a) >= 0 || F.coalOn) { F.swords--; F.open = F.open.filter(function (k) { return k !== a; }); res.ev.push('sword'); if (F.swords <= 0) F.over = { winner: 'p', by: 'swords' }; } else { res.ev.push('dull'); res.back = Math.min(HEAL, F.p.max - F.p.hp); F.p.hp += res.back; } res.dmg = 0; }
           else { F.p.hp = Math.max(0, F.p.hp - res.dmg); if (F.open.indexOf(b) < 0) { F.open.push(b); res.ev.push('open'); } if (F.p.hp <= 0) F.over = { winner: 'r', by: 'hp' }; }
@@ -136,7 +136,7 @@
       if (w === 'p' && F.coalOn) { F.coalOn = false; res.ev.push('coal'); }
     }
     if (bet) { if (F.now.bet) F.r.bet = false; else F.p.bet = false; }
-    F.p.hand[a]--; F.r.hand[b]--; F.t++; F.fresh = false; F.res = w; F.now = null;
+    F.p.hand[a]--; F.r.hand[b]--; F.t++; F.fresh = false; F.res = F.took = w; F.now = null;
     if (!F.over && (kinds(F.p.hand).length < 2 || kinds(F.r.hand).length < 2)) { F.p.hand = hand(); F.r.hand = hand(); F.t = 0; F.hands++; if (F.room === 'nave' && F.hands % GIVE === 0) { F.heavy++; res.ev.push('heavy'); } F.p.bet = F.r.bet = true; F.fresh = true; res.ev.push('hand'); }
     if (F.over) { F.over.k = w === 'p' ? a : b; F.over.turn = F.turn; res.over = F.over; res.last = true; }
     if (h && w === 'p' && b === h[1] && !F.turned) F.shy = h[0] + h[2];

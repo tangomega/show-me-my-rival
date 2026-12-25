@@ -18,29 +18,29 @@
   function price(o) {                                               // o: options of the fight that comes; returns words for its first card
     var d = S.next, w = null, gone = S.night > 1 && S.step === 'gate' && o.habits[0]; if (!d) return null;
     if (d.deed === 'break') { o.things = d.room !== 'nave' && !(d.room === 'gate' && S.step !== 'gate') ? { coal: true } : { bread: true }; if (S.night > 1 && S.step === 'gate') o.habits = o.habits.slice(1); else o.habits = []; w = S.step === 'gate' && S.night > 1 ? 'YOU BROKE HIS HAND AND TOOK A COAL. IT TOOK ONE OF YOUR HABITS OUT OF HIM' + (gone ? ': ' + R.NightUI.HE[gone[0]] + ', ' + WORD[gone[1]] : '') + '.' : 'YOU BROKE HIM. YOU HAVE ' + (o.things.coal ? 'A COAL' : 'HIS BREAD') + '. HE HAS NO HABITS IN HERE.'; }
-    if (d.deed === 'betray') { o.turned = true; if (o.room === 'nave') o.steps.r--; else if (o.room === 'kiln') o.hpR -= 4; else o.open = [['S', 'G', 'F'][Math.floor(R.Game.rng.next() * 3)]]; w = 'YOU BETRAYED HIM. HE COMES HURT.', 'AND HE NO LONGER DOES WHAT THE FILE SAYS. HE THROWS WHAT BEATS YOUR ANSWER TO IT.'; }
+    if (d.deed === 'betray') { o.turned = true; if (o.room === 'nave') o.steps.r--; else if (o.room === 'kiln') o.hpR -= 4; else o.open = [['S', 'G', 'F'][Math.floor(R.Game.rng.next() * 3)]]; w = 'YOU BETRAYED HIM. HE COMES HURT, AND HE NO LONGER DOES WHAT THE FILE SAYS. HE THROWS WHAT BEATS YOUR ANSWER TO IT.'; }
     return w;
   }
   function kneel(room) {
     var gate = room === 'gate', kiln = room === 'kiln', first = S.night === 1;
     if (kiln) return {
       look: 'HIS SLEEVE BURNS. HE HANDS YOU HIS HAMMER.',
-      break: { name: 'BREAK HIM', act: 'HIS SWORD HAND. THE ANVIL.', price: first ? 'A COAL, ONE HARDER BLOW. THE NEXT HAS ONE HABIT LESS.' : 'A COAL, ONE HARDER BLOW. HE HAS NO HABITS OUTSIDE.', after: ['THE HAMMER IS QUIET. THE HAND IS NOT A HAND ANY MORE.'] },
+      break: { name: 'BREAK HIM', act: 'HIS SWORD HAND. THE ANVIL.', price: first ? 'YOU GET ONE HARDER BLOW, BUT CAN READ THE NEXT MAN LESS.' : 'YOU GET ONE HARDER BLOW, BUT CANNOT READ HIM OUTSIDE.', after: ['THE HAMMER IS QUIET. THE HAND IS NOT A HAND ANY MORE.'] },
       letup: { name: 'LET HIM UP', act: 'SMOTHER THE FIRE IN YOUR COAT.', price: 'YOU GET NOTHING FOR IT.', after: ['HE LOOKS AT YOUR COAT, NOT AT YOU.'] },
-      betray: { name: 'BETRAY HIM', act: 'CLOSE HIS HAND ON THE HOT END.', price: 'NEXT TIME HE IS HURT, AND DOES WHAT YOU DO NOT EXPECT.', after: ['HE GAVE IT TO YOU HANDLE FIRST.'] }
+      betray: { name: 'BETRAY HIM', act: 'CLOSE HIS HAND ON THE HOT END.', price: 'HE COMES BACK HURT, BUT YOUR FILE ON HIM LIES.', after: ['HE GAVE IT TO YOU HANDLE FIRST.'] }
     };
     return {
       look: gate ? 'HE HAS YOUR SHAPE. HE KNEELS THE WAY YOU WOULD.' : 'HE COMES BACK TO THE THRESHOLD, AND KNEELS.', says: gate ? '"YOU KNOW WHAT I WOULD DO."' : '"LET ME BACK IN."',
-      break: { name: 'BREAK HIM', act: gate ? 'CLOSE THE GATE ON YOUR OWN HAND.' : 'CLOSE THE GATE ON HIS HAND.', price: 'HIS BREAD: 5 HEALTH IN THE NEXT ROOM. NO HABITS THERE.', after: [gate ? 'IT SOUNDED LIKE YOUR OWN HAND.' : 'HE DOES NOT SAY A WORD. NOT TONIGHT.'] },
+      break: { name: 'BREAK HIM', act: gate ? 'CLOSE THE GATE ON YOUR OWN HAND.' : 'CLOSE THE GATE ON HIS HAND.', price: 'YOU GET 5 HEALTH NEXT ROOM, BUT CANNOT READ HIM THERE.', after: [gate ? 'IT SOUNDED LIKE YOUR OWN HAND.' : 'HE DOES NOT SAY A WORD. NOT TONIGHT.'] },
       letup: { name: 'LET HIM UP', act: gate ? 'PULL YOURSELF BACK INSIDE.' : 'PULL HIM BACK INSIDE.', price: 'YOU GET NOTHING FOR IT.', after: ['HE LIGHTS THE CANDLES AGAIN.', gate ? '"SO THAT IS WHO I WAS," HE SAYS.' : '"YOU WILL BE SORRY," HE SAYS, ALMOST FRIENDLY.'] },
-      betray: { name: 'BETRAY HIM', act: gate ? 'YOUR HAND, THEN STEEL. HE BELIEVES YOU.' : 'GIVE HIM YOUR HAND, THEN STEEL.', price: 'NEXT TIME HE IS HURT, AND DOES WHAT YOU DO NOT EXPECT.', after: ['HE TOOK YOUR HAND. THAT IS THE PART HE WILL KEEP.'] }
+      betray: { name: 'BETRAY HIM', act: gate ? 'YOUR HAND, THEN STEEL. HE BELIEVES YOU.' : 'GIVE HIM YOUR HAND, THEN STEEL.', price: 'HE COMES BACK HURT, BUT YOUR FILE ON HIM LIES.', after: ['HE TOOK YOUR HAND. THAT IS THE PART HE WILL KEEP.'] }
     };
   }
   // The end of the hunt: he is out of swords, and you hold his.
   function spoils() {
     return {
-      look: 'HE KNEELS. NOBODY MADE HIM. YOU HOLD HIS SWORD.',
-      break: { name: 'GIVE IT ALL BACK', act: 'EVERY BLOW HE EVER LANDED ON YOU.', price: 'A COAL. TOMORROW\'S MAN HAS ONE HABIT LESS.', after: [] },
+      look: 'HE KNEELS. NOBODY MADE HIM. HIS BACK IS EMPTY.',
+      break: { name: 'GIVE IT ALL BACK', act: 'EVERY BLOW HE EVER LANDED ON YOU.', price: 'YOU GET ONE HARDER BLOW, BUT CAN READ THE NEXT MAN LESS.', after: [] },
       letup: { name: 'PUT THE SWORD DOWN', act: 'LET HIM WALK AWAY.', price: 'YOU GET NOTHING FOR IT.', after: ['HE GOES. HE DOES NOT LOOK BACK.', '"TOMORROW, THEN."'] }
     };
   }
@@ -61,10 +61,10 @@
     if (room === 'road') { o.room = 'hunt'; o.hp = o.hpMax = 12; o.swords = 3; o.hold = 0.6; }
     w = price(o); F = N.start(o);
     if (!again) {
-      if (room === 'nave') { cards.push([['THREE BLOWS'], function (g, x, y) { R.NightUI.ring(g, x, y); }]); cards.push([['THE NAVE', 'LAND A BLOW AND HE GOES BACK 1 STEP. BY A STRIKE, 2. HE DOES THE SAME TO YOU.', 'BOTH THROW THE SAME: FEWER STEPS WINS.', 'PUT HIM OUT OF HIS OWN GATE.']]); }
+      if (room === 'nave') { cards.push([['THREE BLOWS'], function (g, x, y) { R.NightUI.ring(g, x, y); }]); cards.push([['THE NAVE', 'LAND A BLOW AND HE GOES BACK 1 STEP. BY A STRIKE, 2. HE DOES THE SAME TO YOU.', 'BOTH THROW THE SAME: IT LANDS FOR THE ONE WHO IS BEHIND.', 'PUT HIM OUT OF HIS OWN GATE.']]); }
       if (room === 'gate') { cards.push([['THIS IS WHO YOU WERE'].concat(S.known.length ? ['HE HAS YOUR HABITS FROM LAST NIGHT, AND KEEPS THEM 3 TIMES IN 4:', S.known.map(function (q) { return R.NightUI.HE[q.sit] + ', ' + WORD[q.k]; }).join('. ') + '.'] : ['HE FIGHTS THE WAY YOU DID LAST NIGHT.'], ['PUT YOURSELF OUT OF THE GATE.'])]); }
-      if (room === 'kiln') cards.push([['THE KILN', 'A HIT OF 3 OR MORE MAKES ITS KIND GLOW. LAND A GLOWING KIND AGAIN, AND THE OTHER FALLS.', 'BOTH THROW THE SAME: LESS HEALTH WINS.']]);
-      if (room === 'road') cards.push([['THE HUNT', 'HE IS NOT KNEELING ANY MORE. A BLOW CAN ONLY HURT HIM AFTER IT HAS HIT YOU.', 'PAY HIM BACK THREE TIMES: EACH PULLS A SWORD OUT OF HIS BACK.']]);
+      if (room === 'kiln') cards.push([['THE KILN', 'A HIT OF 3 OR MORE MAKES ITS KIND GLOW. LAND A GLOWING KIND AGAIN, AND THE OTHER FALLS.', 'BOTH THROW THE SAME: IT LANDS FOR THE ONE WITH LESS HEALTH.']]);
+      if (room === 'road') cards.push([['THE HUNT', 'HE IS NOT KNEELING ANY MORE. A BLOW CAN ONLY HURT HIM AFTER IT HAS HIT YOU.', 'PAY HIM BACK THREE TIMES: EACH PULLS A SWORD OUT OF HIS BACK. THEN THAT BLOW HAS TO HIT YOU AGAIN.']]);
       if (w) cards.push([[S.next.deed === 'break' ? 'WHAT YOU TOOK' : 'WHAT YOU DID'].concat(w)]);
       go(room, set, F, cards, 'long', mine);
     } else go(room, set, F, [], 'none', mine);
@@ -99,7 +99,7 @@
     if (Math.abs(a.hurt - b.hurt) > 0.25) { t = function (d, o) { return rname(d) + ' YOU WERE ' + (d.hurt > o.hurt ? 'SAFE' : 'BLEEDING') + ', AND ' + DID[d.deed] + '.'; }; return t(a, b) + ' ' + t(b, a); }
     return rname(a) + ' YOU ' + DID[a.deed] + '. ' + rname(b) + ' YOU ' + DID[b.deed] + '. I CANNOT PUT THE TWO TOGETHER.';
   }
-  function word() { var a = S.all, k = a.break, l = a.letup, b = a.betray, m = Math.max(k, l, b); if (!m) return 'NOBODY YET'; if (k && b && !l) return 'CRUEL'; if (k && l && !b) return k > l ? 'HONORABLY RUTHLESS' : l > k ? 'HARSH, THEN MERCIFUL' : 'HONORABLY RUTHLESS'; if (l && b && !k) return 'A FALSE FRIEND'; if (k && l && b) return 'NO TWO DAYS THE SAME'; return k ? 'RUTHLESS' : l ? 'MERCIFUL' : 'DECEITFUL'; }
+  function word() { var a = S.all, k = a.break, l = a.letup, b = a.betray, m = Math.max(k, l, b); if (!m) return 'NOBODY YET'; if (k && b && !l) return 'CRUEL'; if (k && l && !b) return k > l ? 'HONORABLY RUTHLESS' : l > k ? 'MOSTLY MERCIFUL' : 'HONORABLY RUTHLESS'; if (l && b && !k) return 'A FALSE FRIEND'; if (k && l && b) return 'NO TWO DAYS THE SAME'; return k ? 'RUTHLESS' : l ? 'MERCIFUL' : 'DECEITFUL'; }
   function file(button, next) { E.go('nfile', { night: S.night, deeds: S.all, word: word(), says: '"' + sentence() + '"', counts: N.counts(S.log, 3), him: S.night === 1 ? N.known({ seen: S.seen }) : null, did: S.deeds.slice(S.night === 1 ? 0 : S.dawnDeeds || 0), button: button, done: next }, 0.35); }
   function dawn() {                                                  // the night ends: who sits in the gate now has what you did
     var c = N.counts(S.log, 3), h; S.known = c; h = N.habitsOf(c); if (!h.length) h = N.draw(R.Game.rng, 2); S.habits = h; S.log = []; S.dawnDeeds = S.deeds.length; S.night++; S.step = 'gate'; S.again = false; S.F = null; save();

@@ -54,6 +54,7 @@
     var E = R.Engine, s = stage(), was = { cover: sc.cover, hud: sc.hud, update: sc.update, picking: sc.picking, line: sc.line, shake: E.shake }, SH = { mag: 0, t: 0, dur: 1 }, warm = 8, T = { q: false, held: null, pin: false, skip: true, t0: 0, jump: false }, out, inked = false;
     HS.busy = true; HS.state = 'in';
     try {
+      ACT.shed = SWAP.shed = sc.F && sc.F.swords !== undefined ? 6 - sc.F.swords : undefined;      // a fight that counts the swords in his back shows that many
       s.setAct(8, o.swap ? SWAP : ACT); s.skip = false;
       if (o.flip) { s.p.x = s.p.px = 130; s.r.x = s.r.px = 50; s.p.flip = true; s.r.flip = false; }
       R.Hands7.bare(s, !!o.bare); R.Art.bareYou7 = !!o.bare;                              // bare hands: no sword in his hand (k8b) nor in yours
