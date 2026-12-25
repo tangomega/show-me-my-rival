@@ -212,6 +212,7 @@
       tri: function (x0, y0, x1, y1, x2, y2, c, k) { ras.poly([sx(x0, k), sy(y0, k), sx(x1, k), sy(y1, k), sx(x2, k), sy(y2, k)], pal[c]); },
       poly: function (p, c, k) { for (var q = [], j = 0; j < p.length; j += 2) q.push(sx(p[j], k), sy(p[j + 1], k)); ras.poly(q, pal[c]); },
       floor: function (c) { var y = M.round(sy(0)); if (y < H) ras.rect(0, y, W, H - y, pal[c]); },
+      line: function (x0, y0, x1, y1, th, c) { ras.line(sx(x0), sy(y0), sx(x1), sy(y1), M.max(1, M.round(th * cam.z)), pal[c]); },   // for a place's `over`
       W: W, H: H, pal: pal, X: sx, Y: sy,
       px: function () { return ras.px; },
       // draws fn() on a second sheet of the same size and gives back its pixels, so a place can lay one ground into another
@@ -246,9 +247,10 @@
       cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z, sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
       place.back(D, cam);
       if (fx.lines) for (j = 0; j < 9; j++) { y = M.round(H * (0.1 + 0.085 * j) + (j * 37 % 9)); n = 30 + (j * 53 % 70); ras.rect(fx.lines > 0 ? (j * 71 % 60) : W - n - (j * 71 % 60), y, n, 1 + (j % 3 === 0 ? 1 : 0), pal.ink); }
-      a = body(shaped(apart(dr.raw ? dr.he : armed(dr.he, blades.he))), 'rival'); anchors = a; b = body(apart(dr.raw ? dr.you : armed(dr.you, blades.you)), 'you');
+      a = body(shaped(apart(dr.raw ? dr.he : armed(place.bare && place.bare() ? Object.assign({}, dr.he, { b: null, sw: 0 }) : dr.he, blades.he))), 'rival'); anchors = a; b = body(apart(dr.raw ? dr.you : armed(dr.you, blades.you)), 'you');
       if (dr.front === 'he') { put(b, dressed.you); put(a, dressed.he); scar(a); } else { put(a, dressed.he); scar(a); put(b, dressed.you); }
       if (dr.tag) { j = b.head; n = M.max(3, M.round(3.2 * cam.z)); y = sy(j[1] + 15); ras.poly([sx(j[0]) - n - 1.5, y - n - 2.5, sx(j[0]) + n + 1.5, y - n - 2.5, sx(j[0]), y + 2.5], pal.paper); ras.poly([sx(j[0]) - n, y - n - 1, sx(j[0]) + n, y - n - 1, sx(j[0]), y], pal.ink); }   // which of the two is you
+      if (place.over) place.over(D, { he: a, you: b, cam: cam });                             // a place may draw over the two bodies, in the same pixels (the sash)
       if (fx.dust) for (j = 0; j < fx.dust.length; j += 2) D.poly([fx.dust[j], 0, fx.dust[j] + fx.dust[j + 1] * 16, 0, fx.dust[j] + fx.dust[j + 1] * 20, 7, fx.dust[j] + fx.dust[j + 1] * 9, 3], 'ink');
       if (fx.hit) impact(fx.hit[4], fx.hit[0], fx.hit[1], fx.hit[2], fx.hit[3] || 0);
       if (fx.inv) for (j = 0; j < px.length; j++) px[j] = px[j] === pal.ink ? pal.paper : px[j] === pal.paper || px[j] === pal.mid ? pal.ink : px[j];

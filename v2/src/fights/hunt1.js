@@ -47,6 +47,24 @@
     yield 0.8;
   }
 
+  // The real thing (v2/src/fights/hunt.beat.js, R.HuntShow): the first game's beatings, in order UP, DOWN, OUT, SKYLINE by
+  // how often he has caught you in this fight, so never the same twice in a row; the short version of one seen before;
+  // and its hold-on, TAP NOW before the biggest blow, which takes back what the kick of the stand-in took back.
+  function real() { return !!(R.HuntShow && R.HuntShow.ready && R.HuntShow.ready()); }
+  function* beatingReal(sc, ev) {
+    var F = sc.F, n = (Math.max(1, F.room.caught | 0) - 1) % 4, out = null;
+    if (n === sc.beatLast) n = (n + 1) % 4;
+    sc.beatLast = n;
+    try { out = yield* R.HuntShow.beat(sc, n, { short: R.HuntShow.seen(n), brace: true, window: 0.6 }); }
+    catch (e) { if (typeof console !== 'undefined') console.error('the hunt, beating ' + n + ': ' + (e && e.stack || e)); }
+    if (out && out.braced) R.Rule.heal(F, 'p', KICK, null);
+    R.Save.data.seen.beat = true;
+    sc.view = F; sc.lag.p = F.p.hp;
+    sc.say(out && out.braced ? 'YOU HELD ON: ' + (F.room.beat - KICK) + '. YOUR ' + R.NAME[ev.k] + ' IS TORN' : 'HE HAD YOU: ' + F.room.beat + '. YOUR ' + R.NAME[ev.k] + ' IS TORN');
+    if (sc.stage.setFar) sc.stage.setFar(far(F.room.gap));
+    yield 0.8;
+  }
+
   function drawBeating(g, sc, B) {
     var E = R.Engine, D = R.D, W = E.W, H = E.H, t = E.time, i;
     if (B.vh > 0) { B.h += B.vh * 0.016 * 6; B.vh *= 0.86; }
@@ -114,7 +132,7 @@
       for (i = 0; i < res.ev.length; i++) {
         ev = res.ev[i];
         if (ev.t === 'room' && (ev.what === 'back' || ev.what === 'closer')) { sc.gapShown = ev.gap; if (sc.stage.setFar) sc.stage.setFar(far(ev.gap)); sfx('step'); yield 0.25; }
-        if (ev.t === 'room' && ev.what === 'caught') { var tr = null; for (var j = i; j < res.ev.length; j++) if (res.ev[j].t === 'tear') tr = res.ev[j]; yield* beating(sc, { n: ev.n, k: tr ? tr.k : res.p.k }); }
+        if (ev.t === 'room' && ev.what === 'caught') { var tr = null; for (var j = i; j < res.ev.length; j++) if (res.ev[j].t === 'tear') tr = res.ev[j]; if (real() && !F.over) yield* beatingReal(sc, { n: ev.n, k: tr ? tr.k : res.p.k }); else if (!real()) yield* beating(sc, { n: ev.n, k: tr ? tr.k : res.p.k }); }
       }
       if (res.won !== 'p' && !R.Save.data.seen.walk && !F.over) {
         R.Save.data.seen.walk = true;
@@ -125,6 +143,8 @@
       if (sc.stage.setFar) sc.stage.setFar(far(F.room.gap));
       try { if (R.Audio.prowl) R.Audio.prowl(Math.max(0, 3 - F.room.gap)); } catch (e) { /* silent */ }
     },
+    // he ends it: his finishing blow for the blow he won with (a beating that would have killed you is this instead, as in the first game)
+    lost: function* (sc, over) { if (real()) { try { yield* R.HuntShow.fall(sc, over.finisher); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, his last blow: ' + (e && e.stack || e)); } } },
     bookY: 16, ends: false, tremble: 0.3
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
