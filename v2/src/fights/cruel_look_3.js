@@ -16,12 +16,14 @@
   R.CruelLooks[3] = {
     noFloor: true,
     back: function (g, x, y, W, H, t, st) {
-      var D = R.D, fx = init(st), fy = y + st.floorY, i, w = fx.s < 1 ? W : EDGE;
+      var D = R.D, fx = init(st), fy = y + st.floorY, i, w = fx.s < 1 ? W : EDGE; st.edge = fx.s < 1 ? 0 : EDGE;
       // no doors here: nothing behind it, so the hanging shape is alone in the black
       D.rect(g, x - 8, fy, w + 8, 1, 4); D.rect(g, x - 8, fy + 1, w + 8, H - st.floorY - 1, 2);      // a floor only under you
     },
     body: function (g, o, st) {
       var fx = init(st), top = o.y - st.floorY, sx = o.x - st.he.x, tg;
+      // struck, it swings from its feet and takes its time to hang still again
+      var sw = fx.sw === undefined ? 0 : Math.sin((st.t - fx.sw) * 7.5) * 0.42 * Math.exp(-(st.t - fx.sw) * 1.9);
       o.still = true; o.t = 0; o.x = sx + fx.x; o.lag = fx.lag;
       if (fx.s < 2) { o.pose = 'idle'; return; }                       // become: it is still on the floor
       o.hung = true; o.y = top + 1 + fx.dy;
@@ -29,7 +31,7 @@
         : fx.arm === 'up' ? { x: o.x - 30, y: o.y + 52 }                                          // drawn up, before it comes down
         : fx.arm === 'flat' ? null                                                                // flat on the ceiling
          : { x: sx + st.you.home + 21, y: top + st.floorY - 20 };                                   // at rest: it hangs over your head
-      o.pose = { lean: fx.arm === 'up' ? -0.12 : 0, crouch: 0, reach: tg ? 1 : 0 };
+      o.pose = { lean: (fx.arm === 'up' ? -0.12 : 0) - sw, crouch: 0, reach: tg ? 1 : 0 };
       if (tg) o.to = { x: tg.x, y: 2 * o.y - tg.y };                   // the body is drawn mirrored: mirror the point it reaches for
     },
     front: function (g, x, y, W, H, t, st) {
@@ -38,9 +40,9 @@
     move: function (st, phase, x) {
       var fx = init(st), he = st.he, mine = x.won !== 'you';
       if (phase === 'wind') { fx.arm = 'up'; }
-      else if (phase === 'strike') { fx.arm = 'you'; if (mine) { fx.x = st.W / 2 - 26 + 13; fx.dy = -46; } }      // it is over you, half of it above the picture
-      else if (phase === 'hit') { if (x.won === 'you') { fx.arm = 'up'; fx.dy = -13; fx.lag = -9; } }           // your blow knocks it up into the ceiling
-      else if (phase === 'after') { if (x.won === 'you') fx.lag = 5; }
+      else if (phase === 'strike') { fx.arm = 'you'; if (!mine) { fx.x = st.W / 2 + 4; fx.dy = 12; } if (mine) { fx.x = st.W / 2 - 26 + 13; fx.dy = -46; } }      // it is over you, half of it above the picture
+      else if (phase === 'hit') { if (x.won === 'you') { fx.arm = 'flat'; fx.dy = 6; fx.x = st.W / 2 + 14; fx.sw = st.t; } }           // it reached down into your blade: the blow goes through its head and it swings
+      else if (phase === 'after') { if (x.won !== 'you') fx.dy = -24; }
       else if (phase === 'home' || phase === 'rest') { fx.x = REST; fx.dy = 0; fx.arm = 'rest'; fx.lag = 0; }
       he.x = fx.x; he.lag = 0;
     },

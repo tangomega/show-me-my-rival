@@ -24,6 +24,8 @@
   function answer(k) { return R.LOSES_TO[k]; }                  // his kind that beats your k
   function add(F, side, kind, n) { var s = F[side].slots; for (var i = 0; i < s.length; i++) if (s[i].k === kind) s[i].bonus = (s[i].bonus || 0) + n; }
 
+  function shut(F) { return !!(F.room && F.room.book === 0); }      // a stage with a rule of its own to watch may ask that he writes nothing new in it
+
   function write(F, k, from, ev) {
     F.book.pages[k] = { st: 'open', cracks: 0, from: from };
     add(F, 'r', answer(k), num(F, 'page'));
@@ -59,7 +61,7 @@
       } else res.ev.push({ t: 'book', what: 'crack', k: pk, a: res.r.k, n: pg.cracks });
     }
     k = res.p.k;
-    if (B.row === k && !B.pages[k]) write(F, k, 'fight', res.ev);
+    if (B.row === k && !B.pages[k] && !shut(F)) write(F, k, 'fight', res.ev);
     B.row = k;
   }
   // The book rides on the rule: one wrap, put on once. peek must go through the wrapped resolve.
@@ -77,7 +79,7 @@
     return out;
   }
   // Would kind k, landing now, make him write? (For the button: a fact, since only winning is uncertain.)
-  function wouldWrite(F, k) { var B = F && F.book; return !!B && B.row === k && !B.pages[k]; }
+  function wouldWrite(F, k) { var B = F && F.book; return !!B && B.row === k && !B.pages[k] && !shut(F); }
 
   // ---- through a run ----
   function sane(B) {
