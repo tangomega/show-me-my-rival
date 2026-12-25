@@ -90,18 +90,15 @@ ok(res.won === 'r' && F.room.dish.S === 'r', 'feast: a tie that is won counts as
 F = nf('feast'); F.r.hp = 1; Rule.resolve(F, 'S', slotR('F'));
 ok(F.over && F.over.winner === 'p' && !F.room.full, 'feast: a fighter at 0 still falls');
 
-// the Blood Moon
-F = nf('moon');
-const order = ['S', 'G', 'F', 'S', 'G', 'F'];
-for (i = 0; i < 6; i++) { const m = Rule.legal(F, 'r'); Rule.resolve(F, order[i], m[0]); if (F.over) break; }
-if (!F.over) {
-  ok(JSON.stringify(F.room.path) === JSON.stringify(order), 'moon: the hand you threw is his path');
-  const on = Rule.slotOf(F, 'r', 'S'), off = Rule.slotOf(F, 'r', 'G');
-  ok(Rule.weight(F, 'r', on) === 2 && Rule.weight(F, 'r', off) === 1, 'moon: on the path he hits double, off it 1');
-  ok(Rule.weightOf(F, 'p', 'S') === 1 && Rule.weightOf(F, 'p', 'G') === 1, 'moon: your own blows are as everywhere');
-  F.r.hp = 1; F.p.hp = 30; res = Rule.resolve(F, 'S', Rule.slotOf(F, 'r', 'F'));
-  ok(F.over && F.over.winner === 'p', 'moon: your own repeat may kill');
-}
+// the Blood Moon: five blows from your own endings, one shown at a time; who lands it takes it, three win
+const MO = Rule.sentences.moon;
+ok(JSON.stringify(MO.pathFrom(['G', 'S', 'F', 'F', 'S'])) === '["G","S","F","F","S"]' && MO.pathFrom([], R.RNG.create(1)).length === 5, 'moon: the five endings in their order, always five');
+F = nf('moon', { room: { path: ['G', 'S', 'F', 'F', 'S'] } });
+Rule.resolve(F, 'S', slotR('F')); ok(F.room.took.length === 0 && MO.now(F) === 'G', 'moon: another kind takes nothing and the moon stays');
+Rule.resolve(F, 'G', slotR('S')); ok(MO.count(F, 'p') === 1 && MO.now(F) === 'S', 'moon: the shown kind is taken and the next one shows');
+Rule.resolve(F, 'F', slotR('S')); ok(MO.count(F, 'r') === 1 && MO.now(F) === 'F', 'moon: he takes one the same way');
+F = nf('moon', { room: { path: ['S', 'S', 'G', 'F', 'S'] } }); Rule.resolve(F, 'S', slotR('F')); Rule.resolve(F, 'S', slotR('F')); res = Rule.resolve(F, 'G', slotR('S'));
+ok(F.over && F.over.winner === 'p' && F.over.finisher === 'G' && F.room.full === 'p' && F.room.hp > 0, 'moon: the third one wins at once');
 
 // every room: random play always ends, state stays plain JSON, and peek leaves F untouched
 for (const s of ['nave', 'bell', 'kiln', 'wake', 'feast', 'moon']) {
