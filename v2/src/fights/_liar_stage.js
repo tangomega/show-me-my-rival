@@ -2,6 +2,17 @@
 // and the call. Loaded before liar.js. The rooms are painted scenery that is taken away stage by stage, until you
 // see the seats behind you, and then your own button from the front.
 //   R.LiarStage.step(n)                      which of his rooms stands (1..7); the arena of R.Places7 draws it
+//   R.LiarStage.room(n, def)                 a room of his own file (_liar_stage_a.js ..): all fields optional
+//     pal: { name: '#rrggbb' }   colours of its own (give them a prefix; they are merged into the arena's palette)
+//     back(d, S)                 the whole ground behind the two, floor included
+//     over(D, o, S)              drawn over the two bodies; o.he / o.you hold their anchors (head, hand, tip, chest ..), o.cam
+//     pose(dr, S)                -> a changed drawing { you, he, .. }: how he (or you) stands wrong here, in every drawing
+//     still: true                nothing in it moves by itself (default: it is drawn anew twelve times a second)
+//     *enter(sc, S, api)         how this room comes to be out of the one before (S.from), 2 to 4 seconds
+//     *wrapped(sc, res, S, api)  the exchange in which he throws the wrapped blow, played your way; call api.hit() once
+//   S, the state a room may react to: { n, from, t (seconds in the room), k (0..1 its own free scratch), turn, thrown (his
+//     blows gone from this hand, 0..6), hp: { p, r } (shares 0..1), hit: { who: 'p'|'r' (hurt), n, t } or null, hits: { p, r },
+//     pick ('S'|'G'|'F' while your thumb is on a button), pickT (S.t when it went down), got (room.got), cloth, out (the lie is out), hole, mem: {} }
 //   yield* R.LiarStage.shotAtYou(sc, o)      he draws and fires.   o: { fire: function () at the flash }
 //   yield* R.LiarStage.shotAtHim(sc, o)      you draw and fire into his blow. o: { kind, fire }
 //   yield* R.LiarStage.caught(sc, o)         you take his wrist and tear the cloth off. o: { tear }
@@ -21,6 +32,11 @@
     btn: '#cfc6ae', btn2: '#9c937c', btn3: '#b9b098'       // VI   your own button, from the front, with the hole in it
   };
   function holed() { var d = R.Save && R.Save.data && R.Save.data.liar; return (d && d.hole) || 'F'; }
+  var S = null, ROOMS = {};
+  LS.room = function (n, def) { if (def) { ROOMS[n] = def; if (A && def.pal) for (var q in def.pal) A.pal[q] = def.pal[q]; } return ROOMS[n] || null; };
+  LS.begin = function (n, from) { STEP = n; S = LS.S = { n: n, from: from || 0, t: 0, k: 0, turn: 0, thrown: 0, hp: { p: 1, r: 1 }, hit: null, hits: { p: 0, r: 0 }, pick: null, pickT: 0, got: null, cloth: true, out: false, hole: holed(), mem: {} }; return S; };
+  LS.tick = function (dt) { if (!S) return false; var a = M.floor(S.t * 12); S.t += dt; var r = ROOMS[STEP]; return !!r && !r.still && M.floor(S.t * 12) !== a; };
+  LS.pose = function (dr) { var r = ROOMS[STEP]; return r && r.pose && S && !dr.asis ? r.pose(dr, S) : dr; };
   var ROOM = [null, null,
     function (d) {                                          // II
       var i; d.fill('eve3');
@@ -62,12 +78,12 @@
   if (A) {
     var first = A.back;
     for (k in PAL) A.pal[k] = PAL[k];
-    A.back = function (d, cam, n, place) { var f = ROOM[M.min(6, STEP)]; if (f) f(d); else first(d, cam, n, place); };
+    A.back = function (d, cam, n, place) { var r = ROOMS[STEP]; if (r && r.back) { r.back(d, S || LS.begin(STEP)); return; } var f = ROOM[M.min(6, STEP)]; if (f) f(d); else first(d, cam, n, place); };
   }
 
   // ---------------------------------------------------------------- what is drawn over the two bodies: dark metal, cloth, the shot
   LS.over = function (D, o) {
-    var f = FX, h, c, s, t, i, x, y; if (!f) return;
+    var f = FX, h, c, s, t, i, x, y, r = ROOMS[STEP]; if (r && r.over && S) r.over(D, o, S); if (!f) return;
     function gun(b, m, ang) {                               // m 1 points right. Always dark with a pale edge: it has to be seen on him and on you
       h = b.hand; c = M.cos(ang || 0) * m; s = M.sin(ang || 0);
       function q(u, v) { return [h[0] + c * u - s * v * m, h[1] + s * u + M.abs(c) * v]; }
@@ -122,6 +138,7 @@
   function has(sc) { return !!(sc.stage && sc.stage.show && sc.stage.lock); }
   function* pic(sc, you, he, sec, cam, fx, front) { sc.stage.show({ you: you, he: he, raw: true, cam: cam || CAM, fx: fx || {}, front: front || 'he' }); yield sec; }
   function done(sc) { FX = null; sc.stage.show(null); }
+  LS.HE = HE; LS.YOU = YOU; LS.CAM = CAM; LS.NEAR = NEAR; LS.pic = pic; LS.P = P; LS.done = done;
 
   LS.shotAtYou = function* (sc, o) {
     if (!has(sc)) { o.fire(); yield 1.2; return; }

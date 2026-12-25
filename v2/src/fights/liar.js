@@ -76,7 +76,7 @@
         }
       };
   var ARENA = (R.Places7 && R.Beats && R.Beats.stage) ? R.Places7.arena('liar', {}) : null;
-  if (ARENA) ARENA.over = R.LiarStage.over;
+  if (ARENA) { ARENA.over = R.LiarStage.over; ARENA.pose = R.LiarStage.pose; ARENA.update = (function (was) { return function (dt) { var a = R.LiarStage.tick(dt); return was(dt) || a; }; })(ARENA.update); }
   function gun(sc, on) { var p = sc.def.look || sc.def.place; if (p && p.gun) p.gun(on ? 0 : false); }
 
   // ------------------------------------------------------------------ his finishing blow on you: the hand (about 24 seconds)
@@ -154,6 +154,19 @@
     for (i = 0; i < w; i++) if (s[i].k === k) m++;
     return { x: 112 + { S: 0, G: 1, F: 2 }[k] * 26 + m * 5, last: R.Rule.live(v, 'r') === 1 };
   }
+  // what a room's own scenes get to work with. hit() lands the blow of res: bars, sound, shake and the line, once.
+  function api(sc, res) {
+    var a = { did: false, sfx: sfx, pic: R.LiarStage.pic, P: R.LiarStage.P, shake: function (n, s) { R.Engine.shake(n, s); }, stop: function (s) { if (R.Engine.hitStop) R.Engine.hitStop(s); }, say: function (t) { sc.say(t); } };
+    a.hit = function () {
+      if (a.did || !res) return; a.did = true;
+      var v = sc.view, F = sc.F, h = Math.min(1, (res.dmg || 1) / 12), b = R.NAME[res[res.won].k], c = R.NAME[res[res.won === 'p' ? 'r' : 'p'].k], who = res.won === 'p' ? 'HE TAKES ' : 'YOU TAKE ';
+      v.r.slots[res.r.slot].spent = true; v.p.hp = F.p.hp; v.r.hp = F.r.hp; v.pot = F.pot;
+      sfx('hit', { vol: 0.7 + h * 0.5, pitch: 1.15 - h * 0.5 }); if (res.dmg >= 9) sfx('deathblow', { vol: 0.8 });
+      a.stop(0.04 + h * 0.14); a.shake(1 + Math.round(h * 4), 0.12 + h * 0.2); if (R.Engine.buzz) R.Engine.buzz([20 + Math.round(h * 60)]);
+      sc.say(res.p.k === res.r.k ? 'BOTH ' + b + ': ' + who + res.dmg : b + ' BEATS ' + c + ': ' + who + res.dmg);
+    };
+    return a;
+  }
   function make(n) {
     R.Fights.add({
       id: 'liar' + n, name: 'THE LIAR', form: 'liar', stage: n, sentence: 'liar', row: 7, sloppy: 0, depth: 3, music: 'liar', fallbackMusic: 'boss',
@@ -172,7 +185,7 @@
         if (sc.F.room.gun >= 1) gun(sc, false);
         sc.L = { hold: 0, gun: (mem().hole && sc.F.room.gun < 1) ? 'floor' : null, flash: 0, shot: !!(run && run.liar && run.liar.shot), said: 0, n: n, callOn: sc.F.turn > 0 };
         if (sc.F.room.gun === 2 && sc.stage.wound) sc.stage.wound({ at: 'chest', k: 'hole', size: 6, c: 'ink' });      // your shot stays in him
-        R.LiarStage.step(n); R.LiarStage.fx(null);                      // every stage of his is another room
+        R.LiarStage.begin(n, n - 1); R.LiarStage.fx(null);                      // every stage of his is another room
         if (sc.stage.setFar) sc.stage.setFar(far(n));
         if (sc.stage.dress) sc.stage.dress('he', WHITE);
 lock(sc);
@@ -189,6 +202,8 @@ lock(sc);
         if (n === 1 && first >= 0 && !sc.L.thanked) { sc.L.thanked = true; sc.say('THANK YOU FOR HELPING ME UP'); yield 1.5; sc.say('IN FIGHT ' + ['I', 'II', 'III', 'IV', 'V', 'VI'][first] + '.'); yield 1.4; sc.line = null; }
         var rm = sc.F.room, C = R.Liar.CALL;
         sc.L.shot = true;                                     // in fight 7 only his first stage has the shot
+        var rd = R.LiarStage.room(n), lie2 = lieNow();
+        if (rd && rd.enter && lie2 && sc.stage.show && !((lie2.entered | 0) >= n)) { lie2.entered = n; if (sc.stage.lock) sc.stage.lock(null); yield* rd.enter(sc, R.LiarStage.S, api(sc, null)); R.LiarStage.done(sc); lock(sc); }      // once a fight: not again after a fall
         if (rm.cloth && !seen.cloth) {                        // taught before either can cost anything
           seen.cloth = true;
           yield* tapCard(sc, ['THE CLOTH', 'ONE OF HIS SIX MARKS ABOVE IS WRAPPED IN WHITE. IN ONE OF HIS STAGES THAT BLOW IS NOT WHAT IT SHOWS.', 'THROWN, IT IS SEEN FOR WHAT IT WAS.']);
@@ -204,7 +219,12 @@ lock(sc);
         sc.L.callOn = true;
       },
       update: function (sc, dt) {
-        var L = sc.L, r = sc.F.room, hole = mem().hole || 'F';
+        var L = sc.L, r = sc.F.room, hole = mem().hole || 'F', S = R.LiarStage.S, vw = sc.view;
+        if (S) {                                              // what a room may react to
+          if (S.hpP !== undefined) { if (vw.p.hp < S.hpP) { S.hit = { who: 'p', n: S.hpP - vw.p.hp, t: S.t }; S.hits.p++; } else if (vw.r.hp < S.hpR) { S.hit = { who: 'r', n: S.hpR - vw.r.hp, t: S.t }; S.hits.r++; } }
+          S.hpP = vw.p.hp; S.hpR = vw.r.hp; S.hp.p = vw.p.hp / vw.p.max; S.hp.r = vw.r.hp / vw.r.max; S.turn = sc.F.turn; S.thrown = vw.r.thrown; S.got = vw.room.got; S.cloth = vw.room.cloth; S.out = !!vw.room.out;
+          var pk = sc.picking ? sc.pressed : null; if (pk && !S.pick) S.pickT = S.t; S.pick = pk || null;
+        }
         if (L.flash > 0) L.flash -= dt;
         if (L.fire) { L.fire.t -= dt; if (L.fire.t <= 0) L.fire = null; }
         if (L.big) { L.big.t += dt; if (L.big.t > 2.2) L.big = null; }
@@ -289,6 +309,16 @@ lock(sc);
       },
       // Your shot is no sword blow: it is played as what it is.
       played: function (sc, res) {
+        var rd = R.LiarStage.room(n), F0 = sc.F;
+        if (!res.gun && rd && rd.wrapped && res.won && sc.stage.show && res.ev.some(function (e) { return e.what === 'cloth'; })) return (function* () {
+          var a = api(sc, res), v = sc.view, q;
+          if (res.let && res.let.p) for (q = 0; q < v.p.slots.length; q++) v.p.slots[q].spent = false;
+          v.p.slots[res.p.slot].spent = true; sc.line = null; if (F0.over) { try { R.Audio.music(null); } catch (e) { /* silent */ } }
+          if (sc.stage.lock) sc.stage.lock(null);
+          yield* rd.wrapped(sc, res, R.LiarStage.S, a); if (!a.did) a.hit();
+          R.LiarStage.done(sc); lock(sc);
+          if (res.torn) { sc.say((res.torn.side === 'p' ? 'YOUR ' : 'HIS ') + R.NAME[res.torn.k] + ' IS TORN: IT HITS 1 LESS'); sfx('guard_break'); yield 0.9; }
+        })();
         if (!res.gun) return null;
         return (function* () {
           var F = sc.F, v = sc.view, h = mem().hole || res.gun.shows;
