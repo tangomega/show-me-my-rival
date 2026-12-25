@@ -162,6 +162,28 @@ R.Karma.drawMaskMarks(g, x, y, endings)          // the same small on his body; 
 
 Without `R.Karma` the scene shows one plain card and takes `blow` as the ending. The scene draws the six blows.
 
+### The book: `v2/src/book/` (built; rule sheet v3, "The book")
+
+He writes a page when one kind of your blows lands on him twice in a row. His answer to that kind then hits 2 harder. Beat that answer twice and the page is yours: that kind hits 1 harder for you until the fight ends, and the page is banked for fight 7 (one sure hit of 3 each, three at most). At a fire you may burn a page he holds; that fire then heals 2 less. Two pages go with him into the next run.
+
+`book.rule.js` is pure and is loaded by `load.js`. It wraps `R.Rule.resolve` and `R.Rule.peek` once; a fight without `F.book` is untouched. The page weights are slot bonuses, so `R.Rule.weight` already shows them on the buttons and on his blades, and the Rival's mind sees a page coming when it looks ahead. A sentence that moves a blow into the other hand should set that slot's `bonus` to 0.
+
+```
+F.book = { row:null|kind, pages:{ S|G|F: null | { st:'open'|'turned', cracks, from:'fight'|'held' } }, cashed?:[3,3] }
+events in res.ev: {t:'book', what:'write'|'crack'|'turn', k (your kind), a (his answer), n}
+R.Book.pages(F) -> [{ k, a, st, cracks, need, bonus, from }]      // facts for the screen
+R.Book.wouldWrite(F, kind) -> bool      // this kind, landing now, would be written (for a mark on the button)
+R.Book.say(res) -> [line, line] | null  // what the book did in this exchange, for the scene's one line of text
+R.Book.draw(g, F, x, y) -> width        // the strip of pages, one leaf of 18 x 12 each
+R.Book.fire() -> { pages:[kinds he holds], cost:2, banked:n }     // for the fire scene
+R.Book.burnAt(kind) -> 2 | 0            // burns it; the fire scene heals that much less
+R.Book.text                             // every word of the book
+R.Cfg.book = { page:2, turned:1, cracks:2, burn:2, sure:3, sureMax:3, carry:2 }     // F.cfg.book may override in a fight
+```
+`book.js` does the rest by itself on `R.Bus`: `run.start` (he brings the carried pages), `fight.start` (puts `F.book` into `e.F`; in the first stage of fight 7 it cashes the banked pages and sets `e.F.book.cashed = [3, 3]` for the scene to play before the first exchange), `exchange` and `fight.end` (what he wrote he keeps, also when he won; what you turned is banked), `run.end`. It keeps `R.Save.data.book`. **The fight scene must send `fight.start` with the live `F` before the first exchange**, and `exchange` with the live `F`.
+
+Tools: `node v2/tools/test_book.js`, and `node v2/tools/lab_book.js n=400 fights=1,3,6,7` for bots with the book in.
+
 ### Audio
 
 `R.Audio` of the first game, as it is: `R.Audio.sfx(name, {vol, pitch})`, `R.Audio.music(name|null, fadeSec)`. The fight scene calls `R.Audio.music(def.music)` and falls back to `'boss'` if that cue is unknown, `R.Audio.music(null)` before a last blow, and, if they exist, `R.Audio.prowl(0..3)` by distance and `R.Audio.pummel(bool)` around a beating in the hunt, and `R.Audio.accent()` to place a hit on the music's next accent. New audio files go to `src/audio/` (first game) or `v2/src/audio/`; both are in the 2.0 build.
@@ -178,6 +200,7 @@ The first playable is: title → the Kiln → a fire → the first stage of the 
 ```
 node v2/tools/build.js              // writes v2/index.html
 node v2/tools/test_rule.js          // the rule against the rule sheet
+node v2/tools/test_book.js          // the book against the rule sheet
 node v2/tools/lab.js sentence=kiln n=400 skill=0.4 hpR=22     // bots on the real rule code
 node v2/tools/test_play.js          // plays the built page in a browser with real taps (planned)
 ```
