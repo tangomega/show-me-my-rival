@@ -80,6 +80,7 @@
     var F = sc.F, S = sc.stage, church = S.church, d, w, x;
     if (church) { S.st.anchor = R.NightSets.at(was); d = (R.NightSets.at(F) - S.st.anchor) / R.NightSets.PACE; w = r.won ? r.push * 2.2 : 1; if (F.over) d *= 0.8; }
     else { d = undefined; w = r.dmg || (r.ev.indexOf('sword') >= 0 ? 7 : 2); }
+    S.finish = !!(church && F.over && F.over.winner === 'p');            // the blow that puts him out of his gate may have moves of its own (flag 'z')
     yield* S.exchange({ p: r.p, r: r.r, won: r.won, w: w, dmg: r.dmg || r.push, last: !!(F.over && F.room === 'kiln') }, { push: d, hit: function () {
       sc.view = N.clone(F); if (!F.over && F.fresh) { sc.view.p.hand = N.clone(was.p.hand); sc.view.r.hand = N.clone(was.r.hand); sc.view.p.hand[r.p]--; sc.view.r.hand[r.r]--; }
       sc.view.now = null; sc.line = told(r, F); sc.lineC = r.won === 'r' ? 18 : 0; if (r.won) buzz(r.won === 'r' ? [30 + Math.min(60, w * 7)] : [12]);

@@ -52,7 +52,7 @@
 
   // ------------------------------------------------------------------ coming in
   N.enter = {
-    n_nave: function* (S) { S.busy = true; S.st.breathe(false); yield* S.M.enter(); S.busy = false; S.st.breathe(true); },
+    n_nave: function* (S) { S.busy = true; S.st.breathe(false); if (R.NaveEnter) yield* R.NaveEnter(S); else yield* S.M.enter(); S.busy = false; S.st.breathe(true); },
     // the one in the seat gets up. It is you.
     n_gate: function* (S) {
       var k = S.kit, P = S.P, V = S.V, x = S.mid; S.busy = true; S.st.breathe(false);
@@ -66,6 +66,7 @@
 
   // ------------------------------------------------------------------ he is beaten, and still there
   N.kneel = function* (S) {
+    if (S.name === 'n_nave' && R.NaveDeeds && R.NaveDeeds.kneel) { yield* R.NaveDeeds.kneel(S); S.kneeling = true; return; }
     var k = S.kit, P = S.P, V = S.V, E = R.Engine, x; S.busy = true; S.st.breathe(false); k.reset(); E.timeScale = 1; S.over = 'p'; P.free = V.free = true; V.hidden = false; V.y = P.y = 0;
     if (S.church) {                                                   // the gate gives way behind him; the day stands in it; he crawls back to the threshold
       k.halt(P); k.halt(V); k.face(P, V.x + 99);
@@ -119,5 +120,5 @@
       betray: function* (S) { var k = S.kit, P = S.P, V = S.V, d = V.x > P.x ? 1 : -1; cam(S, 1.5, V.x - d * 8); k.play(P, 'walk'); k.go(P, V.x - d * 24, 0.5, k.eIO); yield 0.55; k.play(P, 'bow', 0.4, 0, 2); yield 0.6; k.play(V, 'rise', 0.6); yield 0.7; k.dark(0.4); k.play(P, 'lock', 0.1); sfx('clang', 1.4, 0.6); yield 0.12; V.white = 40; V.hurt = 0.5; S.flare(1.4, 1.2); S.jolt(1); k.shake(5); k.hold(0.14); sfx('ember', 0.4); sfx('hit', 0.7); k.burst('ember', V.x - d * 10, -26, 16, -PI / 2, 2.4, 1.8); k.pose(V, 'hit', 1); yield 0.5; for (var i = 0; i < 3; i++) { k.burst('ember', V.x - d * 10, -26, 6, -PI / 2, 2, 1.4); V.hurt = 0.1; k.shake(2); sfx('ember', 0.5 + i * 0.1); yield 0.3; } k.play(V, 'death', 0.9, 1); k.go(P, P.x - d * 12, 0.3); k.dark(0); yield 1; k.play(P, 'idle', 0.3); }
     }
   };
-  N.act = function* (S, deed) { S.kneeling = false; S.kit.face(S.P, S.V.x); yield* (S.church ? ACT.church : S.name === 'n_road' ? ACT.road : ACT.kiln)[deed](S); };
+  N.act = function* (S, deed) { S.kneeling = false; S.kit.face(S.P, S.V.x); if (S.name === 'n_nave' && R.NaveDeeds && R.NaveDeeds[deed]) { yield* R.NaveDeeds[deed](S); return; } yield* (S.church ? ACT.church : S.name === 'n_road' ? ACT.road : ACT.kiln)[deed](S); };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

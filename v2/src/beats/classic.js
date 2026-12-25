@@ -64,7 +64,7 @@
     S.pick = function (cell, side, o) {
       var i, m, w, best = null, bw = -99;
       for (i = 0; i < set.moves.length; i++) {
-        m = set.moves[i]; if (m.cell !== cell || (m.who !== 'x' && m.who !== side) || (m.last && !o.last)) continue;
+        m = set.moves[i]; if (m.cell !== cell || (m.who !== 'x' && m.who !== side) || (m.last && !o.last && !S.finish)) continue;
         w = Math.random() + Math.min(3, (tick - m.used) * 0.5); if (m.last) w += 9; if (m.heavy !== !!o.heavy) w -= m.heavy ? 2.5 : 1.2; if (m.light && o.heavy) w -= 4; if (o.id || S.want) w += m.id === (o.id || S.want) ? 99 : 0;
         if (w > bw) { bw = w; best = m; }
       }
