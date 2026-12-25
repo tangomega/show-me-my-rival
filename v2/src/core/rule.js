@@ -48,7 +48,7 @@
   // The slot a side throws when it names a kind: the heaviest live blow of that kind, the first one on a tie.
   function slotOf(F, side, k) {
     if (lets(F, side, k)) return k;               // a kind he would let go for: the letter stands for the blow (resolve and weight take it)
-    var s = F[side].slots, best = -1, bw = -1;
+    var s = F[side].slots, best = -1, bw = -1e9;
     for (var i = 0; i < s.length; i++) if (!s[i].spent && s[i].k === k) { var w = weight(F, side, i); if (w > bw) { bw = w; best = i; } }
     return best;
   }

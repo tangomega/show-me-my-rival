@@ -45,3 +45,11 @@ The exact models of the six designers (the Rival at his best mix, lazy policies,
 
 ## Fight 7
 The Nave, the Bell Tower, the Wake and the Feast are registered as slips (`R.Seven.slip`), word for word. Against a Rival who never plays a random blow, a planner wins 77, 81, 86, 79 at his health 14 and 55, 61, 53, 45 at 26; random buttons 39, 43, 66, 36 and 22, 17, 4, 10. The Wake at 14 is too easy for random buttons: one point of his health is a cliff there.
+
+## State on rule sheet 8 (25 December, after the first fresh players)
+- The Bell Tower is reworked: "The bell keeps one landed blow two exchanges, then lands it again, or on its thrower if it is beaten." Designer's notes, played fights and dropped candidates: /mnt/project-files/fights-1-to-6-2.0/bell/v2/rework.md. `node v2/tools/lab_bell.js` has its own bots.
+- The Wake and the Blood Moon change what a blow hits for only in the weight hook now, so the buttons are true (`test_shown.js` is clean for all five rooms). In the Moon a repeat of your own path weighs at most what leaves him at 1.
+- One core line changed: `slotOf` starts from -1e9, so a weight below 0 (the Moon cancelling a waiting tie bonus) still finds its slot.
+- Sheet 8 (LET GO, ties no longer by health) moved every number; about 20% of exchanges are now even ties in every room. Rough retune, 200 fights a line, random / Strike when he can / planner: Nave 18 and 0.6: 50, 68, 67 (broken: one button equals the planner). Bell Tower 24 and 0.5: 40, 39, 79. Wake 26 and 0.1: 39, 22, 69, still 24 to 26 exchanges. Feast 30 and 0.15: 15, 15, 55. Blood Moon 34 and 0: 18, 10, 57.
+- Reworks of the Kiln, the Feast and the Nave exist as designers' candidates, not built in: /mnt/project-files/fights-1-to-6-2.0/<room>/v2/rework.md. The Nave's leaned on ties by health, which sheet 8 removed. The Kiln and the Feast wait for a goal about which kind of blow lands.
+- No fresh player has played any reworked room.
