@@ -6,11 +6,12 @@
   var BL = []; (function () { var s = 7; for (var i = 0; i < 26; i++) { s = (s * 73 + 11) % 997; BL.push([4 + i * 7 + (s % 3), 8 + (s % 34), s % 5 === 0 ? 2 : 1]); } })();
   R.Fights.add({
     id: 'kiln', name: 'THE KILN', sentence: 'kiln', row: 3, hpR: 20, sloppy: 0.45, cfg: { hpP: 20 }, bookY: 20, depth: 3, music: 'kiln', fallbackMusic: 'boss',
-    look: 'kiln', enter: X.fresh(KL), update: X.tick(KL), see: X.keepHp,
+    look: 'kiln', classic: 'kiln', enter: X.fresh(KL), update: X.tick(KL), see: X.keepHp,
     // each fighter's hot iron: the kind of his last heavy blow. It blinks while he holds a heavy blow of that kind
     draw: function (g, sc) {
       var D = R.D, y = sc.rect.y, F = sc.view, S = R.Rule.sentences.kiln, on = (KL.t % 0.8) < 0.5, i, w, k, x, c;
-      D.rect(g, 0, y, R.Engine.W, 19, 1);
+      if (sc.stage.classic && !F.room.hot.p && !F.room.hot.r) return;      // nothing is hot yet: nothing to show
+      if (!sc.stage.classic) D.rect(g, 0, y, R.Engine.W, 19, 1);
       R.Font.draw(g, 'YOUR IRON', 4, y + 6, 10); R.Font.draw(g, 'HIS IRON', 176, y + 6, 18, { align: 'right' });
       for (i = 0; i < 2; i++) {
         w = i ? 'r' : 'p'; k = F.room.hot[w]; x = i ? 96 : 62; c = i ? 18 : 10;

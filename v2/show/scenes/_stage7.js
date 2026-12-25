@@ -381,7 +381,7 @@
       if (a.skid > 0) a.skid -= dt;
       if (a.hidden) return;
       if (a.trail > 0) a.trail -= dt;
-      if (a.trail > 0 && (sp > 90 || a.yt < a.yd)) { a.gAcc += dt; if (a.gAcc > 0.024) { a.gAcc = 0; ghost(a, 0, 0.15); } }
+      if (a.trail > 0 && (sp > 90 || a.yt < a.yd)) { a.gAcc += dt; if (a.gAcc > 0.024) { a.gAcc = 0; if (arena && arena.ghost) ghost(a, arena.ghost[a === P ? 0 : 1], 0.09); else ghost(a, 0, 0.15); } }
       if (sp > 300) { a.dAcc += dt; if (a.dAcc > 0.03) { a.dAcc = 0; k = a.y - rnd(8, 40); line(a.x - sgn(a.vx) * 14, k, a.x - sgn(a.vx) * rnd(34, 60), k, 1, 0.09, a.tcol, 8); if (a.y === 0) puff(a.x - sgn(a.vx) * 10, a.vx * 0.12, false); } }
       else if (a.skid > 0 && a.y === 0 && sp > 34) { a.dAcc += dt; if (a.dAcc > 0.045) { a.dAcc = 0; puff(a.x + sgn(a.vx) * 9, a.vx * 0.35, false); } }
     }
@@ -472,9 +472,10 @@
       k = V.off ? P.y : Math.min(P.y, V.y);
       z = cam.zf || clamp(188 / (sep + (arena || !wh.on ? 64 : 74)), 1, 1.62);
       z = Math.max(1, Math.min(z, 170 / (72 - k)));                             // a leap needs the sky
+      if (arena && arena.bold) { z = (cam.zf ? 1 + (cam.zf - 1) * 1.5 : clamp(188 / (sep + 46), 1.2, 1.7)); z = clamp(z, 1, Math.max(1, Math.min(2, arena.bold(k)))); }      // a 2.0 room: the eye goes in further, and arena.bold says how far a leap allows
       if (arena) z += cam.creep * (0.1 + 0.02 * Math.sin(st.clock * 4));
       else z = breathing || !st.busy && !st.long && !cam.zf ? 1 : z >= 1.75 ? 2 : z >= 1.4 ? 1.5 : z >= 1.15 ? 1.25 : 1;      // whole or evenly spaced pixels wherever the picture comes to rest
-      cam.zt += (z - cam.zt) * Math.min(1, rdt * (z < cam.zt ? 12 : 8));
+      cam.zt += (z - cam.zt) * Math.min(1, rdt * (z < cam.zt ? 12 : arena && arena.bold ? 14 : 8));
       cam.punch *= Math.max(0, 1 - 7 * dt);
       d = Math.max(0, 1 - 11 * dt); cam.kx *= d; cam.ky *= d; cam.roll *= Math.max(0, 1 - 8 * dt); cam.sh *= Math.max(0, 1 - 9 * dt); if (cam.sh < 0.3) cam.sh = 0;
       n = rdt * 6; dim += clamp((arena ? 0 : (st.busy ? DIMB : DIMI)[st.act] || 0) - dim, -n * 0.6, n * 0.6); dark += clamp(darkT - dark, -n, n);
@@ -625,7 +626,7 @@
     var H = R.Art.hit7 ? R.Art.hit7.bind({ st: st, P: P, V: V, hold: hold, col: function () { return curCol; }, off: function () { return !hd || ff; }, body: function (g, a, x, y, m, c, old) { if (!hdBody(g, a, x, y, m, c)) drawGhost(g, a.def, a.who, a.clip, frameOf(a), a.flip, old, 0, x, y); } }) : { peak: no, slabs: no, chips: no, dust: no, gash: no, after: no, lamp: no, hush: no, hot: no, speed: no, gust: no };      // the weight of a blow: H.peak(), H.slabs() ... (ART7.md, "Blows")
     var hd = null;                             // the three layers of R.Lens7, in the seventh fight's own places
     function view() {                          // integer camera: whole source pixels, both fighters kept on screen
-      var z = clamp((cam.zt + cam.punch) * (st.near || 1), 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27, k, a, b, jolt = arena ? 0 : clamp(Math.round(cam.roll + tilt), -5, 5);      // a tilt would break every upright line: outside the rooms it is a sideways jolt of whole pixels
+      var z = clamp((cam.zt + cam.punch) * (st.near || 1), 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = arena && arena.bold ? 23 : 27, k, a, b, jolt = arena ? 0 : clamp(Math.round(cam.roll + tilt), -5, 5);      // a tilt would break every upright line: outside the rooms it is a sideways jolt of whole pixels
       if (arena && Math.abs(cam.roll + tilt) > 0.6 && sw > 166) sw = 166;
       if (framed()) sw = clamp((cam.up + cam.low) * W / cv.height, sw, W);
       if (!P.free && !V.free && !V.off && !P.hidden && !V.hidden) {

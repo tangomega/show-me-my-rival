@@ -71,6 +71,22 @@
     yield* finish(F.over);
   }
 
+  // The detailed stage (src/beats/classic.js) plays an exchange itself, with its own sounds, holds and shakes, and says when the blow lands.
+  function* detailed(res, w, last) {
+    var F = sc.F, v = sc.view, i, bk = R.Book && R.Book.say ? R.Book.say(res) : null;
+    sc.wide = 1;
+    yield* sc.stage.exchange({ p: res.p.k, r: res.r.k, won: res.won, w: w, dmg: res.dmg, last: last }, { hit: function () {
+      v.p.hp = F.p.hp; v.r.hp = F.r.hp; v.pot = F.pot;
+      for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'hurt' && res.ev[i].why !== 'hit') v[res.ev[i].side].hp += res.ev[i].n;
+      if (E.buzz && res.won) E.buzz(res.won === 'r' ? [20 + Math.round(Math.min(1, w / 12) * 60)] : [10]);
+      sc.line = line(res);
+    } });
+    if (!last) sc.wide = 0;
+    if (bk && !res.over && def0().bookSay !== false) { sc.line = bk[0]; sfx('type'); yield 1.1; if (bk[1]) { sc.line = bk[1]; yield 1.3; } }
+    if (res.torn) { sc.line = (res.torn.side === 'p' ? 'YOUR ' : 'HIS ') + WORD[res.torn.k] + ' IS TORN: IT HITS 1 LESS'; sfx('guard_break'); yield 0.9; }
+    for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'refill' && res.ev[i].side === 'p' && !res.over) { sfx('seal', { vol: 0.5 }); break; }
+  }
+
   function* show(res) {
     var F = sc.F, v = sc.view, last = res.over && res.won === res.over.winner;
     var q; if (res.let && res.let.p) for (q = 0; q < v.p.slots.length; q++) v.p.slots[q].spent = false;      // a hand let go is fresh
@@ -80,6 +96,7 @@
     sc.line = null;
     if (last) { music(null); yield 0.35; }
     var w = res.won ? res[res.won].w + res.pot : 1;
+    if (sc.stage.classic) { yield* detailed(res, w, last); return; }
     var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: res.last[res.won || 'p'], shown: res.dmg || 0, hitAt: accent() });
     var tHit = p.sec * 0.5, i;
     for (i = 0; i < p.cues.length; i++) if (p.cues[i].name === 'hit') tHit = p.cues[i].t;
@@ -171,7 +188,8 @@
       var so = { W: sc.rect.w, H: sc.rect.h, pal: R.Pal, place: def.place || {} };
       var lib = R.Beats && R.Beats.stage && !args.plain && !R.Game.plain && def.look;
       if (lib) so.place = def.look;
-      sc.stage = lib ? R.Beats.stage(so) : R.Stage0.stage(so);
+      sc.wide = 0; sc.wideK = 0;
+      sc.stage = lib && def.classic && !args.flat && R.Classic && R.Classic.ready(def.classic) ? R.Classic.stage(sc, def.classic) : lib ? R.Beats.stage(so) : R.Stage0.stage(so);
       if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       if (R.Karma && R.Karma.dress && R.Game.run) R.Karma.dress(sc.stage, R.Game.run.endings);      // his body carries the kills and betrayals so far
       sc.hud = true; sc.cover = null; sc.cardLines = null; sc.line = null; sc.sayT = 0; sc.picking = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.held = false;
@@ -182,6 +200,7 @@
     tapped: function () { if (sc.taps > 0) { sc.taps = 0; return true; } return false; },
     update: function (dt) {
       sc.stage.update(dt);
+      if (sc.wideK !== sc.wide) sc.wideK = sc.wide > sc.wideK ? Math.min(1, sc.wideK + dt * 5) : Math.max(0, sc.wideK - dt * 4);      // while the blows fall your hand slides away and the place has the whole height
       var l = sc.lag, v = sc.view;
       if (l.p > v.p.hp) l.p = Math.max(v.p.hp, l.p - dt * 14); else l.p = v.p.hp;
       if (l.r > v.r.hp) l.r = Math.max(v.r.hp, l.r - dt * 14); else l.r = v.r.hp;
@@ -196,9 +215,11 @@
       if (sc.hud) {
         var vw = def.view ? def.view(sc.view) : sc.view;
         R.Hud.his(g, vw, sc.lag.r, Rule, def.hud);
-        R.Hud.yours(g, vw, sc.lag.p, E.H - 104);
-        if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
-        if (sc.line && !sc.cardLines) { var ls = R.Font.wrap(sc.line, E.W - 8), li; D.rect(g, 0, r.y + r.h - 2 - ls.length * 10, E.W, ls.length * 10 + 2, 1); for (li = 0; li < ls.length; li++) R.Font.draw(g, ls[li], E.W >> 1, r.y + r.h - ls.length * 10 + li * 10, 10, { align: 'center' }); }
+        var dy = sc.stage.classic ? Math.round(sc.wideK * sc.wideK * (3 - 2 * sc.wideK) * 108) : 0;
+        if (sc.stage.classic) D.rect(g, 0, E.H - 105 + dy, E.W, 105, 1);
+        R.Hud.yours(g, vw, sc.lag.p, Math.min(E.H - 104 + dy, E.H - 14));
+        if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY + dy, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
+        if (sc.line && !sc.cardLines) { var ls = R.Font.wrap(sc.line, E.W - 8), li; if (sc.stage.classic) for (li = 0; li < ls.length; li++) { var lw = R.Font.width(ls[li]) + 6; D.rect(g, (E.W - lw) >> 1, r.y + r.h - 2 - (ls.length - li) * 10, lw, 11, 1); } else D.rect(g, 0, r.y + r.h - 2 - ls.length * 10, E.W, ls.length * 10 + 2, 1); for (li = 0; li < ls.length; li++) R.Font.draw(g, ls[li], E.W >> 1, r.y + r.h - ls.length * 10 + li * 10, 10, { align: 'center' }); }
       } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
       if (R.Book && R.Book.drawFight && def.bookSay !== false) R.Book.drawFight(g, sc);
       if (def.over && sc.hud) def.over(g, sc);          // drawn over the bars and buttons (the liar's cloth and the hole)
