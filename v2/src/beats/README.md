@@ -26,3 +26,15 @@ st.update(dt); st.draw(g, x, y); st.skip(); st.pose('you' | 'he', 'down' | 'knee
 Tools: `node v2/tools/beats/sheet.js out.png <move id | stances> paper 2 you|he` (every drawing of one move), `node v2/tools/beats/play.js out.png|out.rgb kiln 240` (a played sequence as the game cuts it, with times).
 
 Writing a move: see the pose format at `body()` and any move file. A move is written with the winner starting on the left.
+
+## The big moments (moment_bell.js, moment_wake.js, moment_moon.js)
+
+`R.Beats.moments.<room>({ ending, W, H })` returns a list of drawings for `stage.reel(shots)`, which gives `{ sec, cues }`; the cues
+are `break`, `land` and `end`. They are composed for a whole phone screen (180 wide, 276 to 400 high). In a fight they are played by
+`yield* R.Rooms.moment(S, sc, id, sec, oldDraw)`: over the whole screen, on a stage of their own; a tap skips after a third.
+`R.Beats.after.<room>` draws the place a moment leaves behind. The room's look calls it while `S.after` is true, so it stays for the
+rest of the fight (in the Wake the coffin is on the back of whoever carries it).
+
+A drawing may have `back/under/over(D, cam, dr)` of its own, `hide: { you, he }`, and poses with `s` (size) and `form`.
+
+Look: `node v2/tools/beats/moment.js out.png bell G`. In the built page: `node v2/tools/beats/room.js bell /tmp/out G`.
