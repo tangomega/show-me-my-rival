@@ -108,6 +108,7 @@
   //         {t:'ko',side} and whatever a sentence adds ({t:'room', ...}).
   function resolve(F, pm, rm) {
     if (F.over) return null;
+    hook(F, 'lay', { p: pm, r: rm });             // a sentence may ready a hand for the blow that was named
     var ps = typeof pm === 'number' ? pm : slotOf(F, 'p', pm), rs = typeof rm === 'number' ? rm : slotOf(F, 'r', rm);
     var P = F.p.slots[ps], Q = F.r.slots[rs];
     if (!P || !Q || P.spent || Q.spent) throw new Error('rule: that blow is not in the hand');
