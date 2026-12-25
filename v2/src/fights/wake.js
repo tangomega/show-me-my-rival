@@ -10,7 +10,7 @@
     for (i = 0; i < 7; i++) { var mx = r.x + 8 + i * 27; D.rect(g, mx, fy - 34 - (u > 0.4 ? 3 : 0), 9, 34, 4); D.poly(g, [mx - 2, fy - 34, mx + 11, fy - 34, mx + 4, fy - 48 - (u > 0.4 ? 3 : 0)], 4); }      // the mourners look up
     D.rect(g, cx - 16, fy, 32, 40, 10); D.rect(g, cx - 13, fy, 26, 37, 1);                                                                      // the grave
     R.Rooms.hood(g, cx - 34, fy, 1.8); R.Rooms.him(g, cx + 44 + (hit ? (u - 0.82) * 220 : 0), fy - (hit ? Math.sin((u - 0.82) / 0.18 * Math.PI) * 30 : 0), 1.8);
-    var px = cx - 30, py = fy - 20, ex = px + Math.cos(a) * len * (0.6 + Math.min(1, u / 0.82) * 0.4), ey = py + Math.sin(a) * len * (0.6 + Math.min(1, u / 0.82) * 0.4);
+    var px = cx - 30, py = fy - 20, ex = px + Math.cos(a) * len * (0.6 + Math.pow(Math.min(1, u / 0.82), 3) * 0.4), ey = py + Math.sin(a) * len * (0.6 + Math.pow(Math.min(1, u / 0.82), 3) * 0.4);
     D.line(g, px, py, ex, ey, 18, 2);                                                                                                           // the red strap
     D.poly(g, [ex - 9, ey - 16, ex + 9, ey - 16, ex + 12, ey + 6, ex + 6, ey + 18, ex - 6, ey + 18, ex - 12, ey + 6], 1); D.rect(g, ex - 1, ey - 8, 2, 16, 23); D.rect(g, ex - 5, ey - 2, 10, 2, 23);
     if (hit) for (i = 0; i < 6; i++) D.line(g, ex, ey, ex + Math.cos(i) * 26, ey + Math.sin(i * 1.7) * 22, 10, 1);
