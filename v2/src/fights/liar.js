@@ -10,6 +10,9 @@
   'use strict';
   var WHITE = { ink: 'blade', mask: 'ink', red: 'blade' }, SHOT = 3, BX = { S: 2, G: 61, F: 121 };
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* silent */ } }
+  function glass(on) { try { if (R.Audio.glass) R.Audio.glass(on); } catch (e) { /* silent */ } }
+  function bang() { try { if (R.Audio.gunshot) R.Audio.gunshot(); else { R.Audio.sfx('clang', { vol: 1.2, pitch: 1.9 }); R.Audio.sfx('hit', { vol: 1.1, pitch: 1.6 }); } } catch (e) { /* silent */ } }
+  var GAP = [70, 56, 42, 28, 14, 0, 0];             // how much further apart than sword distance the two stand, by his stage: ten paces down to arm's length
   function mem() { var d = R.Save.data; d.liar = d.liar || { hole: null, met: 0 }; return d.liar; }
   // The one lie of this fight 7, kept in the run so that a reload or a fall cannot move it or bring it back.
   function lieOf(run, rng) {
@@ -38,7 +41,7 @@
     var k = sc.choice; sc.choice = null; sc.picking = false; sc.pressed = null;
     m.hole = k; m.met = (m.met || 0) + 1; R.Save.commit();
     L.flash = 0.07; L.gun = 'hand';
-    sfx('clang', { vol: 1.2, pitch: 1.9 }); sfx('hit', { vol: 1.1, pitch: 1.6 }); E.shake(5, 0.18); if (E.hitStop) E.hitStop(0.12); if (E.buzz) E.buzz([60]);
+    bang(); E.shake(5, 0.18); if (E.hitStop) E.hitStop(0.12); if (E.buzz) E.buzz([60]);
     R.Rule.hurt(F, 'p', SHOT, null); sc.view = R.Liar.view(F);
     if (sc.stage.pose) sc.stage.pose('you', 'recoil');
     sc.say('HE SHOT YOU THROUGH YOUR ' + R.NAME[k] + ': ' + SHOT);
@@ -113,7 +116,7 @@
       else { he = at(mixPose(HE.stand, HE.bow, (t - 21.6) / 1), 68, t > 21.3 ? -1 : 1); you = at(YOU.fall, YX - 10, 1); }
       return { you: you, he: he, cam: cam, fx: fx, front: 'you' };
     }
-    sc.hud = false; try { R.Audio.music(null, 1.5); } catch (e) { /* silent */ }
+    sc.hud = false; glass(false); if (st.lock) st.lock(null); try { R.Audio.music(null, 1.5); } catch (e) { /* silent */ }
     sc.cover = function (g) {
       var D = R.D, r = sc.rect, q = Math.floor(X.t * 12) / 12, o = st.render(drawing(q)), d, j, c;
       if (!X.canvas) { X.canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(o.W, o.H) : document.createElement('canvas'); X.canvas.width = o.W; X.canvas.height = o.H; X.img = X.canvas.getContext('2d').createImageData(o.W, o.H); }
@@ -143,7 +146,7 @@
     }
     X.text = null; yield* run(17.2, false);
     X.text = 'THIS IS NOT THE LIE EITHER.'; yield* run(18.6, false);
-    X.text = null; X.hole = true; sfx('clang', { vol: 1.2, pitch: 1.9 }); sfx('hit', { vol: 1.2, pitch: 1.5 }); E.shake(5, 0.2); if (E.hitStop) E.hitStop(0.14); if (E.buzz) E.buzz([80]);
+    X.text = null; X.hole = true; bang(); E.shake(5, 0.2); if (E.hitStop) E.hitStop(0.14); if (E.buzz) E.buzz([80]);
     yield* run(21.4, false);
     X.text = 'THANK YOU FOR GETTING UP.'; sfx('seal', { pitch: 0.5, vol: 0.5 });
     yield* run(23.2, false);
@@ -187,7 +190,8 @@
         if (sc.F.room.gun >= 1) gun(sc, false);
         sc.L = { hold: 0, gun: (mem().hole && sc.F.room.gun < 1) ? 'floor' : null, flash: 0, shot: !!(run && run.liar && run.liar.shot), said: 0 };
         if (sc.stage.setFar) sc.stage.setFar(far(n));
-        if (sc.stage.dress) sc.stage.dress('he', WHITE);       // in this form he wears white
+        if (sc.stage.dress) sc.stage.dress('he', WHITE);
+        if (sc.stage.lock) sc.stage.lock({ size: 'wide', gap: GAP[n - 1] || 0 });      // the camera never moves in this form       // in this form he wears white
         sc.view = R.Liar.view(sc.F); if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);      // whoever made F: nothing shows through the cloth
       },
       intro: function* (sc) {
@@ -197,7 +201,8 @@
         if (run && run.liar) { run.liar.shot = true; R.Game.saveFight(sc.F, null); }
       },
       ready: function* (sc) {
-        var seen = R.Save.data.seen;
+        var seen = R.Save.data.seen, run = R.Game.run, es = run && ((run.seven && run.seven.endings) || run.endings) || [], first = es.indexOf('F');
+        if (n === 1 && first >= 0 && !sc.L.thanked) { sc.L.thanked = true; sc.say('THANK YOU FOR HELPING ME UP IN FIGHT ' + ['I', 'II', 'III', 'IV', 'V', 'VI'][first] + '.'); yield 2.0; sc.line = null; }
         if (seen.cloth || !sc.F.room.cloth) return;
         seen.cloth = true;
         yield* tapCard(sc, ['THE CLOTH', 'ONE OF HIS SIX BLOWS IS WRAPPED. IN ONE OF HIS STAGES IT IS NOT WHAT IT SHOWS. THROWN, IT IS SEEN FOR WHAT IT WAS.', 'A TIE COUNTS WHAT HIS BLOWS TRULY ARE.']);
@@ -205,6 +210,7 @@
       update: function (sc, dt) {
         var L = sc.L, r = sc.F.room, hole = mem().hole || 'F';
         if (L.flash > 0) L.flash -= dt;
+        glass(!!(r.cloth && !sc.F.over && sc.hud && !sc.cardLines && L.shot));      // one thin tone while a blow is wrapped, lie or not
         if (r.gun !== 1 || !sc.picking) { L.hold = 0; return; }
         // Your one lie: hold the button with the hole instead of tapping it.
         if (sc.held && sc.pressed === hole) {
@@ -236,7 +242,7 @@
         for (i = 0; i < res.ev.length; i++) {
           ev = res.ev[i];
           if (ev.t === 'room' && ev.what === 'gun') {
-            sc.L.flash = 0.06; sfx('clang', { vol: 1.1, pitch: 1.9 });
+            sc.L.flash = 0.06; bang();
             sc.say('YOUR ' + N[ev.shows] + ' WAS A ' + N[ev.truth] + (ev.landed ? '. THAT WAS YOURS.' : '. HE SAW IT.')); yield 1.8;
           }
           if (ev.t !== 'room' || ev.what !== 'cloth') continue;
@@ -255,10 +261,35 @@
           } else { sc.say('THE CLOTH FALLS: ' + N[ev.truth] + '. NOT THIS ONE.'); yield 1.2; }
         }
         if (R.Game.run && R.Game.run.liar) R.Liar.told(R.Game.run.liar, sc.F);
+        // He talks to the one holding the phone. Every line is a fact.
+        var F = sc.F, L = sc.L, ks = ['S', 'G', 'F'], save = null;
+        if (F.over) return;
+        // The victory that is taken back. In his last stage he cannot fall before he has lied (the rule's floor). If your
+        // blow would have put him down while the false blow is still in his hand, the ending begins, and he gets up
+        // through it: he promised. It is no lie of his, it only comes if you are that fast, and it tells you the truth:
+        // the wrapped blow is the one.
+        if (!L.refused && res.won === 'p' && F.r.hp === 1 && F.room.must && F.room.lie && F.room.cloth && res.p.w + res.pot > res.dmg) {
+          L.refused = true; glass(false);
+          try { R.Audio.music(null, 0.2); } catch (e) { /* silent */ }
+          if (sc.stage.pose) sc.stage.pose('he', 'kneel');
+          sfx('final_blow'); yield 0.9;
+          sc.cardLines = ['THE BLOW THAT PUTS HIM DOWN IS THE ENDING', res.p.k === 'S' ? 'YOU KILLED HIM' : res.p.k === 'G' ? 'YOU SPARED HIM' : 'YOU BETRAYED HIM']; sc.cardOpt = { head: true };
+          yield 2.2;
+          sfx('guard_break', { vol: 0.8, pitch: 0.6 }); R.Engine.shake(3, 0.2);
+          if (sc.stage.pose) sc.stage.pose('he', 'rise');
+          yield* tapCard(sc, ['NOT YET', 'I HAVE NOT LIED TO YOU. I PROMISED I WOULD.', 'HE STANDS AT 1 UNTIL THE WRAPPED BLOW IS THROWN.']);
+          try { R.Audio.music(sc.def.music, 0.6); } catch (e) { /* silent */ }
+        }
+        if (n === 3 && !L.saidHp && res.won === 'r') { L.saidHp = true; sc.say('YOU HAVE ' + F.p.hp + ' LEFT.'); yield 1.5; }
+        if (n >= 5 && !L.saidSave && F.p.thrown === 4) {
+          for (i = 0; i < 3; i++) if (R.Rule.left(F, 'p', ks[i]) === 2) save = ks[i];
+          if (save) { L.saidSave = true; sc.say('YOU ARE SAVING YOUR ' + N[save] + 'S. I UNDERSTAND.'); yield 1.8; }
+        }
       },
       // The stage is over, won or lost: a lie that was thrown is never thrown again, one he did not get to throw moves on.
       outro: function* (sc) {
         var run = R.Game.run;
+        glass(false); if (sc.stage.lock) sc.stage.lock(null);
         if (run && run.liar) R.Liar.told(run.liar, sc.F);
         // After the blow that ends the whole fight the mask comes off. ('seven' calls this outro in its last stage only.)
         if (R.Unmask && run && (run.seven || run.fight >= run.order.length - 1)) yield* R.Unmask.play(sc, { open: edgeOn, pose: 'kneel' });

@@ -22,16 +22,16 @@ function png(c, scale, file) {
 module.exports = { canvas, png, R };
 if (require.main === module) {
   const SIX = [['SSSSSS', 'S'], ['GGGGGG', 'G'], ['FFFFFF', 'F'], ['SFSSFS', 'S'], ['SSSSGS', 'S'], ['SGFGSF', 'F'], ['FFSFSF', 'F'], ['SFSSFS', 'G']];
-  const cw = 110, ch = 120, c = canvas(cw * SIX.length, ch * 3);
+  const cw = 120, ch = 135, c = canvas(cw * SIX.length, ch * 3);
   R.D.rect(c.g, 0, 0, c.w, c.h, 1);
   SIX.forEach((r, i) => {
     const rec = { endings: r[0].split(''), most: r[1] }, x = i * cw;
-    R.D.rect(c.g, x, 108, cw, 1, 4); R.D.rect(c.g, x, ch + 108, cw, 1, 4); R.D.rect(c.g, x, 2 * ch + 108, cw, 1, 4);
-    R.Fig.draw(c.g, { who: 'p', pose: 'idle', x: x + 18, y: 108, s: 1, cols: { body: 11, inner: 12, blade: 23, dark: 1 } });
-    R.Under.draw(c.g, rec, { x: x + 76, y: 108, flip: true, t: 0.3, still: true });
-    R.Under.draw(c.g, rec, { x: x + 76, y: ch + 108, flip: true, t: 0.3, still: true, pose: 'hitS', to: { x: x + 20, y: ch + 80 } });
-    R.Fig.draw(c.g, { who: 'p', pose: 'recoil', x: x + 14, y: ch + 108, s: 1, cols: { body: 11, inner: 12, blade: 23, dark: 1 } });
-    R.Under.draw(c.g, rec, { x: x + 60, y: 2 * ch + 108, flip: true, t: 0.3, still: true, flat: 10, up: 3.5 });
+    R.D.rect(c.g, x, 124, cw, 1, 4); R.D.rect(c.g, x, ch + 124, cw, 1, 4); R.D.rect(c.g, x, 2 * ch + 124, cw, 1, 4);
+    R.Fig.draw(c.g, { who: 'p', pose: 'idle', x: x + 18, y: 124, s: 1, cols: { body: 11, inner: 12, blade: 23, dark: 1 } });
+    R.Under.draw(c.g, rec, { x: x + 76, y: 124, flip: true, t: 0.3, still: true });
+    R.Under.draw(c.g, rec, { x: x + 76, y: ch + 124, flip: true, t: 0.3, still: true, pose: 'hitS', to: { x: x + 20, y: ch + 80 } });
+    R.Fig.draw(c.g, { who: 'p', pose: 'recoil', x: x + 14, y: ch + 124, s: 1, cols: { body: 11, inner: 12, blade: 23, dark: 1 } });
+    R.Under.draw(c.g, rec, { x: x + 60, y: 2 * ch + 124, flip: true, t: 0.3, still: true, flat: 10, up: 3.5 });
   });
   const out = process.argv[2] || path.join(__dirname, 'out', 'under.png');
   png(c, +(process.argv[3] || 3), out); console.log(out);

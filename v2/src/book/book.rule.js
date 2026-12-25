@@ -1,9 +1,10 @@
 // SHOW ME MY RIVAL 2.0 - R.Book, the rule (pure): what he writes about you, and what it does (rule sheet v3, "The book").
 //   He writes a page when two blows of yours that land on him one after the other are of one kind (what he lands in
-//   between does not count). His answer to that kind then hits 2 harder.
+//   between does not count). His answer to that kind then hits 1 harder (rule sheet v9; it was 2).
 //   Beat that answer twice and the page is yours: that kind hits 1 harder for you until the fight ends, and the page
 //   is banked for fight 7, where each banked page is one sure hit of 3 at the start, three at most.
-//   At a fire you may burn a page he still holds; that fire then heals 2 less.
+//   At a fire you pick one of three: MEND a tear, BURN a page he holds (the next fight starts 2 health down), or
+//   LEAN (until the next fire one kind of yours hits 2 harder and another 1 lighter). The fire is book.scene.js.
 // A page is a fact: it has no odds and nothing about it is hidden. Lab: project files dossier/book-2.0/RESULTS.md.
 //
 // In a fight the book lives in F.book (plain JSON), and its weights are slot bonuses, so R.Rule.weight shows them,
@@ -18,7 +19,7 @@
 (function (R) {
   'use strict';
   var Rule = R.Rule, MOVES = R.MOVES;
-  R.Cfg.book = { page: 2, turned: 1, cracks: 2, burn: 2, sure: 3, sureMax: 3, carry: 2 };
+  R.Cfg.book = { page: 1, turned: 1, cracks: 2, burn: 2, sure: 3, sureMax: 3, carry: 2, leanUp: 2, leanDown: 1 };   // page was 2 until sheet v9
   function num(F, key) { var c = F && F.cfg && F.cfg.book; return c && typeof c[key] === 'number' ? c[key] : R.Cfg.book[key]; }
   function answer(k) { return R.LOSES_TO[k]; }                  // his kind that beats your k
   function add(F, side, kind, n) { var s = F[side].slots; for (var i = 0; i < s.length; i++) if (s[i].k === kind) s[i].bonus = (s[i].bonus || 0) + n; }
@@ -98,9 +99,11 @@
     B.banked = 0;
     return hits;
   }
+  // LEAN, chosen at a fire: put into a fight that is about to begin. Never below 1: R.Rule.weight sees to that.
+  function lean(F, up, down) { if (MOVES.indexOf(up) >= 0) add(F, 'p', up, num(F, 'leanUp')); if (MOVES.indexOf(down) >= 0 && down !== up) add(F, 'p', down, -num(F, 'leanDown')); }
   // The run is over: the pages that go with him into your next one (the newest).
   function carry(B) { return B.held.slice(-R.Cfg.book.carry); }
 
   R.Book = { answer: answer, open: open, step: step, pages: pages, wouldWrite: wouldWrite,
-    start: start, enter: enter, leave: leave, burn: burn, cash: cash, carry: carry, sane: sane };
+    start: start, enter: enter, leave: leave, lean: lean, burn: burn, cash: cash, carry: carry, sane: sane };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

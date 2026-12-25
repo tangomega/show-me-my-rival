@@ -30,6 +30,8 @@ R.Seven.form('duel', { steps: [
 ] });
 ```
 - `sentence` is an id registered with `R.Rule.sentence`. One form, one sentence in words; the steps make it harder through `room` and `cfg`, never by adding a second sentence.
+- **A stage may change one thing about the form's rule, said in one short line.** Players of the duel and the hunt scored "stages feel different" 2 to 3 of 10 when a form had one sentence for all stages. So a step may carry `line:'TONIGHT HE THROWS IT BACK AT ONCE'` (capitals, one line of 28 letters, two at most) and make it true through `room` or `cfg` alone. The frame shows the form's sentence once in a fight 7 and the step's line at the start of that stage, every time. The line must be a fact for the whole stage. No second system: one number or one switch of the same rule.
+- A form may also give `won(sc, over)` and `lost(sc, over)`, generators the frame plays after every won or lost stage of the form (the duel's are `R.Duel.won` and `R.Duel.lost`).
 - `fight` is the id given to `R.Fights.add` for the screen side (place, intro, `on`, outro).
 - `hpR`, `sloppy`, `depth` are optional. Left out: his health by stage is `R.Seven.TUNE.HPR` = 14, 16, 18, 20, 22, 24, 26 and he never plays sloppily.
 - A step that is missing falls back to the highest step that exists, then to the shared rule alone, so the whole fight can be played from the first day.
@@ -56,7 +58,8 @@ carry = R.Seven.rest(F)                // the stage is won
 a = R.Seven.again(entry, falls)        // the player fell: a.carry (what he gets up with), a.pages, a.short, a.lifted
 ```
 - Every stage is a checkpoint. You get up where the stage began.
-- Every stage starts at full health and with tears mended, like every fight of the run (rule sheet v2: health is per fight). Marks stay.
+- Every stage starts at full health. Getting up mends the tears of the lost try; a won stage mends one tear (rule sheet v7). Marks stay.
+- A fall never makes the stage you fell in harder. It is paid later: each fall gives him 1 more health in every later stage, 3 at most from falls inside fight 7, beside 3 at most from the deaths of fights 1 to 6, which fight 7 reads from `R.Game.run.deaths` (rule sheet v8; `carry.deaths`, `carry.before`; pass the old carry to `R.Seven.rest(F, entry)`).
 - He keeps what he learned: `a.pages` (one page a fall, two a stage at most) is for the book. `a.short` says his finishing blow has been seen in full in this stage and plays as a cut.
 - In the last stage (and the seventh) his blows carry the six endings: every second ending of a kind, rounded up, adds 1 to both of his blows of that kind (`slots[].bonus`, so it shows in the weight on his blows). His hand stays two of each.
 
@@ -67,6 +70,8 @@ a = R.Seven.again(entry, falls)        // the player fell: a.carry (what he gets
 | Random buttons | 8 to 10 | 160 to 180 |
 | Plans 3 blows ahead | 4 to 5 (pure run 5.5) | 110 to 145 |
 | Plans 4 blows ahead | 3.5 to 4 | 100 to 115 |
+
+With the forms joined and the death rule of sheet v7 (16 fights a line, planner 3 ahead): Cruel SFSSFS 3.7 falls in 88 exchanges, duel GGSGFG 4.6 in 130, liar FFGFSF 6.3 in 137, pure duel GGGGGG 9.9 in 223.
 
 Target for a form's step, so that these hold with the sentence on: a player who plans 3 blows ahead wins a step about 2 times in 3 early and 1 in 2 at the last stage. Check with `node v2/tools/lab_seven.js endings=GGGGFG only=1 n=100`.
 
