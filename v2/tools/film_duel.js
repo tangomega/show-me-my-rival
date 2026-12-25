@@ -64,7 +64,7 @@ function inPage() {
   const browser = await chromium.launch(), errors = [];
   const open = async step => { const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 1 }), page = await ctx.newPage();
     page.on('pageerror', e => errors.push(String(e && e.stack || e))); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    await page.addInitScript(inPage); await page.goto('file://' + path.resolve(__dirname, '..', 'index.html') + '?plain&fight=duel' + step + 'p');
+    await page.addInitScript(inPage); await page.goto('file://' + path.resolve(__dirname, '..', 'index.html') + '?plain&fight=duel' + ({ 1: 1, 2: 2, 3: 2, 4: 3, 5: 3, 6: 4, 7: 4 })[step] + 'p'      /* the old seven steps, on the four stages */);
     await page.evaluate(() => { window.__step(20); return window.__ready(); }); return page; };
   const save = (name, url) => { const f = path.join(OUT, name + '.jpg'); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); console.log('wrote ' + f); };
   for (const job of jobs) {

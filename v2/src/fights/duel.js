@@ -219,10 +219,10 @@
   function enterAs(n) { return function (sc) { sc.duelStood = false; if (!R.DuelStage || !R.Beats || !R.Beats.body) return; sc.stage = R.DuelStage.stage({ W: sc.rect.w, H: sc.rect.h, sc: sc, step: n }); sc.stage.thumb = function () { return thumbS; }; }; }
   R.Bus.on('exchange', function (e) { var sc = R.Scenes && R.Scenes.fight, st = sc && sc.stage && sc.stage.after ? sc.stage : null; if (st && e.form === 'duel') st.res = e.res; });
   var i, def;
-  for (i = 1; i <= 7; i++) {
+  for (i = 1; i <= R.Duel.STEPS.length; i++) {
     def = R.Duel.STEPS[i - 1];
     // 'duel3': what fight 7 borrows (its arena is the place). 'duel3p': the same step alone, in the plain place.
-    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, enter: enterAs(i) });
-    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, place: PLACE, enter: enterAs(i) });
+    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', cfg: { letGo: false }, hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, enter: enterAs(def.look || i) });
+    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', cfg: { letGo: false }, hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, place: PLACE, enter: enterAs(def.look || i) });
   }
 })(globalThis.RIVAL = globalThis.RIVAL || {});
