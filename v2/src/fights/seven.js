@@ -16,7 +16,7 @@
     hunt: { bg: [18, 16, 1], accent: 10 }, duel: { bg: [9, 27, 25], accent: 22 }, liar: { bg: [29, 28, 1], accent: 30 }, cruel: { bg: [2, 1, 1], accent: 17 },
     nave: { bg: [5, 3, 1], accent: 21 }, tower: { bg: [7, 4, 2], accent: 24 }, kiln: { bg: [24, 15, 1], accent: 21 }, wake: { bg: [26, 25, 1], accent: 27 }, feast: { bg: [16, 15, 1], accent: 20 }, moon: { bg: [17, 3, 1], accent: 18 }
   };
-  var def = { id: 'seven', seven: true }, wrapped = false, built = -1, was = null;
+  var def = { id: 'seven', seven: true }, built = -1, was = null;
 
   function query() { var q = ''; try { q = window.location.search || ''; } catch (e) { q = ''; } return q; }
   function state() {
@@ -30,19 +30,13 @@
     }
     return run.seven;
   }
-  function wrap() {
-    var G = R.Game; if (wrapped || !G) return; wrapped = true;
-    var done = G.fightDone;
-    G.fightDone = function (d, over, ending, F) { if (d && d.seven) return stageDone(done, over, ending, F); return done.apply(G, arguments); };
-  }
   function clear() { for (var k in def) if (k !== 'id' && k !== 'seven') delete def[k]; }
   // Make `def` the stage the run stands in. Called whenever the scene asks for the fight 'seven'.
   function sync() {
-    wrap();
     var sv = state(); if (!sv) return def;
     var plan = S.of(sv.endings), st = S.stage(plan, sv.n, sv.carry, sv.form), s = st.stage, base = st.fight && R.Fights.all[st.fight], k;
     clear();
-    if (base) for (k in base) if (k !== 'id' && k !== 'intro' && k !== 'outro' && k !== 'enter') def[k] = base[k];
+    if (base) for (k in base) if (k !== 'id' && k !== 'intro' && k !== 'outro' && k !== 'enter' && k !== 'roomFor' && k !== 'done') def[k] = base[k];
     var slip = s.kind === 'slip', lastOne = sv.n === plan.stages.length;
     def.name = slip ? ROOM[s.room] : NAME[plan.form] + ' ' + ROMAN[s.step];
     def.form = plan.form; def.stage = sv.n; def.sentence = st.opts.sentence; def.cfg = st.opts.cfg; def.room = st.opts.room;
@@ -51,16 +45,19 @@
     var P7 = R.Places7 && R.Beats && R.Beats.stage ? R.Places7 : null, before = 0, i;
     for (i = 0; i < sv.n - 1; i++) if (plan.stages[i].kind === 'slip') before++;
     def.arena = null;
-    if (P7 && (slip || !def.place)) { def.arena = def.place = P7.arena(plan.form, { broken: Math.min(3, before) }); if (s.place === 'moon' && !slip) def.arena.moon(true); }
+    if (P7 && !slip && def.look && def.look.slip && def.look.set) { def.arena = def.look; if (def.arena.broken !== Math.min(3, before)) def.arena.set(Math.min(3, before), []); }      // the form's own arena, as far broken as the fight is
+    else if (P7 && (slip || !def.look)) def.arena = def.look = P7.arena(plan.form, { broken: Math.min(3, before) });
+    if (def.arena && def.arena.moon) def.arena.moon(s.place === 'moon' && !slip);
     if (!def.place) def.place = PLACE[slip ? s.room : (s.place || plan.form)] || PLACE[plan.form];
     if (!def.music) def.music = 'boss';
     def.plan = plan; def.st = st;
+    def.done = function (over, ending, F) { stageDone(over, ending, F); };
     def.choose = function (F, rng, opts) { return S.choose(plan, F, rng, opts); };     // his choice and the player's view go through the form
     def.view = function (F) { return S.view(plan, F); };
     def.enter = function (sc) {
       if (sc.F.id !== st.opts.id) {                       // a fresh stage: his health, his hand and what you carry come from R.Seven
-        sc.F = R.Rule.newFight(st.opts); sc.view = sc.F; sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
-        if (sc.stage.setHand) sc.stage.setHand(sc.F.r.slots);
+        sc.F = R.Rule.newFight(st.opts); sc.view = S.view(plan, sc.F); sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
+        if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       }
       if (slip && def.arena && sc.F.turn > 0) def.arena.slip(P7ROOM[s.room] || s.room, { x: 0, y: 44, ang: 74, side: 1 });      // a saved fight opened again
       if (base && base.enter) base.enter(sc);
@@ -68,7 +65,7 @@
     def.intro = function* (sc) {
       if (sv.fallen !== sv.n || !sv.falls) {              // not after a fall: he does not arrive twice
         if (slip && def.arena) yield* slipIn(sc, def.arena, s); else if (slip) yield* tear(sc, s); else if (sv.n > 1) yield* cut(sc);
-        if (sv.n === 1 && base && base.intro) yield* base.intro(sc);
+        if (!slip && s.step === 1 && base && base.intro) yield* base.intro(sc);      // the form arrives once, in its first stage, wherever that falls
       } else if (slip && def.arena) def.arena.slip(P7ROOM[s.room] || s.room, { x: 0, y: 44, ang: 74, side: 1 });      // after a fall the room is simply there
       was = def.place;
       if (s.kind === 'last' && def.arena && R.Places7.walk && !sv.falls) yield* R.Places7.walk(sc, def.arena, { skip: true, sec: 0.5, each: function (room, i) { sfx('clang', { vol: 0.5, pitch: 0.7 + i * 0.08 }); } });
@@ -135,7 +132,7 @@
     sc.cardOpt = { head: true, tap: true }; yield 0.3; sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sfx('select');
   }
 
-  function stageDone(done, over, ending, F) {
+  function stageDone(over, ending, F) {
     var G = R.Game, E = R.Engine, run = G.run, sv = run.seven, plan = S.of(sv.endings);
     run.F = null; run.sealed = null; S.after(plan, sv.form, F);
     if (over.winner !== 'p') {
@@ -150,7 +147,7 @@
       G.startFight(); return;
     }
     run.seven = null;
-    done.call(G, def, over, ending, F);
+    G.fightDone(def, over, ending, F);
   }
 
   R.Fights.add(def);

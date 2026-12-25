@@ -29,6 +29,17 @@ ok(F.room.out && F.room.landed === 1 && !F.room.cloth, 'the lie is out');
 ok(F.r.slots[2].k === 'G' && F.r.slots[2].shows === undefined, 'afterwards the blow is what it shows');
 while (Rule.live(F, 'r') < 6 && !F.over) Rule.resolve(F, Rule.legal(F, 'p')[0], Rule.legal(F, 'r')[0]);
 ok(JSON.stringify(count(F, 'r')) === '{"S":2,"G":2,"F":2}' && JSON.stringify(F) === JSON.stringify(L.view(F)), 'the next hand is honest and open');
+// Your own lie, once his is out: a Guard that is truly a Strike beats his Feint, is spent as a Guard, and comes once.
+F = Rule.newFight({ sentence: 'liar', room: { wrap: 2, truth: 'S' } });
+ok(F.room.gun === 0, 'he holds the gun at first');
+F.room.gunNow = true; res = Rule.resolve(F, 'G', 4);
+ok(!res.gun && res.p.k === 'G' && res.won === 'r', 'no lie of yours before his');
+Rule.resolve(F, 'S', 2);
+ok(F.room.out && F.room.gun === 1, 'his lie out: the gun is yours');
+F.room.gunNow = true; res = Rule.resolve(F, 'G', 5);
+ok(res.gun && res.p.k === 'S' && res.won === 'p' && F.room.gun === 2 && F.p.slots.filter(s => s.k === 'G' && s.spent).length === 2, 'your Guard was a Strike and beat his Feint');
+F.room.gunNow = true; res = Rule.resolve(F, 'S', Rule.legal(F, 'r')[0]);
+ok(!res.gun && !F.room.gunNow, 'exactly once for you too');
 // Marks on his kinds must not give the wrapped blow away.
 F = Rule.newFight({ sentence: 'liar', room: { wrap: 2, truth: 'S' }, r: { marks: { S: 2 } } });
 ok(Rule.weight(F, 'r', 2) === Rule.weight(L.view(F), 'r', 2), 'marks do not show through the cloth');
