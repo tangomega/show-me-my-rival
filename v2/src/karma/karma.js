@@ -18,9 +18,9 @@
   'use strict';
   var LIT = { S: 19, G: 28, F: 30 }, PLAIN = 11, COST = 3, UP = 2.4, SINK = 0.5;
   var TEXT = {
-    put: { S: 'A STRIKE PUT IT DOWN', G: 'A GUARD PUT IT DOWN', F: 'A FEINT PUT IT DOWN' },
-    so: { S: 'SO YOU KILL IT', G: 'SO YOU GET IT UP', F: 'SO YOU BETRAY IT' },
-    hold: 'KEEP YOUR THUMB DOWN', price: 'IT COSTS 3 HEALTH', took: 'YOU TAKE 3 FROM IT', stands: 'IT STANDS', here: 'HOLD HERE', held: 'HOLD',
+    put: { S: 'A STRIKE PUT HIM DOWN', G: 'A GUARD PUT HIM DOWN', F: 'A FEINT PUT HIM DOWN' },
+    so: { S: 'SO YOU KILL HIM', G: 'SO YOU GET HIM UP', F: 'SO YOU BETRAY HIM' },
+    hold: 'KEEP YOUR THUMB DOWN', price: 'IT COSTS 3 HEALTH', took: 'YOU TAKE 3 FROM HIM', stands: 'HE STANDS', here: 'HOLD HERE', held: 'HOLD',
     sink: ['Do not let go.', 'Not alone. Please.', 'Hold. Or leave me.']
   };
   function px(g, c, x, y, w, h) { g.fillStyle = R.Pal.hex[c]; g.fillRect(x, y, w, h); }

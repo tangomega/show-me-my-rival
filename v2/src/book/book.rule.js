@@ -24,8 +24,6 @@
   function answer(k) { return R.LOSES_TO[k]; }                  // his kind that beats your k
   function add(F, side, kind, n) { var s = F[side].slots; for (var i = 0; i < s.length; i++) if (s[i].k === kind) s[i].bonus = (s[i].bonus || 0) + n; }
 
-  function shut(F) { return !!(F.room && F.room.book === 0); }      // a stage with a rule of its own to watch may ask that he writes nothing new in it
-
   function write(F, k, from, ev) {
     F.book.pages[k] = { st: 'open', cracks: 0, from: from };
     add(F, 'r', answer(k), num(F, 'page'));
@@ -47,6 +45,8 @@
       F.book.pages[k] = { st: 'turned', cracks: num(F, 'cracks'), from: 'kept' }; add(F, 'p', k, num(F, 'turned'));
     }
   }
+  // A room that asks for the same kind twice does not also punish it: its sentence says noPage.
+  function writes(F) { var s = Rule.sentenceOf(F); return !(s && s.noPage) && !(F.room && F.room.book === 0); }
   // After every exchange (called from inside R.Rule.resolve and peek, see the wrap below).
   function step(F, res) {
     var B = F.book, k, pk, pg;
@@ -61,7 +61,7 @@
       } else res.ev.push({ t: 'book', what: 'crack', k: pk, a: res.r.k, n: pg.cracks });
     }
     k = res.p.k;
-    if (B.row === k && !B.pages[k] && !shut(F)) write(F, k, 'fight', res.ev);
+    if (B.row === k && !B.pages[k] && writes(F)) write(F, k, 'fight', res.ev);
     B.row = k;
   }
   // The book rides on the rule: one wrap, put on once. peek must go through the wrapped resolve.
@@ -79,7 +79,7 @@
     return out;
   }
   // Would kind k, landing now, make him write? (For the button: a fact, since only winning is uncertain.)
-  function wouldWrite(F, k) { var B = F && F.book; return !!B && B.row === k && !B.pages[k] && !shut(F); }
+  function wouldWrite(F, k) { var B = F && F.book; return !!B && B.row === k && !B.pages[k] && writes(F); }
 
   // ---- through a run ----
   function sane(B) {
