@@ -34,6 +34,7 @@
       }
       if (s && s.text) yield* card([def.name, s.text], { head: true, tap: true });
     }
+    if (R.Book && R.Book.begin) yield* R.Book.begin(sc);
     while (!F.over) {
       var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : R.Mind.choose(F, G.rng, { depth: def.depth || 3, skill: 1 - (def.sloppy || 0) });
       sc.sealed = sealed.slot; G.saveFight(F, sealed.slot);
@@ -52,6 +53,7 @@
       if (sc.stage.setHand) sc.stage.setHand(F.r.slots);
       if (def.on) yield* def.on(sc, res);
       sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
+      if (R.Book && R.Book.after) yield* R.Book.after(sc, res);
       yield* lessons(res);
     }
     yield* finish(F.over);
@@ -171,6 +173,7 @@
         R.Hud.hand(g, sc.view, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
         if (sc.line && !sc.cardLines) { D.rect(g, 0, r.y + r.h - 12, E.W, 12, 1); R.Font.draw(g, sc.line, E.W >> 1, r.y + r.h - 10, 10, { align: 'center' }); }
       } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
+      if (R.Book && R.Book.drawFight) R.Book.drawFight(g, sc);
       if (sc.cardLines) R.Hud.card(g, r, sc.cardLines, sc.cardOpt);
     },
     down: function (x, y) {
