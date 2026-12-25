@@ -2,8 +2,8 @@
 //
 //   The blow that puts it down is the ending. A Strike kills, a Guard spares, a Feint betrays. There is no menu.
 //   To spare it you keep your thumb down while it gets up, and that costs 3 of your health. A betrayal takes 3 from it.
-//   Every ending stays: on its mask (a kill is a black crack, a betrayal lengthens the drawn smile, a mercy leaves the mask
-//   whole and opens the eyes a little), and on your hand (R.Cfg.mark more for both blows of that kind, for every such ending).
+//   Every ending stays: on its mask (the blank shield of R.Mask, never a face: a kill is a black crack, a betrayal bites a piece out of its rim, a mercy leaves
+//   a level blue line on its chin), and on your hand (R.Cfg.mark more for both blows of that kind, for every such ending).
 //
 //   ending = yield* R.Karma.ending(sc, { blow, room, endings })   -> { blow, cost: null | { side: 'p' | 'r', hp: 3 } }
 //   R.Karma.draw(g, sc)       the scene calls it each frame, after its own picture; it draws only while an ending plays
@@ -11,7 +11,7 @@
 //   R.Karma.colour(kind, n)   -> palette number of a blow of that kind with n marks
 //   R.Karma.lean(endings)     -> the kind there is most of, the later one in a tie, or null
 //   R.Karma.drawMask(g, x, y, endings, t, k)      the mask close, 40 x 50; k: 0..1 how far the last ending is made
-//   R.Karma.drawMaskMarks(g, x, y, endings)       the same small, on the body: (x, y) between its eyes
+//   R.Karma.drawMaskMarks(g, x, y, endings)       the same small, on the body: (x, y) the middle of the mask
 // It sends 'karma.ending' { blow, room, endings (with this one), cost } over R.Bus when the mark is made.
 // Pure except for the drawing and the sounds: marks, colour and lean run under plain Node.
 (function (R) {
@@ -33,42 +33,67 @@
 
   // ---------------------------------------------------------------- the mask
   // Close: 40 x 50 at (x, y), its top left. endings: all so far, the last one being made if k < 1 (k: 0..1 how far). t: the clock.
-  var ROWS = [];
-  (function () { for (var j = 0; j < 50; j++) { var u = (j - 22) / (j < 22 ? 22 : 28), w = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u), j < 22 ? 2.2 : 2.9))); ROWS.push(Math.max(3, Math.round(20 * w))); } })();
-  function drawMask(g, x, y, endings, t, k) {
-    var j, w, n = marks(endings), last = endings.length - 1, i, e, c = 0, cx = x + 20, a, b, yy, xx, len, open, sm, kk;
+  // ---------------------------------------------------------------- the mask
+  // One mask for the whole game: the blank shield of R.Mask (flat brow, cheeks, chin; no eyes, no mouth, no nose).
+  // He is never a human, so what he went through is never an expression:
+  //   a kill      a crack from the brow down, and behind it something else every time you look
+  //   a betrayal  a piece bitten out of the rim, from the side you could not be seen from
+  //   a mercy     a level line across the chin in the Guard's blue, one above the other: where your hand let it go
+  var SHAPE = (R.Mask && R.Mask.shape) || [[-0.55, 1], [0.55, 1], [0.72, 0.35], [0.5, -0.55], [0, -1], [-0.5, -0.55], [-0.72, 0.35]];
+  function halfAt(v) {                                         // half width of the shield at height v (1 brow .. -1 chin), in units of half its height
+    var P = [[1, 0.55], [0.35, 0.72], [-0.55, 0.5], [-1, 0]], i;
+    for (i = 0; i < 3; i++) if (v <= P[i][0] && v >= P[i + 1][0]) return P[i][1] + (P[i + 1][1] - P[i][1]) * (P[i][0] - v) / (P[i][0] - P[i + 1][0]);
+    return 0;
+  }
+  function shield(g, cx, top, h, endings, t, k, rim) {
+    var n = marks(endings), last = endings.length - 1, j, w, e, c = 0, f = 0, m = 0, kk, xx, len, yy, b, side, d, r, i, W = [];
     if (k === undefined) k = 1;
-    for (j = 0; j < 50; j++) { w = ROWS[j]; px(g, 10, cx - w, y + j, w * 2, 1); px(g, 9, cx + w - 3, y + j, 3, 1); px(g, 8, cx + w - 1, y + j, 1, 1); if (j > 44) px(g, 9, cx - w, y + j, w * 2, 1); }
-    px(g, 9, cx, y + 22, 1, 9); px(g, 8, cx - 1, y + 31, 3, 1);                       // the ridge of a nose that is not one
-    // the eyes: slits. Every mercy opens them by a line
-    open = n.G - (endings[last] === 'G' ? 1 - k : 0);
-    for (i = -1; i <= 1; i += 2) { a = cx + i * 9 - 4; px(g, 1, a, y + 20 - Math.round(open / 2), 8, 1 + Math.round(open)); px(g, 9, a, y + 18 - Math.round(open / 2), 8, 1); if (open >= 2) px(g, 4, a + 3, y + 20, 2, 1); }
-    // the smile: drawn on, thin. Every betrayal makes it longer, and after the edge of the mask it goes up the cheek
-    sm = 4 + 4 * (n.F - (endings[last] === 'F' ? 1 - k : 0));
-    for (i = 0; i < sm; i++) { xx = Math.min(i, 16); yy = y + 38 - (i > 8 ? Math.round((i - 8) * (i - 8) / 12) : 0); px(g, 1, cx + xx, yy, 1, 1); px(g, 1, cx - xx - 1, yy, 1, 1); }
-    // the cracks: one for every kill, from the top edge down, the first on the left
+    for (j = 0; j < h; j++) W[j] = Math.max(0, Math.round(halfAt(1 - 2 * (j + 0.5) / h) * h / 2));
+    if (rim) for (j = -1; j <= h; j++) { w = Math.max(W[Math.max(0, j - 1)] || 0, W[j] || 0, W[Math.min(h - 1, j + 1)] || 0) + 1; px(g, 1, cx - w, top + j, w * 2, 1); }
+    for (j = 0; j < h; j++) { w = W[j]; if (!w) continue; px(g, 10, cx - w, top + j, w * 2, 1); d = Math.max(1, Math.round(h / 16)); px(g, 9, cx + w - d, top + j, d, 1); if (j >= h - Math.round(h / 10)) px(g, 9, cx - w, top + j, w * 2, 1); }
     for (e = 0; e <= last; e++) {
-      if (endings[e] !== 'S') continue;
-      kk = e === last ? k : 1; a = cx - 13 + c * 5 + (c & 1) * 2; len = Math.round((13 + rnd(c) * 10 + (c % 3) * 3) * kk); xx = a;
-      for (j = 0; j < len; j++) {
-        yy = y + 2 + j; if (Math.abs(xx - cx) >= ROWS[j + 2] - 1) continue;
-        if (rnd(c * 31 + j) < 0.38) xx += rnd(c * 17 + j) < 0.5 ? -1 : 1;
-        b = j > 3 && j < len - 4 && rnd(c * 7 + (j >> 2)) < 0.5 ? 2 : 1; px(g, 1, xx, yy, b, 1);
-        if (b === 2 && (j & 3) === 1) px(g, [17, 29, 26, 16][Math.floor(t * 1.3 + c + j) & 3], xx, yy, 1, 1);      // behind it: something else every time you look
+      kk = e === last ? k : 1;
+      if (endings[e] === 'S') {                                // a crack from the brow, the first on the left
+        xx = cx - Math.round(h * 0.2) + Math.round(c * h / 9) % Math.round(h * 0.42); len = Math.round(h * (0.3 + rnd(c) * 0.22 + (c % 3) * 0.06) * kk);
+        for (j = 0; j < len; j++) {
+          yy = top + j; if (Math.abs(xx - cx) >= W[j] - 1) continue;
+          if (rnd(c * 31 + j) < 0.38) xx += rnd(c * 17 + j) < 0.5 ? -1 : 1;
+          b = h > 30 && j > 3 && j < len - 4 && rnd(c * 7 + (j >> 2)) < 0.5 ? 2 : 1; px(g, 1, xx, yy, b, 1);
+          if (b === 2 && (j & 3) === 1) px(g, [17, 29, 26, 16][Math.floor(t * 1.3 + c + j) & 3], xx, yy, 1, 1);
+        }
+        if (e === last && k < 1) px(g, 23, xx - 1, top + len, 3, 1);
+        c++;
       }
-      if (e === last && k < 1) px(g, 23, xx - 1, y + 2 + len, 3, 1);
-      c++;
+      if (endings[e] === 'F') {                                // a bite out of the rim: left, right, left, lower each time
+        side = f & 1 ? 1 : -1; yy = Math.round(h * (0.22 + 0.2 * (f >> 1)) + (f & 1) * h * 0.1); r = Math.max(2, Math.round(h * 0.11 * kk));
+        for (j = -r; j <= r; j++) { if (yy + j < 0 || yy + j >= h) continue; w = W[yy + j]; d = Math.round((r - Math.abs(j)) * 1.3) + 1; i = side < 0 ? cx - w - 1 : cx + w - d + 1; px(g, 1, i, top + yy + j, d, 1); }
+        if (h > 30) px(g, [30, 17, 30, 26][Math.floor(t * 1.1 + f) & 3], side < 0 ? cx - W[yy] + r - 1 : cx + W[yy] - r, top + yy, 1, 1);
+        f++;
+      }
+      if (endings[e] === 'G') {                                // a level blue line across the chin, each one higher
+        yy = Math.round(h * 0.9) - 1 - m * Math.max(2, Math.round(h / 14)); w = Math.max(1, Math.round((W[yy] - Math.max(1, h / 12)) * kk));
+        if (yy > 0) px(g, 28, cx - w, top + yy, w * 2, 1);
+        m++;
+      }
     }
   }
-  // Small, on the body in the fight: (x, y) is the middle of the mask between its eyes (st.face), d: 1 if it looks right.
-  function drawMaskMarks(g, x, y, endings, d) {
-    var n = marks(endings), i;
-    for (i = 0; i < Math.min(n.S, 3); i++) { px(g, 1, x - 3 + i * 3, y - 5, 1, 2 + (i & 1)); px(g, 1, x - 3 + i * 3 + (i & 1 ? -1 : 1), y - 3 + (i & 1), 1, 2); }
-    if (n.S > 3) px(g, 1, x - 4, y - 1, 1, n.S - 2);
-    if (n.F) { px(g, 1, x - 1 - Math.min(n.F, 3), y + 4, 2 + 2 * Math.min(n.F, 3), 1); if (n.F > 3) { px(g, 1, x - 5, y + 3, 1, 1); px(g, 1, x + 4, y + 3, 1, 1); } }
-    if (n.G > 1) { px(g, 1, x - 3, y - 1, 2, 1); px(g, 1, x + 1, y - 1, 2, 1); }
-  }
+  function drawMask(g, x, y, endings, t, k) { shield(g, x + 20, y, 50, endings, t, k, false); }                 // close: 40 x 50
+  function drawMaskSign(g, x, y, endings) { shield(g, x + 11, y, 25, endings, 0, 1, true); }                    // the sign in the corner of a fight: 22 x 25
+  function drawMaskMarks(g, x, y, endings) { shield(g, x, y - 5, 11, endings, 0, 1, false); }                   // small, on a body: (x, y) the middle of the mask
 
+  // What the endings so far left on his body, for a stage that can carry wounds (the move library's stage.wound):
+  // a kill is a cut that shows the place through him, a betrayal a hole in his back. A mercy leaves his body alone.
+  var CUTS = ['side', 'chest', 'arm', 'side', 'chest', 'arm'];
+  function dress(stage, endings) {
+    var i, s = 0, f = 0;
+    if (!stage || !stage.wound) return 0;
+    stage.wound(null);
+    for (i = 0; i < (endings || []).length; i++) {
+      if (endings[i] === 'S') stage.wound({ at: CUTS[s % 6], k: 'gash', size: 5 + (s > 2 ? 2 : 0), c: 'paper' }), s++;
+      if (endings[i] === 'F') stage.wound({ at: 'back', k: 'hole', size: 4 + f, c: 'paper' }), f++;
+    }
+    return s + f;
+  }
 
   // ---------------------------------------------------------------- the end of a fight
   var A = null;                                        // the ending that plays now
@@ -110,7 +135,7 @@
     else { px(g, c, x + 1, y, 1, 3); px(g, c, x + 2, y + 2, 1, 3); px(g, c, x + 3, y + 4, 1, 2); px(g, c, x + 4, y + 2, 1, 3); px(g, c, x + 5, y, 1, 3); }
   }
   function draw(g, sc) {
-    if (!A) return;
+    if (!A) { var run = R.Game && R.Game.run; if (sc.hud && sc.rect && run && run.endings && run.endings.length && !(sc.F && sc.F.over)) drawMaskSign(g, sc.rect.x + sc.rect.w - 25, sc.rect.y + 4, run.endings); return; }
     var r = sc.rect || { x: 0, y: 16, w: 180, h: 200 }, top = r.y, C = { align: 'center', shadow: 1 }, mx = 114, H = 74, i, m, n, HH = R.Engine ? R.Engine.H : top + r.h + 105, y = sc.handY !== undefined ? Math.round(sc.handY + ((sc.handH || 92) - 30) / 2) : HH - 62, mark = R.Cfg ? R.Cfg.mark : 2;
     g.globalAlpha = 0.9; px(g, 1, 0, top, 180, H); g.globalAlpha = 1; px(g, LIT[A.blow], 0, top + H, 180, 1);
     drawMask(g, 8, top + 6, A.sel ? A.endings : A.endings.slice(0, -1), A.t, A.sel ? A.k : 1);
@@ -128,6 +153,6 @@
     if (A.blow === 'G' && !A.sel && A.t > 1.1) { px(g, A.hold ? 28 : 5, 40, y, 100, 30); px(g, 1, 41, y + 1, 98, 28); px(g, 27, 41, y + 1, Math.round(98 * A.q), 28); R.Font.draw(g, A.hold ? TEXT.held : TEXT.here, 90, y + 11, A.hold ? 23 : 10, C); if (sc.F) R.Font.draw(g, 'YOUR HEALTH ' + sc.F.p.hp, 90, y - 12, A.q > 0 ? 28 : 8, C); }
   }
 
-  R.Karma = { ending: ending, draw: draw, marks: marks, colour: colour, lean: lean, drawMask: drawMask, drawMaskMarks: drawMaskMarks, playing: function () { return !!A; }, COST: COST, TEXT: TEXT };
+  R.Karma = { ending: ending, draw: draw, marks: marks, colour: colour, lean: lean, drawMask: drawMask, drawMaskMarks: drawMaskMarks, drawMaskSign: drawMaskSign, dress: dress, playing: function () { return !!A; }, COST: COST, TEXT: TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(globalThis.RIVAL = globalThis.RIVAL || {});
