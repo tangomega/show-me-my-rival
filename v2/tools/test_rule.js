@@ -91,5 +91,25 @@ function eq(a, b, msg) { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { fai
     eq(!!F.over, true, 'fight ends (' + sentence + ')');
   }
 })();
+// LET GO (rule sheet 13): with two blows or one left, a kind no longer held may be thrown from a fresh hand, for 3 health.
+(function () {
+  const start = (keep, hp, cfg) => { const F = Rule.newFight({ cfg: Object.assign({ hpP: 30, hpR: 30 }, cfg) }); F.p.slots.forEach((s, i) => { s.spent = keep.indexOf(i) < 0; }); F.p.thrown = 6 - keep.length; if (hp) F.p.hp = hp; return F; };
+  const lets = F => R.MOVES.filter(k => Rule.lets(F, 'p', k)).join('');
+  eq(lets(start([0, 1, 2])), '', 'three blows left: nobody lets go');
+  eq(lets(start([0, 1])), 'GF', 'two Strikes left: Guard or Feint');
+  eq(lets(start([0, 2])), 'F', 'a Strike and a Guard left: only the kind he does not hold');
+  eq(lets(start([5])), 'SG', 'one Feint left: Strike or Guard');
+  eq(lets(start([0, 1], 0, { letAt: 1 })), '', 'letAt 1: only with the last blow');
+  eq(lets(start([5], 0, { letGo: false })), '', 'letGo false: never');
+  let F = start([0, 1]); eq(Rule.weightOf(F, 'p', 'G'), 1, 'it weighs as a first blow');
+  let r = Rule.resolve(F, 'G', 'S'); eq([r.won, r.dmg, F.p.hp, F.r.hp, F.p.thrown, Rule.live(F, 'p')], ['p', 1, 27, 29, 1, 5], 'won: 1 to him, 3 paid, a fresh hand less one');
+  F = start([5]); r = Rule.resolve(F, 'S', 'G'); eq([r.won, F.p.hp], ['r', 26], 'lost: 3 paid and the blow taken');
+  F = start([5], 2); eq([lets(F), Rule.letPrice(F, 'p')], ['SG', 1], 'at 2 health it is allowed and costs 1');
+  Rule.resolve(F, 'S', 'F'); eq(F.p.hp, 1, 'the price never kills');
+  F = start([5], 1); eq([lets(F), Rule.letPrice(F, 'p')], ['SG', 0], 'at 1 health it is free');
+  Rule.sentence('t.hold', { letgo: (G, c) => c.k === 'S' ? false : undefined });
+  F = start([0, 2]); F.sentence = 't.hold'; eq(lets(F), '', 'a form holds one of the two blows: he may not drop it');
+  F = start([2, 4]); F.sentence = 't.hold'; eq(lets(F), 'S', 'without that blow he may');
+})();
 console.log(fails ? fails + ' of ' + n + ' checks FAILED' : 'rule: all ' + n + ' checks passed');
 process.exit(fails ? 1 : 0);
