@@ -28,7 +28,7 @@ A fight is `run.form7 = [O, A, B, 4]`: an opening (the altar, 1, or the Six, 8),
 | 5 | The Toll | 12 | a count 2, 1, then the bell | quick fights that cost blood | the bell has fallen |
 | 6 | The Wager | 11 | he bets that you repeat your last move | you repeat yourself, and he reads it | a bet was settled |
 | 7 | The Late Mirror | 12 | your previous move strikes too, one beat late | you win with Feint, or never settle on one blow | three late blows |
-| 11 | The Scale | 12 | a beam on a needle: Strike weighs 2, Guard 1, Feint 0, the heavier move sinks; in a tie the lower one slips; three steps low and you fall, every fall 1 deeper than the last (up to 2). STAND or LEAP, LET GO or DRAG IT DOWN | an ending of fights 2 to 5 (KARMA.md) | somebody fell, or seven exchanges |
+| 11 | The Scale | 12 | a beam on a needle: Strike weighs 2, Guard 1, Feint 0, the heavier move sinks; in a tie the lower one sinks a step, but not off; three steps low and you fall, every fall 1 deeper than the last (up to 2). STAND or LEAP, LET GO or DRAG IT DOWN | an ending of fights 2 to 5 (KARMA.md) | somebody fell, or seven exchanges |
 | 12 | The Page | 11 | every stroke of a move cuts 2 and nothing you own adds to it: played, it is rubbed out to 1, unplayed it grows to 3. The question of a hit with three: deeper, or close the last wound you took here | an ending of fights 2 to 5 | a hit with three strokes, or five exchanges |
 | 8 | The Six | 6 (one per ghost) | the six Rivals of this run come back; none falls to the blow that ended it, the first time | opens every other fight, never the first | it does not hold: a break fells two |
 
@@ -51,7 +51,7 @@ Losing an exchange strains the loser by the winning move: Strike 1, Feint 2, Gua
 - Nothing heals between movements but the Guard finisher (4). A player who reaches the altar with less than 16 health starts with 16 (`REST_P`). Max health above 26 is only ever room: what you bring is what you have.
 
 ### The habits (`R.Altar.habit`)
-The one signal that never lies. He has six reflexes, in an order drawn per run (`R.Altar.habits(seed)`), one at a time:
+The one signal that never lies, until you have used it. He has six reflexes, in an order drawn per run (`R.Altar.habits(seed)`), one at a time:
 
 | id | After | He |
 |---|---|---|
@@ -60,19 +60,21 @@ The one signal that never lies. He has six reflexes, in an order drawn per run (
 | `pg` `pc` | your hit | guards / plays what beats your move |
 
 - **He shows it before it is named.** The first time it happens the scene names it (event `habit`); from then on it stands on a line of its own and lights up in every turn in which it decides his blow. In such a turn it is true without exception, even when his stance says otherwise: the stance may still lie.
-- **He adapts.** Beat him once through a named habit (`HABIT`) and he drops it (`habit_drop`, IT ADAPTS); the next one starts, unseen. Habits run on through all four movements.
+- **He adapts.** Beat him once through a named habit and he has noticed (`habit_saw`). The next time it would come (`R.Altar.wary`) the line says MAYBE, and two times in three (`HABIT_TURN`) he plays what beats the answer to it instead. After that he drops it either way (`habit_drop`), and the next one starts, unseen. Habits run on through all four movements.
 - It rests inside strings, and when the move is not open to him. Then nothing is lit.
 - Clashing or trading into it on purpose is a real plan, and it is spent by being used, so no rule of thumb solves the fight.
 
 ### What a place leaves behind (`R.Altar.left`, `src/scenes/scene7_left.js`)
 Only in a mixed fight of six stages, from its third to its fifth: one thing of the place before comes along and holds on top of the rule of this one. Numbers: `TUNE.LEFT`. `node tools/play_left7.js --id N` plays it.
 - **The Storm (2):** every tie brings lightning, both lose 1.
-- **The Thief (3):** one of paper stands before him. The first blow you land only cuts it: no damage, twice the strain.
+- **The Thief (3):** one of paper stands before him. The first blow you land only cuts it: no damage, twice the strain. In the last part of the finale it only takes half of it.
 - **The Toll (5):** the bell counts on. Every third exchange all hits are doubled; the stance is shown as ever.
 - **The Wager (6):** 3 health hang there. Whoever wins two exchanges running takes them.
 - **The Late Mirror (7):** a pane with you in it. Your move of two turns ago comes again and wins or loses 1. It ends nobody.
 
-**A stance marked as a lie** leaves one answer that wins or ties, so in a mixed fight that tie costs you 2 (`SIGN_TIE`, altar.sign, stored with his seal; it never kills), and 1 more for every time in a row that you gave it (`altar.safe`, `signTie`). He bends his lies towards that tie as well, more often each time (`BEND`: 25 to 70%). **Bleeding** never takes his last health: the last blow is yours.
+**What the screen says he expects of you** (`mind`, or the Stolen Ledger) is worth something: `EYE` (0.45) of these turns he plays what beats that move, whatever else he had in mind, about every second time altogether.
+
+**A stance marked as a lie** leaves one answer that wins or ties, so in a mixed fight that tie costs you 2 (`SIGN_TIE`, altar.sign, stored with his seal; down to the last health: nearly dead must not be the safest place), and 1 more for every time in a row that you gave it (`altar.safe`, `signTie`). He bends his lies towards that tie as well, more often each time, and away from it when you begin to count on the tie (`BEND`: from 45% away to 60% towards it): the safe answer wins about 1 in 4, his shown move played against him 3 in 10, a mix of the two half of the time. **Bleeding** never takes his last health: the last blow is yours.
 
 ### The Scale and the Page (`src/game/weigh7.js`, `altar.tilt`, `altar.ink`, `altar.pick`)
 Both ask one question now and then; nothing is sealed there, and the two buttons say all of what each answer does (`_pick7.js`).
@@ -81,7 +83,7 @@ Both ask one question now and then; nothing is sealed there, and the two buttons
 - KEEP the strokes for later was tried as the answer: a solver found it worse in every state.
 
 ### How long a stage lasts at least
-In a mixed fight of six stages he is caught once in every stage (`caught`, `altar.brink`, event `brink`): the first hit that would take him under a third of his health, or break his bar, in the first `LEAST` - `LAST` (3) exchanges or before the rule of the place has happened, stops there, and what was too much of it is lost. That is announced, and from then on every hit lands in full and any of them can end the stage. In the last part of the finale it is the same: he stands up once at 1 health. A held blow can end a stage too, so none opens in those first exchanges unless he has been caught (`soon`). In the Toll a pass of the house in which you had nothing to choose never takes your last health, and an even last push brings the house down on both, half of it for each (nobody dies of it). The Wager's strings show his stance with other odds in every run, and in half of the runs his fourth string is not his habit.
+In a mixed fight of six stages he is caught once in every stage (`caught`, `altar.brink`, event `brink`): the first hit that would take him under a third of his health, or break his bar, in the first `LEAST` - `LAST` (4) exchanges or before the rule of the place has happened, stops there, and what was too much of it is lost. That is announced, and from then on every hit lands in full and any of them can end the stage. The same holds for the last stage: once in all of it, and in its last part he stands up at 1 health if he has not been caught before. A held blow can end a stage too, so none opens in those first exchanges unless he has been caught (`soon`). In the Toll a pass of the house in which you had nothing to choose never takes your last health, and an even last push brings the house down on both, half of it for each (nobody dies of it). The Wager's strings show his stance with other odds in every run, and in half of the runs his fourth string is not his habit.
 
 ### The last stage of a mixed fight (`altar.places`, `node tools/play_last7.js`)
 1. **Six endings.** The replay (KARMA.md), without a stance: you have to remember. Beat an ending and its blade is yours, lose to it and it is his, tie and it breaks. From your second seventh fight on, one of every three comes TURNED: it plays what beats your answer to that ending, the line says so, and you have to answer that. One whose challenge was met is worth two. A blade adds `BLADE` (2) once, to the next hit of its own move (`altar.blades`, the small swords on the buttons); one that would cut nothing is kept. Beating a Strike takes 2, a Guard heals you 2, a Feint shakes him 3.
@@ -158,7 +160,7 @@ By the blow that did most of the work in fights 1 to 6: **Strike**, the altar op
 ### Finishers and the ending
 Ending a movement is a choice. `R.Altar.finish(duel, move)` stores it, `R.Run.nextPhase(run, { finish })` applies it. No other healing exists, so the wound is carried. The screen shows the exact numbers of each.
 - **S, cut deep:** his next movement starts with 5 less health.
-- **G, catch your breath:** 11 health (`PHASE2_HEAL`) the first time, 3 less each time after it in the same fight (`R.Run.breath`), and your strain is gone. What it could not heal becomes a block: 1 for each 2 (`breathe`).
+- **G, catch your breath:** in a mixed fight 12 health (`BREATH_MIX`), 1 less for every stage behind you and 2 less for every time you have done it before, never under 2 (`R.Run.breath`); in a pure one 11 (`PHASE2_HEAL`), and your strain is gone. What it could not heal becomes a block: 1 for each 2 (`breathe`).
 - **F, take his balance:** his next movement starts with strain 4.
 - **Not twice:** the finisher used at each position is closed there in the next seventh fight (`meta.altar.fin`). At least two are always open. A missing choice counts as G if open, else S.
 

@@ -47,7 +47,7 @@
   // hooks of draw: { fighter, sprite, bg, mask, text }: function (original, args) in place of that call, for this frame.
   var AT = { fighter: ['Art', 'fighter'], sprite: ['Art', 'sprite'], bg: ['Art', 'bg'], mask: ['SceneForge', 'mask'], text: ['Font', 'draw'] };
   function box(name, args, run, last) {
-    var E = R.Engine, G = R.Game, sc = R.Scenes[name], meta = Object.assign({}, G.meta), cos = [], open = true;
+    var E = R.Engine, G = R.Game, sc = R.Scenes[name], meta = Object.assign({}, G.meta), cos = [], open = true, size = E.H + ' ' + E.safe.top + ' ' + E.safe.bottom;
     function yes() { return true; }
     function no() { }
     function inside(fn) {
@@ -76,6 +76,8 @@
         var was = {}, k;
         function swap(k) { var o = R[AT[k][0]], f = AT[k][1], orig = was[k] = o[f]; o[f] = function () { return hooks[k](orig, arguments); }; }
         if (!open) return;
+        k = E.H + ' ' + E.safe.top + ' ' + E.safe.bottom;
+        if (k !== size) { size = k; if (sc.resize) inside(function () { sc.resize(); }); }      // the phone was turned, or a bar of the browser slid in
         for (k in hooks || {}) swap(k);
         try { inside(function () { sc.draw(g); }); } finally { for (k in was) R[AT[k][0]][AT[k][1]] = was[k]; }
       },

@@ -173,17 +173,7 @@
         E.tween(q, 'x', q.x + 150, 0.6, 'in'); E.tween(q, 'r', 8, 0.6, 'in'); sfx('step', 0.4); yield 0.6; q.on = 0; cam.zf = 0; cam.hold = null;      // the moon rolls off
       },
 
-      // The curtain, for good. d: the side the Rival stands on.
-      sig: function* (d) {
-        var i;
-        strike(); hot(1); k.go(P, V.x - d * 50, 0.2, k.eIO); k.play(V, 'stagger', 0.3, 0, 3); sfx('clank', 0.6); yield 0.24; hot(0); cam.zf = 1; cam.hold = V.x; P.hidden = true; light(V.x); k.play(V, 'idle'); yield 0.16; o.gaze = 1; yield 0.34; sfx('string', 0.5); o.gaze = 0; V.flip = !V.flip; yield 0.1;
-        o.fall = 0.01; E.tween(o, 'fall', 1, 0.15, 'in'); sfx('whoosh_s', 0.5); yield 0.15; o.spot.u = 0; o.fall = 1; sfx('final_blow'); sfx('door_burst', 0.6); E.hitStop(0.24); k.shake(7); k.kick(0, 12); k.punch(0.2); yield 0.02;
-        P.hidden = false; P.x = P.px = V.x - d * 46; k.halt(P); P.flip = d < 0; k.play(P, 'idle'); cam.hold = P.x + d * 14; yield 0.6; k.play(P, 'sheathe', 0.3, 0, 1); yield 0.14;
-        o.house = 1; o.ovation = 0.01; E.tween(o, 'ovation', 1, 0.6); P.flip = !P.flip; k.play(P, 'bow', 0.5, 0, 2); for (i = 0; i < 6; i++) { sfx('tick', 0.5 + (i % 3) * 0.12, 0.7); sfx('step', 1.6 + (i % 2) * 0.3, 0.4); k.shake(0.8); yield 0.11; }
-      },
 
-      // Killed in the middle of a scene: one light finds the body, and half the house gets up to leave.
-      plain: function* () { strike(); light(V.x); k.shake(2); o.stand = 0.6; yield 0.5; o.stand = 0; o.spot.u = 0; hot(1); sfx('clank', 0.5); yield 0.08; hot(0); yield 0.1; },
 
       // It takes the bow. The curtain closes on you; and then it wants to know who was holding the screen.
       defeat: function* () {

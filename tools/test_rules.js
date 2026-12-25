@@ -36,7 +36,7 @@ const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const VERBOSE = process.argv.includes('--verbose');
 const MODULES = ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/sprites.js', 'text/strings.js', 'text/taunts.js',
-  'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js'];
+  'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/pages.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js'];
 let R = null;
 function loadModules() {
   for (const f of MODULES) require(path.join(SRC, ...f.split('/')));
@@ -116,7 +116,8 @@ function shownAt(row, D) {
 const CARD_SITES = [
   "scenes/_altar.js: cards(['all_back']);",
   "scenes/_altar.js: cards(['five_' + k]); read();",
-  "scenes/_altar.js: else if (e.t === 'half') { yield* soul.turn(e); cards(['half_' + e.k + e.stage]); read(); }",
+  "scenes/_altar.js: else if (e.t === 'half') { yield* soul.turn(e); cards([(S.duel.altar.hunt ? 'half_H' : 'half_' + e.k) + e.stage]); read(); }",
+  "scenes/_soul7.js: if (hunt7.on()) { S.bub = null; api.read(); turnOf = R.Text.rules['half_H' + e.stage]; E.flash(19, 0.12); turning = false; yield* st.quick(hunt7.turn(e.stage)); turnOf = null; return; }",
   "scenes/_soul7.js: turnOf = R.Text.rules['half_' + e.k + e.stage]; yield* st.quick(R.Turn7(st, e.k, api.steps(e.stage))); turnOf = null;",
   "scenes/_altar.js: if (run.lesson7 && kept && run.lesson7 !== '-') cards(['lesson']);",
   'scenes/_altar.js: cards(R.Run.tell(run, duel, null));',
@@ -426,6 +427,7 @@ const VIEW_PUBLIC = {
   pHp: 'duel.p.hp', rHp: 'duel.r.hp', pBoons: 'duel.p.boons', rBoons: 'duel.r.boons', charges: 'duel.p.charges', boredHit: '0',
   // the rooms of duels 1 to 6: the state the strip names, and the stances shown (src/scenes/_trials.js)
   room: 'TR.view(duel)', body: 'sealed.tell', mirror: 'sealed.mirror || null', habit: 'sealed.habit || null', tells: 'sealed.tells || null', odds: 'roomOdds(view)',
+  page: 'duel.page ? { m: duel.page.m, a: duel.page.a, b: duel.page.b, ink: duel.page.ink, odds: PG.odds(duel) } : null',      // the label at the foot of the arena (src/scenes/_pages.js)
   // the sign on its body (R.Forge.slip) is drawn while the player chooses. Which sign goes with a lie, and how often, is
   // never told: only a bot set to have learned it (A.WATCH) is handed that, and never whether this stance is one.
   slip: 'R.Forge.slip(run, duel, duel.turn, sealed)', liar: 'ADAPT.WATCH ? R.Forge.slips(run).a : null', slipOdds: 'ADAPT.WATCH ? R.Forge.slipOdds(run, duel) : null'
@@ -487,7 +489,7 @@ const SCREENS = [
     reads: { '(whole)': 1, confidence: 2, flurry: 1, habit: 3, honest: 3, mirror: 3, move: 2, tell: 5, tells: 1, top: 1 },
     order: ['sealed = TR.seal(duel, brain, q);', 'run.pending = { sealed: sealed,', 'G.save()', 'st.tell(sealed.tell', 'S.input = true;'] },
   { file: 'src/scenes/_altar.js', key: 'altar', window: ['sealed = A.seal(duel, brain, {', 'S.input = true;'], writes: [
-      'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- other', 'infoLine <- other', 'infoLine <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top',
+      'glass <- sealed.move', 'glass <- sealed.move', 'hint <- other', 'infoLine <- other', 'infoLine <- other', 'infoLine <- other', 'infoLine <- other', 'infoLine <- sealed.confidence+sealed.top',
       'noStance <- other', 'shownR <- sealed.move', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'stamp <- sealed.honest', 'tell <- other'],
     reads: { '(whole)': 3, confidence: 2, honest: 3, move: 2, shown: 4, tell: 2, top: 1, two: 1 },      // whole: stored, R.Forge.slip (what a tie costs), and R.Altar.mind (what he expects, in the finale: the bars over the buttons); top: by the Ledger; shown, the third: put out by his eye or his glass (R.Things7), before it is saved
     order: ['sealed = A.seal(duel, brain, {', 'run.pending = { sealed: sealed,', 'G.save()', '.tell(sealed.shown', 'S.input = true;'] }

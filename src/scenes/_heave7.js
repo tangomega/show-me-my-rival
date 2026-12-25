@@ -98,9 +98,9 @@
       }
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, o.n ? 31 : 41);
       if (!o.n) R.Font.draw(g, o.by === 'p' ? 'THE BELL HIT IT: ONE BREATH LESS' : 'THE BELL HIT YOU: ONE BREATH LESS', 90, L.arenaY + 33, o.by === 'p' ? 28 : 19, C2);
-      R.Font.draw(g, o.can.length > 1 ? 'PUSH HARDER THAN IT DOES' : 'YOU HAVE ONE BREATH TO GIVE', 90, L.arenaY + 3, 23, C2);
-      R.Font.draw(g, 'LESS TAKES ' + o.hit + (o.next > o.hit ? '. A TIE MAKES IT ' + o.next : '. A TIE KEEPS IT'), 90, L.arenaY + 13, o.hit >= o.php ? 19 : 21, C2);
-      p = AMT[S.tell]; R.Font.draw(g, 'IT SHOWS A PUSH OF ' + p + '. TRUE ' + ask_.n + ' IN 10', 90, L.arenaY + 23, 9, C2);
+      R.Font.draw(g, o.can.length > 1 ? 'PUSH ' + (o.n + 1) + ' OF ' + o.of + ': HARDER THAN IT' : 'YOU HAVE ONE BREATH TO GIVE', 90, L.arenaY + 3, 23, C2);
+      R.Font.draw(g, 'WEAKER PUSH: \u2665-' + o.hit + (o.next > o.hit ? '. TIE: NEXT \u2665-' + o.next : ''), 90, L.arenaY + 13, o.hit >= o.php ? 19 : 21, C2);
+      p = AMT[S.tell]; R.Font.draw(g, o.r - (o.left - 1) < 2 ? 'IT CAN ONLY PUSH 1' : 'IT SHOWS A PUSH OF ' + p + '. TRUE ' + ask_.n + ' IN 10', 90, L.arenaY + 23, 9, C2);
     }
     function update(dt) { if (pop > 0) pop -= dt; if (ask_) ask_.t += dt; if (said && (said.t -= dt) <= 0) said = null; }
     return { begin: begin, loop: loop, hud: hud, over: over, update: update, on: function () { return on; }, asking: function () { return !!ask_; }, held: function () { return val; } };

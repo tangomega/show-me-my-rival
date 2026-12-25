@@ -29,7 +29,7 @@
     }
 
     function* begin(res) {
-      var k = H.of(d()); on = true; S.rSigil = S.pSigil = 'gone'; val = 0; A.wide(true);
+      var k = H.of(d()); on = true; S.rSigil = S.pSigil = 'gone'; S.stamp = S.glass = null; val = 0; A.wide(true);
       T.vary = (G.run.seed >>> 0) % 2;
       yield* T.open(k.by, k.first, res.pm, calls(k.val)); reflected(res); A.word('THE SAME SECOND, AGAIN', 23);
       yield* loop();
@@ -67,8 +67,8 @@
         run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null, key: key };
         if (!save()) { yield function () { return false; }; return null; }
       }
-      K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, lean: R.Altar.lean(H.payoff(duel), MOVES, MOVES), n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); T.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
-      for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.win, c: 21, risk: '-' + o.lose, dead: false, tag: null, col: 19, t: 0.25 }; S.legal[m] = true; }
+      K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); T.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
+      for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: 'POT +' + o.win, c: 21, risk: '-' + o.lose, dead: false, tag: null, col: 19, t: 0.25 }; S.legal[m] = true; }
       A.odds(q); S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
       if (AUD() && AUD().breath) AUD().breath(true);
       S.input = true;
@@ -97,7 +97,6 @@
       o = ask_.o; c = col(o.val);
       g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY - L.bandY - 1);
       // Which of them would hit and which would break is on their own heads (scene7_echo.js), for the move he shows
-      R.Font.draw(g, 'IT LEANS TO ' + WORD[ask_.lean], 90, L.bandY + 4, COL[ask_.lean], C2);
       if (!o.list || o.list.length === 1) R.Font.draw(g, !o.list ? 'NOBODY STANDS WITH YOU' : 'YOUR LAST ' + WORD[o.list] + ' FIGHTS WITH YOU', 90, L.bandY + 14, 9, C2);
       g.fillStyle = hex(1); g.fillRect(0, L.arenaY + 1, 180, 31);
       R.Font.draw(g, o.val < 0 ? 'ADD A MOVE, OR TAKE IT NOW?' : 'ADD A MOVE, OR SEND IT NOW?', 90, L.arenaY + 3, 23, C2);

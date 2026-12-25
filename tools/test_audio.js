@@ -5,7 +5,7 @@
 const path = require('path');
 const fs = require('fs');
 const FILE = path.join(__dirname, '..', 'src', 'audio', 'audio.js');
-const ROOMS_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms.js'), ROOMS2_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms2.js'), FIGHT_FILE = path.join(__dirname, '..', 'src', 'audio', 'fight.js');
+const ROOMS_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms.js'), ROOMS2_FILE = path.join(__dirname, '..', 'src', 'audio', 'rooms2.js'), FIGHT_FILE = path.join(__dirname, '..', 'src', 'audio', 'fight.js'), IMPACT_FILE = path.join(__dirname, '..', 'src', 'audio', 'impact.js'), HUNT_FILE = path.join(__dirname, '..', 'src', 'audio', 'hunt.js');
 
 let fails = 0, passes = 0;
 function ok(cond, msg) { if (cond) passes++; else { fails++; console.log('    FAIL: ' + msg); } }
@@ -157,13 +157,13 @@ const swallowed = [];
 function load(opts) {
   opts = opts || {};
   world(); timers.clear();
-  delete globalThis.RIVAL; delete require.cache[require.resolve(FILE)]; delete require.cache[require.resolve(ROOMS_FILE)]; delete require.cache[require.resolve(ROOMS2_FILE)]; delete require.cache[require.resolve(FIGHT_FILE)];
+  delete globalThis.RIVAL; delete require.cache[require.resolve(FILE)]; delete require.cache[require.resolve(ROOMS_FILE)]; delete require.cache[require.resolve(ROOMS2_FILE)]; delete require.cache[require.resolve(FIGHT_FILE)]; delete require.cache[require.resolve(IMPACT_FILE)]; delete require.cache[require.resolve(HUNT_FILE)];
   if (opts.noAC) { delete globalThis.AudioContext; delete globalThis.webkitAudioContext; }
   else if (opts.webkit) { delete globalThis.AudioContext; globalThis.webkitAudioContext = Ctx; }
   else globalThis.AudioContext = Ctx;
   globalThis.RIVAL = {};
   if (opts.save) globalThis.RIVAL.Save = opts.save;
-  require(FILE); require(ROOMS_FILE); require(ROOMS2_FILE); require(FIGHT_FILE);
+  require(FILE); require(ROOMS_FILE); require(ROOMS2_FILE); require(FIGHT_FILE); require(IMPACT_FILE); require(HUNT_FILE);
   const A = globalThis.RIVAL.Audio;
   A.onerror = function (e) { swallowed.push((e && e.stack) || String(e)); };
   return A;
@@ -253,6 +253,7 @@ section('1. before init, init, unlock, mute');
 section('2. every SFX at pitch 0.5 / 1 / 2 (nodes, sources, length)');
 const A = load();
 A.init(); run(0.3);
+A.place(1); A.place(null); run(1);                          // the punch's own chain (audio/impact.js) is built once
 const BASE = W.connected.size;
 ok(W.liveSrc.size === 0, 'sources alive after init: ' + W.liveSrc.size);
 console.log('    persistent graph: ' + BASE + ' connected nodes, ' + W.created + ' created at init');
@@ -329,6 +330,39 @@ section('2b. every take of every blow at every place');
   [0, 1, 2, 3, NaN, 99].forEach(function (d) { ['end_ruthless', 'end_merciful', 'end_deceitful'].forEach(function (x) { A.sfx(x, { deep: d }); run(6, 0.1); }); });
   ok(W.liveSrc.size === 0 && W.connected.size === BASE, 'leak after the blows');
   A.place(null); clean('blows');
+})();
+
+// ================================================================== 2c. the seventh fight hits harder (audio/impact.js)
+section('2c. the punch: only in the seventh fight, by weight, one a frame, and everything comes back');
+(function () {
+  const g = A._kit.graph(), P = Param.prototype, orig = P.setTargetAtTime, last = new Map();
+  P.setTargetAtTime = function (v, t, tc) { last.set(this, [v, t]); return orig.call(this, v, t, tc); };
+  const cost = function (n, o) { const c = W.created; A.sfx(n, o); const r = W.created - c; run(8, 0.1); return r; };
+  const rest = function (v, label) { ok(last.get(g.sfx.gain)[0] === v, label + ': the small sounds end at ' + last.get(g.sfx.gain)[0] + ', not ' + v); };
+  const FIXED = { hit: { dmg: 6 }, final_blow: {}, step: {} };
+  A._fight.force(0);
+  ok(!A._impact.on(), 'on without a place');
+  A.place('kiln'); ok(!A._impact.on(), 'on in a room of fights 1 to 6'); last.clear();
+  Object.keys(FIXED).forEach(function (n) { cost(n, FIXED[n]); }); ok(!last.has(g.sfx.gain), 'fights 1 to 6 changed');
+  A.place(1); ok(A._impact.on(), 'off in the seventh fight'); ok(last.get(g.mus.gain)[0] < 0.55, 'the music does not stand back'); rest(0.7, 'place 1');
+  Object.keys(A._impact.WEIGHT).forEach(function (n) { [undefined, { to: 'p', dmg: 9 }, { to: 'r', dmg: 1, vol: 0.2, pitch: 2 }, { dmg: NaN, vol: 0 }].forEach(function (o) { cost(n, o); }); rest(0.7, n); });
+  // one frame, one punch; and a heavier one still gets through
+  A.sfx('cut_big'); const c0 = W.created; A.sfx('clank'); const light = W.created - c0; run(8, 0.1); ok(cost('clank') > light, 'two blows of one frame punched twice');
+  // the hunt (audio/hunt.js), with and without sense in the options
+  [undefined, { near: 0, left: 0, rate: 0, pan: -1 }, { near: 3, left: 1, rate: 1, pan: 1 }, { near: NaN, left: 'x', rate: -4, pan: 9 }].forEach(function (o) {
+    ['hunt_step', 'hunt_breath', 'hunt_heart', 'hunt_silence'].forEach(function (n) { A.sfx(n, o); ok(W.liveSrc.size > 0, n + ' made no sound'); run(3, 0.1); ok(W.liveSrc.size === 0, n + ' does not end'); });
+  });
+  // the blows go around the limiter, so mute has to hold them too
+  A.setMuted(true); ok(last.get(g.loud.gain)[0] === 0, 'muted, and the blows still sound'); A.setMuted(false); ok(last.get(g.loud.gain)[0] > 0, 'the blows stay mute'); run(1);
+  // a light blow does not end the hole of the last one
+  A.sfx('final_blow'); const end = last.get(g.sfx.gain)[1]; step(0.1); A.sfx('clash'); ok(last.get(g.sfx.gain)[1] >= end - 1e-6, 'a clash ended the silence of the last blow'); run(8, 0.1);
+  // it hit you: the world goes dull, and clears
+  last.clear(); A.sfx('hit', { dmg: 4, to: 'p' }); ok(Array.from(last.values()).some(function (x) { return x[0] === 18000; }), 'the world does not clear again'); run(8, 0.1);
+  [0, 1, 2, 3, NaN].forEach(function (d) { ['end_ruthless', 'end_deceitful'].forEach(function (x) { A.sfx(x, { deep: d }); run(8, 0.1); rest(0.7, x); }); });
+  A.music('altar2', 0.1); ok(A._impact.on(), 'the music of the seventh fight took the punch away'); A.music('bonfire', 0.1);
+  ok(!A._impact.on() && last.get(g.mus.gain)[0] === 0.55, 'the fire is quieter after the seventh fight'); rest(1, 'the fire');
+  A.music(null, 0.1); run(9); P.setTargetAtTime = orig; A._fight.force(null); A.place(null);
+  ok(W.liveSrc.size === 0 && W.connected.size === BASE, 'leak after the punches: ' + W.liveSrc.size + ' ' + (W.connected.size - BASE)); clean('punches');
 })();
 
 // ================================================================== 3. music
@@ -599,7 +633,7 @@ section('7. a five-minute fight: blows, dips, the drawn breath, one sound per bl
     });
   }
   console.log('    ' + n + ' exchanges in 301 s: peak voices ' + peakLive + ', peak sources ' + peakSrc + ', peak connected ' + peakConn + ', nodes/min ' + Math.round((W.created - c0) / 5.02));
-  ok(peakLive <= 22 && peakSrc < 420 && peakConn < 1150,           // from 24 voices on sfx() drops what is not critical
+  ok(peakLive <= 25 && peakSrc < 420 && peakConn < 1200,           // from 24 voices on sfx() drops what is not critical
      'a fight piles up: voices ' + peakLive + ' sources ' + peakSrc + ' nodes ' + peakConn);
   A.music('altar4', 0.1); A.sfx('draw', { sec: 2 }); A.resolve(); A.resolve(); run(6); A.music(null, 0.2); run(9); A.intensity(0.4);
   ok(W.liveSrc.size === 0 && W.connected.size === B0 && A._dbg().live === 0 && timers.size === 0, 'five minutes leave something behind: src ' + W.liveSrc.size + ' connected +' + (W.connected.size - B0));

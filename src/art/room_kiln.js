@@ -300,7 +300,7 @@
     rect(g, 0, min(top, fy - UP), 180, fy + by - min(top, fy - UP), HX.k);                      // the vault over the slab is simply dark
     if (turn > 0.02 && !cold) { s = T.glow; n = M.round(turn * s.h); g.drawImage(s.cv, 0, s.h - n, s.w, n, half(mx) + s.ox, fy + s.oy + s.h - n, s.w, n); }
     at(g, T.bricks, -cx * PX, fy);
-    if (turn > 0.02) {                                           // up from the crown
+    if (turn > 0.02 && !(num(o.out) > 0.5)) {                    // up from the crown
       s = T.rift[lv < 1 ? 0 : (f + 3) % FN]; n = M.round(min(1, turn * 1.05) * s.h); g.drawImage(s.cv, 0, s.h - n, s.w, n, half(mx) + s.ox, fy + s.oy + s.h - n, s.w, n);
       if (turn < 1) for (n = 0; n < 7; n++) { q = turn * 1.6 - rnd(n, 1, 81) * 0.5; if (q > 0 && q < 1) { x = mx + (rnd(n, 2, 81) - 0.5) * (50 + 70 * q); rect(g, x, fy - 150 + rnd(n, 4, 81) * 70 + q * q * 170, 8, 5, HX.k); rect(g, x + 1, fy - 149 + rnd(n, 4, 81) * 70 + q * q * 170, 6, 2, HX.b2); } }
     }

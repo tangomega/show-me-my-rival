@@ -37,7 +37,7 @@
 
   // E.go('card', { head, lines:[...], next:function, button:'GO ON', fire:bool, hand:bool })
   var card = {
-    enter: function (a) { var E = R.Engine; card.a = a || {}; card.b = { x: 30, y: E.H - 60, w: 120, h: 26 }; card.pr = false; card.armed = false; R.Engine.after(0.4, function () { card.armed = true; }); if (card.a.music !== undefined) { try { R.Audio.music(card.a.music, 1); } catch (e) { /* silent */ } } },
+    enter: function (a) { var E = R.Engine; card.a = a || {}; card.b = { x: 30, y: E.H - 60, w: 120, h: 26 }; card.pr = false; card.armed = false; card.want = false; R.Engine.after(0.4, function () { card.armed = true; if (card.want) { card.want = false; card.armed = false; if (card.a.next) card.a.next(); } }); if (card.a.music !== undefined) { try { R.Audio.music(card.a.music, 1); } catch (e) { /* silent */ } } },
     draw: function (g) {
       var E = R.Engine, D = R.D, a = card.a, y = 40, i, t = E.time;
       D.rect(g, 0, 0, E.W, E.H, 1);
@@ -57,7 +57,8 @@
       btn(g, card.b, a.button || 'GO ON', card.pr);
     },
     down: function (x, y) { card.pr = inside(card.b, x, y); },
-    up: function (x, y) { var d = card.pr; card.pr = false; if (d && card.armed && inside(card.b, x, y)) { sfx('select'); card.armed = false; if (card.a.next) card.a.next(); } },
+    up: function (x, y) { var d = card.pr; card.pr = false; if (d && !card.armed && inside(card.b, x, y)) card.want = true;      // a tap before the card is ready is kept, not lost
+      if (d && card.armed && inside(card.b, x, y)) { sfx('select'); card.armed = false; if (card.a.next) card.a.next(); } },
     key: function () { if (card.armed) { card.armed = false; if (card.a.next) card.a.next(); } }
   };
   R.Scenes.title = title; R.Scenes.card = card;

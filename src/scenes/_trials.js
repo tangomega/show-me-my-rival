@@ -33,16 +33,16 @@
     var E = R.Engine, G = R.Game, TR = R.Trials, S = K.S, L = K.L, run = G.run, lastAt = 0;
     var id = S.duel.trial.id, look = LOOK[id], art = (R.Art.ROOMS && R.Art.ROOMS[id]) || {}, name = TR.byId[id].name.toUpperCase();
     var o = { turn: 0, flash: 0, end: 0, doors: 0, doorX: DOOR, passed: 0, ring: 0, count: 0, water: 0, wind: 0, gust: 0, laid: 0, habit: 0, eyes: 0, look: 0, charge: 0, tide: 0, pot: 0, trust: 0,
-      heatP: { S: 0, G: 0, F: 0 }, heatR: { S: 0, G: 0, F: 0 }, cupP: 0, cupR: 0, toast: 0, lamp: { S: 0, G: 0, F: 0 }, act: 0 };
+      heatP: { S: 0, G: 0, F: 0 }, heatR: { S: 0, G: 0, F: 0 }, cupP: 0, cupR: 0, toast: 0, lamp: { S: 0, G: 0, F: 0 }, act: 0, drop: 0 };
     var want = { water: 0, wind: 0, gust: 0, habit: 0, eyes: 0, look: 0, pot: 0, trust: 0, cupP: 0, cupR: 0, toast: 0 };
     var st = R.Stage.create({ sfx: function (n, p) { if (R.Audio) R.Audio.sfx(n, p); }, getArena: function () { AR.y = L.arenaY; AR.h = L.arenaH; return AR; }, getFloorY: function () { return st.flipY ? L.bandY - 92 : L.floorY - (id === 'leak' ? 22 : 0); } });
     var AR = { y: 0, h: 0 }, k = st.kit, P = st.p, V = st.r;
     var room = { st: st, id: id }, view = TR.view(S.duel), hold = false, card = null, shown = null, told = null, strip = '', stripCol = 10, t0 = 0, ended = false, turnedNow = false, row = 0, open = 0;
-    var seen = (G.meta.rooms && G.meta.rooms[id]) || 0, plates = { a: '', b: '' };
+    var seen = (G.meta.rooms && G.meta.rooms[id]) || 0, plates = { a: '', b: '' }, pg = R.ScenePages.label(S, L);      // pg: what it wrote about this turn (_pages.js)
 
     st.setArena({ id: id, back: art.bg, front: art.fg, o: o, style: look.style, tag: look.tag, bounds: look.bounds, mirror: look.mirror, glow: look.glow, wet: look.wet, light: R.Lens7 && R.Art.LIGHT6 && R.Art.LIGHT6[id] || null });
     // How this room moves: its entrance, turn, ends and its own swordplay (src/scenes/_moves_*.js)
-    var M = R.RoomMoves[id]({ st: st, k: k, P: P, V: V, o: o, want: want, S: S, L: L, E: E, K: K, sfx: sfx, DOOR: DOOR, view: function () { return view; } });
+    var lent = { st: st, k: k, P: P, V: V, o: o, want: want, S: S, L: L, E: E, K: K, sfx: sfx, DOOR: DOOR, view: function () { return view; } }, M = R.RoomMoves[id](lent);
     if (M.phrases) M.phrases(st.add);
     var blow = R.RoomFalls(id, { st: st, k: k, P: P, V: V, o: o, want: want, E: E, sfx: sfx, heat: function () { for (var i = 0; i < 3; i++) o.heatR[MOVES[i]] = 3; } });      // the heavy blow it gathers (_falls.js)
     P.x = P.px = 58; V.x = V.px = 128;
@@ -158,6 +158,7 @@
       // Its scar, or the one who came back, goes first. Otherwise mostly the room's own line.
       var line = S.tutorial ? K.introLine() : R.SceneForge.introLine(run, K.taunt, G.crng);
       if (!line && !S.tutorial) line = (S.duelN > 1 && G.crng.chance(0.85) ? say('intro') : K.introLine(true)) || say('intro');
+      if (!S.tutorial) yield* R.SceneForge.deed(S, run);
       if (line) yield* K.sayWait(line, seen > 2 ? 0.2 : 0.5);
     };
 
@@ -200,6 +201,7 @@
     // A word over a button: what this move is in this room. A blow that ought to kill and will not says so before you spend it.
     function note(m, up) {
       if (up && id !== 'wake') return ['LEAVES 1', 19];
+      if (S.duel.page && m === S.duel.page.b) return [R.Text.pages.lie(S.duel.page.ink), 21];
       if (id === 'nave' && m === 'S') return [PUSH[view.next], 21];
       if (id === 'wake' && shown.habit) {
         if (m === R.LOSES_TO[shown.habit] && view.trust) return ['BETRAY +' + view.trust * TR.TUNE.wake.trust, 21];
@@ -250,6 +252,7 @@
         if (has(evs || [], 'gather')) yield* gathers();
       }
       look2(); K.mood(); heat();
+      if (!resume) R.Pages.turn(run, duel);
       if (!duel.intel) duel.intel = {};
       var tut = S.tutorial ? K.tutorialBeat(duel.turn) : null;
       TR.lesson(duel, !!tut && !tut.last);
@@ -299,6 +302,8 @@
       plates.b = shown.mirror ? 'WATER: ' + WORD[shown.mirror] : '';
       S.tell = sealed.tell; S.noStance = !sealed.tell;
 
+      if (duel.page) { pg.open(duel.page); sfx('tick', { pitch: 0.6 }); yield* once('page', R.Text.pages.first[0], R.ScenePages.first(duel.page)); } else pg.shut();
+
       var info = TR.info(duel, R.Combat.info(duel));
       S.infoLine = null;
       if (info) {
@@ -336,13 +341,15 @@
       TR.open(duel, sealed);
       var was = view, rs = flur ? TR.flurry(duel, order, sealed) : [R.Combat.resolve(duel, pm, sealed.move)];
       if (!tut || tut.observe) brain.observe(ctx, sealed.habit || sealed.mirror ? null : sealed.tell, pm, sealed.move);          // a word or one of two images is not a stance: it says nothing about how you take those
-      for (i = 0; i < rs.length; i++) R.Run.record(run, G.meta, rs[i], i ? null : sealed);
+      var wrote = null, sig;
+      for (i = 0; i < rs.length; i++) { sig = R.Run.record(run, G.meta, rs[i], i ? null : sealed); if (sig && sig.page) wrote = sig.page; }
       run.pending = null;
       if (tut && tut.last) G.meta.seenTutorial = true;
       if (!G.save() && R.Save.stale) { G.reboot(); yield function () { return false; }; }
 
       S.resolving = true;
       yield* present(rs, was, sealed);
+      if (wrote) pg.close(wrote);
 
       S.called = null; S.infoLine = null; S.stamp = null; S.glass = null; S.tell = null; S.order = null;
       if (S.cool > 0) S.cool--;
@@ -350,7 +357,7 @@
       var now = !line && !tut && !turnedNow ? R.Learn.after(run, res, S.slip) : null;         // a rule of the whole game, the first time it happens
       if (now && now.say) yield* K.sayWait(now.say, 1.2);
       else if (now) yield* showCard(now.card[0], now.card[1], 7);
-      if (!line && !now && !tut && !res.over && !turnedNow) line = comment(rs, was) || K.reaction(res, sealed, pm, called);
+      if (!line && !now && !tut && !res.over && !turnedNow) line = (wrote && wrote.how === 'lie' && G.crng.pick(R.Text.pages.said.lie)) || comment(rs, was) || K.reaction(res, sealed, pm, called);
       if (line) {
         if (tut || S.forceLine) { S.forceLine = false; if (tut && !res.over) yield* K.sayWait(line, 1.2); else K.say(line, true); }
         else K.say(line);
@@ -441,7 +448,7 @@
     function noEnd(r) { var c = {}, q; for (q in r) c[q] = r[q]; c.over = null; return c; }
     function hitter(r, was) {
       return function () {
-        var w = r.winner, ls = w === 'p' ? 'r' : 'p', own = r.dmgP - (r.fell || 0), dmg = ls === 'p' ? own : r.dmgR;      // own: what this exchange cost you, without the heavy blow that follows it
+        var c, w = r.winner, ls = w === 'p' ? 'r' : 'p', own = r.dmgP - (r.fell || 0), dmg = ls === 'p' ? own : r.dmgR;      // own: what this exchange cost you, without the heavy blow that follows it
         if (!w) {
           if (has(r.events, 'rupture')) { K.hurt('p', own); K.hurt('r', r.dmgR); if (own) num('p', '-' + own, 19); if (r.dmgR) num('r', '-' + r.dmgR, 19); word('RUPTURE', 23, true); E.buzz([20, 40, 20]); }
           else if (r.tensionAfter > r.tensionBefore) { S.pipPop = 0.3; sfx('bell', { pitch: 1 + 0.18 * r.tensionAfter }); if (id !== 'leak' && r.tensionAfter < 3) word('NEXT HIT +' + r.tensionAfter, 10); if (r.tensionAfter >= 3 && r.tensionBefore < 3) word(id === 'leak' ? 'HIGH TIDE' : 'DEATHBLOW', 21, true); if (id === 'leak') { want.water = r.tensionAfter; sfx('water_rise'); } }
@@ -455,6 +462,7 @@
         if (ls === 'p') E.buzz(r.guardBreak ? [20, 40, 20] : 30);
         if (r.guardBreak) num(ls, 'GUARD BROKEN', 28, false, 28);
         if (has(r.events, 'overkill')) word('OVERKILL', 23, true);
+        if ((c = has(r.events, 'ink'))) { word((w === 'p' ? R.Text.pages.believed : R.Text.pages.knew) + c.n, w === 'p' ? 21 : 19, w === 'p'); if (w === 'p') { E.flash(21, 0.08); k.shake(3); sfx('seal', { pitch: 1.5 }); E.buzz([15, 30, 40]); } }
         if (r.paid) { word('PATTERN BROKEN +' + r.paid, 21); sfx('eye_shut'); }
         if (r.pot) word((w === 'p' ? 'YOUR WIND +' : 'ITS WIND +') + r.pot, w === 'p' ? 21 : 19, r.pot > 2);
         if (id === 'leak' && r.tensionBefore) word('THE TIDE +' + r.tensionBefore * (1 + TR.TUNE.leak.tide), w === 'p' ? 21 : 19);
@@ -496,8 +504,16 @@
     var took = R.SceneThings.create(S, L);
     // The last blow, done the way the endings before it have made you (_karma_ways.js). A tap goes past it, but not the tap that chose it.
     function* done(blow, open) { S.tapped = false; lastAt = S.clock + 0.4; yield* st.quick(R.KarmaScene.finish(st, blow, P, V, open, R.Karma.mood(run.scars))); lastAt = 0; S.tapped = false; }
+    // What the button said, done in this room (_ends.js). A kill and a lie begin in your manner, a mercy goes on in it.
+    function* act(blow) {
+      if (blow !== 'G') yield* done(blow, true);
+      k.reset(); if (blow !== 'F') k.play(V, 'kneel', 0.1); k.face(P); k.face(V); st.top = 'p'; S.tapped = false; lastAt = S.clock + 0.4;
+      yield* st.quick(R.RoomEnds.run(id, blow, lent, M, dirOf()));
+      lastAt = 0; S.tapped = false; E.timeScale = 1; k.ts(1); k.black(0); k.dark(0); st.cam.hold = null; st.cam.zf = 0; st.cam.fast = 6; P.free = V.free = false; P.hidden = false;
+      if (blow === 'G') { V.hidden = false; k.reset(); k.face(P); k.face(V); if (R.KarmaWays.pick('G', R.Karma.mood(run.scars))) yield* done('G', false); else { yield* st.quick(R.RoomEnds.run(id, 'leave', lent, M, dirOf())); k.reset(); st.cam.hold = null; st.cam.zf = 0; st.cam.fast = 6; S.tapped = false; } } else if (!V.hidden && V.clip !== 'death') V.hidden = true;
+    }
     room.outro = function* (winner) {
-      var duel = S.duel, t = duel.trial, own = t.way === R.Trials.byId[id].ways[0], sig = own, m = duel.p.moves[duel.p.moves.length - 1] || 'S', d, blow = null, q;
+      var duel = S.duel, t = duel.trial, own = t.way === R.Trials.byId[id].ways[0], sig = own, m = duel.p.moves[duel.p.moves.length - 1] || 'S', d, blow = null, q, did = false;
       S.resolving = false; S.input = false; S.rSigil = 'gone'; S.pSigil = 'gone'; shown = null; ended = true; E.timeScale = 1;
       card = null;
       if (R.Audio) R.Audio.heartbeat(0);
@@ -507,13 +523,13 @@
         k.face(P); k.face(V);
         S.hp.r = S.lag.r = 0; K.hpText();                     // thrown out or under the curtain, it is over: no health left to show
         k.reset(); st.top = 'p'; k.face(P); k.face(V); d = dirOf();
-        if (gh) yield* gh.fall(d); else if (blow === 'G' && !V.hidden) { sig = false; yield* done(blow, false); } else if (sig) { if (blow && !V.hidden) { yield* done(blow, true); k.reset(); k.face(P); k.face(V); d = dirOf(); st.top = 'p'; } yield* M.sig(d); } else if (blow) yield* done(blow, false); else { yield* st.finisher(m, look.style, false); if (M.plain) yield* M.plain(d); }
-        E.timeScale = 1; k.reset(); if (gh) sig = false; else if (blow && !sig) V.hidden = true; else if (!sig || (!V.hidden && V.clip !== 'death' && id !== 'nave')) k.play(V, 'death');
+        if (gh && blow !== 'G') { if (blow === 'F' && !V.hidden) { yield* done('F', true); k.reset(); k.face(P); k.face(V); d = dirOf(); st.top = 'p'; } yield* gh.fall(d); } else if (blow && !V.hidden && R.RoomEnds.has(id, blow)) { did = true; sig = own = false; yield* act(blow); } else if (blow === 'G' && !V.hidden) { sig = false; yield* done(blow, false); } else if (sig && M.sig) { if (blow && !V.hidden) { yield* done(blow, true); k.reset(); k.face(P); k.face(V); d = dirOf(); st.top = 'p'; } yield* M.sig(d); } else if (blow) yield* done(blow, false); else yield* st.finisher(m, look.style, false);
+        E.timeScale = 1; q = did && blow !== 'G' && V.hidden; k.reset(); if (q) V.hidden = true; if (gh && blow !== 'G') sig = own = false; else if (did) { if (V.hidden) st.cam.hold = P.x; } else if (blow && !sig) V.hidden = true; else if (!sig || (!V.hidden && V.clip !== 'death' && id !== 'nave')) k.play(V, 'death');
         if (id === 'nave' && sig) V.hidden = true;
         if (sig && (id === 'nave' || id === 'draught' || id === 'wake' || id === 'kiln')) { V.hidden = true; st.cam.hold = P.x; }
         yield 0.2; k.play(P, blow === 'S' || !blow ? 'victory' : 'idle');
-        hush(); word(blow === 'G' && t.way !== 'yield' ? 'IT LIVES' : t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', own ? 21 : 9, false);
-        yield* K.sayWait(t.way === 'yield' ? K.taunt('yielded') : say(own ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
+        hush(); word(blow === 'G' ? 'IT LIVES' : blow && !own ? '' : t.way === 'calm' && view.wind === 'r' ? 'AGAINST THE WIND' : t.way === 'blind' && t.used ? (open > 0 ? 'WHILE IT WATCHED' : 'CUT DOWN') : WAY[t.way] || '', own ? 21 : 9, false);
+        if (blow === 'G' || own || !blow) yield* K.sayWait(t.way === 'yield' ? K.taunt('yielded') : blow === 'G' ? K.taunt('spared') : say(own ? 'sig' : id === 'moon' && open > 0 ? 'open' : t.used ? 'plain' : 'pure'), 0.25);
         if (R.SceneThings.ON) {
           S.tapped = false; q = !(G.meta.told && G.meta.told.thing); took.show(id, t.way, q, function () { return { p: at(P), r: V.hidden ? null : at(V) }; });
           yield function () { if (S.tapped) { S.tapped = false; took.tap(); } return took.over(); };
@@ -570,7 +586,7 @@
       o.look = toward(o.look, P.x < 60 ? -1 : P.x > 120 ? 1 : 0, dt * 1.5);
       st.update(hold ? dt * st.BREATH : dt);
       if (gh) gh.update(dt);
-      took.update(dt);
+      pg.update(dt); took.update(dt);
     };
     function plate(g, text, x, y, col) {
       var w = (R.Font.width(text) >> 1) + 3;
@@ -658,6 +674,7 @@
         if (S.stamp !== null) plate(g, S.stamp ? 'TRUE' : 'FALSE', x, y - 18, S.stamp ? 28 : 19);
         if (S.called) plate(g, S.calledText, at(P), st.headY(P) - 18, 31);
       }
+      if (!ended && !S.tutorial) pg.draw(g);
       if (S.order && S.input) {                // your three
         for (i = 0; i < 3; i++) {
           q = Math.max(4, Math.min(124, at(P) - 28)) + i * 19;

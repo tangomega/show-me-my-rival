@@ -8,8 +8,8 @@ const { chromium } = require('playwright');
       const p = await b.newPage({ viewport: { width: 360, height: 760 } });
       p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
       await p.goto('file://' + require('path').resolve(__dirname, '../index.html') + '?fight=' + id); await p.waitForTimeout(500);
-      await p.evaluate(() => { const R = globalThis.RIVAL, o = R.Rooms.scene; globalThis.M = { ran: 0, done: 0 };
-        R.Rooms.scene = function* () { M.ran++; yield* o.apply(this, arguments); M.done++; }; });
+      await p.evaluate(() => { const R = globalThis.RIVAL, o = R.Rooms.moment; globalThis.M = { ran: 0, done: 0 };
+        R.Rooms.moment = function* () { M.ran++; yield* o.apply(this, arguments); M.done++; }; });
       let shot = false;
       for (let i = 0; i < 260; i++) {
         const s = await p.evaluate(() => { const sc = globalThis.RIVAL.Scenes.fight; return { M, over: !!(sc.F && sc.F.over), t: sc.F && sc.F.turn }; });

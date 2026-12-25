@@ -22,11 +22,12 @@
     look: {
       look: 'moon', form: 'moon',
       pal: { paper: '#e2c8b6', mid: '#a4655b', ink: '#160c0f', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#b3312b', edge: '#160c0f' },
-      back: function (d) {
+      back: function (d, cam) {
+        if (MN.after) { R.Beats.after.moon.back(d, cam, MN.end); return; }                          // after the crossing: the moon stays cut in two
         var i, low = MN.F && MN.F.p.hp <= 5 && MN.F.r.hp <= 5, r = MN.broken ? 150 : 96;
         d.fill(low ? 'accent' : 'paper');
         d.disc(0, 150, r, low ? 'paper' : 'accent', 0.25);                                          // the moon, behind both; it comes nearer when the place breaks
-        if (MN.broken) { d.box(-r * 0.5, 150 + r * 0.2, r * 0.3, 5, 'ink', 0.25); d.box(r * 0.2, 150 + r * 0.2, r * 0.3, 5, 'ink', 0.25); if (MN.end === 'S') d.box(-2, 150, 4, r * 0.7, 'ink', 0.25); if (MN.end === 'F') d.box(-r * 0.4, 150 - r * 0.4, r * 0.8, 3, 'ink', 0.25); }
+        if (MN.broken && MN.end === 'S') d.box(-2, 150, 4, r * 0.7, 'ink', 0.25);
         for (i = 0; i < 12; i++) d.tri(-330 + i * 60, 0, -300 + i * 60, 0, -315 + i * 60 + (i * 37 % 9), 30 + (i * 53 % 50), 'mid', 0.6);   // the reeds
         d.floor('ink');
       }
@@ -43,7 +44,7 @@
       if (rep) { sc.say('YOUR OWN REPEAT CANNOT KILL. HE STANDS AT 1', 1.6); yield 1.3; }
       if (res.over) return;
       if (p) { sc.say('THE HAND YOU JUST THREW IS HIS PATH NOW', 1.4); sfx('seal', { vol: 0.6 }); yield 1.1; }
-      if ((half(sc) || (sc.F.p.hp <= 5 && sc.F.r.hp <= 5)) && breakOpen(MN, sc, 'THE MOON COMES DOWN TO LOOK')) { sfx('deathblow'); yield* X.scene(MN, sc, 3.4, cross); }
+      if ((half(sc) || (sc.F.p.hp <= 5 && sc.F.r.hp <= 5)) && breakOpen(MN, sc, 'THE MOON COMES DOWN TO LOOK')) { sfx('deathblow'); yield* X.moment(MN, sc, 'moon', 3.4, cross); }
     }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -25,7 +25,7 @@
     blood: { adj: "Hungry", why: ["You paid for every fight in blood. I got used to the taste.", "You bleed so freely. I built myself around it.", "Every win cost you. I kept the change."], how: "Win, but bleed for it." },
     haste: { adj: "Restless", why: ["You were always in a hurry. Now so am I.", "You never let me finish a thought. I stopped having them.", "Quick work, all of it. I learned to be quicker."], how: "Finish fights fast." },
     clean: { adj: "Immaculate", why: ["I hardly touched you. I have been thinking about that.", "Six nights, and hardly a scratch on you. Tonight had to be different.", "You came here clean. I could not look at anything else."], how: "Win without a scratch." },
-    cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "You believed nothing I showed you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
+    cold: { adj: "Patient", why: ["You gave me little to work with. I can wait.", "Nothing I showed you moved you. So I stopped showing off.", "You waited me out. I learned waiting from the best."], how: "Give nothing away." }
   };
   var SLIPS = { breath: 'Its breath', eye: 'Its eye', drip: 'Its sweat', feather: 'The feather', dust: 'The dust' };
   var WAYS = {
@@ -51,28 +51,26 @@
     feast: { toast: "You have never made me drink the last of my own cup.", hunger: "I have never died at that table with the cup still full." },
     stage: { curtain: "You have never brought the curtain down on me.", walkout: "I have never died in the middle of an act." }
   };
-  // What the last blow has settled, in the Rival's own ledger. o: { blow, n: the fight, stage: the movement of the seventh it called, met, gift: a key of GIFT }. Words: R.Text.karma.
+  // What the last blow has settled, in the Rival's own ledger. What it pays is told at the fire (paid). o: { blow, n: the fight, room }. Words: R.Text.karma.
   // only: how many endings of one kind there are, this one included, and none of another. Such a run leads to a fight of its own: it has none of the others' stages.
   function learn(o) {
-    var K = T.karma, d = K.done[o.n], l = [{ text: o.only >= 2 ? K.only(o.only, o.blow) : typeof d === 'string' ? d.replace('{stage}', K.place[o.stage] || 'its favourite') : d[o.blow] || '', hot: true }];
-    if (o.n < 6) l.push({ text: K[o.blow].back });
-    if (GIFT[o.gift] && GIFT[o.gift].line) l.push({ text: GIFT[o.gift].line(o.met ? 2 : 1) });
-    if (o.met) l.push({ text: 'Challenge met: doubled, and 2 max HP.', hot: true });
-    return { head: K[o.blow].name, lines: l };
+    var K = T.karma, l = o.only >= 2 ? [{ text: K.only(o.only, o.blow), hot: true }] : o.n === 1 ? [{ text: K.remembers, hot: true }] : [];
+    return { head: K.deed(o.room, o.blow), lines: l };
   }
 
-  // What a finishing blow gives. short: on the button's line; line: once it is done.
+  // What a finishing blow gives, told at the fire: right after the blow it would sound like a price.
   var GIFT = {
-    card: { short: function (x) { return x > 1 ? 'One card more, one rare' : 'One card more at the fire'; }, line: function () { return 'The fire will offer a wider choice.'; } },
-    heal: { short: function (x) { return 'Rest for ' + 3 * x + ' HP more'; }, line: function (x) { return 'You will rest for ' + 3 * x + ' HP more.'; } },
-    rare: { short: function () { return 'One card will be rare'; }, line: function () { return 'One of the cards at the fire will be rare.'; } },
-    vigor: { short: function (x) { return 2 * x + ' max HP'; }, line: function (x) { return 'You will carry ' + 2 * x + ' HP more from now on.'; } },
-    deny: { short: function (x) { return x > 1 ? 'No power for it, HP -2' : 'It gains no power'; }, line: function () { return 'It will gain no power at this fire.'; } },
-    edge: { short: function (x) { return 'Next fight: first hit +' + 2 * x; }, line: function (x) { return 'Your first hit next fight: ' + 2 * x + ' more.'; } },
-    weak: { short: function (x) { return 'Next fight: its HP -' + 2 * x; }, line: function (x) { return 'It begins the next fight ' + 2 * x + ' HP short.'; } },
-    block: { short: function (x) { return 'Next fight: first wound -' + 2 * x; }, line: function (x) { return 'Your first wound next fight: ' + 2 * x + ' less.'; } },
-    none: { short: null, line: null }
+    card: { line: function () { return 'One card more tonight.'; } },
+    heal: { line: function (x) { return 'You rested for ' + 3 * x + ' HP more.'; } },
+    rare: { line: function () { return 'One of these cards is rare.'; } },
+    vigor: { line: function (x) { return 'You carry ' + 2 * x + ' HP more from now on.'; } },
+    deny: { line: function () { return 'It will gain no power at this fire.'; } },
+    edge: { line: function (x) { return 'Your first hit next fight: ' + 2 * x + ' more.'; } },
+    weak: { line: function (x) { return 'It begins the next fight ' + 2 * x + ' HP short.'; } },
+    block: { line: function (x) { return 'Your first wound next fight: ' + 2 * x + ' less.'; } },
+    none: { line: null }
   };
+  function paid(gift, met) { return (met ? 'Challenge met: 2 max HP. ' : '') + (GIFT[gift] && GIFT[gift].line ? GIFT[gift].line(met ? 2 : 1) : ''); }
   // How it fights now, and why (R.Boons.byId.manner_*). {a}, {b}: the habit it knows.
   var MANNER = {
     trust: "It has seen that you trust its stances. Win without believing one, and you hit 1 harder.",
@@ -111,7 +109,7 @@
   }
 
   T.forge = {
-    BODY: BODY, TEMPER: TEMPER, WAYS: WAYS, TRY: TRY, learn: learn,
+    BODY: BODY, TEMPER: TEMPER, WAYS: WAYS, TRY: TRY, learn: learn, paid: paid,
     name: name, made: made, why: why, how: how, nudge: nudge, split: split,
     becoming: 'IT IS BECOMING', became: 'YOU MADE', wasBecoming: 'IT WAS BECOMING',
     carry: 'Reborn from your last {move}.', carryB: 'Reborn from an open wound.',
@@ -122,7 +120,7 @@
     signName: function (k) { return SLIPS[k].toUpperCase(); },
     slipOf: function (k, lies, n) { return SLIPS[k].toUpperCase() + ': ' + (lies === 1 ? '1 LIE' : lies + ' LIES') + ' OF ' + n; },
     // the seventh fight: it means one thing
-    slipIs: function (k, n) { return SLIPS[k].toUpperCase() + ': A LIE' + (n ? '. A TIE COSTS ' + n : ''); },
+    slipIs: function (k) { return SLIPS[k].toUpperCase() + ': THE STANCE IS A LIE'; },
     slipLine: function (k, lies, n) { return SLIPS[k] + ': ' + (lies === 1 ? '1 lie' : lies + ' lies') + ' in ' + n + (n === 1 ? ' stance.' : ' stances.'); },
     slipIn7: function (k) { return [SLIPS[k] + ' always means a lie.', 'No sign proves nothing.']; },
     slipHead: 'Its signs', slipNone: 'None yet. Watch its body.', slipPure: { S: 'None here. Its stance can lie.', G: 'None here. Its stance can lie.', F: 'They stand at the top of the screen.' }, slipFirst: 'A SIGN. WAS IT A LIE?',
@@ -132,7 +130,7 @@
     waitsHere: 'Behind both, an old face waits.',
     // the seventh fight: which ending made this stage
     causeOf: function (c) { return c.blow === 'B' ? '' : 'FROM FIGHT ' + c.n + ': ' + T.karma[c.blow].name; }, twice: 'THE SAME ENDING, TWICE',
-    recital: function (p) { return p.back ? 'FIGHT ' + p.n + ': YOU TURNED YOUR BACK' : p.turned ? 'YOUR BLOW OF FIGHT ' + p.n + ', TURNED' : 'YOUR LAST BLOW OF FIGHT ' + p.n; }, recitalAt: function (p) { return p.turned ? p.grim ? 'IT BEATS YOUR ANSWER. HITS +' + p.grim : 'IT PLAYS WHAT BEATS YOUR ANSWER' : p.grim ? 'COMES BACK. BEAT IT. ITS HITS +' + p.grim : p.back ? 'SO IT DOES AS IT LIKES' : 'COMES BACK AT YOU. BEAT IT'; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM', broke: 'A TIE: THAT BLADE BREAKS', shaken: function (n) { return n ? 'ITS BAR IS FULL: \u2665-' + n : 'ITS BAR IS FULL'; }, coming: function (n) { return 'THE PLACES COME BACK: ' + n + ' MORE'; }, here: 'ALL OF IT IS HERE. IT CAN FALL',
+    recital: function (p) { return p.back ? 'FIGHT ' + p.n + ': YOU TURNED YOUR BACK' : p.turned ? 'YOUR BLOW OF FIGHT ' + p.n + ', TURNED' : 'YOUR LAST BLOW OF FIGHT ' + p.n; }, recitalAt: function (p) { return p.turned ? p.grim ? 'IT BEATS YOUR ANSWER. HITS +' + p.grim : 'IT PLAYS WHAT BEATS YOUR ANSWER' : p.grim ? 'COMES BACK. BEAT IT. ITS HITS +' + p.grim : p.back ? 'SO IT DOES AS IT LIKES' : 'COMES BACK AT YOU. BEAT IT'; }, right: 'YOU REMEMBER', wrong: 'YOU FORGOT', perfect: 'ALL OF THEM', broke: 'A TIE: THAT BLADE BREAKS', shaken: function (n) { return n ? 'ITS BAR IS FULL: \u2665-' + n : 'ITS BAR IS FULL'; }, coming: function (n, open) { return open ? 'IT CAN FALL. ' + n + ' MORE COME BACK' : 'THE PLACES COME BACK: ' + n + ' MORE'; }, here: 'ALL OF IT IS HERE. IT CAN FALL',
     ghostDown: 'IT STAYS DOWN', ghostLost: 'You beat it once.', ghostWon: 'It outlived you.',
     tookNone: 'Tap a card to read it. This time it gains no power.', theBlow: 'Its {its} beat your {yours}.', enter: 'ENTER', again: 'AGAIN', toTitle: 'TITLE'
   };

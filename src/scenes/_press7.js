@@ -27,7 +27,7 @@
 
     // The exchange that opened it has been resolved; its blow is held. was: the health on screen stays as it is.
     function* begin(res) {
-      var p = H.of(d()), n = p.held; on = true; A.wide(true); S.rSigil = S.pSigil = 'gone';
+      var p = H.of(d()), n = p.held; on = true; A.wide(true); S.rSigil = S.pSigil = 'gone'; S.stamp = S.glass = null;
       yield* T.open(res.pm, { hit: function () { hold(n); }, fall: function () {}, hurt: function () {} }, way());
       yield* loop();
     }

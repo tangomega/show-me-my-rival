@@ -17,7 +17,7 @@
   // o: { S, K, L, st, run, num, word, sfx } as _altar.js has them.
   function create(o) {
     var E = R.Engine, A = R.Altar, T = R.Text.karma, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, run = o.run, sfx = o.sfx, word = o.word, num = o.num;
-    var api = {}, view = null, asking = false, trustT = 0, found = null, foundT = 0;
+    var api = {}, hunt7 = o.hunt, lie7 = o.lie, view = null, asking = false, trustT = 0, found = null, foundT = 0;
 
     function kind() { var a = S.duel.altar; return a ? a.soul : null; }
     api.kind = kind;
@@ -30,10 +30,10 @@
       return Math.min(1, (a.stage - 1 + Math.min(1, x)) / 5);
     };
     api.read = function () {
-      view = A.soul(S.duel);
+      view = A.soul(S.duel); if (S.duel.altar.lie) { found = null; return; }
       if (view && view.k === 'F' && !view.code) { var l = view.all.filter(function (x) { return view.out.indexOf(x) < 0; }), f = l.length === 1 ? l[0] : null; if (f && f !== found) { foundT = 0.6; sfx('mind'); } found = f; }
     };
-    api.plate = function (duel) { var a = duel.altar; return T.names[a.soul][a.stage]; };
+    api.plate = function (duel) { var a = duel.altar; if (a.hunt) return T.hunt.names[a.stage]; return T.names[a.soul][a.stage]; };
     api.opener = function () { var a = S.duel.altar; return a.soul === 'S' ? null : remembered(a) || K.taunt('soul_' + a.soul + '_' + a.stage + (a.soul === 'G' && a.stage === R.Karma.TUNE.LAST_G && run.stain7 ? 's' : '')); };
     // What he says as a stage begins: about what you did, as soon as there is something. Each of them once a fight.
     var SEEN = { G: [['lied', 1], ['spared', 1], ['paid', 5]], F: [['fooled', 4], ['caught', 5], ['toyed', 1]] };
@@ -48,6 +48,7 @@
     var turnOf = null, turning = false;
     api.turn = function* (e) {
       var c = MCOL[e.k];
+      if (hunt7.on()) { S.bub = null; api.read(); turnOf = R.Text.rules['half_H' + e.stage]; E.flash(19, 0.12); turning = false; yield* st.quick(hunt7.turn(e.stage)); turnOf = null; return; }
       turning = true; S.bub = null; k.reset(); k.face(V); k.dark(0.6); sfx(e.k === 'S' ? 'phase2' : e.k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]); k.play(V, e.k === 'S' ? 'rise' : e.k === 'G' ? 'kneel' : 'tell_F', 0.3); yield 0.35;
       api.read(); turning = false; E.flash(c, 0.16); k.shake(e.k === 'S' ? 5 : 2); k.dark(0); k.ring(V.x, -28, 90, 1, 0.5, c, 5);
       turnOf = R.Text.rules['half_' + e.k + e.stage]; yield* st.quick(R.Turn7(st, e.k, api.steps(e.stage))); turnOf = null;      // three to four seconds, another in every place; a tap ends it (scene7_turns.js)
@@ -90,10 +91,12 @@
       var a = S.duel.altar;
       if (!a.soul || !view) return;
       if (st.red && st.red.show) { st.opts.karma = KA; KA.step = api.steps(a.stage); KA.heat = st.red.show.heat; KA.time = st.red.show.time; return; }      // red7: the row says what the place shows
+      if (a.lie) { st.opts.karma = KA; lie7.ka(KA); return; }      // the place of the one lie: scene7_lie.js draws it
       st.opts.karma = KA; KA.step = api.steps(a.stage); KA.stage = a.stage; KA.half = a.half && !turning ? 1 : 0;
       KA.share = view.shared ? S.hp.p / Math.max(1, S.hp.p + S.hp.r) : null; KA.wound = view.bleeds ? 1 - S.hp.r / S.duel.r.maxHp : null; KA.shown = view.k === 'B' ? view.word : null;
       if (KA.broken !== null) KA.broken += dt;
-      if (a.soul === 'S') { KA.heat = Math.max(view.rage, view.fury); KA.time = view.breath / view.breaths; }
+      if (a.hunt) { KA.heat = turning ? 0 : hunt7.heat(); KA.time = 1; }
+      else if (a.soul === 'S') { KA.heat = Math.max(view.rage, view.fury); KA.time = view.breath / view.breaths; }
       else if (a.soul === 'G') KA.trust = (a.stage - 1 + view.trust / view.need) / 5;      // one sunrise over all the nights
       else if (view.k === 'B') { KA.found = KA.lying = false; KA.sign = null; KA.signs = []; }
       else { KA.found = !!found; KA.sign = found; KA.signs = S.input && view.signs || []; KA.lying = !!found && KA.signs.indexOf(found) >= 0 && !view.flip; }
@@ -102,6 +105,7 @@
     // ---------------------------------------------------------------- what the buttons say
     api.tag = function (m, q, w, l) {
       var a = S.duel.altar;
+      if (a.hunt) { hunt7.tag(m, q, w, l); return; }
       if (a.guess) { q.tag = asking || !a.word ? null : T.bluff[A.bluff(a.word, m)]; q.col = 23; q.hot = false; if (!asking && a.word && w && w.over === 'p') q.hot = true; }
       else if (a.soul === 'G' && !asking && a.word) {
         if (m === a.word && !a.back && w && w.r >= S.duel.r.hp) { q.tag = T.leaves; q.col = 22; q.hot = true; }
@@ -142,6 +146,7 @@
     api.strip = function (g, y) {
       var a = S.duel.altar, i, n, w, x, c;
       if (!view) return y;
+      if (view.hunt) return hunt7.strip(g, y);
       g.fillStyle = hex(1);
       if (view.k === 'S') {
         g.fillRect(0, y, 180, 20);
@@ -212,6 +217,8 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     api.after = function* (res) {
       var ev = res.events, e, i;
       api.read();
+      if (S.duel.altar.hunt) { if (!res.over) yield* st.quick(hunt7.steps(res)); return; }
+      if (S.duel.altar.lie) { if (!res.over) yield* st.quick(lie7.steps(res)); return; }
       if ((e = has(ev, 'dmg', 'tie'))) word(T.tie2 + e.n, 19, true);
       if ((e = has(ev, 'dmg', 'crack'))) { word(T.crack + e.n, 21, true); E.buzz([40, 40, 90]); if (!res.over) yield* st.quick(st.stagger('r')); }
       if (has(ev, 'dmg', 'breath')) word(T.gasped, 19);

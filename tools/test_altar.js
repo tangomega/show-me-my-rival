@@ -3,7 +3,7 @@
 'use strict';
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
+['core/rng', 'ai/brain', 'game/boons', 'game/combat', 'game/trials', 'game/pages', 'game/altar', 'game/weigh7', 'game/lesson7', 'game/karma', 'game/forge', 'game/run'].forEach(f => require(path.join(src, f + '.js')));
 const R = globalThis.RIVAL, A = R.Altar, C = R.Combat, RUN = R.Run, B = R.Boons, M = R.MOVES, LT = R.LOSES_TO, BEATS = R.BEATS, T = A.TUNE;
 const QUICK = process.argv.indexOf('--quick') >= 0;
 const LAWS = A.LAWS.map(l => l.id), J = JSON.stringify;
@@ -292,10 +292,10 @@ function winAct(run, meta, m) { run.duel.over = 'p'; const f = A.finish(run.duel
 {
   const plain = at7(meta7(), {});
   winAct(plain, meta7(), 'G'); const hpG = plain.duel.p.hp, full = plain.duel.r.hp;
-  const REST = R.Karma.TUNE.MIX_REST[2]; eq(hpG, Math.min(plain.duel.p.maxHp, T.REST_P + RUN.PHASE2_HEAL + REST), 'G heals'); eq(plain.duel.altar.poise.r, 0, 'G: no strain');
+  const REST = R.Karma.TUNE.MIX_REST[2]; eq(hpG, Math.min(plain.duel.p.maxHp, T.REST_P + RUN.BREATH_MIX + REST), 'G heals'); eq(plain.duel.altar.poise.r, 0, 'G: no strain');
   const s = at7(meta7(), {}); winAct(s, meta7(), 'S'); ok(s.duel.p.hp === T.REST_P + REST && s.duel.r.hp === full - T.CUT_HP, 'S cuts his health; no more rest than any other');
   const f = at7(meta7(), {}); winAct(f, meta7(), 'F'); ok(f.duel.p.hp === T.REST_P + REST && f.duel.r.hp === full && f.duel.altar.poise.r === T.CUT_POISE, 'F starts him off balance');
-  const h = at7(meta7(), {}); h.duel.p.hp = h.duel.p.maxHp; winAct(h, meta7(), 'G'); ok(h.duel.p.status.fortify === Math.min(3, Math.ceil(RUN.PHASE2_HEAL / T.BLOCK)), 'G at full health blocks');
+  const h = at7(meta7(), {}); h.duel.p.hp = h.duel.p.maxHp; winAct(h, meta7(), 'G'); ok(h.duel.p.status.fortify === Math.min(3, Math.ceil(RUN.BREATH_MIX / T.BLOCK)), 'G at full health blocks');
   [0, 1, 2, 3, 4, 5].forEach(miss => { const b = A.breathe({ hp: 26 - miss, maxHp: 26 }, 4); eq(b, { heal: Math.min(4, miss), block: [2, 2, 1, 1, 0, 0][miss] }, 'the breath, ' + miss + ' missing'); });
   const none = at7(meta7(), {}); none.duel.over = 'p'; RUN.endDuel(none, meta7(), 'p', null); RUN.nextPhase(none); ok(none.fin7[1] === 'G' && none.duel.p.hp === hpG, 'no choice given counts as G');
   M.forEach(m => [1, 2, 3].forEach(act => {
@@ -628,14 +628,14 @@ section('14. The still water brings back one rule this fight has taught');
     eq([l.law !== null, l.toll !== null, l.bet !== null, l.late !== null], [want === 2, want === 5, want === 6, want === 7 && l.late !== null], 'exactly one of law, toll, bet, late');
     ok(l.open && run.duel.floor === 0, 'the mind is open'); [2, 3, 5, 6, 7, 11, 12].forEach(id => eq(A.holds(l, id), id === want, 'holds()'));
     eq(RUN.cfg(run, run.duel).cards, ['open_mind', 'returns'], 'its cards');
-    // twenty exchanges with a reload before each: the rule is alive, the stance is hidden only by its own rule, no string without the Storm
+    // forty exchanges with a reload before each: the rule is alive, the stance is hidden only by its own rule, no string without the Storm
     let d = run.duel, saw = 0; const br = R.Brain.create(null), dice = R.RNG.create(a * 10 + b);
-    for (let k = 0; k < 20; k++) {
+    for (let k = 0; k < 40; k++) {
       d.p.hp = 26; d.r.hp = 12; d.altar.poise = { p: 0, r: 0 };
       const holder = { duel: rt(d), duelN: 7, stage: 'duel', phase: 4, form7: run.form7, wheel7: run.wheel7, law: run.law }; ok(!RUN.repairRun(holder, mt).restart, 'a stored finale is read back'); d = holder.duel;
       const t = sealTurn(d, br, dice), bell = A.tolls(d); ok(A.mind(d, t.sealed) !== null, 'its prediction is on the screen'); ok(want === 2 || t.sealed.beat === null, 'no string');
       ok(t.sealed.shown === (want === 2 ? (t.sealed.beat === null || A.SHOWN.echo[t.sealed.beat]) : !bell), 'when a stance is shown');
-      const r = play(d, br, t, dice.pick(t.lp)); if (r.over) break; if (r.beat !== null || r.doubled || (r.bet && r.bet.won) || r.late) saw++;
+      const was = rt(d), r = play(d, br, t, dice.pick(t.lp)); if (r.beat !== null || r.doubled || (r.bet && r.bet.won) || r.late) saw++; if (r.over) d = was;      // whoever fell: from there again
     }
     ok(saw > 0, 'and it happens');
   }));
@@ -715,9 +715,9 @@ section('17. Waiting cards: told once, at their moment, and a reload does not te
 }
 
 // ================================================================== 18. his habits
-section('18. The habits: true whenever they are named, dropped after two defeats, never read from the seal');
+section('18. The habits: true whenever they are named, until he has noticed; then he may turn it round once, and drops it; never read from the seal');
 {
-  const rng = R.RNG.create(181), per = {}; let live = 0, drops = 0, lies = 0;
+  const rng = R.RNG.create(181), per = {}; let live = 0, drops = 0, lies = 0, waries = 0, round = 0;
   for (let n = 0; n < (QUICK ? 200 : 900); n++) {
     const act = 1 + n % 8, rule = act === 4 ? rng.pick([2, 5, 6, 7]) : null, br = R.Brain.create(null);
     const d = duelOf({ act: act, pMax: 900, rMax: 900, altar: { law: rng.pick(LAWS), rule: rule, stolen: rng.pick(M), late: rng.pick(M), habit: A.habits(n + 1) } }); d.altar.max = { p: 1e9, r: 1e9 };
@@ -727,20 +727,20 @@ section('18. The habits: true whenever they are named, dropped after two defeats
       C.beginTurn(d); const c = rt(d), t = sealTurn(c, br, rng), h = A.habit(c), last = d.altar.habit;   // a sealed copy: as the screen sees it
       ok((h === null) === !last.seen, 'public only once it was named');
       if (h && h.move) {
-        live++; per[h.id] = (per[h.id] || 0) + 1; eq(t.sealed.move, h.move, 'the habit ' + h.id + ' is what he does'); if (t.sealed.shown && t.sealed.tell !== t.sealed.move) lies++;
+        live++; per[h.id] = (per[h.id] || 0) + 1; if (h.wary) { waries++; if (t.sealed.move !== h.move) { round++; eq(t.sealed.move, LT[LT[h.move]], 'or what beats the answer to it'); } } else eq(t.sealed.move, h.move, 'the habit ' + h.id + ' is what he does'); if (t.sealed.shown && t.sealed.tell !== t.sealed.move) lies++;
         ok(!c.altar.str && t.lr.indexOf(h.move) >= 0, 'never in a string, never a move he cannot make');
       }
-      if (h && h.id !== name) { name = h.id; hit = 0; }
+      if (h && h.id !== name) { name = h.id; hit = 0; } if (h && h.move) eq(h.wary, hit >= T.HABIT - 1, 'he has noticed once he was beaten through it');
       const u = (Object.assign(d, c), t), pm = h && h.move && rng.chance(0.7) && u.lp.indexOf(LT[h.move]) >= 0 ? LT[h.move] : rng.pick(u.lp), id = last.ids[last.i], r = play(d, br, u, pm);
       ok(!r.habit || r.habit === id, 'the result names the habit it was');
-      ok(!h || !h.move || r.habit === id, 'and says when it was');
+      ok(!h || !h.move || h.wary || r.habit === id, 'and says when it was'); eq(!!r.wary, !!h && h.wary, 'and when he had noticed');
       if (h && r.habit && r.winner === 'p') hit++;
-      const dr = ev(r, 'habit_drop').length; eq(dr, h && r.habit && hit >= T.HABIT ? 1 : 0, 'dropped on defeat ' + T.HABIT); if (dr) { drops++; ok(d.altar.habit.ids[d.altar.habit.i] !== id && !d.altar.habit.seen, 'the next one starts unseen'); name = null; }
+      const dr = ev(r, 'habit_drop').length; eq(dr, h && h.wary ? 1 : 0, 'dropped after that, whoever won'); eq(ev(r, 'habit_saw').length, h && !h.wary && r.habit && r.winner === 'p' && hit === T.HABIT - 1 ? 1 : 0, 'it is said when he notices'); if (dr) { drops++; ok(d.altar.habit.ids[d.altar.habit.i] !== id && !d.altar.habit.seen, 'the next one starts unseen'); name = null; }
       if (ev(r, 'habit').length) ok(!h && d.altar.habit.seen === 1, 'named once, when it first happens');
       ok(A.sane(rt(d.altar)), 'and it can be stored');
     }
   }
-  ok(Object.keys(per).length === 6 && drops > 50 && lies > 20, 'all six come, are dropped, and his stance may still lie: ' + J([per, drops, lies]));
+  ok(waries > 50 && round > waries * 0.25 && round < waries * 0.65, 'about half of the time he turns it round: ' + round + ' of ' + waries); ok(Object.keys(per).length === 6 && drops > 50 && lies > 20, 'all six come, are dropped, and his stance may still lie: ' + J([per, drops, lies]));
   console.log('  ' + live + ' turns decided by a named habit, ' + drops + ' dropped, ' + lies + ' with a stance that lied');
 }
 

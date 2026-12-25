@@ -27,7 +27,7 @@ core/rng.js  core/save.js
 art/palette.js  art/pix.js  art/font.js  art/sprites.js  art/ghost.js  art/icons.js  art/backgrounds.js
 art/arena7.js  art/arena7b.js  art/rooms_a.js  art/rooms_b.js  art/rooms_c.js  art/room_kiln.js  art/room_feast.js  art/room_stage.js
 art/ui.js  art/fx.js
-audio/audio.js  audio/rooms.js  audio/rooms2.js  audio/fight.js
+audio/audio.js  audio/rooms.js  audio/rooms2.js  audio/fight.js  audio/impact.js  audio/hunt.js
 text/strings.js  text/taunts.js  text/dossier.js  text/forge.js  text/trials.js
 ai/brain.js
 game/boons.js  game/combat.js  game/trials.js  game/altar.js  game/forge.js  game/scenes7.js  game/things7.js  game/run.js
@@ -396,9 +396,9 @@ R.Audio.init() ; R.Audio.setMuted(b) ; R.Audio.suspend() ; R.Audio.resume()
 R.Audio.sfx(name, opts?)      // opts: { vol, pitch }
 R.Audio.music(name|null, fadeSec=1)   // 'title'|'drone'|'bonfire'|'boss'|'boss2'|'death'|'credits'|'altar1'..'altar7'|'room_<id>'
 R.Audio.heartbeat(bpm|0)
-R.Audio.place(id|null)       // a room of fights 1 to 6 or 1..10: floor, steel and air of the blows (`src/audio/fight.js`); R.Stage calls it
+R.Audio.place(id|null)       // a room of fights 1 to 6 or 1..12: floor, steel and air of the blows (`src/audio/fight.js`); R.Stage calls it. 1..12, the seventh fight, also turns on the punch (`src/audio/impact.js`): the bed stands lower, and a blow of WEIGHT gets a body, a sub and a hole in everything else. sfx option `to`: 'p' the player is hit, 'r' the Rival
 ```
-The blows (`hit`, `parry`, `clash*`, `clang`, `whoosh_*`, `swing`, `dash`, `guard_up`, `cut_big`, `guard_break`) have several takes each, never the same one twice in a row; `step`, `land` and `final_blow` follow the place. `hit` takes `{ dmg }`. `end_ruthless`, `end_merciful` and `end_deceitful` take `{ deep: 0..3 }` and go with or after `final_blow`. `node tools/render_audio.js takes` measures them.
+The blows (`hit`, `parry`, `clash*`, `clang`, `whoosh_*`, `swing`, `dash`, `guard_up`, `cut_big`, `guard_break`) have several takes each, never the same one twice in a row; `step`, `land` and `final_blow` follow the place. `hit` takes `{ dmg }`. `end_ruthless`, `end_merciful` and `end_deceitful` take `{ deep: 0..3 }` and go with or after `final_blow`. `node tools/render_audio.js takes` measures them. The hunt (`src/audio/hunt.js`): `hunt_step` `{ near: 0..3, pan: -1..1 }`, `hunt_breath` `{ left: 0..1 }`, `hunt_heart` `{ rate: 0..1 }`, `hunt_silence` (no music for 0.85 s).
 
 Everything is a safe no-op before `init()` or when Web Audio is missing. SFX names:
 `whoosh_s, whoosh_f, guard_up, hit, clang, clash_s, clash_g, clash_f, guard_break, seal, crack, tick, select, back, heal, boon, rival_draft, deathblow, final_blow, you_died, phase2, bell, type, unlock, step, ember`

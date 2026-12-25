@@ -77,7 +77,7 @@ check(firstKiln.replace(/[a-z]/g, '') === [].concat.apply([], a.thrown).join('')
 // ---- the ending's seat: a person (here a bot) drives r, the hood is a replay, and nothing of it is recorded
 const before = store.m[R.Record.KEY];
 function sitting(room, rise) {
-  const hood = R.Replay.replayFor(R.Record.data, room, rise, { rules: String(R.RULES_VERSION), hand: F => lefts(F, 'p') });
+  const hood = R.Replay.replayFor(R.Record.data, room, rise, { rules: String(R.RULES_VERSION), hand: F => R.Replay.mayThrow(F, 'p') });
   const out = playFight({ run: 3, fight: 1, room, form: 'seat', stage: 1 }, { cfg: { hpP: 14, hpR: 24 } }, F => hood.choose(F).k, mind('r', 3, 1), { seat: 'r' });
   return { hood, out };
 }

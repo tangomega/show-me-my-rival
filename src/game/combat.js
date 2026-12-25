@@ -363,6 +363,7 @@
     duel.pendingEvents = [];
     if (duel.over || duel.begun === duel.turn) return ev;
     duel.begun = duel.turn;
+    if (altarOf(duel) && duel.altar.lie) return ev;      // nothing happens between two turns of it (lie7.js)
     var st = { duel: duel, ev: ev, res: null, off: 0, brk: null, pre: null };
     bleedTick(st, 'r');                          // Rival first: ties favour the player
     if (!duel.over) bleedTick(st, 'p');
@@ -415,12 +416,18 @@
     var xp = new X(st, 'p', pm, rm), xr = new X(st, 'r', rm, pm);
     var i, m, side, f, s;
     var al = altarOf(duel);
+    if (al && al.lie) {                          // the one lie: a fight with rules of its own and none of these (lie7.js)
+      R.Lie7.after(duel, res);
+      res.tensionBefore = res.tensionAfter = 0; res.over = duel.over; duel.intel = newIntel(); duel.turn++;
+      return res;
+    }
     if (al) {
       res.doubled = R.Altar.tolls(duel) || R.Altar.rings(duel);
       res.resisted = res.unlearned = res.burned = res.held = false;
       res.waits = R.Lesson7.waits(duel);                       // the move it has seen coming since the last seventh fight
       res.edge = 0;
       res.bet = res.late = null;
+      res.wary = R.Altar.wary(duel);
       res.habit = R.Altar.habitMove(duel) === rm ? al.habit.ids[al.habit.i] : null;
       if (al.bet && R.Altar.betOn(duel)) res.bet = { on: al.bet.on, stake: al.bet.stake, won: null };
     }
@@ -434,9 +441,11 @@
       runHooks('onClash', RV, xr);
       i = Math.max(xr.cut, xp.toll);
       if (al) i += R.Altar.covers(duel, pm) ? R.Altar.TUNE.COVER : R.Altar.clashes(duel, pm);
-      if (al && !al.soul && !al.sign && !al.play && (st.pre.r.gb > 0 || st.pre.r.sealed.S > 0 || st.pre.r.sealed.G > 0 || st.pre.r.sealed.F > 0)) i += R.Altar.TUNE.SIGN_TIE;      // a move of his was shut: the answer to the other two can only win or tie
-      if (al && al.sign) i += R.Altar.signTie(duel);             // a lie you knew about, and still only met
-      if (i > 0 && P.hp > i) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; }
+      var paid = false;                                          // where he shows that he cannot or will not play one of the three, the answer to the other two can only win or tie: that tie is paid down to the last health, else nearly dead would be the safest place to be
+      if (al && !al.soul && !al.sign && !al.play && (st.pre.r.gb > 0 || st.pre.r.sealed.S > 0 || st.pre.r.sealed.G > 0 || st.pre.r.sealed.F > 0)) { i += R.Altar.TUNE.SIGN_TIE; paid = true; }      // a move of his was shut: the answer to the other two can only win or tie
+      if (al && al.sign) { i += R.Altar.signTie(duel); paid = !al.soul; }             // a lie you knew about, and still only met
+      if (paid) i = Math.min(i, P.hp);
+      if (i > 0 && (paid || P.hp > i)) { hurt(st, 'p', i, 'clash'); ev.push({ t: 'dmg', side: 'p', n: i, by: 'clash' }); xp.taken += i; if (P.hp <= 0) lethal(st, 'p', pm, rm); }
       if (T >= TENSION_MAX) {
         // Rupture: 1 damage each (never lethal), tension stays 3. It does NOT seal the move: with a
         // move sealed for both, the two moves left always contain a dominant one and the duel locks.
@@ -465,7 +474,7 @@
         if (volt > 0) { hurt(st, 'r', volt, 'bolt'); ev.push({ t: 'dmg', side: 'r', n: volt, by: 'bolt' }); }
         if (RV.hp <= 0) lethal(st, 'r', rm, pm);
       }
-      if (al && al.stolen && R.Altar.TUNE.WRENCH_DMG > 0) {   // his hand is full: steel on steel is his loss (nothing legal beats one of his blows)
+      if (al && !duel.over && al.stolen && R.Altar.TUNE.WRENCH_DMG > 0) {   // his hand is full: steel on steel is his loss (nothing legal beats one of his blows)
         hurt(st, 'r', R.Altar.TUNE.WRENCH_DMG, 'wrench');
         ev.push({ t: 'dmg', side: 'r', n: R.Altar.TUNE.WRENCH_DMG, by: 'wrench' });
         if (RV.hp <= 0) lethal(st, 'r', rm, pm);
@@ -508,6 +517,8 @@
       if (T > 0) ev.push({ t: 'tension', n: duel.tension, from: T, spent: T });
       var room = trialOf(duel) ? R.Trials.bonus(duel, w, wm, xl.my, T) : 0;
       if (room) { dmg += room; ev.push({ t: 'room', side: w, n: room }); }
+      var ink = duel.page && R.Pages ? R.Pages.bonus(duel, w, pm, rm) : 0;       // what it wrote about you, or your lie
+      if (ink) { dmg += ink; ev.push({ t: 'ink', side: w, n: ink }); }
       if (T >= TENSION_MAX) { res.deathblow = true; ev.push({ t: 'deathblow', side: w }); }
 
       if (W.status.focus > 0) {                               // winner's focus
@@ -520,7 +531,7 @@
 
       // In the rooms a payoff is never taken from the player: nothing lessens a hit with three pips, or one that the room pays 2 for
       // or more. And a won exchange always cuts.
-      var whole = w === 'p' && trialOf(duel) && (T >= TENSION_MAX || room >= 2);
+      var whole = w === 'p' && trialOf(duel) && (T >= TENSION_MAX || room >= 2 || ink > 0);
       xl.raw = dmg;
       if (!whole) dmg = runDamageHooks('inDamage', L, xl, dmg);           // loser's mitigation hooks
 
@@ -541,12 +552,13 @@
         ev.push({ t: 'resist', move: pm });
       }
       if (al && w === 'p' && res.waits === pm) { dmg = 0; res.resisted = false; res.known = true; ev.push({ t: 'lesson', move: pm }); }      // it is there before you
-      if (al && w === 'p' && !res.known && R.Altar.left(duel, 3)) { dmg = 0; res.paper = true; R.Altar.used(duel, R.Altar.left(duel, 3)); ev.push({ t: 'paper', move: pm }); }      // it was only made of paper
+      if (al && w === 'p' && !res.known && R.Altar.left(duel, 3)) { dmg = al.all ? Math.ceil(dmg / 2) : 0; res.paper = true; R.Altar.used(duel, R.Altar.left(duel, 3)); ev.push({ t: 'paper', move: pm }); }      // it was only made of paper. In the last part of the last stage it is torn in passing, and takes half
       if (al && dmg > R.Altar.TUNE.LEFT.RUBBED && R.Altar.rubbed(duel, w, wm)) { dmg = R.Altar.TUNE.LEFT.RUBBED; res.rubbed = true; ev.push({ t: 'rubbed', side: w, move: wm }); }
       if (al && l === 'p') dmg = Math.min(dmg, R.Altar.cap(al, R.Altar.TUNE.HIT_P));
       if (al && l === 'r' && pm !== 'G' && R.Altar.five(al) === 'G' && dmg > 1) dmg = Math.floor(dmg / 2);      // it has offered: any other blow hardly counts
       if (al && al.word === pm && l === 'r') dmg = Math.min(dmg, R.Karma.TUNE.PROMISED);       // a blow you have told him of never cuts deep
       if (al && al.play && l === 'r') dmg = R.Altar.answers(duel);       // it knows these six: a right answer is worth the same every time
+      if (al && al.hunt && l === 'p') dmg = R.Hunt7.touch(al.hunt); else if (al && al.hunt) dmg = Math.min(dmg, R.Hunt7.most(al.hunt, pm));       // the hunt: he has you, or he has not (hunt7.js)
       var cap = al ? R.Altar.cap(al, HIT_CAP) : HIT_CAP;
       if (dmg > cap) {                                        // hit cap
         res.overkill = dmg - cap;
@@ -554,7 +566,7 @@
         dmg = cap;
       }
 
-      if (al && l === 'r' && !res.paper) {
+      if (al && l === 'r' && !(res.paper && !al.all)) {
         i = dmg; dmg = R.Altar.lands(duel, dmg, ev); if (dmg < i) res.gated = true;
         if (dmg < i && res.blade === 'p') { al.blades.p[pm]++; res.blade = null; for (i = ev.length - 1; i >= 0; i--) if (ev[i].t === 'cuts_along') ev.splice(i, 1); }      // it would have cut nothing: you keep it
       }

@@ -80,3 +80,17 @@ What failed, so nobody tries it again:
 - One point of echo for every ending: the last stage is won 3 times in 10 by a planner and a pure run costs 11 falls.
 - Carrying health and tears from stage to stage with a small rest: 13 to 34 falls, because he starts each stage whole and you do not.
 - `hunt.steps` at his health 14 and no sloppiness: a planner wins 7 to 13 in 100. It needs its own numbers before it can be a stage.
+
+## A form with fewer stages of its own
+
+A form may say how many stages of its own it has: `R.Seven.form('duel', { count: 4, steps: [four steps], ... })`.
+Then a pure run is those four stages and nothing beyond. Every returning room still comes back as a stage of its own
+between them (three at most), so a run has 4 to 6 stages (with three returning rooms the form plays its stages 1, 2 and 4): `GGSGFG` is duel 1, duel 2, Kiln, duel 3, Feast, duel 4.
+The form's first stage is always played first among its own and its last stage is always the last of the fight.
+Without `count` nothing changes: six stages, and a seventh beyond in a pure run.
+
+## What the six endings do in the last stage
+
+By default each second ending of a kind makes his blows of that kind hit 1 harder there, and a card says so. A form whose
+blows do no damage says it its own way: `R.Seven.form('hunt', { echo: function (plan, out) { ...change out.opts.room...;
+return ['BEING CAUGHT COSTS 3 MORE.']; } })`. The lines returned are the ones on the card, so they are true.
