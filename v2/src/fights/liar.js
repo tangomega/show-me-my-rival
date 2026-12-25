@@ -60,7 +60,8 @@
           if (L && L.gun === 'hand') { D.rect(g, x + 96, fy - 30, 12, 2, 1); D.rect(g, x + 106, fy - 28, 3, 4, 1); D.rect(g, x + 60, fy - 30, 36, 1, 23); }
         }
       };
-  function gun(sc, on) { var p = sc.def.place; if (p && p.gun) p.gun(on ? 0 : false); }
+  var ARENA = (R.Places7 && R.Beats && R.Beats.stage) ? R.Places7.arena('liar', {}) : null;
+  function gun(sc, on) { var p = sc.def.look || sc.def.place; if (p && p.gun) p.gun(on ? 0 : false); }
   function make(n) {
     R.Fights.add({
       id: 'liar' + n, name: 'THE LIAR', form: 'liar', stage: n, sentence: 'liar', row: 7, sloppy: 0, depth: 3, music: 'liar', fallbackMusic: 'boss',
@@ -72,7 +73,7 @@
         if (!lie) return { wrap: rng.int(6) };
         return R.Liar.arm(st, lie).opts.room;
       },
-      place: (R.Places7 && R.Beats && R.Beats.stage) ? R.Places7.arena('liar', {}) : PLAIN,      // the painted sky on a cloth, from the places of fight 7
+      place: PLAIN, look: ARENA,      // look: the painted sky on a cloth, from the places of fight 7, when the move library is in the build
       enter: function (sc) {
         var run = R.Game.run;
         gun(sc, !!mem().hole);

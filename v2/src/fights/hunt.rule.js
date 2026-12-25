@@ -1,5 +1,5 @@
 // SHOW ME MY RIVAL 2.0 - the hunt's sentence, first stage "the steps" (pure):
-//   "Only your Strikes hurt him. Every other win buys steps."
+//   "Only your Strikes hurt him. Every other win buys steps, and every step makes your Strike heavier."
 // He walks at you down a road. F.room.gap is the steps between you (0..gapMax). A Guard or Feint of yours that wins
 // does no damage and throws him back (the heavier the blow, the further). Every blow of his that lands hurts as
 // always and brings him a step closer. At no steps he has you: a beating (F.room.caught), which hurts, tears the
@@ -10,6 +10,8 @@
   var D = { gap: 3, gapStart: 3, gapMax: 5, beat: 6, heavy: 5, walk: 0, runup: 0 };
   R.Rule.sentence('hunt.steps', {
     text: 'ONLY YOUR STRIKES HURT HIM. EVERY OTHER WIN BUYS STEPS',
+    // The words shown follow the numbers of the stage: see textOf.
+    textOf: function (F) { var r = F.room; return 'ONLY YOUR STRIKES HURT HIM. EVERY OTHER WIN THROWS HIM BACK A STEP' + (r.runup ? ', AND EVERY STEP BETWEEN YOU MAKES YOUR STRIKE ' + r.runup + ' HEAVIER.' : '.') + (r.walk ? ' WHENEVER YOU DO NOT WIN, HE COMES A STEP CLOSER. AT NO STEPS HE HAS YOU.' : ' EVERY BLOW OF HIS BRINGS HIM A STEP CLOSER. AT NO STEPS HE HAS YOU.'); },
     defaults: D,
     setup: function (F) {
       var r = F.room, k;
