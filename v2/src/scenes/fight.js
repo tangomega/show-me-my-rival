@@ -49,10 +49,12 @@
       if (def.ready) yield* def.ready(sc);
     }
     if (R.Book && R.Book.begin) yield* R.Book.begin(sc);
+    if (F.turn === 0 && !def.seven && run && R.Karma && R.Karma.recall) yield* R.Karma.recall(sc, run.endings);      // he remembers how the last fight ended
     while (!F.over) {
       var mo = { depth: def.depth || 3, skill: 1 - (def.sloppy || 0), tremble: def.tremble || 0 };
       var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : (def.choose ? def.choose(F, G.rng, mo) : R.Mind.choose(F, G.rng, mo));
       sc.sealed = sealed.slot; G.saveFight(F, sealed.slot);
+      if (R.Karma && R.Karma.brink) yield* R.Karma.brink(sc);      // can a blow of yours end it now? Then the buttons say what it would do
       sc.choice = null; sc.facts = null; sc.picking = true; sc.pickT = E.real || 0; var t0 = Date.now();
       yield function () { return sc.choice !== null; };
       sc.picking = false;
@@ -133,7 +135,7 @@
     var def = sc.def, G = R.Game, run = G.run, fightNo = run ? run.fight + 1 : 1, ending = null;
     sc.picking = false;
     if (over.winner === 'p') {
-      if (sc.stage.pose) sc.stage.pose('he', 'kneel');
+      sc.brink = null; if (sc.stage.pose) sc.stage.pose('he', 'kneel');
       sfx('final_blow'); yield 0.9;
       if (def.outro) yield* def.outro(sc, over);
       if (def.ends !== false) {
@@ -166,8 +168,8 @@
       if (def.hpR === undefined) def.hpR = row.hpR; if (def.sloppy === undefined) def.sloppy = row.sloppy;
       var cfg = {}, k; for (k in (def.cfg || {})) cfg[k] = def.cfg[k]; cfg.hpR = Math.max(1, def.hpR - ((run && !args.F && run.hpRNext) || 0)) + ((run && !def.seven && run.deaths) || 0);
       sc.def = def;
-      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.roomFor ? def.roomFor(run, G.rng) : def.room, p: { hp: (run && run.hpNext) || undefined, max: cfg.hpP || R.Cfg.hpP, marks: run && run.marks, tears: run && run.tears }, r: { marks: (run && run.his) || undefined } });
-      if (run && !args.F) { run.hpNext = null; run.hpRNext = 0; }
+      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.roomFor ? def.roomFor(run, G.rng) : def.room, p: { hp: (run && run.hpNext) || (run && run.hpLess ? Math.max(1, (cfg.hpP || R.Cfg.hpP) - run.hpLess) : undefined), max: cfg.hpP || R.Cfg.hpP, marks: run && run.marks, tears: run && run.tears }, r: { marks: (run && run.his) || undefined } });
+      if (run && !args.F) { run.hpNext = null; run.hpLess = 0; run.hpRNext = 0; }      // hpLess: what a mercy cost, off the full health of this room (each room has its own)
       sc.sealed = (args.F && typeof args.sealed === 'number') ? args.sealed : null;
       sc.view = see(sc.F); sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
       sc.rect = { x: 0, y: 16, w: E.W, h: E.H - 121 };
@@ -179,7 +181,7 @@
       sc.stage = lib ? R.Beats.stage(so) : R.Stage0.stage(so);
       if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       if (R.Karma && R.Karma.dress && R.Game.run) R.Karma.dress(sc.stage, R.Game.run.endings);      // his body carries the kills and betrayals so far
-      sc.hud = true; sc.cover = null; sc.cardLines = null; sc.line = null; sc.sayT = 0; sc.picking = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.held = false;
+      sc.hud = true; sc.cover = null; sc.cardLines = null; sc.line = null; sc.sayT = 0; sc.picking = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.held = false; sc.brink = null; sc.brinkSeen = false;
       if (def.enter) def.enter(sc);
       sc.co = E.co(main);
     },
@@ -203,7 +205,7 @@
         var fa = sc.facts ? (def.view ? def.view(sc.facts) : sc.facts) : null;
         R.Hud.his(g, vw, sc.lag.r, Rule, def.hud, fa);
         R.Hud.yours(g, vw, sc.lag.p, E.H - 104);
-        if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule, fa);
+        if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour, ends: sc.brink && R.Karma ? function (k) { return sc.brink[k] ? R.Karma.TEXT.name[k] : null; } : null }, Rule, fa);
         if (sc.line && !sc.cardLines) { var ls = R.Font.wrap(sc.line, E.W - 8), li; D.rect(g, 0, r.y + r.h - 2 - ls.length * 10, E.W, ls.length * 10 + 2, 1); for (li = 0; li < ls.length; li++) R.Font.draw(g, ls[li], E.W >> 1, r.y + r.h - ls.length * 10 + li * 10, 10, { align: 'center' }); }
       } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
       if (R.Book && R.Book.drawFight && def.bookSay !== false) R.Book.drawFight(g, sc);

@@ -33,7 +33,7 @@
     if (view.pot > 0) { var t = 'NEXT HIT +' + view.pot, w = R.Font.measure ? R.Font.measure(t) : t.length * 6; D.rect(g, 174 - w - 3, y + 1, w + 6, 10, BONE); R.Font.draw(g, t, 174, y + 3, NIGHT, { align: 'right' }); }
   }
   // The three buttons: three bone cards on the dark. On each: the sign, the name, how many are left as tallies, and one number: what it hits for.
-  // st: { y, h, pressed:kind|null, on:bool (may be tapped), marks:fn(kind)->colour }
+  // st: { y, h, pressed:kind|null, on:bool (may be tapped), marks:fn(kind)->colour, ends:fn(kind)->word|null }
   function rects(y, h) { return [{ k: 'S', x: 2, y: y, w: 57, h: h }, { k: 'G', x: 61, y: y, w: 58, h: h }, { k: 'F', x: 121, y: y, w: 57, h: h }]; }
   function hand(g, view, st, rule, facts) {
     var D = R.D, rs = rects(st.y, st.h), i, j;
@@ -46,7 +46,9 @@
       D.rect(g, b.x + dy + 1, b.y + dy + 1, b.w - 4, b.h - 4, card);
       if (mc && live) D.rect(g, b.x + dy + 1, b.y + dy + 1, b.w - 4, 3, mc);
       D.icon(g, k, b.x + dy + 5, b.y + dy + 8, fg, 3);
-      R.Font.draw(g, R.NAME[k], b.x + dy + ((b.w - 2) >> 1), b.y + dy + 33, fg, { align: 'center' });
+      var end = live && st.ends ? st.ends(k) : null;                                            // this blow can put him down now: the button says what it would do to him
+      if (end) { D.rect(g, b.x + dy + 1, b.y + dy + 30, b.w - 4, 13, down ? BONE : RED); R.Font.draw(g, end, b.x + dy + ((b.w - 2) >> 1), b.y + dy + 33, down ? RED : BONE, { align: 'center' }); }
+      else R.Font.draw(g, R.NAME[k], b.x + dy + ((b.w - 2) >> 1), b.y + dy + 33, fg, { align: 'center' });
       var s = view.p.slots, shown = 0, tot = 0;
       for (j = 0; j < s.length; j++) if (s[j].k === k) tot++;
       for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, b.x + dy + ((b.w - 2) >> 1) - tot * 4 + shown * 8 + 1, b.y + dy + (s[j].spent ? 49 : 44), 5, s[j].spent ? 2 : 7, s[j].spent ? soft : s[j].from ? RED : fg); shown++; }   // tallies: standing = held, a low dash = thrown, red = one of his

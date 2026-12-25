@@ -6,6 +6,8 @@
   function btn(g, b, label, down) { var D = R.D; D.rect(g, b.x, b.y, b.w, b.h, down ? 10 : 4); D.rect(g, b.x + 1, b.y + 1, b.w - 2, b.h - 2, down ? 10 : 2); R.Font.draw(g, label, b.x + (b.w >> 1), b.y + ((b.h - 7) >> 1), down ? 1 : 10, { align: 'center' }); }
   function inside(b, x, y) { return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
 
+  function away() { var e = R.Game.run && R.Game.run.endings; return e && e[e.length - 1] === 'F' ? 18 : 0; }      // betrayed, he sits further from you
+
   var title = {
     enter: function () { var E = R.Engine; title.b = [{ id: 'go', x: 30, y: E.H - 112, w: 120, h: 26 }, { id: 'new', x: 30, y: E.H - 80, w: 120, h: 20 }, { id: 'snd', x: 30, y: E.H - 54, w: 120, h: 20 }]; title.pr = null; try { R.Audio.music('title', 1); } catch (e) { /* silent */ } },
     draw: function (g) {
@@ -49,7 +51,8 @@
         D.poly(g, [70, 104, 78, 64 - f * 2, 90, 44 + f * 3, 102, 66 - f, 110, 104], 20); D.poly(g, [79, 104, 84, 78 + f, 90, 64 - f * 2, 97, 80, 101, 104], 22);
         D.rect(g, 62, 104, 56, 3, 13);
         R.Fig.draw(g, { who: 'p', pose: 'kneel', x: 40, y: 107, s: 1, cols: { body: 3, inner: 4, dark: 1 }, noBlade: true });
-        R.Fig.draw(g, { who: 'r', pose: 'kneel', x: 142, y: 107, s: 1, flip: true, t: Math.floor(t * 12) / 12, cols: { body: 2, inner: 2, mask: 10, scarf: 18, blade: 8, spent: 5 }, hand: R.Rule.makeHand(R.Cfg.hand), noBlade: false });
+        R.Fig.draw(g, { who: 'r', pose: 'kneel', x: 142 + away(), y: 107, s: 1, flip: true, t: Math.floor(t * 12) / 12, cols: { body: 2, inner: 2, mask: 10, scarf: 18, blade: 8, spent: 5 }, hand: R.Rule.makeHand(R.Cfg.hand), noBlade: false });
+        if (R.Karma && R.Game.run && R.Game.run.endings.length) R.Karma.drawMaskSign(g, 132 + away(), 40, R.Game.run.endings);      // what he carries
       }
       if (a.head) { R.Font.draw(g, a.head, 90, y, 23, { align: 'center' }); y += 16; }
       for (i = 0; i < (a.lines || []).length; i++) y += R.D.para(g, a.lines[i], 90, y, 160, 10) + 6;

@@ -2,7 +2,8 @@
 // and a stepped clock, then says what is on the screen and saves a picture of it.
 // Usage: node v2/tools/player.js --seed 7 --moves "S G F K S ..." [--shot out.png] [--fight hunt1] [--film dir]
 //   S G F  the three buttons.   K  tap in a beating when it asks (leave it out to take the beating).
-//   L      let go during a mercy (default: the finger stays down and he is spared).
+//   H      hold your thumb down (asked for when the screen asks for it); L  let go for a while.   1 2 3 4  a button at the fire, from the top.
+// It stops with a picture (--shot) at each of those moments, and prints only what the screen shows.
 // The same seed and the same moves always give the same fight. Cards are tapped away and their words are printed.
 'use strict';
 const path = require('path'), fs = require('fs');
@@ -27,7 +28,7 @@ const seed = arg('--seed') || '1', fight = arg('--fight'), shot = arg('--shot'),
       o.karma = !!(R.Karma && R.Karma.playing && R.Karma.playing()); o.turn = F.turn; o.over = F.over;
       o.you = { hp: F.p.hp, max: F.p.max }; o.he = { hp: F.r.hp, max: F.r.max }; o.pot = F.pot; o.room = F.room;
       o.buttons = ['S', 'G', 'F'].map(k => { const n = Rule.left(F, 'p', k), s = Rule.slotOf(F, 'p', k), his = Rule.left(F, 'r', k), tw = his && n ? Rule.tieWinner(F, k) : undefined;
-        return R.NAME[k] + ': ' + (n ? n + ' left, hits ' + (Rule.weight(F, 'p', s) + F.pot) + (tw === undefined ? '' : ', tie: ' + (tw === 'p' ? 'yours' : tw === 'r' ? 'his' : 'next hit +' + F.cfg.tieStep)) : 'spent'); });
+        return (sc.brink && sc.brink[k] ? R.Karma.TEXT.name[k] + ' (the ' + R.NAME[k].toLowerCase() + ' sign)' : R.NAME[k]) + ': ' + (n ? n + ' left, hits ' + (Rule.weight(F, 'p', s) + F.pot) + (tw === undefined ? '' : ', tie: ' + (tw === 'p' ? 'yours' : tw === 'r' ? 'his' : 'next hit +' + F.cfg.tieStep)) : 'spent'); });
       const hs = ['S', 'G', 'F'].map(k => R.NAME[k] + ' ' + Rule.left(F, 'r', k)), hl = Rule.legal(F, 'r');
       o.his = hs.join(', ') + '; his next blow hits ' + (Rule.weight(F, 'r', Rule.slotOf(F, 'r', hl[0])) + F.pot);
       o.legal = Rule.legal(F, 'p'); o.steps = sc.def.id === 'hunt1' ? F.room.gap : undefined;
@@ -35,6 +36,7 @@ const seed = arg('--seed') || '1', fight = arg('--fight'), shot = arg('--shot'),
       o.kick = sc.cover ? 'beating' : null;
     }
     if (E.sceneName === 'card') { const a = R.Scenes.card.a, b = R.Scenes.card.b; o.btn = { x: b.x + b.w / 2, y: b.y + b.h / 2 }; o.card = [a.head].concat(a.lines || []); o.end = !!(R.Game.run && R.Game.run.over); }
+    if (E.sceneName === 'bookfire') { const b = R.Scenes.bookfire; o.fire = [b.head].concat(b.b.map(q => q.label + (q.sub ? ': ' + q.sub : ''))); o.fb = b.b.map(q => [q.x + q.w / 2, q.y + q.h / 2]); }
     if (E.sceneName === 'title') { const b = R.Scenes.title.b[0]; o.btn = { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }
     return o;
   });
@@ -48,10 +50,14 @@ const seed = arg('--seed') || '1', fight = arg('--fight'), shot = arg('--shot'),
     if (s.card && JSON.stringify(s.card) !== lastCard) { lastCard = JSON.stringify(s.card); out.push('CARD: ' + s.card.filter(Boolean).join(' | ')); await snap(); }
     if (s.scene === 'title') { await tap(s, s.btn.x, s.btn.y); await run(700); continue; }
     if (s.scene === 'card') { if (s.end) { stop = 'THE END of the first playable'; break; } await run(600); await tap(s, s.btn.x, s.btn.y); await run(700); continue; }
+    if (s.scene === 'bookfire') { const n = +moves[i]; if (!(n >= 1 && n <= s.fb.length)) { stop = 'AT THE FIRE. ' + s.fire[0] + '\n' + s.fire.slice(1).map((t, j) => '  ' + (j + 1) + '  ' + t).join('\n'); break; } i++; await run(600); await tap(s, ...s.fb[n - 1]); await run(300); continue; }
     if (s.scene === 'fight') {
       if (s.karma) {
-        if (moves[i] === 'L') { i++; out.push('(you let go)'); await run(4000); }
-        else { const p = P(s, 90, s.handY + 40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); for (let k = 0; k < 40; k++) { await run(100); if (k % 8 === 0) await snap(); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await run(300); }
+        const asks = await page.evaluate(() => RIVAL.Karma.asks());
+        if (!asks) { await run(100); if (guard % 3 === 0) await snap(); continue; }
+        if (moves[i] === 'L') { i++; out.push('(you let go)'); await run(1500); }
+        else if (moves[i] === 'H') { i++; out.push('(you hold)'); const p = P(s, 90, s.handY + 40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); for (let k = 0; k < 30; k++) { await run(100); if (k % 6 === 0) await snap(); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await run(100); }
+        else { stop = 'THE SCREEN ASKS YOU TO HOLD (H) ... or let go (L)'; break; }
         continue;
       }
       if (s.card) { await run(300); await tap(s, 90, 150); await run(200); continue; }
