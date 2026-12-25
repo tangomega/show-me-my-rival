@@ -1,0 +1,173 @@
+// SHOW ME MY RIVAL 2.0 - one fight of the fortress on the detailed stage. E.go('nfight', o), o from R.NightGame.fight():
+//   { room:'nave'|'gate'|'kiln'|'road', set:'n_nave'.., F: a state of R.Night, music, cards:[[lines, pic]], intro:'long'|'short', mine:bool (the habits are the player's own), known:[...], say:{...}, kneel:{...}|null, done(res) }
+(function (R) {
+  'use strict';
+  var E, N, U, sc, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
+  function sfx(n, p, v) { try { R.Audio.sfx(n, { pitch: p || 1, vol: v === undefined ? 1 : v }); } catch (e) { /* silent */ } }
+  function music(n, f) { try { R.Audio.music(n, f === undefined ? 0.8 : f); } catch (e) { /* silent */ } }
+  function buzz(a) { try { if (E.buzz) E.buzz(a); } catch (e) { /* no motor */ } }
+  function many(n) { return n === 1 ? '1 STEP' : n + ' STEPS'; }
+
+  // One true line about the blow that just fell.
+  function told(r, F) {
+    var a = WORD[r.p], b = WORD[r.r], w = r.won, head = r.p === r.r ? 'BOTH ' + a : w === 'p' ? a + ' BEATS ' + b : b + ' BEATS ' + a, k;
+    if (w && r.p === r.r) head += F.room === 'hunt' ? '' : w === 'p' ? ', YOU WERE BEHIND' : ', HE WAS BEHIND';
+    if (F.room === 'nave') return head + '. ' + (!w ? 'NOBODY MOVES' : (w === 'p' ? 'HE GOES BACK ' : 'YOU GO BACK ') + r.push);
+    if (!w) return head + ', EVEN. THE NEXT HIT TAKES 2 MORE';
+    k = WORD[w === 'p' ? r.p : r.r];
+    if (r.ev.indexOf('white') >= 0) return (w === 'p' ? 'YOUR GLOWING ' : 'HIS GLOWING ') + k + ' LANDS';
+    if (F.room === 'hunt') return w === 'p' ? (r.ev.indexOf('sword') >= 0 ? head + '. HIS OWN BLOW' : head + '. HE SHRUGS. YOU GET 1 HEALTH BACK') : head + '. YOU LOSE ' + r.dmg + (r.ev.indexOf('open') >= 0 ? '. NOW YOUR ' + k + ' CAN HURT HIM' : '');
+    return head + '. ' + (w === 'p' ? 'HE LOSES ' : 'YOU LOSE ') + r.dmg + (r.ev.indexOf('glow') >= 0 ? '. ' + (w === 'p' ? 'YOUR ' : 'HIS ') + k + ' GLOWS' : '');
+  }
+  // What your file on him says about this very moment.
+  function strip() {
+    var F = sc.F, h = N.habitNow(F), i, q; if (!h || F.over) return null;
+    if (sc.o.mine) { for (i = 0; i < sc.o.known.length; i++) { q = sc.o.known[i]; if (q.sit === h[0] && q.k === h[2]) return { s: U.NOW[q.sit] + ', YOU THREW ' + WORD[q.k] + ' ' + q.n + ' OF ' + q.of + '. ' + (F.turned ? 'HE TURNS IT ROUND' : U.SO[q.sit]), c: 22 }; } return null; }
+    q = N.known(F); for (i = 0; i < q.length; i++) if (q[i].sit === h[0] && q[i].k === h[2]) return { s: U.HE[h[0]] + ', HE THROWS ' + WORD[h[2]] + ' ' + q[i].n + ' OF ' + q[i].of + (F.turned ? '. NOW HE TURNS IT ROUND' : ''), c: 22 };
+    return null;
+  }
+  function options() {
+    var F = sc.F, m = [];
+    if (F.now && F.now.bet) { if (N.mayYield(F, 'p')) m.push({ id: 'yield', s: 'GIVE WAY: 1 STEP, NO BLOW', on: true }); }
+    else if (N.mayBet(F, 'p')) m.push({ id: 'bet', s: sc.bet ? 'YOU BET. NOW THROW A BLOW' : 'BET 1 STEP MORE ON THIS BLOW', on: sc.bet });
+    if (F.bread && F.p.hp < F.p.max) m.push({ id: 'eat', s: 'EAT THE BREAD: +5' });
+    if (F.coal) m.push({ id: 'burn', s: F.room === 'nave' ? 'THE COAL: PUSH 1 MORE' : F.room === 'hunt' ? 'THE COAL: ANY BLOW WOUNDS' : 'THE COAL: +4' });
+    if (m.length > 1 && m[0].id === 'bet') m[0].s = sc.bet ? 'YOU BET' : 'BET 1 STEP';
+    if (m.length > 1) for (var i = 0; i < m.length; i++) m[i].s = { eat: 'BREAD: +5', yield: 'GIVE WAY: 1', burn: F.room === 'nave' ? 'COAL: PUSH +1' : F.room === 'hunt' ? 'COAL: WOUND' : 'COAL: +4' }[m[i].id] || m[i].s;
+    return m;
+  }
+  function moreNow() { sc.more = options(); }
+
+  function* card(lines, pic) { sc.cardLines = lines; sc.cardAt = E.real; sc.cardPic = pic || null; sc.taps = 0; yield 0.3; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sfx('select'); }
+  function* say(text, sec, c) { sc.line = text; sc.lineC = c || 0; sc.taps = 0; var t = sec; while (t > 0 && !sc.taps) { yield 0.05; t -= 0.05; } sc.taps = 0; }
+  function mid() { if (sc.stage.church) { sc.stage.mid = R.NightSets.at(sc.F); } }
+
+  function* main() {
+    var o = sc.o, F = sc.F, S = sc.stage, i, c, r;
+    music(o.music); sc.hud = false;
+    if (S.church) mid();
+    if (o.intro !== 'none') { sc.wide = 1; if (R.NightSets.enter[S.name]) yield* R.NightSets.enter[S.name](S); sc.wide = 0; }
+    sc.hud = true; if (S.church) { yield* S.settle(); }
+    if (o.say && o.say.first) yield* say(o.say.first, 2.4, 18);
+    sc.line = null; for (i = 0; i < (o.cards || []).length; i++) yield* card(o.cards[i][0], o.cards[i][1]);
+    while (!F.over) {
+      if (!F.now) N.seal(F, R.Game.rng); R.NightGame.keep(F);
+      sc.bet = false; sc.view = N.clone(F); sc.strip = strip(); moreNow();
+      if (!R.Save.data.seen.nbet && (F.now.bet || N.mayBet(F, 'p'))) { R.Save.data.seen.nbet = true; yield* card(['THE BET', 'ONCE A HAND EACH OF YOU MAY BET. WHOEVER LANDS THAT BLOW PUSHES 1 STEP MORE.', 'THE OTHER MAY GIVE WAY INSTEAD: 1 STEP, AND NO BLOW FALLS.']); }
+      if (F.now.bet) { sc.line = 'HE BETS 1 STEP MORE ON THIS BLOW'; sc.lineC = 18; sfx('bet'); buzz([14]); }
+      sc.choice = null; sc.picking = true; yield function () { return sc.choice !== null; }; sc.picking = false; c = sc.choice;
+      if (c === 'yield') { N.yieldStep(F, 'p'); yield* yielded('p'); continue; }
+      if (c === 'eat') { N.eat(F); sfx('heal'); sc.line = 'YOU EAT HIS BREAD. 5 HEALTH'; sc.lineC = 0; continue; }
+      if (c === 'burn') { N.burn(F); sfx('ember'); sc.line = 'THE COAL IS IN YOUR HAND'; sc.lineC = 0; continue; }
+      if (sc.bet) { sfx('bet'); sc.line = 'YOU BET.'; yield 0.35; if (N.heYields(F, R.Game.rng)) { N.yieldStep(F, 'r'); yield* yielded('r'); continue; } sc.line = 'YOU BET. HE STANDS'; yield 0.4; }
+      var was = N.clone(F), stands = sc.bet || F.now.bet, kill;
+      r = N.resolve(F, c, stands); r.was = was; o.log && o.log(r); sc.bet = false; sc.strip = null;
+      sc.view.p.hand[r.p]--; sc.view.r.hand[r.r]--; sc.view.now = null; sc.line = null; sc.more = []; R.NightGame.keep(F);
+      kill = F.over && F.room !== 'nave';
+      if (F.over) music(null, 0.4);
+      sc.wide = 1; yield* blow(r, was); if (r.ev.indexOf('sword') >= 0) yield* pull(); if (!F.over) sc.wide = 0;
+      if (F.room === 'hunt' && r.won === 'r' && !F.over && (r.dmg >= 5 || F.p.hp <= 5) && sc.beaten < 2) { yield 0.5; yield* beaten(); }
+      sc.view = N.clone(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
+      if (F.over) break;
+      if (r.ev.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!R.Save.data.seen.nhand) { R.Save.data.seen.nhand = true; yield 0.5; yield* card(['NEW HANDS', 'AS SOON AS ONE OF YOU HAS ONLY ONE KIND LEFT, BOTH HOLD ALL SIX BLOWS AGAIN.' + (F.room === 'nave' ? '' : ' HITS START AT 1 AGAIN.')]); } }
+      if (r.ev.indexOf('heavy') >= 0) { sfx('guard_break', 0.5); sc.stage.kit.shake(4); if (!R.Save.data.seen.nheavy) { R.Save.data.seen.nheavy = true; yield 0.4; yield* card(['THE FLOOR GIVES', 'FROM NOW ON EVERY BLOW PUSHES 1 STEP MORE. HIS TOO.']); } else yield* say('THE FLOOR GIVES. EVERY BLOW PUSHES 1 MORE', 1.6); }
+      if (F.room === 'kiln' && r.ev.indexOf('glow') >= 0 && !R.Save.data.seen.nglow) { R.Save.data.seen.nglow = true; yield 0.7; yield* card(r.won === 'p' ? ['YOUR ' + WORD[r.p] + ' GLOWS', 'LAND ANOTHER ' + WORD[r.p] + ' AND HE FALLS.'] : ['HIS ' + WORD[r.r] + ' GLOWS', 'IF HE LANDS ANOTHER ' + WORD[r.r] + ', YOU FALL.']); }
+      if (!R.Save.data.seen.nfile && !o.mine && N.known(F).length) { R.Save.data.seen.nfile = true; c = N.known(F)[0]; yield 0.5; yield* card(['YOUR FILE ON HIM', U.HE[c.sit] + ', HE THROWS ' + WORD[c.k] + ': ' + c.n + ' OF ' + c.of + ' TIMES.', 'WHEN THAT MOMENT COMES AGAIN, THE LINE STANDS OVER YOUR BLOWS. HE KEEPS TO IT MOSTLY, NOT ALWAYS.']); }
+    }
+    yield* finish(r);
+  }
+
+  function* blow(r, was) {
+    var F = sc.F, S = sc.stage, church = S.church, d, w, x;
+    if (church) { S.st.anchor = R.NightSets.at(was); d = (R.NightSets.at(F) - S.st.anchor) / R.NightSets.PACE; w = r.won ? r.push * 2.2 : 1; if (F.over) d *= 0.8; }
+    else { d = undefined; w = r.dmg || (r.ev.indexOf('sword') >= 0 ? 7 : 2); }
+    yield* S.exchange({ p: r.p, r: r.r, won: r.won, w: w, dmg: r.dmg || r.push, last: !!(F.over && F.room === 'kiln') }, { push: d, hit: function () {
+      sc.view = N.clone(F); if (!F.over && F.fresh) { sc.view.p.hand = N.clone(was.p.hand); sc.view.r.hand = N.clone(was.r.hand); sc.view.p.hand[r.p]--; sc.view.r.hand[r.r]--; }
+      sc.view.now = null; sc.line = told(r, F); sc.lineC = r.won === 'r' ? 18 : 0; if (r.won) buzz(r.won === 'r' ? [30 + Math.min(60, w * 7)] : [12]);
+      if (church) { S.mid = R.NightSets.at(F); }
+      if (r.ev.indexOf('glow') >= 0 && S.flare) { S.flare(1, 0.9); sfx('clang', 0.8, 0.7); } if (r.ev.indexOf('white') >= 0 && S.flare) { S.flare(2, 1.6); S.jolt(1); sfx('deathblow'); }
+    } });
+  }
+  var PI2 = Math.PI / 2;
+  // The point of the hunt, so it gets its own moment: you are on his back, and a sword comes out.
+  function* pull() {
+    var S = sc.stage, k = S.kit, P = S.P, V = S.V, c = S.st.cam, d = V.x > P.x ? 1 : -1, n = sc.F.swords, i;
+    S.busy = true; S.pace = null; k.halt(P); k.halt(V); k.reset(); sc.line = null; P.free = V.free = true; V.flip = d < 0 ? true : false; k.play(V, 'kneel', 0.3); k.play(P, 'dash', 0.2); P.flip = d < 0; k.go(P, V.x - d * 15, 0.22, k.eIn); c.zf = 1.7; c.hold = V.x - d * 6; sfx('dash'); yield 0.26;
+    k.lift(P, -15, 0.14); k.play(P, 'lock', 0.12); V.hurt = 0.4; sfx('clang', 0.5, 0.7); k.shake(2); yield 0.3;
+    for (i = 0; i < 2; i++) { k.go(P, P.x - d * 3, 0.12, k.eIO); V.hurt = 0.2; k.shake(2); k.spark(V.x - d * 6, -34, 6, -PI2, 1.2, 140, 23, 18); sfx('guard_break', 0.6 + i * 0.1, 0.6); yield 0.26; }
+    sfx('yank'); sfx('draw', 0.6); sfx('deathblow', 0.8, 0.8); buzz([40]); V.white = 50; k.impact(1, 1, 10, 18); k.hold(0.18); k.line(V.x - d * 6, -34, V.x - d * 70, -92, 4, 0.6, 23, 18); k.blood(V.x - d * 6, -34, 18, -PI2); k.shake(6); k.play(V, 'stagger', 0.4); k.go(P, V.x - d * 58, 0.4, k.eOut); k.lift(P, 0, 0.3); k.play(P, 'stagger', 0.4); sc.view = N.clone(sc.F);
+    sc.line = n ? 'A SWORD IS OUT. ' + n + ' MORE' : 'THE LAST ONE IS OUT. IT IS YOURS NOW'; sc.lineC = 0; yield n ? 1.1 : 1.7; P.y = 0; P.free = V.free = false; c.zf = 0; c.hold = null; S.busy = false; if (n) yield* S.settle();
+  }
+  function* yielded(who) {
+    var S = sc.stage, k = S.kit; S.busy = true; S.pace = null; sc.view = N.clone(sc.F); mid(); sc.line = who === 'p' ? 'YOU GIVE HIM THE STEP' : 'HE GIVES YOU THE STEP'; sc.lineC = who === 'p' ? 18 : 0; sc.strip = null; sc.more = []; sfx('step', 0.6); sfx('shove', 1.2, 0.5); sc.wide = 1; k.play(who === 'p' ? S.P : S.V, 'skid', 0.3); yield* S.settle(); sc.wide = 0; S.busy = false; yield 0.7;
+    if (sc.F.p.steps <= 0 || sc.F.r.steps <= 0) sc.F.over = { winner: who === 'p' ? 'r' : 'p', by: 'gate' };
+  }
+  // Caught: the first game's real beatings, in full once, then only their last part.
+  function* beaten() {
+    if (!R.HuntShow || !R.HuntShow.ready()) return; var n = sc.beatN % 4, u = sc.wide; sc.beatN++; sc.beaten++; sc.o.beats = sc.beatN;
+    try { yield* R.HuntShow.beat(sc, n, { short: R.HuntShow.seen(n) || sc.beaten > 1 }); } catch (e) { if (typeof console !== 'undefined') console.error('beating ' + (e && e.stack || e)); }
+    sc.wide = u; sc.hud = true; R.NightSets.place(sc.stage, 90, 46); sc.line = 'HE LETS YOU GET UP. ' + sc.F.p.hp + ' HEALTH LEFT'; sc.lineC = 18; music(sc.o.music); yield 0.9;
+  }
+
+  // Out of steps: the altar's wall is behind you. He walks up, and the candles go out one after the other.
+  function* thrown() {
+    var S = sc.stage, k = S.kit, P = S.P, V = S.V, i; S.busy = true; k.halt(P); k.halt(V); P.free = V.free = true; k.face(P, V.x); k.face(V, P.x); k.play(P, 'launch', 0.4); P.airborne = true; k.go(P, P.x - (V.x > P.x ? 46 : -46), 0.45, k.eOut); k.lift(P, -12, 0.25); sfx('shove', 0.6); yield 0.45; P.airborne = false; P.y = 0; k.play(P, 'death', 0.7); sfx('hit', 0.5); k.shake(5); S.st.cam.zf = 1.35; S.st.cam.hold = (P.x + V.x) / 2; yield 0.8;
+    k.play(V, 'walk'); k.go(V, P.x + (V.x > P.x ? 24 : -24), 1.6, k.eLin); for (i = 5; i >= 0; i--) { S.o.passed = i - 2; sfx('step', 0.55, 0.7); sfx('gust', 1.3, 0.25); yield 0.32; } k.play(V, 'idle', 0.3); S.o.snuffed = true; k.dark(0.6); sfx('big_bell', 0.5, 0.8); yield 1.1;
+  }
+
+  function* finish(r) {
+    var o = sc.o, F = sc.F, S = sc.stage, won = F.over.winner === 'p', d, i, b;
+    sc.strip = null; sc.more = []; sc.picking = false;
+    if (!won) {
+      sfx('you_died'); yield 0.8; if (F.room === 'hunt' && R.HuntShow && R.HuntShow.ready()) yield* R.HuntShow.fall(sc, r.r, {}); else if (S.church) yield* thrown(); else yield 1.6;
+      o.done({ won: false, F: F }); return;
+    }
+    if (F.room === 'hunt') { yield* say('NOW HE GETS IT BACK. ALL OF IT.', 1.8); sc.line = null; if (R.HuntShow && R.HuntShow.ready()) yield* R.HuntShow.beat(sc, 0, { swap: true }); o.done({ won: true, F: F }); return; }
+    yield 0.5; sfx('final_blow', 0.8, 0.7); sc.line = null; yield* R.NightSets.kneel(S); music('bonfire', 1.5);
+    sc.kneel = o.kneel; sc.hudOff = true; yield 0.3;
+    if (o.kneel.look) yield* say(o.kneel.look, 2.6); if (o.kneel.says) yield* say(o.kneel.says, 3, 18);
+    sc.line = o.kneel.says || o.kneel.look; sc.lineC = o.kneel.says ? 18 : 0; sc.choosing = true; sc.choice = null; yield function () { return sc.choice !== null; }; sc.choosing = false; d = sc.choice; sfx('seal'); buzz([20]); sc.line = null; sc.kneelDown = true; yield 0.3;
+    yield* R.NightSets.act(S, d); b = o.kneel[d]; sc.lineC = 0; for (i = 0; i < b.after.length; i++) yield* say(b.after[i], 3); sc.line = null;
+    o.done({ won: true, F: F, deed: d });
+  }
+
+  var scene = {
+    sides: true,
+    enter: function (o) {
+      E = R.Engine; N = R.Night; U = R.NightUI; sc = scene; sc.o = o; sc.F = o.F; sc.view = N.clone(o.F); sc.lag = { p: o.F.p.hp, r: o.F.r.hp };
+      sc.wide = 0; sc.wideK = 0; sc.hud = false; sc.hudOff = false; sc.cover = null; sc.line = null; sc.lineC = 0; sc.strip = null; sc.more = []; sc.cardLines = null; sc.cardPic = null; sc.picking = false; sc.choosing = false; sc.kneel = null; sc.kneelDown = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.bet = false; sc.beaten = 0; sc.beatN = o.beats || 0; sc.slide = 0; sc.kk = 0;
+      var L = U.layout(); sc.floors = [L.y - 27, Math.min(E.H - 60, L.y + 34)];
+      sc.stage = R.NightSets.make(sc, o.set); if (sc.stage.church) sc.stage.mid = R.NightSets.at(o.F); R.NightSets.place(sc.stage, sc.stage.mid, 38);
+      sc.co = E.co(main);
+    },
+    tapped: function () { if (sc.taps > 0) { sc.taps = 0; return true; } return false; },
+    update: function (dt) {
+      var l = sc.lag, v = sc.view, w = sc.wide, u; sc.stage.update(dt); R.NightSets.wait(sc.stage, dt);
+      if (sc.wideK !== w) sc.wideK = w > sc.wideK ? Math.min(1, sc.wideK + dt * 5) : Math.max(0, sc.wideK - dt * 4);
+      u = sc.wideK; sc.slide = Math.round(u * u * (3 - 2 * u) * U.panelH) * 1; if (sc.hudOff) sc.floors[0] = sc.floors[1] = Math.round(sc.floors[0] + ((sc.kneel && !sc.kneelDown ? E.H - U.kneelH - 16 - 11 * (sc.line ? U.rows(sc.line).length : 1) : E.H - 70) - sc.floors[0]) * Math.min(1, dt * 6));
+      l.p = l.p > v.p.hp ? Math.max(v.p.hp, l.p - dt * 14) : v.p.hp; l.r = l.r > v.r.hp ? Math.max(v.r.hp, l.r - dt * 14) : v.r.hp;
+    },
+    draw: function (g) {
+      var L = U.layout(), y; R.D.rect(g, 0, 0, E.W, E.H, 1); if (sc.cover) sc.cover(g, sc); else sc.stage.draw(g); if (sc.F.room === 'hunt' && !sc.cover && !sc.stage.P.hidden) you(g);
+      if (sc.hud && !sc.hudOff && !sc.cover) { U.top(g, sc); U.hand(g, sc); }
+      if (sc.choosing) U.choices(g, sc);
+      if (sc.line && !sc.cardLines && !sc.cover) { y = sc.choosing ? E.H - U.kneelH - 8 : sc.hudOff || !sc.hud ? E.H - 26 : Math.min(E.H - 12, L.y + sc.slide - 1); U.line(g, sc, y, sc.lineC || 10); }
+      if (sc.cardLines) U.card(g, sc.cardLines, { pic: sc.cardPic });
+    },
+    down: function (x, y) { sc.pressed = U.hit(sc, x, y); if (sc.pressed) sfx('tick'); },
+    up: function (x, y) {
+      var k = U.hit(sc, x, y), p = sc.pressed; sc.pressed = null;
+      if ((sc.picking && !sc.cardLines) || sc.choosing) { if (k && k === p && sc.choice === null) act(k); return; }
+      if (x > -999) sc.taps++;
+    },
+    key: function (k) {
+      var m = { s: 'S', g: 'G', f: 'F', S: 'S', G: 'G', F: 'F', '1': 'S', '2': 'G', '3': 'F' }[k];
+      if (sc.choosing) { m = { '1': 'break', '2': 'letup', '3': 'betray' }[k]; if (m && sc.choice === null) act(m); return; }
+      if (sc.picking && !sc.cardLines) { if (m && sc.view.p.hand[m] > 0) act(m); else if (k === 'b' && sc.more.length) act(sc.more[0].id); return; }
+      sc.taps++;
+    }
+  };
+  function you(g) { var x = sc.stage.st.screenX(sc.stage.P), y = sc.stage.st.headY(sc.stage.P) - 13; R.D.rect(g, x - 9, y - 2, 19, 11, 1); U.T(g, 'YOU', x + 1, y, 23, 'center'); }
+  function act(k) { if (k === 'bet') { sc.bet = !sc.bet; sfx('bet', sc.bet ? 1 : 0.8, 0.6); moreNow(); return; } sc.choice = k; }
+  R.Scenes = R.Scenes || {}; R.Scenes.nfight = scene;
+})(globalThis.RIVAL = globalThis.RIVAL || {});
