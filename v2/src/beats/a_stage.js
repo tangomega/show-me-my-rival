@@ -39,7 +39,7 @@
   //   floor (a third 1: from the hip, turning with the body), b: blade angle, bl: blade length, sw: degrees the blade swept to get here
   //   (a smear; b: null hides the blade, prop: 'gun' puts a short barrel in the hand along b), c: where the cloth streams (-90 hangs, 180 behind), cl: how far 0..1.4, r: the whole body turned about the hip }
   // angles: 0 forward, 90 up, -90 down, 180 back.
-  var TH = 24, SH = 24, UA = 13, FA = 13;
+  var TH = 24, SH = 24, UA = 13, FA = 13, MASK = R.Mask ? R.Mask.shape : [[-0.55, 1], [0.55, 1], [0.72, 0.35], [0.5, -0.55], [0, -1], [-0.5, -0.55], [-0.72, 0.35]];
   // the Rival's bodies: one mask, six ways of being built. leg, arm, tall, wide, thick: against the plain body. reach: the weapon's length.
   // time: how long his fights hold a wind-up, a smear, a hit, a recoil (the rhythm of the whole room). cam: the size the hit likes.
   var FORMS = {
@@ -103,13 +103,14 @@
       if (F.strap) add('red', [T(27, -5.5), T(29, -3), T(5, 6.5), T(3, 4)]); else { ribbon('red', T(5, -4), c + 6, 34 * cl, 2.4); ribbon('red', T(5, -4), c - 16, 22 * cl, 1.8); }
       add('ink', [T(3, -6.5), T(3, 6.5), T(7.5, 6.5), T(7.5, -6.5)]);
       add('ink', [Hh(6.5, 0), Hh(4, 5), Hh(-2, 6), Hh(-6, 2), Hh(-5, -4), Hh(1, -6.5), Hh(5, -4)]);
-      add('mask', [Hh(4.6, 1.6), Hh(2.6, 4.8), Hh(-3.4, 4.6), Hh(-5, 2.2), Hh(-3, 0.4), Hh(2, -0.4)]);
+      for (pts = [], i = 0; i < MASK.length; i++) pts.push(Hh(MASK[i][1] * 5 - 0.2, 2.3 + MASK[i][0] * 3.7)); add('mask', pts);          // the one mask (art/mask.js), turned to the side
     } else {
       // a hood with a point, a cowl over the shoulders, and a scarf in the one middle tone
-      ribbon('mid', T(29, -3), c + 10, 30 * cl, 2.2);
+      ribbon('you', T(29, -3), c + 10, 34 * cl, 2.6);
       add('ink', [Hh(7, 1), Hh(4, 5.5), Hh(-3, 6), Hh(-6.5, 2), Hh(-5, -5), Hh(2, -7), Hh(6, -4)]);
       add('ink', [Hh(6.5, -1), Hh(0, -6.5), [Hh(4, -15)[0] + cd[0] * 3 * cl, Hh(4, -15)[1] + cd[1] * 3 * cl]]);
       add('ink', [Hh(-1, 6), Hh(-1, -6.5), T(21, -9 - 4 * a), T(23, 8.5 + 4 * a)]);
+      add('you', [Hh(-2.5, 4.5), Hh(-2.5, -5), T(22.5, -7.5 - 4 * a), T(24.5, 7 + 4 * a)]);        // the pale mantle: the one thing on the page that is only you
       add('paper', [Hh(2.6, 4.4), Hh(-2.6, 5), Hh(-3.6, 2.6), Hh(1.2, 1.8)]);                // the dark in the hood, cut out of it
       add('ink', [Hh(1.6, 4.2), Hh(-2.2, 4.6), Hh(-2.8, 3.2), Hh(0.8, 2.8)]);
     }
@@ -166,7 +167,7 @@
     // bare paper, for looking at poses
     paper: { pal: { paper: '#e9e2cf', mid: '#a9a089', ink: '#141112', blade: '#ffffff', mask: '#ffffff', red: '#c8141c', accent: '#c8141c', edge: '#141112' }, back: function (d) { d.fill('paper'); d.floor('ink'); } }
   };
-  var KEYS = ['paper', 'mid', 'ink', 'blade', 'mask', 'red', 'accent', 'edge'];
+  var KEYS = ['paper', 'mid', 'ink', 'blade', 'mask', 'red', 'accent', 'edge', 'you'];
 
   // the one impact drawing of a scene, set by hand in a square of -1..1: a cut that opens, and the splinters it throws. No star.
   var IMPACT = {
@@ -193,7 +194,7 @@
   function stage(o) {
     o = o || {};
     var W = o.W || 180, H = o.H || 200, ras = raster(W, H), place = o.place && o.place.back && o.place.pal ? o.place : PLACES[placeName(o.place)] || PLACES.steps, pal = {}, rgb = [], i;
-    for (i = 0; i < KEYS.length; i++) { pal[KEYS[i]] = i + 1; rgb[i + 1] = hex(place.pal[KEYS[i]]); } rgb[0] = [0, 0, 0];
+    for (i = 0; i < KEYS.length; i++) { pal[KEYS[i]] = i + 1; rgb[i + 1] = hex(place.pal[KEYS[i]] || (KEYS[i] === 'you' ? place.pal.mask : place.pal.ink)); } rgb[0] = [0, 0, 0];
     for (i in place.pal) if (!pal[i]) { rgb.push(hex(place.pal[i])); pal[i] = rgb.length - 1; }   // a place may bring more colours of its own (a second ground behind a tear)
     var spare = null;
     var st = { name: 'A', youLeft: true, streak: 0, who: 0 }, tl = null, time = 0, shown = -1, dirty = true, size = 'mid', seed = o.seed || 7, cam = { x: 0, y: 40, z: SIZES.mid }, idleT = 0, canvas = null, img = null, drawn = 0;
@@ -215,7 +216,7 @@
       // draws fn() on a second sheet of the same size and gives back its pixels, so a place can lay one ground into another
       layer: function (fn) { var keep = ras, out; ras = spare || (spare = raster(W, H)); fn(); out = ras.px; ras = keep; return out; }
     };
-    var anchors = null, dressed = {}, blades = { you: 1, he: 1 }, form = FORMS[o.form || o.body] ? o.form || o.body : (place.form && FORMS[place.form] ? place.form : 'rival'), wounds = [];
+    var tagged = o.tag !== false, anchors = null, dressed = {}, blades = { you: 1, he: 1 }, form = FORMS[o.form || o.body] ? o.form || o.body : (place.form && FORMS[place.form] ? place.form : 'rival'), wounds = [];
     function shaped(p) { if (form === 'rival') return p; var q = Object.assign({}, p); q.form = form; return q; }
     // what the last ending left on him: a shape cut out of the body at one of its anchors, in every drawing
     function scar(b) { for (var j = 0, v, a2, s2; j < wounds.length; j++) { v = wounds[j]; a2 = b[v.at] || b.chest; s2 = (v.size || 5); if (v.k === 'hole') ras.disc(sx(a2[0]), sy(a2[1]), s2 * cam.z * 0.6, pal[v.c || 'paper']); else ras.poly([sx(a2[0] - s2), sy(a2[1] - s2 * 0.9), sx(a2[0] - s2 * 0.2), sy(a2[1] + s2 * 0.3), sx(a2[0] + s2), sy(a2[1] + s2 * 0.9), sx(a2[0] + s2 * 0.3), sy(a2[1] - s2 * 0.2)], pal[v.c || 'paper']); } }
@@ -246,6 +247,7 @@
       if (fx.lines) for (j = 0; j < 9; j++) { y = M.round(H * (0.1 + 0.085 * j) + (j * 37 % 9)); n = 30 + (j * 53 % 70); ras.rect(fx.lines > 0 ? (j * 71 % 60) : W - n - (j * 71 % 60), y, n, 1 + (j % 3 === 0 ? 1 : 0), pal.ink); }
       a = body(shaped(apart(dr.raw ? dr.he : armed(dr.he, blades.he))), 'rival'); anchors = a; b = body(apart(dr.raw ? dr.you : armed(dr.you, blades.you)), 'you');
       if (dr.front === 'he') { put(b, dressed.you); put(a, dressed.he); scar(a); } else { put(a, dressed.he); scar(a); put(b, dressed.you); }
+      if (dr.tag) { j = b.head; n = M.max(3, M.round(3.2 * cam.z)); y = sy(j[1] + 15); ras.poly([sx(j[0]) - n - 1.5, y - n - 2.5, sx(j[0]) + n + 1.5, y - n - 2.5, sx(j[0]), y + 2.5], pal.paper); ras.poly([sx(j[0]) - n, y - n - 1, sx(j[0]) + n, y - n - 1, sx(j[0]), y], pal.ink); }   // which of the two is you
       if (fx.dust) for (j = 0; j < fx.dust.length; j += 2) D.poly([fx.dust[j], 0, fx.dust[j] + fx.dust[j + 1] * 16, 0, fx.dust[j] + fx.dust[j + 1] * 20, 7, fx.dust[j] + fx.dust[j + 1] * 9, 3], 'ink');
       if (fx.hit) impact(fx.hit[4], fx.hit[0], fx.hit[1], fx.hit[2], fx.hit[3] || 0);
       if (fx.inv) for (j = 0; j < px.length; j++) px[j] = px[j] === pal.ink ? pal.paper : px[j] === pal.paper || px[j] === pal.mid ? pal.ink : px[j];
@@ -271,7 +273,7 @@
       for (j = 0; j < mv.fr.length && mv.fr[j].k !== 'hit'; j++) pre += mv.fr[j].d * (mv.fr[j].k === 'wind' ? 1 + wt * 0.06 : 1);
       stretch = hitAt && hitAt > pre ? hitAt - pre : 0;                                       // the wind-up is held until the music is ready
       for (j = 0; j < mv.fr.length; j++) {
-        f = mv.fr[j]; d = f.d * (FORMS[form].time[f.k] || 1); if (f.k === 'wind') { d = d * (1 + wt * 0.06) + stretch; stretch = 0; if (!cues.wound) { cues.push({ t: t0, name: 'windup' }); cues.wound = 1; } }
+        f = mv.fr[j]; d = f.d * (mv.cls === 'SIG' ? 1 : FORMS[form].time[f.k] || 1); if (f.k === 'wind') { d = d * (1 + wt * 0.06) + stretch; stretch = 0; if (!cues.wound) { cues.push({ t: t0, name: 'windup' }); cues.wound = 1; } }
         dr = { fx: {}, k: f.k, front: winner === 'you' ? 'you' : 'he' };
         dr[winner] = flip(f.W, m); dr[winner === 'you' ? 'he' : 'you'] = flip(f.L, m);
         if (f.front === 'L') dr.front = winner === 'you' ? 'he' : 'you';
@@ -289,6 +291,7 @@
           dr.fx.shake = [m * -(2 + M.min(4, wt >> 1)), 1]; tl.push({ t: t0, dr: dr }); t0 += 0.07;
           dr = { you: dr.you, he: dr.he, cam: dr.cam, front: dr.front, fx: { hit: dr.fx.hit } }; tl.push({ t: t0, dr: dr }); t0 += M.max(0.05, d - 0.07); continue;
         }
+        if (tagged && (f.k === 'land' || j === 0)) dr.tag = true;
         dr.cam = camFor(sz, dr, at); tl.push({ t: t0, dr: dr }); t0 += d;
         if (f.k === 'land') cues.push({ t: t0 - d, name: 'land' });
       }
@@ -316,7 +319,7 @@
       var k = M.floor(idleT / 0.55) % 2, a = stancePose(st.name, st.youLeft), b = stancePose(st.name, !st.youLeft), dr;
       if (k) { a = Object.assign({}, a, { c: a.c + 8, y: a.y - 1 }); b = Object.assign({}, b, { c: b.c + 8, y: b.y - 1 }); }
       if (held.you) a = Object.assign({ x: a.x, f: a.f }, HELD[held.you]); if (held.he) b = Object.assign({ x: b.x, f: b.f }, HELD[held.he]);
-      dr = { you: a, he: b, fx: {} }; dr.cam = camFor(size, dr); return dr;
+      dr = { you: a, he: b, fx: {}, tag: tagged }; dr.cam = camFor(size, dr); return dr;
     }
     function update(dt) {
       var j, n;
