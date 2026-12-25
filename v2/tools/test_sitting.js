@@ -33,11 +33,13 @@ const si = process.argv.indexOf('--shots'), shots = si > 0 ? process.argv[si + 1
   let t0 = Date.now(), done = false;
   while (Date.now() - t0 < 200000 && !done) {
     const s = await state();
-    if (s.scene !== 'fight' && await page.evaluate(() => { try { return !!JSON.parse(window.localStorage.getItem('rival2.record.v1')).first.kiln; } catch (e) { return false; } })) { done = true; break; }   // the fight is over once its record is saved, whatever scene follows
+    // over once a win is in the record: a lost Kiln is saved too, but it holds no ending, so the fight is played again
+    if (s.scene !== 'fight' && await page.evaluate(() => { try { const e = JSON.parse(window.localStorage.getItem('rival2.record.v1')).sum.end; return e.kill + e.spare + e.betray > 0; } catch (x) { return false; } })) { done = true; break; }
     if (s.scene === 'card') { if (s.over) { done = true; break; } await page.waitForTimeout(400); await tap(s, s.btn.x, s.btn.y); }
     else if (s.scene === 'fight') { if (s.picking) await tap(s, X[s.best], s.handY + s.handH / 2); else await tap(s, 90, 150); }
     await page.waitForTimeout(120);
   }
+  if (!done) console.log('FAIL the Kiln was not won in 200 s');
   let rec0 = await page.evaluate(() => window.localStorage.getItem('rival2.record.v1'));
 
   // the ending is due only once all four forms of fight 7 are beaten; then the next run opens in the seat
