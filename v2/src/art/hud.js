@@ -18,6 +18,7 @@
     for (i = 0; i < 3; i++) {                     // each kind: its sign, how many he still holds, what it would hit for now
       var k = KS[i], x = 88 + i * 31, n = 0, slot = -1;
       for (j = 0; j < s.length; j++) if (s[j].k === k && !s[j].spent) { n++; if (slot < 0) slot = j; }
+      if (rule && n > 1) { j = rule.slotOf(view, 'r', k); if (j >= 0) slot = j; }                                   // the one he would throw: the heavier
       D.icon(g, k, x, 2, n ? INK : EDGE);
       var m = 0; for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, x + m * 4, 11, 3, 3, s[j].spent ? EDGE : s[j].from ? HOT : INK); m++; }   // a blow held from the other side is lit
       if (n && rule) R.Font.draw(g, String(rule.weight(view, 'r', slot) + (view.pot || 0)), x + 10, 4, HOT);

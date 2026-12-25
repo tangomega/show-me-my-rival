@@ -56,6 +56,7 @@
   B.on('fight.start', function (e) {
     if (!e || !e.F) return;
     var d = data(), last = e.fight === 7 || !!e.form;
+    var df = R.Fights && R.Fights.get(e.room); if (df && df.book === false) return;      // a fight without the book
     if (e.F.book) return;                               // a fight taken up again from the save has its book already
     Book.enter(d.run, e.F);
     if (d.owed > 0) { e.F.book.owed = Math.min(d.owed, e.F.p.hp - 1); e.F.p.hp -= e.F.book.owed; }     // a burnt page: until this fight is won

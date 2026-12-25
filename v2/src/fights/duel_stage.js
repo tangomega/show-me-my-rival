@@ -31,7 +31,7 @@
     { sky: '#2a2d50', band: '#57537c', band2: '#8a7896', far: '#3a3a5e', ground: '#0b0c15', gmark: '#171a2b', sword: '#30365e', swordL: '#454a78', gold: '#a07a2a', stars: 9, bh: 70, sx: -78, ss: 0.8, z: 0.86, cx: -8 },
     { sky: '#67628c', band: '#c4959f', band2: '#ebc2b6', far: '#85769a', ground: '#0f1019', gmark: '#1e1f2e', sword: '#514c78', swordL: '#ebc2b6', sun: '#fff1e0', sunAt: [96, 4, 17], bh: 58, sx: 66, ss: 1.02, z: 1.12, cx: 6 },
     { sky: '#a8a1b8', band: '#e4cbc5', band2: '#f6e6d8', far: '#9a90a6', ground: '#12131c', gmark: '#222431', sword: '#75718e', swordL: '#f6e6d8', sun: '#fffaf0', sunAt: [-120, 34, 19], clouds: [[-150, 96, 90], [40, 120, 130], [150, 78, 60]], bh: 50, sx: -34, ss: 0.86, z: 0.8, cx: 0 },
-    { sky: '#c6d2d9', band: '#dbe4e8', band2: '#eef2f1', far: '#a1aebb', ground: '#141821', gmark: '#252c39', sword: '#a6b2bf', swordL: '#eef2f1', sunAt: [150, 108, 13], shadow: -1, bh: 44, sx: 34, ss: 1.12, z: 1, cx: 0 },
+    { sky: '#5b8cb8', band: '#8fb8d2', band2: '#d3e2e2', far: '#446c94', ground: '#101a2a', gmark: '#22344c', sword: '#3d6187', swordL: '#d3e2e2', sunAt: [150, 108, 13], shadow: -1, bh: 44, sx: 34, ss: 1.12, z: 1, cx: 0 },
     { sky: '#d3e0ea', band: '#e4edf2', band2: '#f4f7f6', far: '#9db0c2', ground: '#1a212c', gmark: '#2d3848', sword: '#a0b0c1', swordL: '#f4f7f6', sunAt: [40, 190, 13], clouds: [[-170, 150, 120], [90, 172, 80], [-20, 124, 50]], birds: 1, bh: 40, sx: 104, ss: 0.86, z: 0.76, cx: 10 },
     { sky: '#e6edf0', band: '#f1f5f4', band2: '#ffffff', far: '#9bb1c6', ground: '#222c3a', gmark: '#37455d', sword: '#97a9bc', swordL: '#ffffff', sunAt: [0, 250, 26], shadow: 0, bh: 36, sx: 0, ss: 1.08, z: 0.9, cx: 0 }
   ];
@@ -843,7 +843,8 @@
         S.fx.lines = 0; S.fx.trail = null; S.fx.hit = [big ? mid : cB - dA * 13, hy, big ? 10 : 7, 90, 'block'];
         if (big) { both(1.5, { y: low ? 0 : 16 }); S.fx.dust = [A.x - dA * 26, -dA]; } else both(M.min(1.1, L.z + 0.12));
         sfx('clang', { vol: 0.45, pitch: 1.7 }); sfx('tick', { vol: 0.7, pitch: 1.5 });
-        if (sc && sc.say && raw >= 2) sc.say(me ? 'YOU HOLD HIS ' + NAMES[wk] + ': HIS ' + raw + ' HITS 1' : 'HE HOLDS YOUR ' + NAMES[wk] + ': YOUR ' + raw + ' HITS 1');
+        var pt = res.pot ? ' AND THE TIE ' + res.pot : '';
+        if (sc && sc.say && raw >= 2) sc.say(me ? 'YOU HOLD HIS ' + NAMES[wk] + ': HIS ' + raw + ' HITS 1' + pt : 'HE HOLDS YOUR ' + NAMES[wk] + ': YOUR ' + raw + ' HITS 1' + pt);
       });
       K(tStop + 0.1, 0, function () { S.fx.hit = null; if (big) { S.fx.dust = [cB + dA * 20, dA]; B.pose = P(BLK, { c: dA > 0 ? 150 : 30, cl: 1.3 }); } });
       if (big) {

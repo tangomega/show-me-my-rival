@@ -157,11 +157,19 @@
   // it also holds one of that kind. It tries each of those with R.Mind and keeps the best, then picks its blow.
   // Returns { k, let, own }; nothing in F changes. Apply with R.Duel.apply(F, side, plan) right before the exchange.
   function clone(F) { return JSON.parse(JSON.stringify(F)); }
+  // A last blow that beats all the other can throw now is never let go (looking three blows ahead alone sometimes did).
+  function sure(F, side) {
+    var o = other(side), ks = R.Rule.legal(F, o), s = F[side].slots, i, own = null;
+    for (i = 0; i < s.length; i++) if (!s[i].spent && !s[i].from) own = s[i].k;
+    if (!own || canLet(F, o)) return false;
+    for (i = 0; i < ks.length; i++) if (R.BEATS[own] !== ks[i]) return false;
+    return true;
+  }
   function plans(F, side) {
     var out = [{ let: 0, own: 0 }], h = heldSlot(F, side), s = F[side].slots, i, dbl = false;
     if (h >= 0 && !s[h].spent) for (i = 0; i < s.length; i++) if (!s[i].spent && !s[i].from && s[i].k === s[h].k) dbl = true;
     if (dbl) out.push({ let: 0, own: 1 });
-    if (canLet(F, side)) { out.push({ let: 1, own: 0 }); if (h >= 0 && !s[h].spent) out.push({ let: 1, own: 1 }); }
+    if (canLet(F, side) && !sure(F, side)) { out.push({ let: 1, own: 0 }); if (h >= 0 && !s[h].spent) out.push({ let: 1, own: 1 }); }
     return out;
   }
   function apply(F, side, plan, ev) { if (plan.let) letGo(F, side, ev); ownFirst(F, side, plan.own); }
