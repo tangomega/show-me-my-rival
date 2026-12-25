@@ -6,5 +6,5 @@
   'use strict';
   var steps = [];
   for (var i = 1; i <= 7; i++) steps.push({ sentence: 'liar', fight: 'liar' + i });
-  R.Seven.form('liar', { steps: steps });
+  R.Seven.form('liar', { steps: steps, begin: R.Liar.draw, arm: R.Liar.arm, after: R.Liar.told, choose: R.Liar.choose, view: R.Liar.view });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

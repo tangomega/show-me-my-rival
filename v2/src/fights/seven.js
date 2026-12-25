@@ -1,5 +1,5 @@
 // SHOW ME MY RIVAL 2.0 - fight 7 on the screen: its stages one after another in the fight scene. The plan, the
-// numbers and what a fall costs are R.Seven (seven.rule.js); this file is the chain and what is seen between stages.
+// numbers and what a fall costs are R.Seven (_seven.rule.js); this file is the chain and what is seen between stages.
 //   A run reaches it as the fight 'seven' (R.Game.run.order ends with it). Its stages come from the run's six
 //   endings. Opened alone for tests and films: ?fight=seven&endings=SSSSGS&stage=5
 //   A stage borrows place, music and played scenes from the fight its form or room registered (R.Seven.form / slip,
@@ -26,7 +26,7 @@
       e = run.endings && run.endings.length >= 6 ? run.endings.slice(0, 6) : null;
       if (!e) { m = /[?&]endings=([SGF]{6})/.exec(query()); e = (m ? m[1] : 'SSSSGS').split(''); }
       var plan = S.of(e); m = /[?&]stage=([1-7])/.exec(query());
-      run.seven = { endings: e, n: m ? Math.min(plan.stages.length, +m[1]) : 1, falls: 0, fallen: 0, carry: { hp: R.Cfg.hpP, max: R.Cfg.hpP, marks: run.marks, tears: { S: 0, G: 0, F: 0 } } };
+      run.seven = { endings: e, form: S.begin(plan, G.rng), n: m ? Math.min(plan.stages.length, +m[1]) : 1, falls: 0, fallen: 0, carry: { hp: R.Cfg.hpP, max: R.Cfg.hpP, marks: run.marks, tears: { S: 0, G: 0, F: 0 } } };
     }
     return run.seven;
   }
@@ -40,7 +40,7 @@
   function sync() {
     wrap();
     var sv = state(); if (!sv) return def;
-    var plan = S.of(sv.endings), st = S.stage(plan, sv.n, sv.carry), s = st.stage, base = st.fight && R.Fights.all[st.fight], k;
+    var plan = S.of(sv.endings), st = S.stage(plan, sv.n, sv.carry, sv.form), s = st.stage, base = st.fight && R.Fights.all[st.fight], k;
     clear();
     if (base) for (k in base) if (k !== 'id' && k !== 'intro' && k !== 'outro' && k !== 'enter') def[k] = base[k];
     var slip = s.kind === 'slip', lastOne = sv.n === plan.stages.length;
@@ -51,6 +51,8 @@
     if (!def.place) def.place = PLACE[slip ? s.room : (s.place || plan.form)] || PLACE[plan.form];
     if (!def.music) def.music = 'boss';
     def.plan = plan; def.st = st;
+    def.choose = function (F, rng, opts) { return S.choose(plan, F, rng, opts); };     // his choice and the player's view go through the form
+    def.view = function (F) { return S.view(plan, F); };
     def.enter = function (sc) {
       if (sc.F.id !== st.opts.id) {                       // a fresh stage: his health, his hand and what you carry come from R.Seven
         sc.F = R.Rule.newFight(st.opts); sc.view = sc.F; sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
@@ -116,7 +118,7 @@
 
   function stageDone(done, over, ending, F) {
     var G = R.Game, E = R.Engine, run = G.run, sv = run.seven, plan = S.of(sv.endings);
-    run.F = null; run.sealed = null;
+    run.F = null; run.sealed = null; S.after(plan, sv.form, F);
     if (over.winner !== 'p') {
       if (sv.fallen !== sv.n) { sv.fallen = sv.n; sv.falls = 0; }
       sv.falls++; run.rises++;
