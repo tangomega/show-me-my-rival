@@ -121,7 +121,7 @@
       yield* card(['ONE BLOW LEFT', 'THROW IT: IT HITS HARDEST. OR LET IT GO AND THROW ANOTHER KIND FROM A FRESH HAND, FOR 1.', 'HE MAY DO THE SAME.'], { head: true, tap: true });
     } else if (sc.F.p.thrown === 0 && sc.F.turn > 0 && !seen.refill) {
       seen.refill = true;
-      yield* card(['ALL SIX ARE BACK', 'THE COUNT STARTS AGAIN AT 1.'], { head: true, tap: true });
+      yield* card(['A FRESH HAND', 'ALL YOUR BLOWS ARE BACK, AND THE NUMBERS START LOW AGAIN.'], { head: true, tap: true });
     }
   }
 

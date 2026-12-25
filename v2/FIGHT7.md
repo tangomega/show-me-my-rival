@@ -94,3 +94,8 @@ Without `count` nothing changes: six stages, and a seventh beyond in a pure run.
 By default each second ending of a kind makes his blows of that kind hit 1 harder there, and a card says so. A form whose
 blows do no damage says it its own way: `R.Seven.form('hunt', { echo: function (plan, out) { ...change out.opts.room...;
 return ['BEING CAUGHT COSTS 3 MORE.']; } })`. The lines returned are the ones on the card, so they are true.
+
+## What stays yours across the stages
+
+A page you turned stays turned until fight 7 is over, also after a fall (`run.seven.mine`, `R.Book.keep`). A returning
+room says why it is back: its name, then YOU KILLED / SPARED / BETRAYED HIM HERE.
