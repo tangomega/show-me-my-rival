@@ -1,5 +1,6 @@
 // SHOW ME MY RIVAL 2.0 - the true ending, one room of it: you sit in the Rival's seat.
-// E.go('seat', { room:'kiln' }), or ?seat=kiln in the address. Design and bot numbers: true-ending/ in the project
+// E.go('seat') plays the whole sitting (R.Seat.plan: three rooms, or seven with CFG.rooms = 7), E.go('seat',
+// { room:'kiln' }) one room. In the address: ?seat=all or ?seat=kiln. Design and bot numbers: true-ending/ in the project
 // files. It adds no rule. The hood (seat p) throws what the player threw in that room, and the next recorded blow is
 // shown, because the player once chose it. It gets up RISES times: first the first visit, then the latest visit,
 // then its best play with nothing shown. Then the room ends. Nothing played here goes into the record (seat:'r').
@@ -7,7 +8,24 @@
   'use strict';
   var E, Rule, sc;
   var WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, END = { S: 'kill', G: 'spare', F: 'betray' }, KS = ['S', 'G', 'F'];
-  var CFG = { hood: 14, me: 24, rises: 3 };          // measured with bots: 3,000 sittings a line, bots/results.md
+  // hood, me, rises: measured with bots, 3,000 sittings a line (true-ending/bots/results.md). rooms: 3 or 7.
+  // wound and given: what you start a room down after it killed or spared you in the room before (guessed).
+  var CFG = { hood: 14, me: 24, rises: 3, rooms: 3, wound: 4, given: 1 };
+  var ORDER = ['nave', 'bell', 'kiln', 'wake', 'feast', 'moon', 'seven'];
+
+  // Which rooms a sitting goes through. Seven: all of them. Three: the Nave, the room where this player's first
+  // record is longest, and the arena. A room that is not in the build yet is played on the plain stage.
+  function plan(record, count) {
+    var first = (record && record.first) || {}, best = null, n = -1, i, id, len;
+    if ((count || CFG.rooms) >= 7) return ORDER.slice();
+    for (i = 1; i < 6; i++) { id = ORDER[i]; len = first[id] && typeof first[id].m === 'string' ? first[id].m.length : 0; if (len > n) { n = len; best = id; } }
+    return ['nave', best || 'kiln', 'seven'];
+  }
+  function most(sum) {            // what the player did most across all runs; a tie goes kill, spare, betray
+    var e = (sum && sum.end) || {}, ks = ['kill', 'spare', 'betray'], b = null, i;
+    for (i = 0; i < 3; i++) if ((e[ks[i]] || 0) > 0 && (b === null || e[ks[i]] > e[b])) b = ks[i];
+    return b;
+  }
 
   function sfx(n, o) { try { R.Audio.sfx(n, o); } catch (e) { /* no sound is not a fault */ } }
   function music(n) { try { R.Audio.music(n, 0.6); } catch (e) { /* same */ } }
@@ -45,17 +63,25 @@
   }
 
   function* main() {
-    var F = sc.F, ctx = { run: 0, fight: 1, room: sc.room, form: 'seat', stage: 1, seat: 'r' }, rise = 0, hood, i, t;
-    music(null);
-    // The opening: nothing is said. The buttons under the Rival answer, and that is the explanation.
-    sc.opening = true; sc.picking = true; sc.presses = 0; t = 0;
-    while (sc.presses < 3 && t < 6) { yield 0.1; t += 0.1; }
-    sc.opening = false; sc.picking = false; sc.pressed = null;
-    yield 0.5;
+    var F = sc.F, no = sc.i + 1, rise = 0, hood, t, prev = sc.i > 0 ? sc.results[sc.i - 1] : null;
+    if (sc.i === 0) {
+      music(null);
+      // The opening: nothing is said. The buttons under the Rival answer, and that is the explanation.
+      sc.opening = true; sc.picking = true; sc.presses = 0; t = 0;
+      while (sc.presses < 3 && t < 6) { yield 0.1; t += 0.1; }
+      sc.opening = false; sc.picking = false; sc.pressed = null;
+      yield 0.5;
+    } else if (prev) {
+      // You come back the way he always did.
+      yield 0.6;
+      if (prev.end === 'kill') { F.r.hp -= CFG.wound; sc.line = 'THE WOUND IS OPEN: ' + CFG.wound; sfx('hit', { vol: 0.5 }); }
+      else if (prev.end === 'spare') { F.r.hp -= CFG.given; sc.line = 'YOU GIVE IT THE FIRST BLOW: ' + CFG.given; sfx('clang', { vol: 0.5 }); }
+      if (sc.line) yield 1.4;
+    }
     music(sc.def && sc.def.music && R.Audio && R.Audio.has && R.Audio.has(sc.def.music) ? sc.def.music : 'boss');
     for (;;) {
       hood = hoodFor(rise); sc.from = hood.from;
-      R.Bus.emit('fight.start', { run: 0, fight: 1, room: sc.room, form: 'seat', stage: 1, seat: 'r', rise: rise, F: F });
+      R.Bus.emit('fight.start', { run: 0, fight: no, room: sc.room, form: 'seat', stage: no, seat: 'r', rise: rise, F: F });
       while (!F.over) {
         var its = hood.next();
         sc.shown = its.shown ? its.k : null;
@@ -68,13 +94,13 @@
         var res = Rule.resolve(F, its.k, sc.choice);
         sc.pressed = null; sc.shown = null; sc.turns++;
         before.p.k = res.p.k; before.p.slot = res.p.slot; before.r.k = res.r.k; before.r.slot = res.r.slot;
-        R.Bus.emit('exchange', { run: 0, fight: 1, room: sc.room, form: 'seat', stage: 1, seat: 'r', rise: rise, turn: res.turn, p: before.p, r: before.r,
+        R.Bus.emit('exchange', { run: 0, fight: no, room: sc.room, form: 'seat', stage: no, seat: 'r', rise: rise, turn: res.turn, p: before.p, r: before.r,
           win: res.won, dmg: res.dmg, tie: res.p.k !== res.r.k ? 0 : (res.won ? 1 : 2), hp: { p: F.p.hp, r: F.r.hp }, ms: Date.now() - t0, res: res, F: F });
         yield* show(res);
         sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
         if (sc.stage.setHand) sc.stage.setHand(F.r.slots);
       }
-      R.Bus.emit('fight.end', { run: 0, fight: 1, room: sc.room, form: 'seat', stage: 1, seat: 'r', winner: F.over.winner, finisher: F.over.finisher, ending: null, turns: F.over.turn });
+      R.Bus.emit('fight.end', { run: 0, fight: no, room: sc.room, form: 'seat', stage: no, seat: 'r', winner: F.over.winner, finisher: F.over.finisher, ending: null, turns: F.over.turn });
       if (F.over.winner === 'p') break;                       // it put you down
       // You put it down. It gets up, as you always did.
       sc.downs++;
@@ -90,18 +116,26 @@
       rise++;
     }
     // The end of the room. The blow that puts you down is what it does to you. A room you held is ended by what
-    // you did here the first time.
+    // you did here the first time. In the last room of a sitting it does what you did most across all your runs.
     sc.picking = false; music(null);
-    var held = sc.downs >= CFG.rises, first = R.Record && R.Record.data && R.Record.data.first ? R.Record.data.first[sc.room] : null;
-    var end = held ? ((first && first.end) || 'kill') : END[F.over.finisher];
+    var held = sc.downs >= CFG.rises, D0 = (R.Record && R.Record.data) || {}, first = D0.first ? D0.first[sc.room] : null;
+    var lastRoom = sc.plan.length > 1 && sc.i === sc.plan.length - 1;
+    var end = (lastRoom && most(D0.sum)) || (held ? ((first && first.end) || 'kill') : END[F.over.finisher]);
     if (held) { if (sc.stage.pose) sc.stage.pose('p', 'rise'); yield 1.2; }
     if (sc.stage.pose) sc.stage.pose('r', end === 'spare' ? 'kneel' : 'down');
-    sfx('you_died'); yield 1.4;
+    sfx('you_died'); yield 0.8;
     var head = end === 'kill' ? 'IT KILLS YOU' : end === 'spare' ? 'IT SPARES YOU' : 'IT BETRAYS YOU';
+    sc.result = { room: sc.room, held: held, end: end, downs: sc.downs, turns: sc.turns };
+    sc.results = sc.results.concat([sc.result]);
+    if (sc.plan.length > 1) {
+      sc.line = head; yield 1.8;
+      if (!lastRoom) E.go('seat', { plan: sc.plan, i: sc.i + 1, results: sc.results }, 0.5);
+      else E.go('unmask', { results: sc.results }, 0.8);
+      return;
+    }
     var lines = [held ? 'YOU PUT IT DOWN ' + CFG.rises + ' TIMES. THEN IT DID WHAT YOU DID HERE THE FIRST TIME.' : 'ITS LAST BLOW WAS A ' + WORD[F.over.finisher] + '.',
       held ? 'YOU HELD THIS ROOM.' : 'IT GOT UP ' + sc.downs + (sc.downs === 1 ? ' TIME.' : ' TIMES.'),
-      'THIS IS ONE ROOM OF THE ENDING. THE OTHER SIX ARE NOT BUILT.'];
-    sc.result = { held: held, end: end, downs: sc.downs, turns: sc.turns };
+      'THIS IS ONE ROOM OF THE ENDING.'];
     E.go('card', { head: head, lines: lines, button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
   }
 
@@ -133,10 +167,13 @@
     enter: function (args) {
       E = R.Engine; Rule = R.Rule; sc = scene;
       args = args || {};
-      var def = R.Fights.get(args.room) || R.Fights.get('kiln') || { id: args.room || 'nave' };
       try { if (R.RecordWire) R.RecordWire.boot(window.localStorage); } catch (e) { if (R.RecordWire) R.RecordWire.boot(null); }
-      sc.def = def; sc.room = def.id;
-      sc.F = Rule.newFight({ id: 'seat.' + def.id, sentence: def.sentence || null, cfg: { hpP: CFG.hood, hpR: CFG.me }, room: def.room });
+      sc.plan = args.plan || (args.room ? [args.room] : plan(R.Record && R.Record.data));
+      sc.i = args.i || 0; sc.results = args.results || [];
+      sc.base = 0; for (var q = 0; q < sc.results.length; q++) sc.base += sc.results[q].downs || 0;      // scratches stay for the sitting
+      var id = sc.plan[sc.i], def = R.Fights.get(id) || { id: id };          // a room not built yet: the plain stage
+      sc.def = def; sc.room = id;
+      sc.F = Rule.newFight({ id: 'seat.' + id, sentence: def.sentence || null, cfg: { hpP: CFG.hood, hpR: CFG.me }, room: def.room });
       sc.view = sc.F; sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
       sc.rect = { x: 0, y: 16, w: E.W, h: E.H - 121 };
       sc.handY = E.H - 90; sc.handH = 88 - (E.safe ? Math.min(8, E.safe.bottom || 0) : 0);
@@ -166,7 +203,7 @@
       }
       if (sc.shown) { i = Rule.slotOf(sc.F, 'p', sc.shown); if (i >= 0) { x = 124 + i * 9 + (i > 1 ? 1 : 0) + (i > 3 ? 1 : 0); D.rect(g, x - 1, 13, 8, 2, 23); } }
       // the scratches: once for every time it had to get up
-      for (i = 0; i < sc.scratches; i++) D.line(g, r.x + r.w - 10 - i * 5, r.y + 6, r.x + r.w - 13 - i * 5, r.y + 16, 10, 1);
+      for (i = 0; i < sc.base + sc.scratches; i++) D.line(g, r.x + r.w - 10 - (i % 12) * 5, r.y + 6 + Math.floor(i / 12) * 13, r.x + r.w - 13 - (i % 12) * 5, r.y + 16 + Math.floor(i / 12) * 13, 10, 1);
       // your bar is red now: red belongs to the one in the mask
       D.rect(g, 0, E.H - 104, 180, 12, 1);
       R.Hud.bar(g, 4, E.H - 100, 84, sc.view.r.hp, CFG.me, sc.lag.r, 18);
@@ -196,14 +233,14 @@
   };
   R.Scenes = R.Scenes || {};
   R.Scenes.seat = scene;
-  R.Seat = { CFG: CFG };
+  R.Seat = { CFG: CFG, ORDER: ORDER, plan: plan, most: most };
 
   // ?seat=<room> opens the room directly once the page has booted (for tests and for a first look).
   if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('load', function () {
       var m = null;
       try { m = /[?&]seat=([a-z0-9.]+)/.exec(window.location.search || ''); } catch (e) { m = null; }
-      if (m) setTimeout(function () { R.Engine.go('seat', { room: m[1] }); }, 0);
+      if (m) setTimeout(function () { R.Engine.go('seat', m[1] === 'all' ? {} : { room: m[1] }); }, 0);
     });
   }
 })(globalThis.RIVAL = globalThis.RIVAL || {});
