@@ -244,10 +244,10 @@
     // one drawing: { you: pose, he: pose, cam: {x, y, z}, fx: { lines, hit: [x, y, size, angle, kind], inv, dust: [x, dir], shake: [x, y] }, front: 'you' | 'he' }
     function render(dr) {
       var a, b, j, y, n, fx = dr.fx || {}, px = ras.px;
-      cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z, sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
+      cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z * (place.zoom || 1), sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
       place.back(D, cam);
       if (fx.lines) for (j = 0; j < 9; j++) { y = M.round(H * (0.1 + 0.085 * j) + (j * 37 % 9)); n = 30 + (j * 53 % 70); ras.rect(fx.lines > 0 ? (j * 71 % 60) : W - n - (j * 71 % 60), y, n, 1 + (j % 3 === 0 ? 1 : 0), pal.ink); }
-      a = body(shaped(apart(dr.raw ? dr.he : armed(place.bare && place.bare() ? Object.assign({}, dr.he, { b: null, sw: 0 }) : dr.he, blades.he))), 'rival'); anchors = a; b = body(apart(dr.raw ? dr.you : armed(dr.you, blades.you)), 'you');
+      a = body(shaped(apart(dr.raw ? dr.he : armed(place.bare && place.bare() ? Object.assign({}, dr.he, { b: null, sw: 0 }) : dr.he, blades.he))), 'rival'); anchors = a; b = body(apart(dr.raw ? dr.you : armed(place.bareYou && place.bareYou() ? Object.assign({}, dr.you, { b: null, sw: 0 }) : dr.you, blades.you)), 'you');   // place.bare() / place.bareYou(): no sword in that hand (the hunt's bare hands)
       if (dr.front === 'he') { put(b, dressed.you); put(a, dressed.he); scar(a); put(b.filter(function (s2) { return s2.c === 'you'; }), dressed.you); } else { put(a, dressed.he); scar(a); put(b, dressed.you); }   // the pale mantle is never covered, whoever is in front
       if (dr.tag) { j = b.head; n = M.max(3, M.round(3.2 * cam.z)); y = sy(j[1] + 15); ras.poly([sx(j[0]) - n - 1.5, y - n - 2.5, sx(j[0]) + n + 1.5, y - n - 2.5, sx(j[0]), y + 2.5], pal.paper); ras.poly([sx(j[0]) - n, y - n - 1, sx(j[0]) + n, y - n - 1, sx(j[0]), y], pal.ink); }   // which of the two is you
       if (place.over) place.over(D, { he: a, you: b, cam: cam });                             // a place may draw over the two bodies, in the same pixels (the sash)

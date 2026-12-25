@@ -26,7 +26,7 @@
     fightDone: function (def, over, ending, F) {
       var run = G.run; run.F = null; run.sealed = null;
       if (over.winner !== 'p') {
-        run.rises++; run.deaths = Math.min(3, (run.deaths || 0) + 1); G.save();   // rule sheet 7: each death gives him 1 more health later, 6 at most a run
+        run.rises++; run.falls = (run.falls || 0) + 1; run.deaths = Math.min(3, (run.deaths || 0) + 1); G.save();   // rule sheet 7: each death gives him 1 more health later, 6 at most a run
         E.go('card', { head: def.form ? 'YOU ARE DOWN' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', 'IT STAYS ON HIS MASK THAT HE PUT YOU DOWN HERE.'], button: 'AGAIN', next: G.startFight, music: 'death' });
         return;
       }
@@ -37,7 +37,8 @@
       if (run.fight >= run.order.length) {
         run.over = true; R.Save.data.meta.wins = (R.Save.data.meta.wins || 0) + 1; G.save();
         R.Bus.emit('run.end', { run: run.n, won: true, endings: run.endings.slice() });
-        E.go('card', { head: 'HE IS DOWN', lines: ['SIX ROOMS AND THE ONE WHO WAITED.', 'WHAT YOU DID: ' + run.endings.slice(0, 6).map(function (k) { return k === 'S' ? 'KILL' : k === 'G' ? 'SPARE' : 'BETRAY'; }).join(' ')], button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
+        var fl = run.falls || 0, one = run.order.length === 1 && def.form && !def.seven;      // a single stage opened by ?fight=: say only what is true
+        E.go('card', { head: 'HE IS DOWN', lines: one ? ['STAGE ' + (def.stage || 1) + ' OF ' + (def.name || 'FIGHT 7') + ' IS WON.', def.form === 'hunt' && R.HuntStages && R.HuntStages.tally ? R.HuntStages.tally(fl) : fl ? 'YOU FELL ' + fl + (fl === 1 ? ' TIME.' : ' TIMES.') : 'YOU DID NOT FALL.'] : ['SIX ROOMS AND THE ONE WHO WAITED.', 'WHAT YOU DID: ' + run.endings.slice(0, 6).map(function (k) { return k === 'S' ? 'KILL' : k === 'G' ? 'SPARE' : 'BETRAY'; }).join(' ')], button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
         return;
       }
       G.save(); G.fire();
