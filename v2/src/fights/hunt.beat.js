@@ -56,7 +56,7 @@
     try {
       s.setAct(8, o.swap ? SWAP : ACT); s.skip = false;
       if (o.flip) { s.p.x = s.p.px = 130; s.r.x = s.r.px = 50; s.p.flip = true; s.r.flip = false; }
-      R.Hands7.bare(s, !!o.bare); R.Art.bareYou7 = !!o.bare;                              // bare hands: no sword in his hand (k8b) nor in yours
+      R.Hands7.bare(s, !!o.bare); if (o.bare && s.p.who === 'k8') { s.p.who = 'k8b'; s.kit.play(s.p, 'idle'); } R.Art.bareYou7 = !!o.bare;                              // bare hands: no sword in his hand (k8b) nor in yours
       sc.picking = false; sc.line = null; sc.hud = false; sc.taps = 0;
       // No black strips when the picture shakes: under it lies the frame before, a little larger. The engine's own shake
       // moves the whole screen and leaves its edges bare, so while a beating plays E.shake is taken here and the picture

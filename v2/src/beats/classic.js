@@ -57,7 +57,8 @@
     S.update = function (dt) {
       var u = sc.wideK || 0, l = S.live; q = sc.floors || FL; fl = q[0] + Math.round((q[1] - q[0]) * u * u * (3 - 2 * u)); S.floor = fl; s.update(dt);      // your hand slides away, the floor sinks, and there is air above for a leap
       if (l.flare > 0) l.flare = Math.max(0, l.flare - dt / (S.flareT || 0.8)); if (l.jolt > 0) l.jolt = Math.max(0, l.jolt - dt * 1.4);
-      if (!S.busy) { if (S.pace && (S.pace.t -= dt) <= 0) { k.play(S.pace.a, 'idle', 0.24); S.pace = null; plan.t = 0.7 + Math.random() * 1.3; } if (!S.pace) rest(dt); if (set.rest) set.rest(S, dt); }
+      if (S.held && set.ground) set.ground(S, dt);      // one of them is held on the ground while you choose: the set keeps the two of them alive there
+      else if (!S.busy) { if (S.pace && (S.pace.t -= dt) <= 0) { k.play(S.pace.a, 'idle', 0.24); S.pace = null; plan.t = 0.7 + Math.random() * 1.3; } if (!S.pace) rest(dt); if (set.rest) set.rest(S, dt); }
     };
     S.draw = function (g) { s.draw(g); };
 
@@ -78,7 +79,7 @@
       var old = { pm: res.p, rm: res.r, winner: same ? 'clash' : res.won, clash: same, dmgP: res.won === 'r' ? Math.max(1, res.w * 0.5) : 0, dmgR: res.won === 'p' ? Math.max(1, res.w * 0.5) : 0, heavy: heavy, over: res.last ? res.won : null, events: [] };
       yield* s.exchange(old, { push: x && x.push, hit: once, last: !!res.last, heavy: heavy, fatal: !!res.last, scene: m ? { id: S.last, fn: function* (c, A, L, d) { c.fire = function () { if (!c.done) { c.done = true; once(); } }; if (same && res.won) { A = res.won === 'p' ? P : V; L = A === P ? V : P; d = L.x > A.x ? 1 : -1; } c.w = res.w; c.won = res.won; yield* m.fn(c, A, L, d, S); } } : undefined });
       once();
-      if (res.last) { S.over = res.won; } else yield* S.settle();
+      if (res.last) { S.over = res.won; } else if (S.stay) S.stay = false; else yield* S.settle();      // stay: the phrase goes on in a scene of its own (the bare hands of the Hunt)
       S.busy = false; s.breathe(true);
     };
     // back to a distance from which the next blow can start, on their feet and by their own steps
