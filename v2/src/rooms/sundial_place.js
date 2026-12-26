@@ -164,11 +164,11 @@
       if (b) { y = p.fy + 44 - s.k * (p.fy + 74); q = region(p, y + 1); for (j = q[0]; j < q[1]; j++) { e = 5 * M.sin((j - q[0]) / (q[1] - q[0]) * PI) + 6 * h(j >> 2,5,20) * h(j, p.v, 20); fill(g, p.m[s.to ? 0 : 6], j, y - 3,1,6); fill(g, PR.wood[h(j >> 2, p.v, 21) > 0.5 ? 3 : 2], j, y + e - 6,1,4 + 3 * h(j >> 1,6,21)); fill(g, p.m[0], j, y + e - 7,1,1); } }
     },
     floor: function () {},
-    front: function (p) { if (p.o.fin && LP) { if (!p.hue) p.m = G.stain.HUES.sun; flight(p); } }
+    front: function (p) { if (p.o.fin && LP) { if (!p.hue) p.m = G.stain.HUES[p.o.dark && G.stain.HUES.sunN ? 'sunN' : 'sun']; flight(p); } }
   });
   function tile(g, s, x, y) { x = -G.kit.md(x, SW); for (; x < 180; x += SW) g.drawImage(s, M.round(x), M.round(y)); }
   function page(p, dark) {
-    var g = p.g, o = p.o, m = p.m; if (o.flash > 0.5) { fill(g, m[6], 0,0,180,700); return; }
+    if (p.hue === 'sun') p.m = G.stain.HUES[dark && G.stain.HUES.sunN ? 'sunN' : 'sun']; var g = p.g, o = p.o, m = p.m; if (o.flash > 0.5) { fill(g, m[6], 0,0,180,700); return; }
     fill(g, m[dark ? 0 : 6], 0,0,180,700); fan(p, dark);
     if (!o.bare) { if (dark) stars(p); else birds(p); if (o.low > 0) evening(p, dark); stones(p, dark); ground(p, dark); } beams(p, dark); shade(p, dark); if (o.fin.show > 0) fin(p, dark); if (p.slab) fallen(p, dark); chipsDraw(p, dark);
   }
