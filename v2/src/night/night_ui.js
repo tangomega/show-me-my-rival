@@ -33,12 +33,14 @@
     for (i = 0; i < 8; i++) { e = M.floor(R.Grit.h(i, S.beat(), 33) * 3); if (b > a) { l = M.max(0, b - e); D.rect(g, right ? x + w - l : x, y + i, l, 1, dead); } l = M.max(0, a - e); if (l) { D.rect(g, right ? x + w - l : x, y + i, l, 1, c); } }
     for (z = 1; z < max / 5; z++) D.rect(g, x + M.round(w * z * 5 / max), y + 1, 1, 6, INK);
   }
+  U.bar = bar;
   U.top = function (g, sc) {
     var D = R.D, L = U.layout(), F = sc.view, y = L.top, i, k, x, n, hot; S.slab(g, 0, y + L.topH, false);
     if (F.room === 'nave') ground(g, F, y + 1, sc);
+    else if (R.NightRooms.of(F) && R.NightRooms.of(F).top) R.NightRooms.of(F).top(g, F, y, sc, U);
     else {
       S.head(g, 'p', 9, y + 9); bar(g, 17, y + 3, 50, F.p.hp, F.p.max, sc.lag.p, WHITE, DUST); T(g, String(M.max(0, F.p.hp)), 70, y + 4, WHITE);
-      if (F.room === 'kiln' || F.room === 'room') { S.stroke(g, 163, y, 17, 12, 0, 3, 2, false); S.head(g, 'r', 171, y + 10); bar(g, 113, y + 3, 50, F.r.hp, F.r.max, sc.lag.r, S.ASH, DUST, true); T(g, String(M.max(0, F.r.hp)), 110, y + 4, S.ASH, 'right'); }
+      if (F.room === 'kiln' || F.room === 'room' || R.NightRooms.of(F)) { S.stroke(g, 163, y, 17, 12, 0, 3, 2, false); S.head(g, 'r', 171, y + 10); bar(g, 113, y + 3, 50, F.r.hp, F.r.max, sc.lag.r, S.ASH, DUST, true); T(g, String(M.max(0, F.r.hp)), 110, y + 4, S.ASH, 'right'); }
       else { T(g, 'TO PULL OUT', 152, y + 4, BONE, 'right'); for (i = 0; i < 3; i++) { x = 157 + i * 7; D.rect(g, x + 1, y + 1, 1, 11, i < F.swords ? WHITE : DEEP); D.rect(g, x, y + 8, 3, 1, i < F.swords ? BONE : DEEP); D.rect(g, x + 1, y + 11, 1, 1, i < F.swords ? BONE : DEEP); } }
     }
     y += 18; T(g, 'HE HOLDS', 3, y + 3, GREY);
@@ -54,14 +56,14 @@
   function rects(L) { return [{ k: 'S', x: 2, w: 58 }, { k: 'G', x: 61, w: 58 }, { k: 'F', x: 120, w: 58 }].map(function (b) { b.y = L.cards; b.h = L.cardH; return b; }); }
   // What a card says about its blow: one fact, the one that matters most in this room.
   function fact(F, k, bet) {
-    var N = R.Night, w;
+    var N = R.Night, w, d = R.NightRooms.of(F); if (d && d.fact) return d.fact(F, k);
     if (F.room === 'nave') { w = N.push(F, 'p', k, bet); return [w + (w > 1 ? ' STEPS' : ' STEP'), w > 1]; }
     if (F.room === 'kiln' && F.p.glow.indexOf(k) >= 0) return ['FELLS HIM', true];
     if (F.room === 'hunt') return F.open.indexOf(k) >= 0 ? ['HURTS HIM', true] : ['+1 HEALTH', false];
-    return ['HITS ' + N.weight(F, 'p'), false];
+    return ['HITS ' + N.weight(F, 'p', k), false];
   }
   // And who lands it if he throws the same.
-  function same(F, k) { var t = R.Night.tie(F, k); return !(F.r.hand[k] > 0) ? ['NO TIE', false] : [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
+  function same(F, k) { var d = R.NightRooms.of(F), t = d && d.same ? d.same(F, k) : null; if (t) return t; t = R.Night.tie(F, k); return !(F.r.hand[k] > 0) ? ['NO TIE', false] : [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
   U.hand = function (g, sc) {
     var D = R.D, N = R.Night, L = U.layout(), F = sc.view, bs = rects(L), i, b, n, dn, f, fg, glow, m, y, dy = sc.slide || 0, w, s, hot;
     g.save(); if (dy) g.translate(0, dy);
@@ -78,6 +80,7 @@
     m = sc.more || []; w = m.length ? M.floor(176 / m.length) : 0;
     for (i = 0; i < m.length; i++) { dn = sc.pressed === m[i].id; hot = m[i].on; S.paper(g, 2 + i * w, L.more + (dn ? 1 : 0), w - 1, L.moreH, 50 + i, { kind: dn ? 2 : hot ? 0 : 3 }); T(g, m[i].s, 2 + i * w + (w >> 1), L.more + 6 + (dn ? 1 : 0), hot && !dn ? INK : WHITE, 'center'); }
     if (!m.length && F.room === 'hunt') T(g, 'A HIT FROM HIM TAKES ' + N.weight(F, 'r'), 90, L.more + 5, GREY, 'center');
+    else if (!m.length && R.NightRooms.of(F) && R.NightRooms.of(F).foot) T(g, R.NightRooms.of(F).foot(F), 90, L.more + 5, GREY, 'center');
     else if (!m.length && F.room !== 'nave') { T(g, 'A HIT NOW TAKES ' + N.weight(F, 'p'), 90, L.more + 5, GREY, 'center'); }
     else if (!m.length) T(g, 'ONE KIND LEFT: NEW HANDS', 90, L.more + 5, GREY, 'center');
     g.restore();
