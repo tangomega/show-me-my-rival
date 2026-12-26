@@ -20,6 +20,6 @@
     cards: function () { return [[['THE SLEEPER', 'DO NOT WAKE IT. EVERY BLOW THROWN MAKES NOISE: STRIKE 2, FEINT 1, GUARD NONE. HIS COUNT TOO.', 'AT 12 IT WAKES, AND IT ROLLS OVER ON WHOEVER WAS LOUDER JUST THEN. THAT ONE HAS LOST. AS LOUD: WHOEVER WAS HIT.']]]; },
     fact: function (F, k) { return LOUD[k] >= left(F) ? ['WAKES IT', false] : k === 'G' ? ['SILENT', true] : ['NOISE ' + LOUD[k], false]; },
     foot: function (F) { return left(F) + ' MORE WAKES IT. HITS TAKE ' + N.weight(F, 'p'); },
-    told: function (r, F, head) { return head + '. ' + (F.over && F.over.by === 'wake' ? 'IT WAKES. ' + (F.over.winner === 'p' ? 'HE' : 'YOU') + (r.loud.p === r.loud.r ? F.over.winner === 'p' ? ' WAS HIT' : ' WERE HIT' : F.over.winner === 'p' ? ' WAS LOUDER' : ' WERE LOUDER') : lost(r) + '. NOISE ' + F.noise + ' OF ' + WAKE); }
+    told: function (r, F, head) { return head + '. ' + (F.over && F.over.by === 'wake' ? 'IT WAKES. ' + (F.over.winner === 'p' ? 'HE' : 'YOU') + (r.loud.p === r.loud.r ? F.over.winner === 'p' ? ' WAS HIT' : ' WERE HIT' : F.over.winner === 'p' ? ' WAS LOUDER' : ' WERE LOUDER') : lost(r) + (F.over && F.noise >= WAKE ? '. IT STIRS' : '. NOISE ' + F.noise + ' OF ' + WAKE)); }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -2,7 +2,7 @@
 (function (R) {
   'use strict';
   if (!R.Path || !R.Path.room) return;
-  R.Path.room({ id: 'fever', name: 'THE FEVER WARD', lies: 'deep', want: 'LEAVE WITH LESS THAN HE HAS', hard: 5, likes: null, late: true, window: function (p, L, D) {
+  R.Path.room({ id: 'fever', name: 'THE FEVER WARD', lies: 'deep', want: 'LEAVE WITH LESS THAN HE HAS', hard: 5, likes: null, late: true, gifts: { coal: 0 }, window: function (p, L, D) {
     p.rect(2, 3, 38, 37, 0); p.rect(2, 31, 38, 7, D); p.rect(20, 3, 3, 33, L); p.poly([20, 34, 23, 34, 31, 40, 9, 40], L); p.line(2, 6, 40, 5, D, 1);
     p.poly([3, 7, 13, 6, 14, 30, 11, 32, 8, 30, 3, 33], L); p.poly([12, 6, 19, 6, 18, 28, 16, 27, 13, 29], D); p.poly([24, 5, 30, 5, 31, 28, 25, 26], D); p.poly([28, 5, 39, 5, 39, 31, 34, 29, 29, 32], L);
     p.line(6, 10, 7, 29, 0, 1); p.line(10, 9, 11, 28, 0, 1); p.line(32, 8, 32, 27, 0, 1); p.line(36, 9, 35, 26, 0, 1); p.line(14, 7, 14, 28, 0, 1); p.line(28, 7, 28, 30, 0, 1);

@@ -108,7 +108,7 @@
   }
   function off(a) { k.halt(a); a.land = ''; a.airborne = false; a.sink = false; a.y = 0; }
   function put(a, x, y) { k.halt(a); a.x = a.px = x; a.y = y || 0; a.airborne = a.y < 0; a.land = ''; }
-  function scrape(p, v) { sfx('whoosh_h', p || 1, (v || 0.6) * 0.8); sfx('clash_s', (p || 1) * 0.42, (v || 0.6) * 0.6); }      // steel along ice
+  function scrape(p, v) { sfx('whoosh_s', p || 1, (v || 0.6) * 0.8); sfx('clash_s', (p || 1) * 0.42, (v || 0.6) * 0.6); }      // steel along ice
   function chip(x, y, n, d) { st.fx.burst('shard', x, y, n, { dir: d > 0 ? -0.6 : PI + 0.6, spread: 1.5, speed: 1.4, colors: [INK, MT[5], MT[6], MT[4]] }); }
   function thud(a, v) { off(a); k.shake(2 + 4 * v); k.kick(0, 5 * v); chip(a.x, -2, 5 + v * 10 | 0, 1); chip(a.x, -2, 5 + v * 10 | 0, -1); sfx('land', 1.1 - 0.3 * v); sfx('stone', 1.6 - 0.5 * v, 0.6); if (v > 1) { sfx('crack', 0.7); if (o.cracks.length < 9) o.cracks.push(a.x); } }
   function tap(L, y, dir) { FX.im.push({ x: L.x - dir * 4, y: L.y + y, d: dir, t: T, s: T * 97 | 0 }); L.white = 30; L.hurt = 0.1; k.hold(0.045); k.kick(dir * 4, 1); k.shake(2.2); k.spark(L.x, y, 10, dir > 0 ? -0.4 : PI + 0.4, 1.5, 260, 23, 21); sfx('hit', 1, 0.7); }
@@ -248,7 +248,7 @@
     });
     var L0 = x; near(1.2, x); k.play(L, 'guard', 0.3, 0, 2); sfx('guard_up', 1, 0.6); k.play(A, 'ih_skate'); k.go(A, x - d * 50, 0.2, k.eIn); scrape(1); yield 0.2; A.trail = 0.9;
     for (j = 0; j < 3; j++) {                                                     // three straight lines, and a hard corner at the end of each
-      p = at(j); r = at(j + 1); n = j === 1 ? 6 : 8; k.play(A, 'ih_skate'); A.flip = d * (r[0] - p[0]) < 0; st.top = (p[1] + r[1]) / 2 > -2 ? 'r' : 'p'; sfx('whoosh_h', 0.8 + j * 0.2, 0.7); sfx('clash_s', 0.45 + j * 0.08, 0.6);
+      p = at(j); r = at(j + 1); n = j === 1 ? 6 : 8; k.play(A, 'ih_skate'); A.flip = d * (r[0] - p[0]) < 0; st.top = (p[1] + r[1]) / 2 > -2 ? 'r' : 'p'; sfx('whoosh_s', 0.8 + j * 0.2, 0.7); sfx('clash_s', 0.45 + j * 0.08, 0.6);
       for (i = 1; i <= n; i++) { u = i / n; q.cut = j + u; y = 1.16; A.x = A.px = x + d * (p[0] + (r[0] - p[0]) * u) * y + (j === 1 ? d * 14 : 0) * M.sin(u * PI); A.y = (p[1] + (r[1] - p[1]) * u) * 1.1; if (i % 3 === 0) spray(A.x, A.y, A.flip ? 1 : -1, 12, 0.26); if (i === n >> 1) L.flip = A.x < L.x; yield 0.026; }
       k.play(A, j === 2 ? 'ih_brake' : 'ih_carve', 0.09); spray(A.x, A.y, A.flip ? -1 : 1, 26, 0.35); sfx('gust', 1.5 + j * 0.1, 0.5); k.shake(1.6); yield 0.07;
     }
@@ -298,7 +298,7 @@
       near(1, X); cam.fast = 3; k.play(P, 'stand'); P.flip = false; q.on = true; n = 46; sfx('string', 0.5, 0.5);
       for (i = 0; i <= n; i++) {                                                   // along the foot of the far wall, behind the floe, and out of the picture
         u = i / n; q.d = -1; q.x = X + 84 - 200 * u * (0.55 + 0.45 * u); q.y = -70 + 13 * u + M.sin(u * 9) * 3 * (0.4 + u); q.z = 0.2 + 0.34 * u; q.p.push([q.x, q.y, 0.35 + u * 0.7]);
-        if (i % 11 === 0) { sfx('whoosh_h', 0.6 + u * 0.4, 0.2 + u * 0.4); sfx('clash_s', 0.3 + u * 0.1, 0.12 + 0.3 * u); } if (i === 26) { P.flip = true; k.play(P, 'guard', 0.3, 0, 1); } yield 0.032;
+        if (i % 11 === 0) { sfx('whoosh_s', 0.6 + u * 0.4, 0.2 + u * 0.4); sfx('clash_s', 0.3 + u * 0.1, 0.12 + 0.3 * u); } if (i === 26) { P.flip = true; k.play(P, 'guard', 0.3, 0, 1); } yield 0.032;
       }
       q.on = false; sfx('silence', 1, 0.4); yield 0.3;
       // and between us and the ice, near enough to touch
@@ -344,7 +344,7 @@
       V.hidden = true; sfx('bell_far', 0.5, 0.4); yield 1.6; return;
     }
     V.hidden = true; q.on = true; q.d = e; u = V.x; n = 70; j = V.y; hy = j;
-    for (i = 0; i <= n; i++) { j = i / n; q.w = q.x; q.x = u + e * (M.sin(M.min(1, j * 1.25) * PI) * 46 - 175 * M.pow(M.max(0, j - 0.36), 1.25)); q.d = i && q.x < q.w ? -1 : i ? 1 : e; q.y = hy - (hy + 66) * (1 - M.pow(1 - j, 2.3)); q.z = 0.95 * (1 - j) * (1 - j) + 0.12; q.p.push([q.x, q.y, 1.2 * (1 - j) + 0.2]); if (i % 14 === 0) { sfx('whoosh_h', 1 - j * 0.4, 0.6 * (1 - j) + 0.05); sfx('clash_s', 0.45 - j * 0.15, 0.4 * (1 - j) + 0.04); } yield 0.036; }
+    for (i = 0; i <= n; i++) { j = i / n; q.w = q.x; q.x = u + e * (M.sin(M.min(1, j * 1.25) * PI) * 46 - 175 * M.pow(M.max(0, j - 0.36), 1.25)); q.d = i && q.x < q.w ? -1 : i ? 1 : e; q.y = hy - (hy + 66) * (1 - M.pow(1 - j, 2.3)); q.z = 0.95 * (1 - j) * (1 - j) + 0.12; q.p.push([q.x, q.y, 1.2 * (1 - j) + 0.2]); if (i % 14 === 0) { sfx('whoosh_s', 1 - j * 0.4, 0.6 * (1 - j) + 0.05); sfx('clash_s', 0.45 - j * 0.15, 0.4 * (1 - j) + 0.04); } yield 0.036; }
     q.on = false; sfx('bell_far', 0.5, 0.4); yield 1.2;
   }
   // You lie still in the middle. He draws one line round you, slowly, like a man who cuts a piece out of a cloth, and gives it a push with his foot.

@@ -65,9 +65,9 @@
       if (o !== S.o || o.gone) return; l = o['list' + U]; l.push(w); o['pan' + U] = sum(l); z = s === 'p' ? -1 : 1; all = B.pan(S, s);
       H.sfx('clang', 0.95 - w * 0.17, 0.5 + w * 0.12); H.sfx('land', 0.75 - w * 0.12, 0.6); S.kit.shake(w * 0.9); S.kit.spark(all.x, all.y - 4, 3 + w * 2, -PI / 2, 2.4, 120, 23, 22);
     } finally { o.falls.splice(o.falls.indexOf(f), 1); o.work--; }
-    all = o['pan' + U]; if (all > 7) { o.tilt = lean(o); o.sw = 0; tw(o, 'tilt', z, 0.14, 'in'); yield 0.15; H.sfx('slam', 0.6, 0.9); S.kit.shake(4); yield* B.tip(S, s); return; }
+    all = o['pan' + U]; if (all > 7) { o.tilt = lean(o); o.sw = 0; tw(o, 'tilt', z, 0.14, 'in'); yield 0.15; H.sfx('stone', 0.6, 0.9); S.kit.shake(4); yield* B.tip(S, s); return; }
     n = num(o.tilt, 0) + num(o.sw, 0); o.tilt = want(o.panP, o.panR); o.sw = cl(n - o.tilt, -1.6, 1.6); o.sv = num(o.sv, 0) + z * w * 0.9;
-    if (all === 7) { o.sw = 0; o.sv = 0; o.tilt = n; tw(o, 'tilt', z, 0.2, 'in'); yield 0.21; H.sfx('slam', 0.5, 1); H.stone(S, B.pan(S, s).x, -2, 10, 1); B.strike(S); }
+    if (all === 7) { o.sw = 0; o.sv = 0; o.tilt = n; tw(o, 'tilt', z, 0.2, 'in'); yield 0.21; H.sfx('stone', 0.5, 1); H.stone(S, B.pan(S, s).x, -2, 10, 1); B.strike(S); }
   };
   B.send = function (S, s, w, x, y, t, k0) { S.o.due = null; S.o.mine = true; R.Engine.co(function* () { yield* B.drop(S, s, w, x, y, t, k0); }); };
   B.tip = function* (S, s) {
