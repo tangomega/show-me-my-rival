@@ -81,8 +81,9 @@
     function* step(sec) { S.foot = (S.foot || 0) + sec; if (S.foot > 0.5) { S.foot = 0; sfx('hunt_step', 0.95, 0.9, { near: 2 }); } yield* go(0); }
 
     function* openHand(c) {
-      var i, u0, fold = 0, near = 0, shot = 0, rot = 0, fallen = [], y = 0, w = 0, tip = 0;
+      var up = 0, blade = 0, down = 0, i, u0, fold = 0, near = 0, shot = 0, rot = 0, fallen = [], y = 0, w = 0, tip = 0;
       yield* A.caught(c, 'pommel', 37, 'stagger'); T = 0; S = { x: 140, z: 1.35, gy: 204, sx: 90, sy: 162, sr: 40, ux: 0, v: 0, cuts: [], b: BLOW[0], back: 14, px: 0, star: 0, ghost: 0, dug: 0, slit: 0, red: 0 };
+      if (!c.short) {
       // 1. He has let you go. Your sword comes up, and it is not you who lifts it
       K.play(V, 'stand'); K.play(P, 'kneel', 0.05); paint(function (g, H) { S.gy = M.round(H * 0.65); S.sx = hx(); S.sy = hy(); field(g, H); }); sfx('hunt_silence', 1, 1);
       yield* go(0.6); sfx('hunt_breath', 1, 1, { left: 0.2 }); K.play(P, 'tell_S', 0.5); yield* go(0.45); K.play(V, 'palm7', 0.4); yield* go(0.4);
@@ -105,7 +106,7 @@
       for (i = 22; i < 29; i++) { yield* step(0.2); yield* blow(i, 0.07, 0.1, 40); S.z = 1.35 + (i - 21) * 0.03; S.x = 140 + (i - 21); }
       // 5. The thirtieth, with a sword as long as the sky
       S.v = 20; K.play(V, 'palm7', 0.2); S.b = ['aerial', 32, 5, 0.1]; K.play(P, 'tell_S', 0.3); S.back = 40; sfx('draw', 0.4, 1);
-      var up = 0, blade = 0, down = 0; paint(function (g, H) {
+      paint(function (g, H) {
         var X = 24, Y = S.gy - 34 * up, a = mix(-PI / 2 - 0.1, M.atan2(hy() - Y + 40, hx() - X - 8), down), L = down < 1 ? 30 + 330 * blade : M.hypot(hy() - Y + 40, hx() - X - 8) + 3; S.gy = M.round(H * 0.65); S.sx = hx(); S.sy = hy(); country(g, H);
         g.save(); g.beginPath(); g.rect(0, 0, 180, S.gy); g.clip(); scars(g, S.red ? WHITE : INK, hx(), hy(), S.sr + 5); g.restore();
         if (tip) { for (var k = 0, q; k < 45; k++) { q = hx() + k * 2; box(g, INK, q, hy() - 6 - k * 3.4 * tip, 2, k * 2.2 * tip); box(g, INK, q, S.gy + 8 + k * 0.5, 2, k * 2.4 * tip); } }
@@ -115,6 +116,7 @@
       });
       yield* go(0.6, function (u) { up = K.eOut(u); blade = K.eIO(u); }); K.pose(P, 'aerial', 1); yield* go(0.4); sfx('whoosh_s', 0.4, 1); K.cut(P, 'aerial', 0.09); yield* go(0.1, function (u) { down = u * u; });
       S.red = 1; S.star = 1; S.cuts.push(-2.4); sfx('final_blow', 0.6, 1); sfx('land', 0.35, 1); sfx('stone', 0.5, 1); K.hold(0.3); yield* go(0.05); down = 1; S.red = 0; S.star = 0; quake(18); sfx('gust', 0.6, 1); yield* go(0.35, function (u) { tip = K.eOut(u); }); sfx('hunt_silence', 1, 1); yield* go(0.6);
+      } else { S.z = 1.35; for (i = 0; i < 30; i++) S.cuts.push(noise(i * 3 + 1) * PI * 2); }      // seen before: it begins with your sword breaking in his hand
       // 6. Behind you there is no more world. He goes through the sword as through a door
       var L = [25, 18, 11.5, 5, 1.5], D = [36, 29.5, 23, 16.5, 11], k = 0, d = D[0], cx = 30, lean = 0, ink = 0; K.pose(P, 'spent7', 0); K.play(V, 'palm7', 0.1);
       paint(function (g, H) {
@@ -126,27 +128,28 @@
         slit(g, 78, 100 * ink, function () { hand(g, 90, 104, 82, INK, WHITE, fold); });
       });
       function drop(dt) { for (var i = 0, q; i < fallen.length; i++) { q = fallen[i]; if (q.y > q.f) continue; q.v += 500 * dt; q.y += q.v * dt; q.x += q.w * dt; q.a += q.r * dt; if (q.y > q.f) { sfx('clank', 1.1 + i * 0.12, 0.45); q.a = 0.1; } } }
-      yield* go(0.3);
-      for (k = 1; k < 5; k++) { u0 = [d, cx]; K.play(V, 'palmwalk7'); yield* go(0.2, function (u, dt) { d = mix(u0[0], mix(u0[0], D[k], 0.5), u); drop(dt); }); K.pose(P, 'spent7', k); fallen.push({ x: cx + (d + 2) * 2.2, y: S.gy - 62, a: -0.3, v: -60, w: 14 * (k % 2 ? -1 : 1), r: 7, f: S.gy + 10 + k * 9 }); sfx('crack', 1.2 - k * 0.1, 1); sfx('hunt_step', 0.9, 1, { near: 3 }); quake(4); yield* go(0.26, function (u, dt) { d = mix(mix(u0[0], D[k], 0.5), D[k], u); cx = u0[1] + 7 * K.eOut(u); drop(dt); }); }
+      if (c.short) { k = 2; d = D[2]; K.pose(P, 'spent7', 2); } yield* go(c.short ? 0.12 : 0.3);
+      for (k = c.short ? 3 : 1; k < 5; k++) { u0 = [d, cx]; K.play(V, 'palmwalk7'); yield* go(0.2, function (u, dt) { d = mix(u0[0], mix(u0[0], D[k], 0.5), u); drop(dt); }); K.pose(P, 'spent7', k); fallen.push({ x: cx + (d + 2) * 2.2, y: S.gy - 62, a: -0.3, v: -60, w: 14 * (k % 2 ? -1 : 1), r: 7, f: S.gy + 10 + k * 9 }); sfx('crack', 1.2 - k * 0.1, 1); sfx('hunt_step', 0.9, 1, { near: 3 }); quake(4); yield* go(0.26, function (u, dt) { d = mix(mix(u0[0], D[k], 0.5), D[k], u); cx = u0[1] + 7 * K.eOut(u); drop(dt); }); }
       // The hand lies on your chest. It weighs nothing
-      K.play(V, 'palm7', 0.3); K.play(P, 'spent7', 0.4, 5, 5); u0 = d; yield* go(0.35, function (u, dt) { d = mix(u0, 5.5, K.eIO(u)); drop(dt); }); sfx('hunt_silence', 1, 1); yield* go(0.5, drop0);
+      K.play(V, 'palm7', 0.3); K.play(P, 'spent7', 0.4, 5, 5); u0 = d; yield* go(0.35, function (u, dt) { d = mix(u0, 5.5, K.eIO(u)); drop(dt); }); sfx('hunt_silence', 1, 1); yield* go(c.short ? 0.2 : 0.5, drop0);
       function drop0(u, dt) { drop(dt); }
-      yield* go(0.1, function (u) { ink = u; }); yield* go(0.25); sfx('tick', 0.6, 0.7); yield* go(0.35, function (u) { fold = K.eIO(u); }); yield* go(0.3); yield* go(0.08, function (u) { ink = 1 - u; }); ink = 0; sfx('tick', 0.4, 1);
-      yield* go(0.85, function (u) { lean = 1.5 * u * u * u; }); K.play(P, 'undone');
-      // 7. From so far away that it makes no sound
+      if (!c.short) { yield* go(0.1, function (u) { ink = u; }); yield* go(0.25); sfx('tick', 0.6, 0.7); yield* go(0.35, function (u) { fold = K.eIO(u); }); yield* go(0.3); yield* go(0.08, function (u) { ink = 1 - u; }); } ink = 0; sfx('tick', 0.4, 1);
+      yield* go(c.short ? 0.45 : 0.85, function (u) { lean = 1.5 * u * u * u; }); K.play(P, 'undone');
+      // 7. You leave his hand. The eye falls with you, near: your body, and the edge of the world going up beside it
+      K.play(V, 'palm7', 0.1); K.play(P, 'flung'); var CX = 66;
       paint(function (g, H) {
-        var top = H * 0.27 - y, i, a, q; box(g, INK, 0, 0, 180, H);
-        if (top > -60) { box(g, WHITE, 62, top - 60, 118, 60); disc(g, INK, 154, top - 22, 14); for (i = 0; i < 12; i++) box(g, i % 3 ? G2 : G3, 104 + i * 7, top - 4 - noise(i + 4) * 16, 5, 4 + noise(i + 4) * 16); fig(g, V, 78, top, 0.5, INK, 0, true); }
-        for (i = 0; i < 90; i++) { q = top + i * 8; if (q > H || q < -8) continue; a = 62 + noise(i + 40) * 9 + i * i * 0.013; if (a < 180) { box(g, i ? PAPER : WHITE, a, q, 180, 8); if (i % 4 === 3) box(g, G3, a + 14 + noise(i) * 40, q + 3, 40, 1); if (i % 7 === 2) box(g, G2, a + 5, q, 9, 2); } }
-        for (i = 0; i < 4; i++) { q = H * 0.5 + (i - 1.5) * 26 * (1 - w * 0.7) + M.sin(i * 5) * 9; bar(g, G3, 46 + i * 5 - i * 9 * (i & 1), q, 46 + i * 5 - i * 9 * (i & 1) + M.cos(T * 4 + i) * 3, q + M.sin(T * 4 + i) * 3, 0.5); }
-        if (w < 1) fig(g, P, 40, mix(H * 0.27, H * 0.5, near) + 10, mix(0.42, 0.1, w), WHITE, -T * 1.1, false);
+        var top = H * 0.46 - y, i, a, q, z = mix(2.3, 1.7, w); box(g, INK, 0, 0, 180, H);
+        if (top > -170) { box(g, WHITE, 112, top - H, 80, H); disc(g, INK, 176, top - 60, 40); g.save(); g.beginPath(); g.rect(-20, -20, 220, top + 20); g.clip(); cut(g, V, 150, top, 2, null, PAPER, 0, true); g.restore(); if (top > -10) palm(g, 150 - 26 * 2, top - 28 * 2, 2); }
+        for (i = 0; i < 260; i++) { q = top + i * 8; if (q > H || q < -8) continue; a = 116 + noise(i + 40) * 13 + 12 * M.sin(i * 0.17); box(g, i ? PAPER : WHITE, a, q, 180, 8); if (i % 4 === 3) box(g, G3, a + 14 + noise(i) * 30, q + 3, 40, 2); if (i % 7 === 2) box(g, G2, a + 5, q, 11, 3); if (i % 5 === 1) box(g, INK, a - 1, q + 2, 5, 2); }
+        for (i = 0; i < 9; i++) { q = ((noise(i + 3) * 520 - T * 900) % 520 + 520) % 520 - 80; box(g, i % 3 ? G1 : G3, noise(i + 11) * 104, q, i % 3 ? 1 : 2, 30 + noise(i) * 60); }      // the air
+        for (i = 0; i < 3; i++) { q = H * 0.5 + (i - 1) * 78 + M.sin(T * 3 + i * 5) * 7; a = T * (4 + i) + i * 2; bar(g, G3, 20 + i * 38 - M.cos(a) * 7, q - M.sin(a) * 7, 20 + i * 38 + M.cos(a) * 7, q + M.sin(a) * 7, 2.5); }      // and your sword, in pieces
+        cut(g, P, CX + 34 * (1 - near), H * mix(0.42, 0.55, near), z, null, WHITE, -0.5 - T * 2.4, false);
       });
-      T = 0; sfx('gust', 0.4, 0.5); yield* go(3.4, function (u) { near = K.eOut(M.min(1, u * 2.4)); y = 760 * M.pow(u, 1.7); w = clamp((u - 0.45) / 0.52, 0, 1); });
-      yield* go(0.2);
+      T = 0; sfx('gust', 0.4, 0.5); yield* go(c.short ? 1.15 : 2.1, function (u) { near = K.eOut(M.min(1, u * 2.4)); y = (c.short ? 700 : 1500) * M.pow(u, 1.6); w = clamp((u - 0.4) / 0.6, 0, 1); });
       // 8. What stays: the hand, still open, and thirty scars in the sky that all missed it
       K.pose(V, 'palm7', 0); K.play(V, 'palm7'); sfx('hunt_step', 0.8, 0.8, { near: 2 });
       paint(function (g, H) { var gy = M.round(H * 0.6), z = 2, X = 134, i; box(g, INK, 0, 0, 180, H); g.save(); g.beginPath(); g.rect(0, 0, 180, gy); g.clip(); scars(g, G3, X - 26 * z, gy - 28 * z, 30); g.restore(); disc(g, WHITE, X - 25 * z, gy - 28 * z, 25); box(g, INK, 0, gy, 180, H); box(g, PAPER, X - 14, gy, 90, 1.5); for (i = 0; i < 12; i++) box(g, i % 3 ? G1 : G2, X - 14 + noise(i) * 10, gy + 6 + i * i * 1.1, 60 - i * 3, 1); cut(g, V, X, gy, z, null, PAPER, 0, true); palm(g, X - 26 * z, gy - 28 * z, z); });
-      yield* go(1.6);
+      yield* go(c.short ? 1 : 1.6);
     }
 
     // ================================================================ F: YOU GOT AWAY
@@ -162,8 +165,10 @@
     var TREES = [[14, 0, 118], [44, -7, 92], [78, -11, 82], [112, -11, 86], [146, -7, 96], [170, 0, 124]];
 
     function* gotAway(c) {
+      function runs(dt, v) { ux += v * dt; foot += dt; if (foot > 0.17 && y < 1) { foot = 0; sfx('step', 1.1 + noise(T) * 0.2, 0.7); } }
       var s = 0, ux = 0, i, zz, x = 60, vx = 150, y = 0, vz = 1, gap = 0, foot = 0, wood = 0, H1 = 330;
       yield* A.caught(c, 'slash2', 42, 'stagger');
+      if (!c.short) {
       // 1. And then the next one goes over you, and he with it
       paint(function (g, H) { var gy = M.round(H * 0.62), i; H1 = H; box(g, INK, 0, 0, 180, H); disc(g, WHITE, 90, gy - 92, 46); for (i = 0; i < 24; i++) box(g, G1, i * 8, gy - 8 - noise(i + 8) * 34, 9, 44); box(g, G0, 0, gy, 180, H - gy); box(g, PAPER, 0, gy, 180, 1); for (i = 0; i < 16; i++) box(g, G1, noise(i + 5) * 190 - 10, gy + 6 + noise(i + 25) * 110, 30, 1); if (vz) bar(g, WHITE, vx - 60, gy - 20 - 40 * vz, vx + 26, gy - 26 + 20 * vz, 3 * vz); cut(g, V, vx, gy, 1.6, null, PAPER, 0, true); cut(g, P, x, gy, 1.6, null, PAPER, 0, foot > 0); });
       vz = 0; K.play(V, 'stalk'); K.play(P, 'crouchland', 0.5, 2, 4); yield* go(0.35); K.play(V, 'dash', 0.2); sfx('dash', 0.7, 1); yield* go(0.2, function (u) { vx = mix(150, 112, u * u); });
@@ -172,7 +177,6 @@
       yield* go(0.3); foot = 0; K.play(P, 'sprint'); K.play(V, 'turnaway', 0.5); yield* go(0.45, function (u) { x = 126 + 90 * u * u; });
       // 2. You run, and it works. He is on the hill, he looks the wrong way, he is a stroke, he is gone
       zz = 1.35; x = 90; T = 0; foot = 0;
-      function runs(dt, v) { ux += v * dt; foot += dt; if (foot > 0.17 && y < 1) { foot = 0; sfx('step', 1.1 + noise(T) * 0.2, 0.7); } }
       paint(function (g, H) {
         var hz = M.round(H * 0.6), i, X, h, n, G = 1040; dawn(g, hz, s); h = 58 - ux * 0.03; disc(g, s > 0.6 ? G2 : WHITE, h + 6, hz - 62, 30);
         for (i = 0; i < 31; i++) { n = noise((i + M.floor(ux * 0.12 / 6)) + 50); h = 16 + 26 * M.abs(M.sin((i + M.floor(ux * 0.12 / 6)) * 0.21)) + n * 5; box(g, s > 0.62 ? G3 : s > 0.3 ? G2 : G1, i * 6 - ux * 0.12 % 6, hz - h, 6.5, h); }
@@ -190,6 +194,7 @@
       yield* go(1.5, function (u, dt) { runs(dt, mix(300, 200, u)); vz = mix(0.26, 0.1, u); s = 0.36 + u * 0.36; }); vz = 0; K.play(P, 'walk', 0.2); sfx('hunt_breath', 1, 0.6, { left: 0.7 });
       yield* go(0.8, function (u, dt) { ux += 54 * dt; foot += dt; if (foot > 0.36) { foot = 0; sfx('step', 1, 0.4); } s = 0.72 + u * 0.28; });
 
+      }
       // 3. A clearing. Somebody has left a fire
       var px = -14, fire = 1, fall = 0, tail = 0, dark = 0, rise = 0, pan = 0, who = 0, lo = 0, bird = -1, Z = 1.35, FX = 112;
       function shade(g, gy) {        // your shadow, away from the fire
@@ -204,7 +209,8 @@
         shade(g, gy); if (tail > 0) sash(g, FX, gy - 8, tail); flame(g, FX, gy + 3, 1.6); cut(g, P, px, gy, Z, null, WHITE, 0, false);
         t = M.round(H * 0.33); slit(g, t, 112 * pan, function () { cut(g, who ? V : P, who ? 76 : 74, t + (who ? 56 : 50), who ? 3 : 4.2, null, WHITE, 0, false); });
       }
-      T = 0; K.play(P, 'walk'); paint(glade); foot = 0; yield* go(1.55, function (u, dt) { px = mix(-14, 74, u); lo = u * 0.2; foot += dt; if (foot > 0.36) { foot = 0; sfx('step', 1, 0.35); } });
+      T = 0; if (c.short) { px = 74; lo = 0.8; tail = 84; fall = 1; dark = 1; K.pose(P, 'ember7', 0); K.pose(V, 'ember7', 0); paint(glade); sfx('ember', 1, 0.6); yield* go(0.55); } else {
+      K.play(P, 'walk'); paint(glade); foot = 0; yield* go(1.55, function (u, dt) { px = mix(-14, 74, u); lo = u * 0.2; foot += dt; if (foot > 0.36) { foot = 0; sfx('step', 1, 0.35); } });
       K.play(P, 'stand', 0.2); yield* go(0.35); K.play(P, 'ember7', 1.4, 0, 1); sfx('bow', 0.8, 0.5); yield* go(0.6); sfx('ember', 1, 0.6);
       // 4. Nothing. It goes on
       K.play(P, 'ember7', 40, 0, 1); K.pose(P, 'ember7', 0); sfx('hunt_breath', 1, 0.55, { left: 0.9 }); bird = 0; yield* go(2.3, function (u) { bird = u; lo = 0.2 + u * 0.3; }); sfx('hunt_breath', 0.9, 0.35, { left: 1 }); yield* go(1.3, function (u) { lo = 0.5 + u * 0.3; if (u > 0.5 && P.f0 === 0) K.pose(P, 'ember7', 1); });
@@ -213,19 +219,24 @@
       foot = 0; yield* go(1.5, function (u) { fall = u; if (u * 6 > foot && foot < 6) { foot++; sfx('tick', 0.9 - foot * 0.07, 0.9); } });
       dark = 1; K.pose(V, 'ember7', 0); sfx('tick_low', 0.6, 0.8); yield* go(0.95);
       K.play(P, 'ember7', 1.2, 2, 3); K.pose(V, 'ember7', 2); yield* go(0.1, function (u) { pan = u; }); sfx('hunt_heart', 1, 0.7, { rate: 0.2 }); yield* go(0.65); who = 1; sfx('mask_off', 0.6, 0.6); yield* go(0.35); who = 0; yield* go(0.35); yield* go(0.1, function (u) { pan = 1 - u; }); pan = 0;
+      }
       // You sit. Your shadow does not
-      K.pose(P, 'ember7', 0); K.play(V, 'stand', 0.6); sfx('hunt_silence', 1, 1); yield* go(1.35, function (u) { rise = u * 0.999; }); rise = 1; sfx('hunt_step', 0.9, 1, { near: 3 }); yield* go(0.6); K.cut(V, 'tell_S', 0.1); K.play(V, 'tell_S', 0.25); yield* go(0.3);
-      paint(function (g, H) { box(g, INK, 0, 0, 180, H); }); sfx('silence', 1, 1); yield* go(0.6);
+      K.pose(P, 'ember7', 0); K.play(V, 'stand', 0.6); sfx('hunt_silence', 1, 1); yield* go(c.short ? 0.6 : 1.35, function (u) { rise = u * 0.999; }); rise = 1; sfx('hunt_step', 0.9, 1, { near: 3 }); yield* go(c.short ? 0.3 : 0.6); K.cut(V, 'tell_S', 0.1); K.play(V, 'tell_S', 0.25); yield* go(0.3);
+      // it comes down. For as long as it lasts there are the two of you, and one line through the fire
+      K.pose(V, 'strike', 1); K.pose(P, 'kneel', 1); pan = 0; paint(function (g, H) {
+        var gy = M.round(H * 0.68), i, a; box(g, RED, 0, 0, 180, H); for (i = 0; i < 18; i++) { a = i * PI / 9 + noise(i) * 0.2; bar(g, i % 3 ? DARK : INK, 118 + M.cos(a) * 88, gy - 40 + M.sin(a) * 88, 118 + M.cos(a) * 300, gy - 40 + M.sin(a) * 300, 3 + i % 3 * 2); }
+        box(g, INK, 0, gy, 180, H); cut(g, V, 66 + 6 * pan, gy, 2, INK, WHITE, 0, false); cut(g, P, 126 + 5 * pan, gy, 2.2, WHITE, INK, 0.16 * pan, false); bar(g, WHITE, -10, gy + 34 - 30 * pan, 190, gy - 78 - 30 * pan, 6 * (1 - pan) + 1);
+      }); sfx('final_blow', 0.6, 1); sfx('cut_big', 0.6, 1); quake(9); K.hold(0.16); yield* go(0.05); K.pose(V, 'strike', 2); yield* go(0.4, function (u) { pan = u; });
 
       // 6. What stays: the place. Two came. They came together, all the way
-      sfx('ember', 0.7, 0.5); T = 0; paint(function (g, H) {
+      sfx('ember', 0.7, 0.5); T = 0; K.play(V, 'turnaway', 0.05); K.pose(V, 'turnaway', 3); paint(function (g, H) {
         var hz = M.round(H * 0.27), fy = H * 0.45, i, u, z, a, b; box(g, WHITE, 0, 0, 180, hz); disc(g, INK, 90, hz, 34); box(g, PAPER, 0, hz, 180, H - hz); box(g, INK, 0, hz, 180, 1);
         for (i = 0; i < 20; i++) { a = noise(i + 25); box(g, G3, noise(i + 5) * 190 - 10, hz + 8 + a * a * (H - hz), 6 + a * 34, 1); }
         for (i = 0; i < 13; i++) { u = i / 12.6; u = 1 - M.pow(1 - u, 1.7); z = mix(1.5, 0.52, u); b = mix(H + 4, fy + 14, u); a = mix(40, 78, u); print(g, a + (i & 1 ? 5 : -5) * z, b, z * 0.8, 1); a = mix(92, 92, u); print(g, a + (i & 1 ? 9 : -9) * z * 0.8, b + 9 * z, z * 1.5, 1); }
         for (i = 0; i < 11; i++) { u = i / 11; z = mix(0.6, 0.12, u); print(g, mix(116, 158, u) + (i & 1 ? 6 : -6) * z, mix(fy - 2, hz + 5, K.eOut(u)), z * 1.5, 1); }
-        for (i = 0; i < 9; i++) box(g, INK, 98 + M.cos(i * 0.7) * 16 - 3, fy + M.sin(i * 0.7) * 5, 6, 3.5); box(g, RED, 95, fy - 1, 3, 1); box(g, RED, 100, fy, 2, 1); for (i = 0; i < 46; i++) box(g, G2, 98 + M.sin(i * 0.16 - T * 1.4) * i * 0.13, fy - 4 - i, 1, 1);
+        for (i = 0; i < 9; i++) box(g, INK, 98 + M.cos(i * 0.7) * 16 - 3, fy + M.sin(i * 0.7) * 5, 6, 3.5); box(g, RED, 95, fy - 1, 3, 1); box(g, RED, 100, fy, 2, 1); for (i = 0; i < 2; i++) bar(g, i ? WHITE : INK, 128, fy + 6, 132, fy - 34, i ? 2 : 5); bar(g, INK, 123, fy - 25, 140, fy - 23, 3); print(g, 132, fy + 9, 0.3); cut(g, V, 157, hz + 20, 0.95, null, PAPER, 0, false); for (i = 0; i < 46; i++) box(g, G2, 98 + M.sin(i * 0.16 - T * 1.4) * i * 0.13, fy - 4 - i, 1, 1);
       });
-      yield* go(1.9);
+      yield* go(c.short ? 1.1 : 1.9);
     }
     function print(g, x, y, z) { box(g, INK, x - 2.5 * z, y - 8 * z, 5 * z, 6 * z); box(g, INK, x - 1.8 * z, y - 9.5 * z, 3.6 * z, 2 * z); box(g, INK, x - 2 * z, y - 0.8 * z, 4 * z, 3 * z); }
     return { G: openHand, F: gotAway };
