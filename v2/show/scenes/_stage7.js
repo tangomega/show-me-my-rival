@@ -381,7 +381,7 @@
       if (a.skid > 0) a.skid -= dt;
       if (a.hidden) return;
       if (a.trail > 0) a.trail -= dt;
-      if (a.trail > 0 && (sp > 90 || a.yt < a.yd)) { a.gAcc += dt; if (a.gAcc > 0.024) { a.gAcc = 0; ghost(a, 0, 0.15); } }
+      if (a.trail > 0 && (sp > 90 || a.yt < a.yd)) { a.gAcc += dt; if (a.gAcc > 0.024) { a.gAcc = 0; if (arena && arena.ghost) ghost(a, arena.ghost[a === P ? 0 : 1], 0.09); else ghost(a, 0, 0.15); } }
       if (sp > 300) { a.dAcc += dt; if (a.dAcc > 0.03) { a.dAcc = 0; k = a.y - rnd(8, 40); line(a.x - sgn(a.vx) * 14, k, a.x - sgn(a.vx) * rnd(34, 60), k, 1, 0.09, a.tcol, 8); if (a.y === 0) puff(a.x - sgn(a.vx) * 10, a.vx * 0.12, false); } }
       else if (a.skid > 0 && a.y === 0 && sp > 34) { a.dAcc += dt; if (a.dAcc > 0.045) { a.dAcc = 0; puff(a.x + sgn(a.vx) * 9, a.vx * 0.35, false); } }
     }
@@ -472,9 +472,10 @@
       k = V.off ? P.y : Math.min(P.y, V.y);
       z = cam.zf || clamp(188 / (sep + (arena || !wh.on ? 64 : 74)), 1, 1.62);
       z = Math.max(1, Math.min(z, 170 / (72 - k)));                             // a leap needs the sky
+      if (arena && arena.bold) { z = (cam.zf ? 1 + (cam.zf - 1) * 1.5 : clamp(188 / (sep + 46), 1.2, 1.7)); z = clamp(z, 1, Math.max(1, Math.min(2, arena.bold(k)))); }      // a 2.0 room: the eye goes in further, and arena.bold says how far a leap allows
       if (arena) z += cam.creep * (0.1 + 0.02 * Math.sin(st.clock * 4));
       else z = breathing || !st.busy && !st.long && !cam.zf ? 1 : z >= 1.75 ? 2 : z >= 1.4 ? 1.5 : z >= 1.15 ? 1.25 : 1;      // whole or evenly spaced pixels wherever the picture comes to rest
-      cam.zt += (z - cam.zt) * Math.min(1, rdt * (z < cam.zt ? 12 : 8));
+      cam.zt += (z - cam.zt) * Math.min(1, rdt * (z < cam.zt ? 12 : arena && arena.bold ? 14 : 8));
       cam.punch *= Math.max(0, 1 - 7 * dt);
       d = Math.max(0, 1 - 11 * dt); cam.kx *= d; cam.ky *= d; cam.roll *= Math.max(0, 1 - 8 * dt); cam.sh *= Math.max(0, 1 - 9 * dt); if (cam.sh < 0.3) cam.sh = 0;
       n = rdt * 6; dim += clamp((arena ? 0 : (st.busy ? DIMB : DIMI)[st.act] || 0) - dim, -n * 0.6, n * 0.6); dark += clamp(darkT - dark, -n, n);
@@ -625,11 +626,11 @@
     var H = R.Art.hit7 ? R.Art.hit7.bind({ st: st, P: P, V: V, hold: hold, col: function () { return curCol; }, off: function () { return !hd || ff; }, body: function (g, a, x, y, m, c, old) { if (!hdBody(g, a, x, y, m, c)) drawGhost(g, a.def, a.who, a.clip, frameOf(a), a.flip, old, 0, x, y); } }) : { peak: no, slabs: no, chips: no, dust: no, gash: no, after: no, lamp: no, hush: no, hot: no, speed: no, gust: no };      // the weight of a blow: H.peak(), H.slabs() ... (ART7.md, "Blows")
     var hd = null;                             // the three layers of R.Lens7, in the seventh fight's own places
     function view() {                          // integer camera: whole source pixels, both fighters kept on screen
-      var z = clamp((cam.zt + cam.punch) * (st.near || 1), 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = 27, k, a, b, jolt = arena ? 0 : clamp(Math.round(cam.roll + tilt), -5, 5);      // a tilt would break every upright line: outside the rooms it is a sideways jolt of whole pixels
+      var z = clamp((cam.zt + cam.punch) * (st.near || 1), 1, 2.2), sw = hd ? W / z : Math.round(W / z / 2) * 2, x = cam.foc, lo, hi, m = arena && arena.snug ? 15 : arena && arena.bold ? 23 : 27, k, a, b, jolt = arena ? 0 : clamp(Math.round(cam.roll + tilt), -5, 5);      // a tilt would break every upright line: outside the rooms it is a sideways jolt of whole pixels
       if (arena && Math.abs(cam.roll + tilt) > 0.6 && sw > 166) sw = 166;
       if (framed()) sw = clamp((cam.up + cam.low) * W / cv.height, sw, W);
       if (!P.free && !V.free && !V.off && !P.hidden && !V.hidden) {
-        k = arena || !wh.on || wh.mute || cam.zf > 1.7 ? 0 : 17;                  // room for what he carries on his back
+        k = arena && arena.snug ? 8 : arena && arena.bold && !(cam.zf > 1.6) ? 15 : arena || !wh.on || wh.mute || cam.zf > 1.7 ? 0 : 17;                  // room for what he carries on his back
         a = Math.min(P.x - m, V.x - m - (V.flip ? k * 0.4 : k)); b = Math.max(P.x + m, V.x + m + (V.flip ? k : k * 0.4));
         if (framed()) for (k = 0; k < 2; k++) { lo = k ? V : P; hi = lo.x + (lo.flip ? 4 - lo.eyeX : lo.eyeX - 4); if (lo.eyeX !== undefined) { a = Math.min(a, hi - 11); b = Math.max(b, hi + 11); } }
         sw = Math.max(sw, Math.min(W, hd ? b - a : Math.ceil((b - a) / 2) * 2));                // never crop a fighter while the zoom catches up
@@ -662,7 +663,7 @@
       view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
       sx = Math.round((W - sw) / 2); ox = VW.x - sx; if (hd) { ox = Math.round(ox * 2) / 2; sx = VW.x - ox; }                          // the world is drawn 180 wide around the view
       if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
-      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.tip = Math.round(st.tip || 0); aopt.vw = hd ? R.Lens7.state().sw : sw; aopt.vx = Math.round((ox + clamp(sx + (sw - aopt.vw) / 2, 0, W - aopt.vw)) * 180 / aopt.vw) * aopt.vw / 180 - ox;      // the piece of the picture that the lens is about to show
+      acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.shed = st.opts.shed; aopt.tip = Math.round(st.tip || 0); aopt.vw = hd ? R.Lens7.state().sw : sw; aopt.vx = Math.round((ox + clamp(sx + (sw - aopt.vw) / 2, 0, W - aopt.vw)) * 180 / aopt.vw) * aopt.vw / 180 - ox;      // the piece of the picture that the lens is about to show
       aopt.over11 = !!st.opts.over11; aopt.ink = st.opts.ink || null; aopt.drop = st.act === 5 ? bell.drop : 0; aopt.karma = st.opts.karma || null; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
       near = false; wildNow = !!(hd && st.wild && st.wild(wg, h, fy));
@@ -743,7 +744,7 @@
       var Q = R.Lens7, q = Q.look, k, u, s;
       q.t = st.clock; q.fogY = fy;
       if (arena) arena.light(q, st.clock, ox, fy, arena.o || aopt, st); else if (R.Art.look7) R.Art.look7(st.act, q, st.clock, ox, fy, aopt, st);
-      q.dim = clamp(Math.max(dim, dark), 0, 1); if (sil.mode === 1 && frozenN < 8) { q.flat = 1; q.grain = 0; }
+      q.dim = clamp(Math.max(dim, dark), 0, 1) * (arena && arena.bold ? 0 : 1); if (sil.mode === 1 && frozenN < 8) { q.flat = 1; q.grain = 0; }
       if (sil.mode === 2) q.flat = 0.75; if (wildNow) { q.flat = 1; q.grain = 0; }
       if (R.Art.fx7) R.Art.fx7.lights(POOL, ox, fy, st, frozenN); else {
       for (k = 0; k < SN; k++) { s = sl[k]; u = s.t / s.life; if (u < 1) Q.light(s.x - ox + Math.cos(s.ang) * s.r * 0.6, fy + s.y + Math.sin(s.ang) * s.r * 0.6, s.r * 3.2, 1.5 * (1 - u), s.c1, true); }
@@ -1044,6 +1045,7 @@
     // Runs a long sequence. As soon as st.skip is true (set by the caller, usually on a tap while st.long) the rest of
     // it is played out within one frame, unheard and unseen, under a blink of black: what it leaves is what it always leaves.
     st.skip = false; st.long = false;
+    st.fast = function (on) { if (on) { ff = true; E.timeScale = 1; } else if (ff) { ff = false; clearFx(true); holdTo = 0; cam.kx = cam.ky = cam.roll = cam.sh = cam.punch = 0; P.white = V.white = P.hurt = V.hurt = 0; P.trail = V.trail = 0; } };      // 2.0: unheard and unseen while a caller steps st.update itself
     st.quick = function* (gen) {               // one that breaks ends there: the picture is cleared and the fight goes on
       try { yield* quick(gen); } catch (e) {
         broken('a long scene', e); E.timeScale = 1; st.long = st.skip = ff = false; reset(); clearFx(true); halt(P); halt(V); P.y = V.y = 0; st.flipY = false; st.rise = 0; if (R.Art.way7) R.Art.way7.step = null;

@@ -12,7 +12,7 @@
   var HEAL = 5;                                   // bonfire heal
   var FIRE = 11;                                  // no fire sends you on with less than this, before what else heals you
   var PHASE2_HEAL = 11;                       // duel 7: what the finisher G (catch your breath) heals between acts, the first time (breath)
-  var RIVAL_HP = [8, 9, 10, 11, 12, 13, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
+  var RIVAL_HP = [8, 9, 10, 11, 11, 12, 8];           // duels 1..7 (duel 7 = act I). Duel 1 must stay >= 6: the tutorial deals 2+2 before its turn 3
   var PHASE2_HP = 8;                              // duel 7, act II (acts III and IV give their own)
   var EXPLOIT = [0.30, 0.45, 0.55, 0.62, 0.68, 0.72, 1.00];
   var PHASE2_EXPLOIT = 1.00;

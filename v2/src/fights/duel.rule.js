@@ -120,6 +120,7 @@
       var s = F[c.side].slots; for (var i = 0; i < s.length; i++) if (!s[i].spent && !s[i].from && s[i].k === c.k) return i;
       return -1;
     },
+    letgo: function () { return false; },      // the shared LET GO stays off: the duel has its own
     lay: function (F, c) { var s, sl, i, has; if (F.room.any) for (s in c) if (typeof c[s] === 'string') { sl = F[s].slots; has = false; for (i = 0; i < sl.length; i++) if (!sl[i].spent && sl[i].k === c[s]) has = true; if (!has) { F.room.drop = F.room.drop || []; letGo(F, s, F.room.drop); } } },
     legal: function (F, c) {
       if (F.room.any) return R.MOVES.slice();

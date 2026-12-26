@@ -276,7 +276,7 @@
       "The first duel. You died in the doorway.",
       "Duel one. I had barely started lying.",
       "That was the easy one. I was being gentle.",
-      "You fell in the Nave. Most at least reach the pews."
+      "The first room. Most at least get to see the second."
     ],
     // Died in duel 7 or to the Unmasked.
     player_death_final: [

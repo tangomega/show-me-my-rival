@@ -141,6 +141,8 @@ console.log('--- the rules, one by one');
 { // a broken guard: Strike against Strike costs the other side
   const mk = side => { const d = duelIn('kiln', 30).d; d[side].status.guardBroken = 1; d.begun = 0; C.beginTurn(d); return d; };
   let d = mk('r'), p = d.p.hp, r = d.r.hp; ok(T.view(d).lunge, 'lunge: shown'); C.resolve(d, 'S', 'S'); ok(d.p.hp === p - T.LUNGE && d.r.hp === r, 'lunge: its guard is broken, you pay');
+  { const e = mk('r'); ok(C.legal(e, 'r').length === 3, 'crack: it can still risk a broken guard'); const x = mk('r'); x.trial.raw = { p: false, r: false }; const a = C.resolve(e, 'F', 'G').dmgR, b = C.resolve(x, 'F', 'G').dmgR; ok(a === Math.min(8, b + T.CRACK), 'crack: a Feint that beats it deals more ' + a + ' ' + b);
+    const w = duelIn('wake', 30).d; w.r.status.guardBroken = 1; ok(C.legal(w, 'r').join() === 'S,F', 'crack: not in the wake'); }
   d = mk('p'); p = d.p.hp; r = d.r.hp; C.resolve(d, 'S', 'S'); ok(d.p.hp === p && d.r.hp === r - T.LUNGE, 'lunge: yours is, it pays');
   d = mk('r'); d.p.hp = 1; C.resolve(d, 'S', 'S'); ok(d.p.hp === 1 && !d.over, 'lunge: never the last health');
 }

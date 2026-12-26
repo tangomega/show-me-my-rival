@@ -5,14 +5,14 @@
 const path = require('path'), fs = require('fs');
 const { chromium, devices } = require('playwright');
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
-const shots = arg('--shots'), fight = arg('--fight'), maxSec = +(arg('--sec') || 240);
+const shots = arg('--shots'), fight = arg('--fight'), maxSec = +(arg('--sec') || (fight ? 240 : 1500));
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: shots ? 2 : 1 });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e && e.stack || e)));
-  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
+  page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver Message/.test(m.text())) errors.push(m.type() + ': ' + m.text()); });
   await page.goto('file://' + path.resolve(__dirname, '..', 'index.html') + (fight ? '?fight=' + fight : ''));
   await page.waitForTimeout(700);
   let n = 0;
@@ -20,7 +20,7 @@ const shots = arg('--shots'), fight = arg('--fight'), maxSec = +(arg('--sec') ||
   const state = () => page.evaluate(() => {
     const R = globalThis.RIVAL, E = R.Engine, c = document.getElementById('game').getBoundingClientRect(), sc = R.Scenes.fight;
     const o = { scene: E.sceneName, W: E.W, H: E.H, box: { x: c.x, y: c.y, w: c.width, h: c.height }, run: R.Game.run && { fight: R.Game.run.fight, over: R.Game.run.over, rises: R.Game.run.rises } };
-    if (E.sceneName === 'fight' && sc.F) { o.karma = !!(R.Karma && R.Karma.playing && R.Karma.playing()); o.picking = sc.picking && !sc.cardLines; o.card = !!sc.cardLines; o.cover = !!sc.cover; o.legal = R.Rule.legal(sc.F, 'p'); o.handY = sc.handY; o.handH = sc.handH; o.turn = sc.F.turn; o.hp = [sc.F.p.hp, sc.F.r.hp]; o.id = sc.def.id; o.over = sc.F.over; }
+    if (E.sceneName === 'fight' && sc.F) { o.karma = !!(R.Karma && R.Karma.playing && R.Karma.playing()); o.picking = sc.picking && !sc.cardLines; o.card = !!sc.cardLines; o.cover = !!sc.cover; o.legal = R.Rule.legal(sc.F, 'p').filter(function (k) { return R.Rule.left(sc.F, 'p', k) > 0 || Math.random() < 0.15; }); if (!o.legal.length) o.legal = R.Rule.legal(sc.F, 'p'); o.handY = sc.handY; o.handH = sc.handH; o.turn = sc.F.turn; o.hp = [sc.F.p.hp, sc.F.r.hp]; o.id = sc.def.id; o.over = sc.F.over; }
     if (E.sceneName === 'card') { const b = R.Scenes.card.b; o.btn = { x: b.x + b.w / 2, y: b.y + b.h / 2 }; o.head = R.Scenes.card.a.head; }
     if (E.sceneName === 'bookfire') { const bs = R.Scenes.bookfire.b, b = bs[Math.floor(Math.random() * bs.length)]; o.btn = { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }
     if (E.sceneName === 'title') { const b = R.Scenes.title.b[0]; o.btn = { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }

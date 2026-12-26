@@ -396,7 +396,7 @@
   function quietOf(e, i) { return thin > 0 && B.rn(i, e.seed + 77) < thin; }      // the player's turn: what flies is gone within a fifth of a second
 
   function slabs(e) {                        // plates jump one after the other along the line of the cut, fall, and never lie quite true again. Two faces and one lit edge each
-    var q = MAT[e.act] || MAT[1], k, n = e.n, u, h, x, y, w, z, tl, s = e.seed, sink = e.old > 0 ? 1 - e.old / 0.4 : 1, c0 = B.pack(q.tone[0]), c1 = B.pack(q.tone[1]), c2 = B.pack(q.tone[2]), ink = B.pack(N[0]), d = e.d, o, l, t = B.on2(e.lie), a, b;
+    var q = MAT[e.act] || MAT[1], k, n = e.n, u, h, x, y, w, z, tl, s = e.seed, sink = e.old > 0 ? 1 - e.old / 0.4 : 1, tn = X.st && X.st.tone || q.tone, c0 = B.pack(tn[0]), c1 = B.pack(tn[1]), c2 = B.pack(tn[2]), ink = B.pack(N[0]), d = e.d, o, l, t = B.on2(e.lie), a, b;
     x = B.X(e.x); B.seg(x, B.Y(4), x + d * n * q.w * M.min(1, t * 9) * sink, B.Y(6), 2, 1, ink);
     for (k = n - 1; k >= 0; k--) {
       u = t - k * 0.034; if (u <= 0) continue; w = q.w * (0.45 + 0.4 * B.rn(k, s + 5)); z = 1.5 + q.z * 0.4 * B.rn(k, s + 6); x = B.X(e.x + d * (5 + k * q.w * 1.25)); y = B.Y(5 + (k & 1) * 3); if (x < -20 || x > W + 20) continue;
@@ -405,11 +405,11 @@
       B.pt(x - w, y - z); B.pt(x + w + o, y - z); B.pt(x + w, y + z + 1); B.pt(x - w + o, y + z + 1); B.fill(q.hot && t < 1.2 ? T.E[t < 0.4 ? 2 : 3] : ink);
       B.pt(x - w + o, y + z - h - a); B.pt(x + w, y + z - h - b); B.pt(x + w, y + z - h - b + 4); B.pt(x - w + o + 1, y + z - h - a + 4); B.fill(c2);
       B.pt(x - w, y - z - h - a); B.pt(x + w + o, y - z - h - b); B.pt(x + w, y + z - h - b); B.pt(x - w + o, y + z - h - a); B.fill(k & 1 ? c1 : c0);
-      if (tl > 1) B.seg(x - w + o, y + z - h - a, x + w, y + z - h - b, 1, 1, B.act(e.act).dust[2]);
+      if (tl > 1) B.seg(x - w + o, y + z - h - a, x + w, y + z - h - b, 1, 1, X.st && X.st.tone ? c1 : B.act(e.act).dust[2]);
     }
   }
   function chips(e, front) {                 // splinters: they have weight. Out along the blow, a bounce, and there they lie
-    var A = B.act(e.act), q = MAT[e.act] || MAT[1], k, s = e.seed + 40, a, v, f, x, y, t = B.on2(e.lie), z = e.old > 0.2 ? 0.6 : 1, c0 = B.pack(q.tone[0]), c1 = B.pack(q.tone[2]), n = M.min(A.bare ? 3 : 5, e.n), S; if (t < 0.05) return;
+    var A = B.act(e.act), q = MAT[e.act] || MAT[1], k, s = e.seed + 40, a, v, f, x, y, t = B.on2(e.lie), z = e.old > 0.2 ? 0.6 : 1, tn = X.st && X.st.tone || q.tone, c0 = B.pack(tn[0]), c1 = B.pack(tn[2]), n = M.min(A.bare ? 3 : 5, e.n), S; if (t < 0.05) return;
     for (k = 0; k < n; k++) {
       f = 1 + 15 * B.rn(k, s); if (f > 9 !== front) continue;
       a = (e.d > 0 ? -0.62 : PI + 0.62) + (B.rn(k, s + 2) - 0.5) * 1.25; v = (90 + 170 * B.rn(k, s + 3)) * (0.7 + 0.35 * e.pw); B.ball(e.x + e.d * 10 * B.rn(k, s + 4), e.y, M.cos(a) * v, M.sin(a) * v, 620, t, f, 0.36);
@@ -480,9 +480,9 @@
     var L = R.Lens7, q = L.look, k, e, u, a, v, b, j; if (!X || !B) return;
     if (!choosing && !X.off()) { follow(X.P, TRK[0]); follow(X.V, TRK[1]); }
     if (flat === 2) { q.flat = 1; q.whole = 1; flat = 1; return; }
-    if (dimK > 0 && L.hush && !bare()) L.hush(dimK);
+    if (dimK > 0 && L.hush && !bare() && !(X.st && X.st.lamp)) L.hush(dimK);
     for (k = 0; k < EN && !bare(); k++) { e = ev[k]; if (!e.on || thin > 0) continue;
-      if (e.k === 'lamp') { u = e.run / (0.1 + 0.08 * e.pw); if (u < 1) { u = u < 0.5 ? 1 : 0.45; L.light(e.x - ox, fy + e.y, 54 + 52 * e.pw, (0.55 + 0.75 * e.pw) * e.dim * u, LAMP[e.m] || LAMP.S, e.pw > 0.7, 0); if (u === 1 && e.dim > 0.4 && e.pw > 0.6) { q.pop = 0.75; q.popX = e.x - ox; q.popY = fy + 5; q.popR = 34 + 26 * e.pw; } } }
+      if (e.k === 'lamp') { u = e.run / (0.1 + 0.08 * e.pw); if (u < 1) { u = u < 0.5 ? 1 : 0.45; L.light(e.x - ox, fy + e.y, 54 + 52 * e.pw, (0.55 + 0.75 * e.pw) * e.dim * u, X.st && X.st.lamp || LAMP[e.m] || LAMP.S, e.pw > 0.7, 0); if (u === 1 && e.dim > 0.4 && e.pw > 0.6) { q.pop = 0.75; q.popX = e.x - ox; q.popY = fy + 5; q.popR = 34 + 26 * e.pw; } } }
       else if (e.k === 'edge' && e.run < 0.1) L.light(e.x - ox, fy + e.y, 34, 0.7, LAMP.X, false, 0);
     }
     // the place smears behind a dash, a chase or a fall. It holds through a stop as one drawing; the end of it brings the place back

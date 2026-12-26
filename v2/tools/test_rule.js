@@ -28,7 +28,7 @@ function eq(a, b, msg) { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { fai
   let F = Rule.newFight({});
   let r = Rule.resolve(F, 'S', 'S'); eq([r.won, r.why, F.pot], [null, 'even', 2], 'even tie adds 2');
   r = Rule.resolve(F, 'G', 'F'); eq([r.won, r.dmg, r.pot, F.pot], ['r', 4, 2, 0], 'next hit carries the bonus (2 + 2) and uses it up');
-  r = Rule.resolve(F, 'S', 'S'); eq([r.won, r.why, r.dmg], ['p', 'health', 3], 'even count: less health takes the tie as a normal hit');
+  r = Rule.resolve(F, 'S', 'S'); eq([r.won, r.why, r.dmg], [null, 'even', 0], 'even count: nobody is hurt (rule sheet 8)');
   F = Rule.newFight({}); Rule.resolve(F, 'S', 'G');           // he has 2 Strikes, I have 1; health 29 v 30
   r = Rule.resolve(F, 'S', 'S'); eq([r.won, r.why], ['p', 'fewer'], 'fewer left of that kind takes the tie');
   eq(Rule.tieWinner(F, 'G'), 'r', 'he has one Guard, I have two');
@@ -60,11 +60,12 @@ function eq(a, b, msg) { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { fai
   Rule.resolve(F, 'S', 'S'); eq([Rule.weight(F, 'r', 2), Rule.weight(F, 'r', 1)], [1, 2], 'torn Guard hits 1 less');
   eq(Rule.mend(F, 'r'), 'G', 'mended'); eq(Rule.weight(F, 'r', 2), 2, 'whole again');
 })();
-// Kiln: twice as fast.
+// Kiln: two heavy blows of one kind in a row.
 (function () {
-  const F = Rule.newFight({ sentence: 'kiln', cfg: { hpP: 99, hpR: 99, tearAt: 0 } }), got = [];
-  ['S', 'S', 'G', 'G', 'F', 'F'].forEach((k, i) => got.push(Rule.resolve(F, k, ['F', 'F', 'S', 'S', 'G', 'G'][i]).dmg));
-  eq(got, [1, 3, 5, 7, 9, 14], 'kiln weights');
+  const F = Rule.newFight({ sentence: 'kiln', cfg: { hpP: 99, hpR: 99, tearAt: 0 } });
+  Rule.resolve(F, 'S', 'F'); Rule.resolve(F, 'S', 'F'); eq(F.room.hot, { p: null, r: null }, 'kiln: 1 and 2 are light, no iron is hot');
+  Rule.resolve(F, 'G', 'S'); eq([F.room.hot.p, F.over], ['G', null], 'kiln: a Guard of 3 is hot');
+  Rule.resolve(F, 'G', 'S'); eq([F.over && F.over.winner, F.over && F.over.finisher, F.room.full, F.room.hp > 0], ['p', 'G', 'p', true], 'kiln: the second heavy Guard wins at once');
 })();
 // Hunt, the steps.
 (function () {

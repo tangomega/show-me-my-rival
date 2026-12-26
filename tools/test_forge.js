@@ -291,7 +291,7 @@ section('6. the road and its doors');
       if (visited.some((x, i) => ALL.indexOf(x) < 0 || visited.indexOf(x) !== i) || visited.length !== 6 || J(run.scars.map(s => s.room)) !== J(visited)) badVisit++;
     }
     eq([badRoad, unstable, badDoors, refused, badVisit], [0, 0, 0, 0, 0], '300 later runs: road not a permutation, not from the seed, bad doors, a visited room taken, a room visited twice');
-    ok(Object.keys(orders).length > 100 && Object.keys(starts).length === ALL.length, 'the roads differ (' + Object.keys(orders).length + ' orders)');
+    ok(Object.keys(orders).length > 100 && Object.keys(starts).length === ALL.length - 1 && !starts.wake, 'the roads differ, and none starts in the wake (' + Object.keys(orders).length + ' orders)');
   } finally { if (had) R.Trials = real; else delete R.Trials; }
 }
 

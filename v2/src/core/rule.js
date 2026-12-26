@@ -38,6 +38,7 @@
 
   // What this blow hits for if it lands now, without the tie bonus. A fact both fighters can see.
   function weight(F, side, slot) {
+    if (typeof slot === 'string') return weightOf(F, side, slot);
     var f = F[side], s = f.slots[slot], c = F.cfg;
     var w = c.base + c.ramp * f.thrown + (live(F, side) === 1 ? c.lastBonus : 0) + c.mark * (f.marks[s.k] || 0) + (s.bonus || 0) - c.tear * (f.tears[s.k] || 0);
     if (w < 1) w = 1;
@@ -47,14 +48,32 @@
   // The slot a side throws when it names a kind: the heaviest live blow of that kind, the first one on a tie.
   function slotOf(F, side, k) {
     var h = hook(F, 'slot', { side: side, k: k }); if (typeof h === 'number' && h >= 0) return h;      // a sentence may name the slot
-    var s = F[side].slots, best = -1, bw = -1;
+    if (lets(F, side, k)) return k;               // a kind he would let go for: the letter stands for the blow (resolve and weight take it)
+    var s = F[side].slots, best = -1, bw = -1e9;
     for (var i = 0; i < s.length; i++) if (!s[i].spent && s[i].k === k) { var w = weight(F, side, i); if (w > bw) { bw = w; best = i; } }
     return best;
   }
+  // LET GO (rule sheet 7): a fighter with one blow left may drop it and throw another kind as the first blow of a
+  // fresh hand. Naming the kind he still holds throws that last blow; naming another kind lets go. cfg.letGo = false
+  // switches it off; a sentence forbids it with the hook letgo(F, { side, slot, k }) -> false (a blow that must be thrown).
+  function mayLet(F, side) {
+    if (!F.cfg.letGo || live(F, side) !== 1) return false;
+    if (side === 'r' && F.cfg.letHis >= 0 && (F.r.letGone || 0) >= F.cfg.letHis) return false;            // he has used his up
+    if (F.cfg.letCost && F[side].hp <= F.cfg.letCost) return false;                                       // nobody lets go of his last health
+    var s = F[side].slots, i; for (i = 0; i < s.length; i++) if (!s[i].spent) break;
+    return hook(F, 'letgo', { side: side, slot: i, k: s[i].k }) !== false;
+  }
+  // Would naming kind k now be a letting go?
+  function holds(F, side, k) { var s = F[side].slots; for (var i = 0; i < s.length; i++) if (s[i].k === k) return true; return false; }
+  function lets(F, side, k) { return left(F, side, k) === 0 && holds(F, side, k) && mayLet(F, side); }
+  function can(F, side, k) { return legal(F, side).indexOf(k) >= 0; }
+  // What kind k would hit for if thrown now, letting go included (without the tie bonus).
+  function weightOf(F, side, k) { if (!lets(F, side, k)) return weight(F, side, slotOf(F, side, k)); var C = clone(F); refill(C, side); return weight(C, side, slotOf(C, side, k)); }
   // Kinds a side may throw now. A sentence may narrow them (hook legal) but never to nothing.
   function legal(F, side) {
-    var out = [];
-    for (var i = 0; i < 3; i++) if (left(F, side, R.MOVES[i]) > 0) out.push(R.MOVES[i]);
+    var out = [], i;
+    for (i = 0; i < 3; i++) if (left(F, side, R.MOVES[i]) > 0) out.push(R.MOVES[i]);
+    if (mayLet(F, side)) for (i = 0; i < 3; i++) if (out.indexOf(R.MOVES[i]) < 0 && holds(F, side, R.MOVES[i])) out.push(R.MOVES[i]);   // LET GO: any other kind, from a fresh hand
     var h = hook(F, 'legal', { side: side, kinds: out });
     return (h && h.length) ? h : out;
   }
@@ -109,11 +128,17 @@
   function resolve(F, pm, rm) {
     if (F.over) return null;
     hook(F, 'lay', { p: pm, r: rm });             // a sentence may ready a hand for the blow that was named
+    hook(F, 'lay', { p: pm, r: rm });             // a sentence may ready a hand for the blow that was named
+    var lastWas = { p: live(F, 'p') === 1, r: live(F, 'r') === 1 }, lg = { p: false, r: false };
+    if (typeof pm !== 'number' && lets(F, 'p', pm)) { refill(F, 'p'); lg.p = true; F.p.letGone = (F.p.letGone || 0) + 1; }
+    if (typeof rm !== 'number' && lets(F, 'r', rm)) { refill(F, 'r'); lg.r = true; F.r.letGone = (F.r.letGone || 0) + 1; }
     var ps = typeof pm === 'number' ? pm : slotOf(F, 'p', pm), rs = typeof rm === 'number' ? rm : slotOf(F, 'r', rm);
     var P = F.p.slots[ps], Q = F.r.slots[rs];
     if (!P || !Q || P.spent || Q.spent) throw new Error('rule: that blow is not in the hand');
     var res = { turn: ++F.turn, p: { k: P.k, slot: ps, w: weight(F, 'p', ps) }, r: { k: Q.k, slot: rs, w: weight(F, 'r', rs) },
-      won: null, why: 'even', dmg: 0, pot: 0, potNow: 0, last: { p: live(F, 'p') === 1, r: live(F, 'r') === 1 }, ev: [], over: null };
+      won: null, why: 'even', dmg: 0, pot: 0, potNow: 0, last: { p: lastWas.p && !lg.p, r: lastWas.r && !lg.r }, let: lg, ev: [], over: null };
+    if (lg.p) res.ev.push({ t: 'letgo', side: 'p' }); if (lg.r) res.ev.push({ t: 'letgo', side: 'r' });
+    if (F.cfg.letCost) { if (lg.p) hurt(F, 'p', F.cfg.letCost, res.ev, 'letgo'); if (lg.r) hurt(F, 'r', F.cfg.letCost, res.ev, 'letgo'); }
     if (P.k === Q.k) { res.won = tieWinner(F, P.k); res.why = res.won ? tieWhy(F, P.k) : 'even'; }
     else { res.won = R.BEATS[P.k] === Q.k ? 'p' : 'r'; res.why = 'beats'; }
     hook(F, 'before', res);                       // a sentence may change res.won / res.why here
@@ -152,7 +177,7 @@
     sentence: function (id, hooks) { hooks.id = id; SENT[id] = hooks; return hooks; },
     sentences: SENT, sentenceOf: sent,
     newFight: newFight, resolve: resolve, peek: peek, clone: clone, other: other,
-    weight: weight, slotOf: slotOf, legal: legal, live: live, left: left, tieWinner: tieWinner, tieWhy: tieWhy,
+    weight: weight, weightOf: weightOf, slotOf: slotOf, legal: legal, lets: lets, can: can, live: live, left: left, tieWinner: tieWinner, tieWhy: tieWhy,
     hurt: hurt, heal: heal, tear: tear, mend: mend, refill: refill, makeHand: makeHand
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

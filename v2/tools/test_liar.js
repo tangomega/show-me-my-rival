@@ -37,7 +37,26 @@ ok(!res.gun && res.p.k === 'G' && res.won === 'r', 'no lie of yours before his')
 Rule.resolve(F, 'S', 2);
 ok(F.room.out && F.room.gun === 1, 'his lie out: the gun is yours');
 F.room.gunNow = true; res = Rule.resolve(F, 'G', 5);
-ok(res.gun && res.p.k === 'S' && res.won === 'p' && F.room.gun === 2 && F.p.slots.filter(s => s.k === 'G' && s.spent).length === 2, 'your Guard was a Strike and beat his Feint');
+ok(res.gun && res.p.k === 'G' && res.won === 'p' && res.why === 'gun' && res.dmg > 0 && F.room.gun === 2, 'your shot hits whatever he throws');
+// Fired in a try you lose, the gun comes back; fired in a stage you win, it is gone.
+{ const lie = { gun: 1, out: true, stages: [1, 2], wraps: {}, stage: 1 };
+  L.told(lie, F); ok(lie.gun === 1, 'a fired gun is not gone while the stage runs');
+  F.over = { winner: 'r' }; L.told(lie, F); ok(lie.gun === 1, 'fired in a lost try: it comes back');
+  F.over = { winner: 'p' }; L.told(lie, F); ok(lie.gun === 2, 'fired in a won stage: it is gone'); F.over = null; }
+// CALL IT. Right: the cloth comes off, he takes 5, the gun is yours, his lie is told. Wrong: you take 3. Once a stage.
+F = Rule.newFight({ sentence: 'liar', room: { wrap: 2, truth: 'S' } });
+{ const hp = F.r.hp, c = L.call(F);
+  ok(c && c.right && c.truth === 'S' && c.shows === 'G' && F.r.hp === hp - 5 && F.room.gun === 1 && F.room.out && !F.room.cloth, 'a right call is paid');
+  ok(JSON.stringify(F) === JSON.stringify(L.view(F)) && F.r.slots[2].k === 'S', 'after a right call his hand is open and true');
+  ok(L.call(F) === null, 'nothing left to call'); }
+F = Rule.newFight({ sentence: 'liar', room: { wrap: 2 } });
+{ const hp = F.p.hp, c = L.call(F);
+  ok(c && !c.right && F.p.hp === hp - 3 && F.room.cloth && !F.room.out, 'a wrong call costs 3');
+  ok(L.call(F) === null && !L.canCall(F), 'once a stage'); }
+F = Rule.newFight({ sentence: 'liar', room: { wrap: 2, truth: 'S', must: true }, r: { hp: 3 } });
+{ const c = L.call(F); ok(c.right && F.r.hp === 1 && !F.over, 'a call never puts him down'); }
+F = Rule.newFight({ sentence: 'liar', room: { wrap: 2 }, p: { hp: 3 } });
+ok(!L.canCall(F), 'no call you cannot pay for');
 F.room.gunNow = true; res = Rule.resolve(F, 'S', Rule.legal(F, 'r')[0]);
 ok(!res.gun && !F.room.gunNow, 'exactly once for you too');
 // Marks on his kinds must not give the wrapped blow away.
@@ -46,6 +65,23 @@ ok(Rule.weight(F, 'r', 2) === Rule.weight(L.view(F), 'r', 2), 'marks do not show
 
 // Exactly once over a whole fight 7, whatever the six endings, also when you fall and get up.
 const rng = R.RNG.create(+(process.env.SEED || 5));
+// A stage where the wrapped blow is his last and hits 3 harder: it is thrown sixth every time, the player's view
+// allows him the same kinds as the truth, and the number on it is the same under the cloth.
+for (let t = 0; t < 60; t++) {
+  const G = Rule.newFight({ sentence: 'liar', room: { wrap: rng.int(6), truth: t % 2 ? ['S', 'G', 'F'][rng.int(3)] : null, late: true, heavy: 3 }, cfg: { hpR: 200, hpP: 200 } });
+  let good = true, same = true, wsame = true;
+  for (let b = 0; b < 6 && !G.over; b++) {
+    if (JSON.stringify(Rule.legal(G, 'r')) !== JSON.stringify(Rule.legal(L.view(G), 'r')) && !(G.room.lie && Rule.live(G, 'r') === 1)) same = false;
+    if (G.room.cloth && Rule.weight(G, 'r', G.room.wrap) !== Rule.weight(L.view(G), 'r', G.room.wrap)) wsame = false;
+    const c = L.choose(G, rng, { depth: 2 }), l = Rule.legal(G, 'p');
+    if ((c.slot === G.room.wrap) !== (b === 5)) good = false;
+    Rule.resolve(G, l[rng.int(l.length)], c.slot);
+  }
+  ok(good, 'late: the wrapped blow is thrown sixth'); ok(same, 'late: the view allows him what the truth allows'); ok(wsame, 'heavy: the number is the same under the cloth');
+}
+{ const G = Rule.newFight({ sentence: 'liar', room: { wrap: 2, heavy: 3 } }), H = Rule.newFight({ sentence: 'liar', room: { wrap: 2 } });
+  ok(Rule.weight(G, 'r', 2) === Rule.weight(H, 'r', 2) + 3 && Rule.weight(G, 'r', 1) === Rule.weight(H, 'r', 1), 'heavy: only the wrapped blow');
+  const K = Rule.newFight({ sentence: 'liar', room: { wrap: 2, stake: 2 } }), hp = K.p.hp; L.call(K); ok(K.p.hp === hp - 6, 'stake: a wrong call costs double'); }
 for (const es of ['FFFFFF', 'FFSFGF', 'SFGFSF', 'GSFFSF', 'FSGSFF', 'SSFFFG']) {
   const plan = R.Seven.of(es.split(''));
   ok(plan.form === 'liar', es + ' is the liar');

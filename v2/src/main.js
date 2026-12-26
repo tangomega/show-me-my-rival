@@ -26,7 +26,7 @@
     fightDone: function (def, over, ending, F) {
       var run = G.run; run.F = null; run.sealed = null;
       if (over.winner !== 'p') {
-        run.rises++; run.deaths = Math.min(6, (run.deaths || 0) + 1); G.save();   // rule sheet 7: each death gives him 1 more health later, 6 at most a run
+        run.rises++; run.falls = (run.falls || 0) + 1; run.deaths = Math.min(3, (run.deaths || 0) + 1); G.save();   // rule sheet 7: each death gives him 1 more health later, 6 at most a run
         E.go('card', { head: def.form ? 'YOU ARE DOWN' : 'YOU GET UP', lines: def.form ? ['THE STAGE BEGINS AGAIN.'] : ['HE WAITS. THE FIGHT BEGINS AGAIN.', 'IT STAYS ON HIS MASK THAT HE PUT YOU DOWN HERE.'], button: 'AGAIN', next: G.startFight, music: 'death' });
         return;
       }
@@ -37,7 +37,8 @@
       if (run.fight >= run.order.length) {
         run.over = true; R.Save.data.meta.wins = (R.Save.data.meta.wins || 0) + 1; G.save();
         R.Bus.emit('run.end', { run: run.n, won: true, endings: run.endings.slice() });
-        E.go('card', { head: 'HE IS DOWN', lines: ['SIX ROOMS AND THE ONE WHO WAITED.', 'WHAT YOU DID: ' + run.endings.slice(0, 6).map(function (k) { return k === 'S' ? 'KILL' : k === 'G' ? 'SPARE' : 'BETRAY'; }).join(' ')], button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
+        var fl = run.falls || 0, one = run.order.length === 1 && def.form && !def.seven;      // a single stage opened by ?fight=: say only what is true
+        E.go('card', { head: 'HE IS DOWN', lines: one ? ['STAGE ' + (def.stage || 1) + ' OF ' + (def.name || 'FIGHT 7') + ' IS WON.', def.form === 'hunt' && R.HuntStages && R.HuntStages.tally ? R.HuntStages.tally(fl) : fl ? 'YOU FELL ' + fl + (fl === 1 ? ' TIME.' : ' TIMES.') : 'YOU DID NOT FALL.'] : ['SIX ROOMS AND THE ONE WHO WAITED.', 'WHAT YOU DID: ' + run.endings.slice(0, 6).map(function (k) { return k === 'S' ? 'KILL' : k === 'G' ? 'SPARE' : 'BETRAY'; }).join(' ')], button: 'TO THE TITLE', next: function () { E.go('title'); }, music: null });
         return;
       }
       G.save(); G.fire();
@@ -48,13 +49,14 @@
     marksOf: function (endings) { var m = zero(); for (var i = 0; i < endings.length; i++) m[endings[i]]++; return m; },
     // The fire between two fights. Health is per fight; the fire mends one torn kind.
     fire: function () {
-      var run = G.run, torn = null, ks = ['S', 'G', 'F'], i;
-      for (i = 0; i < 3; i++) if (run.tears[ks[i]] > 0 && (torn === null || run.tears[ks[i]] > run.tears[torn])) torn = ks[i];
-      if (torn) run.tears[torn]--;
+      var run = G.run, torn = null, ks = ['S', 'G', 'F'], i, pick = !!(R.Book && R.Book.atFire);
+      // With the book in the build the fire mends nothing by itself: the player picks one of MEND, BURN, LEAN there.
+      if (!pick) { for (i = 0; i < 3; i++) if (run.tears[ks[i]] > 0 && (torn === null || run.tears[ks[i]] > run.tears[torn])) torn = ks[i]; if (torn) run.tears[torn]--; }
       G.save();
-      R.Bus.emit('fire', { run: run.n, after: run.fight, healed: 0, mended: torn });
-      var show = function (more) { E.go('card', { fire: true, hand: true, head: 'THE FIRE', lines: [torn ? 'IT MENDS YOUR TORN ' + R.NAME[torn] + '.' : 'NOTHING OF YOURS IS TORN.'].concat(more || [], ['HE SITS ACROSS FROM YOU. HE COMES BACK. HE ALWAYS COMES BACK.', 'THIS IS YOUR HAND NOW.']), button: 'GO ON', next: G.startFight, music: 'bonfire' }); };
-      if (R.Book && R.Book.atFire) R.Book.atFire(show); else show();   // the book may ask first whether a page burns
+      var show = function (more, what) {
+        R.Bus.emit('fire', { run: run.n, after: run.fight, healed: 0, mended: what ? what.mended : torn, pick: what ? what.pick : null });
+        E.go('card', { fire: true, hand: true, head: 'THE FIRE', lines: (pick ? [] : [torn ? 'IT MENDS YOUR TORN ' + R.NAME[torn] + '.' : 'NOTHING OF YOURS IS TORN.']).concat(more || [], ['HE SITS ACROSS FROM YOU. HE COMES BACK. HE ALWAYS COMES BACK.', 'THIS IS YOUR HAND NOW.']), button: 'GO ON', next: G.startFight, music: 'bonfire' }); };
+      if (pick) R.Book.atFire(show); else show();
     }
   };
 
