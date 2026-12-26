@@ -45,7 +45,7 @@
   // ================================================================ the water: a line of heights that swings, a unit of the world each
   var N = 361, hh = new Float32Array(N), hv = new Float32Array(N), acc = 0, DR = [], RIDE = { p: 0, r: 0 }, bub = [], drip = null, dripT = 3;
   function ring(x, v) { var i, k, q; x = M.round(x); for (i = -9; i <= 9; i++) { k = x + i; if (k < 1 || k > N - 2) continue; q = 1 - i * i / 81; hv[k] += v * 1.3 * (1.8 * q * q - 0.8) * (0.7 + 0.6 * M.random()); } }
-  function splash(x, n, up, d) { while (n-- > 0 && DR.length < 90) DR.push({ x: x + (M.random() - 0.5) * 10, y: -1, vx: (M.random() - 0.5) * 110 + (d || 0) * 70 * M.random(), vy: -(60 + 150 * M.random()) * (up || 1), w: M.random() < 0.3 ? 2 : 1 }); }
+  function splash(x, n, up, d) { n = M.ceil(n * 0.4); while (n-- > 0 && DR.length < 36) DR.push({ x: x + (M.random() - 0.5) * 10, y: -1, vx: (M.random() - 0.5) * 110 + (d || 0) * 70 * M.random(), vy: -(60 + 150 * M.random()) * (up || 1), w: M.random() < 0.4 ? 3 : 2 }); }      // few and heavy: a cloud of single points has the grain of a body
   LEAK.ring = ring; LEAK.splash = splash;
   function swim(dt, o) {
     var i, n, a, q, k; acc = M.min(0.07, acc + dt);
@@ -120,29 +120,36 @@
   var LOW = [0, 18, 33];                                                // by how much the water stands higher, a height for each stage of fill
   function low(o) { var f = M.max(0, M.min(2, num(o.fill, 0))), i = M.min(1, M.floor(f)); return (LOW[i] + (LOW[i + 1] - LOW[i]) * (f - i)) * (1 - o.dry); }
   function seg(x, y, a, b, c, d) { var u = ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) * (c - a) + (d - b) * (d - b)); u = u < 0 ? 0 : u > 1 ? 1 : u; x -= a + (c - a) * u; y -= b + (d - b) * u; return M.sqrt(x * x + y * y); }
-  // cracks in the vault, from the opening up and out; the wet light sits in them. L 1 the first ones, L 2 all of them
-  var CR = [[[-40, 50], [-52, 66], [-47, 80], [-66, 98], [-62, 122], [-84, 150], [-80, 190]], [[-47, 80], [-30, 96], [-34, 112]], [[-62, 122], [-92, 118], [-104, 100]], [[34, 56], [40, 74], [30, 88], [44, 106]], [[60, 128], [82, 112], [100, 118], [122, 96]], [[-12, 64], [-6, 84], [-18, 100], [-8, 130], [-26, 160]]];
-  function crack(x, y, L) { var i, j, q, d = 99, n = L > 1 ? 6 : 3; x += (G.kit.big(3, y, 7) - 0.5) * 9 + (G.kit.big(x, y, 13) - 0.5) * 11 + (G.h(M.floor(y / 9), 2, 66) - 0.5) * 5; for (i = 0; i < n; i++) for (q = CR[i], j = 1; j < q.length; j++) d = M.min(d, seg(x, y, q[j - 1][0], q[j - 1][1], q[j][0], q[j][1]) + (i ? 0.5 : 0)); return d; }
-  function block(K, x, y, a, b, w, h, t) { var c = M.cos(t), s = M.sin(t), u, v; x -= a; y -= b; u = x * c + y * s; v = y * c - x * s; return u < 0 || u > w || v < 0 || v > h ? -1 : M.min(u, w - u, h - v); }      // a stone of the vault: how far inside it
+  // cracks in the vault: roots that have come through it, few and thick, and none of them comes down to where the two stand
+  var CR = [[[-56, 82], [-70, 108], [-58, 140], [-94, 176], [-86, 240]], [[54, 106], [44, 132], [76, 162], [66, 200], [96, 260]], [[-10, 122], [6, 150], [-10, 184], [12, 240]]];
+  function crack(x, y, L) { var i, j, q, d = 99, n = L > 1 ? 3 : 2; x += (G.kit.big(3, y, 7) - 0.5) * 9 + (G.kit.big(x, y, 13) - 0.5) * 11 + (G.h(M.floor(y / 9), 2, 66) - 0.5) * 5; for (i = 0; i < n; i++) for (q = CR[i], j = 1; j < q.length; j++) d = M.min(d, seg(x, y, q[j - 1][0], q[j - 1][1], q[j][0], q[j][1])); return d; }
+  // From the first rise on the two of them stand before one flat piece of light, above the water and below it: nothing is drawn in it, and the rings begin outside. < 1: in it
+  var WIDE = 80;
+  function clear(K, dx, Y, v) { return M.sqrt(dx * dx + Y * Y) + (K.big(dx + 300, Y + v * 23, 9) - 0.5) * 3; }
+  function rim(K, dx, Y, q, L, s) {                                     // one course of large stones round the light, dull. In the last stage some have fallen out of it
+    var a = M.atan2(Y, dx) * WIDE / 19 + 40, n = M.floor(a), k = a - n; if (q < WIDE + 2 || q > WIDE + 15 || k < 0.1 || L > 1 && G.h(n, 3, 47) < 0.3) return 0;
+    return q < WIDE + 4 ? (s > 0.3 ? 4 : 2) : s > 0.8 ? 2 : s < 0.14 ? 0 : 1;
+  }
   function above(K, x, y, v, L) {                                       // the wall: black. The opening is a dull grey nothing, lit at its lower rim. L: how far it has filled and broken
     var dx = x - 150, r = M.sqrt(dx * dx + y * y), s = K.st(x + v * 31, y + v * 17), f = K.fl(x + v * 11, y * 2 + v * 7), c, q, Y = M.abs(y - LOW[L]), n;
     if (L) {
-      n = (s - 0.5) * 3;
-      if (L > 1) {                                                      // blocks of it stand in the water
-        q = block(K, dx, y, -84, 24, 25, 36, 0.24); if (q < 0) q = block(K, dx, y, 40, 26, 15, 22, -0.4); if (q < 0) q = block(K, dx, y, -52, 28, 14, 15, -0.55); if (q >= 0) return q < 1.6 ? (s > 0.24 ? 5 : 3) : q < 2.6 ? 0 : s < 0.2 ? 0 : s > 0.72 ? 3 : 2;
-      }
-      q = crack(dx, y, L); c = 3.4 * K.big(x * 0.8, y, 9) * (L > 1 ? 1.2 : 1) - 0.5 + n * 0.3;      // wide, thin, gone, wide again: black, with the wet light on one lip only
-      if (q < c) return 0; if (q < c + 1.3 && c > 0.3) return s > 0.42 ? 5 : s > 0.25 ? 3 : 0; if (q < 5 && s > 0.66) return 2;
+      n = (s - 0.5) * 3; q = clear(K, dx, y - LOW[L], v); if (q < WIDE) return Y < 4 && s > 0.3 ? 5 : s < 0.04 + 0.5 * M.max(0, q - 52) / 28 ? 2 : 3; if (q < WIDE + 17) return rim(K, dx, y - LOW[L], q, L, s);
+      q = crack(dx, y, L); c = M.min(1, (y - 70) / 30) * (4.5 + 4 * K.big(x * 0.8, y, 14)) + n * 0.3; if (q < c) return crack(dx + 2.5, y, L) > c ? 5 : s > 0.6 ? 2 : 1; if (q < c + 1.5) return 0;      // a root as thick as an arm, lit along one side
+      if (vault(r)) return s > 0.4 ? 1 : 0; c = M.floor(r / 13); return G.h(c, M.floor(M.atan2(y, dx) * c * 0.5), 41) < 0.2 && s > 0.4 ? 1 : 0;      // the rings: hardly there
     }
     if (r < RAD) return Y < 5 && s > 0.3 ? 4 : Y < 20 && s > 0.62 + Y * 0.012 ? 3 : s > 0.93 ? 3 : s < 0.16 ? 1 : 2;
     if (r < 72) { if (bricks(dx, y, r)) return 0; c = Y < 16 ? 5 : Y < 34 ? 4 : Y < 52 ? 3 : 2; return s < 0.2 ? 0 : s < 0.36 ? c - 2 : f > 0.9 ? c - 1 : r > 69 ? c - 2 : c; }
-    if (vault(r)) return y < 40 + L * 40 && s > 0.3 ? 3 : y < 90 + L * 40 && s > 0.42 ? 2 : s > 0.55 ? 1 : 0;
-    c = M.floor(r / 9.5); if (G.h(c, M.floor(M.atan2(y, dx) * c * 0.62), 41) < 0.17 + L * 0.13) return s > 0.44 - L * 0.06 ? (Y < 60 + L * 16 ? 2 : 1) : 0;      // the nearer the water, the more of the vault is seen
+    if (vault(r)) return y < 40 && s > 0.3 ? 3 : y < 90 && s > 0.42 ? 2 : s > 0.55 ? 1 : 0;
+    c = M.floor(r / 9.5); if (G.h(c, M.floor(M.atan2(y, dx) * c * 0.62), 41) < 0.17) return s > 0.44 ? (Y < 60 ? 2 : 1) : 0;
     return Y < 4 + 9 * K.big(x, 3, 19) && s > 0.52 ? 2 : Y < 26 && s > 0.86 ? 1 : 0;
   }
   function pour(K, x, y, v, dark) { var X = x + 4 * M.sin(y * 0.049) + 2 * M.sin(y * 0.147 + 1), s = K.st(y * 0.5 + v * 41, X * 2.3 + v * 9), f = K.fl(X * 2 + v * 5, y * 0.5 + v * 37); if (f < 0.2 || s < 0.16) return -1; return dark ? (s > 0.78 ? 3 : 0) : s < 0.32 ? 0 : s < 0.44 ? 2 : s < 0.58 ? 4 : s < 0.72 ? 5 : 6; }      // falling water, 128 rows that join on
-  function below(K, x, y, v) {                                          // the same place in the water: white
+  function below(K, x, y, v, L) {                                          // the same place in the water: white
     var dx = x - 150, r = M.sqrt(dx * dx + y * y), s = K.st(x * 0.4 + y * 0.4 + v * 29, y * 2.2 - x * 0.4 + v * 11), f = K.fl(x + v * 11, y * 2 + v * 7), e;
+    if (L) {
+      e = clear(K, dx, y - LOW[L], v); if (e < WIDE) return s < 0.04 ? 4 : s < 0.13 ? 5 : 6; if (e < WIDE + 17) return M.min(3, rim(K, dx, y - LOW[L], e, 1, s) + 1);
+      e = (e - WIDE - 17) / 120 + (s - 0.5) * 0.24; return e < 0.1 ? 3 : e < 0.4 ? 2 : e < 0.85 ? 1 : 0;
+    }
     if (r < RAD) return s < 0.05 ? 3 : s < 0.14 ? 4 : s < 0.3 ? 5 : 6;
     if (r < 72) return bricks(dx, y, r) ? 0 : s < 0.3 ? 2 : s < 0.55 ? 3 : 4;
     e = (r - 72) / 118 + (s - 0.5) * 0.62 + (f - 0.5) * 0.12; if (vault(r) && s > 0.16) return e < 0.3 ? 1 : 0;
@@ -170,17 +177,17 @@
   function falling(p, dt) { var i, q; for (i = BL.length - 1; i >= 0; i--) { q = BL[i]; q.v += 420 * dt; q.y += q.v * dt; if (q.y > 0) { ring(q.x, -1 - q.w * 0.14); splash(q.x, 5 + q.w | 0, 0.9, 0); if (q.w > 6) F.H.sfx('splash', 0.7, 0.5); BL.splice(i, 1); } } }
   function stonesFall(p) { var i, q, y, w, X; for (i = 0; i < BL.length; i++) { q = BL[i]; X = q.x - p.ex; for (y = 0; y < q.h * 1.6; y++) { w = q.w * (0.8 + 0.3 * G.h(y >> 1, i, p.v + 61)) * M.min(1, 0.4 + y / q.h, 2 - y / q.h); if (w < 0.6) continue; X = q.x - p.ex + (y - q.h) * (q.a - 0.5); p.K.fill(p.g, INK, X - w - 1, p.fy + q.y - y, w * 2 + 2, 1); p.K.fill(p.g, p.m[y < 2 ? 5 : y < 4 ? 3 : 1], X - w, p.fy + q.y - y, w * 2 - 2 * G.h(y, 2, i), 1); } } }
   // what runs down out of the cracks, and the fall in the last stage
-  var RUN = [[-62, 122, 4, 1], [-34, 112, 3, 1], [44, 106, 3, 1], [-104, 100, 3, 2], [-20, 160, 3, 2], [90, 330, 9, 2], [87, 124, 15, 2], [74, 96, 4, 2]];
+  var RUN = [[-66, 136, 4, 1], [90, 330, 11, 2], [84, 124, 15, 2]];
   function pours(p, up, k) {
     var o = p.o, f = num(o.fill, 0), i, q, h, c, w, y, n, x, a, g = p.g, wet = 1 - o.dry; if (f < 0.3 || wet < 0.1) return;
     for (i = 0; i < RUN.length; i++) { q = RUN[i]; if (f < q[3] - 0.7) continue; h = (q[1] - low(o)) * M.min(1, (f - q[3] + 0.7) * 1.6); if (h < 4) continue; w = M.max(1, M.round(q[2] * wet)); c = p.q[up ? 'pour' : 'pourD'][p.v].get(p.hue); x = p.mx + q[0] - (w >> 1);
-      if (q[2] < 6) { if (up) for (n = 0; n < 9; n++) { a = p.K.md(G.h(n, i, 68) * h - p.t * (190 + 60 * G.h(n, 1, 68)), h); y = M.min(3 + 13 * G.h(n, 2, 68), h - a); p.K.fill(g, p.m[n % 3 ? 6 : n % 2 ? 4 : 3], x + 2 * M.sin(a * 0.07 + i) + (n & 1), a, n % 4 ? 1 : 2, y); if (a < 14) p.K.fill(g, p.m[6], x - 3 + 8 * G.h(n, p.v, 69), 1 + 4 * G.h(n, p.v, 70), 2, 1); } continue; }
+      if (q[2] < 6) { if (up) for (n = 0; n < 5; n++) { a = p.K.md(G.h(n, i, 68) * h - p.t * (190 + 60 * G.h(n, 1, 68)), h); y = M.min(3 + 13 * G.h(n, 2, 68), h - a); p.K.fill(g, p.m[n % 3 ? 6 : n % 2 ? 4 : 3], x + 2 * M.sin(a * 0.07 + i) + (n & 1), a, n % 4 ? 1 : 2, y); if (a < 14) p.K.fill(g, p.m[6], x - 3 + 8 * G.h(n, p.v, 69), 1 + 4 * G.h(n, p.v, 70), 2, 1); } continue; }
       if (!up) h = M.min(78, h * 0.62); n = M.floor(p.t * 230 + i * 37) & 127; y = 0;      // it comes down: the picture runs towards the line
       while (y < h) { a = M.min(h - y, 128 - n); g.drawImage(c, i * 11 & 31, n, w, a, x + (up ? 0 : slip(y, p.t, 0.4)), y + (up ? q[1] - low(o) - h : 0), w, a); y += a; n = 0; }
       if (up) { for (n = 0; n < 5 + w; n++) { y = G.h(n, i, p.v + 63); p.K.fill(g, p.m[n % 3 ? 6 : 4], x + (G.h(n, 3, p.v + i) - 0.15) * w * 1.3 - 3, y * y * (5 + w * 0.7), 1 + (n & 1), 1 + (w > 9 ? 2 * y : 0)); } } }
   }
   function halves(p, dark, up, s) {                                     // one half of the picture, up or down from the waterline, |s| of its height
-    var g = p.g, o = p.o, k = M.abs(s), f = num(o.fill, 0), L = M.min(2, M.floor(f + 0.001)), sh = p.q[dark ? 'up' + L : 'down'][p.v].get(p.hue), X = p.mx - 150, y, q, n, w, T, c = M.round(low(o));
+    var g = p.g, o = p.o, k = M.abs(s), f = num(o.fill, 0), L = M.min(2, M.floor(f + 0.001)), sh = p.q[(dark ? 'up' : 'down') + (dark ? L : M.min(2, M.round(f)))][p.v].get(p.hue), X = p.mx - 150, y, q, n, w, T, c = M.round(low(o));
     T = M.min(290, 2 * M.ceil((up ? p.fy : g.canvas.height / 2 - p.fy) / k / 2 + 1)); if (T < 3) return; g.save(); g.translate(0, p.fy); g.scale(1, up ? -k : k);
     if (dark) {
       g.drawImage(sh, -X, c, 180, T, 0, 0, 180, T); q = f - L; if (q > 0.02 && L < 2) { sh = p.q['up' + (L + 1)][p.v].get(p.hue); for (y = 0; y < T; y += 3) if (G.h(y, 7, 64) < q * 1.3 - y / T * 0.3) g.drawImage(sh, -X, c + y, 180, 3, 0, y, 180, 3); }
@@ -192,14 +199,14 @@
     g.restore();
   }
   function lines(p) {                                                   // what the water throws on the wall: thin lines that never lie still. (the pen stands on the waterline, up is plus)
-    var i, x, y, h, w, g = p.g, m = p.m, t = p.t, n; for (i = 0; i < 9; i++) for (x = -12 - (i * 7 % 12); x < 184; x += 9) {
+    var i, x, y, h, w, g = p.g, m = p.m, t = p.t, n, f = num(p.o.fill, 0); if (f > 0.5) return; for (i = 0; i < 9; i++) for (x = -12 - (i * 7 % 12); x < 184; x += 9) {
       n = p.K.big(x + p.cx * 0.5 + 60 * i, t * 11 + i * 40, 26); if (n < 0.45 + i * 0.018) continue; h = 5 + i * 10 + M.sin((x + p.cx * 0.5) * 0.055 + t * 1.3 + i * 1.7) * 5 + M.sin(x * 0.13 - t * 0.9 + i) * 2.4; y = h + M.sin((x + 9 + p.cx * 0.5) * 0.055 + t * 1.3 + i * 1.7) * 1.2;
       w = 5 + n * 7; p.K.fill(g, m[i < 2 ? 4 : i < 5 ? 3 : 2], x, y, w, 1); if (i < 4 && n > 0.62) p.K.fill(g, m[i < 2 ? 5 : 4], x + 2, y + 1, w * 0.5, 1); }
   }
   function reach(g, p, r) { var y, w; g.beginPath(); for (y = -M.floor(r); y < r; y += 2) { w = M.sqrt(r * r - y * y) * (0.8 + 0.3 * G.h(y >> 1, p.v, 91)) + 2; g.rect(M.round(p.mx - w), p.fy + y, M.round(w * 2), 2); } }      // how far the light has come: in long low strokes
   var place = R.Grit.place({
     id: 'leak', bounds: [0, 360], flakes: 0, wind: 0, rush: function (p) { var m = p.m; return [m[0], m[0], m[2], m[4], m[6]]; },
-    build: function (K) { function up(L) { return K.sheets(300, 324, function (x, y, v) { return above(K, x, y, v, L); }); } return { up0: up(0), up1: up(1), up2: up(2), pour: K.sheets(64, 128, function (x, y, v) { return pour(K, x, y, v, false); }), pourD: K.sheets(64, 128, function (x, y, v) { return pour(K, x, y, v, true); }), down: K.sheets(300, 324, function (x, y, v) { return below(K, x, y, v); }), stone: K.sheets(300, 200, function (x, y, v) { return stones(K, x, y, v); }) }; },
+    build: function (K) { function up(L) { return K.sheets(300, 324, function (x, y, v) { return above(K, x, y, v, L); }); } function down(L) { return K.sheets(300, 324, function (x, y, v) { return below(K, x, y, v, L); }); } return { up0: up(0), up1: up(1), up2: up(2), pour: K.sheets(64, 128, function (x, y, v) { return pour(K, x, y, v, false); }), pourD: K.sheets(64, 128, function (x, y, v) { return pour(K, x, y, v, true); }), down0: down(0), down1: down(1), down2: down(2), stone: K.sheets(300, 200, function (x, y, v) { return stones(K, x, y, v); }) }; },
     back: function (p) {
       var o = p.o, g = p.g, s = cosO(o), lit = num(o.lit, 1); p.mx = M.round(90 - (p.cx - 90) * 0.22); if (lit < 1 || M.abs(s) < 1 || p.fy > 288) p.K.fill(g, INK, 0, 0, 180, 700); if (lit < 0.02) return;
       g.save(); if (lit < 1) { reach(g, p, lit * lit * 240); g.clip(); }
@@ -256,8 +263,8 @@
       for (x = 0; x < SW; x++) {
         w = x + 110 - l; i = w | 0; if (i < 0 || i > 399 || !(H = sTop[i]) || y > H) continue; b = sBrk[i] * (0.4 + 1.3 * y / H); n = H - y;
         st = K.st((y - FL) * 0.62 | 0, (x + ex + e) * 1.5 | 0); q = K.fl((x + ex + e) * 0.9 | 0, (y - FL * 0.6) * 0.7 | 0);
-        if (q < 0.07 + b * 0.62 && n > 2) continue; if (n < 9 && q < 0.3 + b * 0.4) continue;                                                // through it
-        a = n < 3 + 7 * q ? 6 : st > 0.8 ? 6 : st > 0.66 ? 5 : st > 0.56 ? 3 : st > 0.47 ? 2 : 0; if (y < 5 && st > 0.4) a = 6;
+        if (q < 0.02 + b * 0.5 && n > 2) continue; if (n < 9 && q < 0.2 + b * 0.4) continue;                                                // through it
+        a = n < 3 + 7 * q ? 6 : st > 0.42 ? 6 : st > 0.34 ? 5 : st > 0.3 ? 3 : 0; if (y < 5 && st > 0.4) a = 6;
         su[(SH - 1 - y) * SW + x] = TONE[a]; if (st < 0.6 && q > 0.2 && (o = y * 0.8 | 0) < SH) su[(SH + o) * SW + x + (x > 1 && x < 178 ? (y >> 2 & 1) : 0)] = TONE[st > 0.5 ? 3 : 0];
       }
     }
