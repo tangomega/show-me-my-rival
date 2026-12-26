@@ -38,6 +38,8 @@
   }
   function lock(sc) { if (sc.stage.lock) sc.stage.lock({ size: 'wide', gap: GAP[sc.L.n - 1] || 0 }); }      // the camera never moves in this form
   // His great moments: in soot and bone (src/rooms/liar_*.js) on the detailed stage, else in the flat look.
+  // The rooms of the first six fights by name, in the order this run took them; null where the run does not say (a stage opened by itself).
+  function roomNames(run) { return [0, 1, 2, 3, 4, 5].map(function (i) { var d = run.order && run.order.length > 6 && R.Fights.all[run.order[i]]; return d && !d.seven && d.name || null; }); }
   function has(sc, name) { return !!(sc.stage && sc.stage.classic && R.Liar7 && R.Liar7.acts[name]); }
   function* act(sc, name, o, stay) {
     if (has(sc, name)) { sc.wide = 1; yield* R.Liar7.act(sc.stage, name, o, stay); if (!stay) sc.wide = 0; }
@@ -400,12 +402,17 @@ lock(sc);
         }
       },
       // The stage is over, won or lost: a lie that was thrown is never thrown again, one he did not get to throw moves on.
-      outro: function* (sc) {
+      outro: function* (sc, over) {
         var run = R.Game.run;
         glass(false); if (sc.stage.lock) sc.stage.lock(null);
         if (run && run.liar) R.Liar.told(run.liar, sc.F);
         // After the blow that ends the whole fight the mask comes off. ('seven' calls this outro in its last stage only.)
-        if (run && run.seven && has(sc, 'unmask')) { sc.hud = false; yield* act(sc, 'unmask', {}, true); return; }
+        if (run && run.seven && has(sc, 'unmask')) {
+          var T = { a: null, b: null }, q = sc.rect; sc.hud = false; sc.taps = 0;
+          sc.cover = function (g) { if (T.a) R.Font.draw(g, T.a, R.Engine.W >> 1, q.y + q.h + 14, 8, { align: 'center' }); if (T.b) R.Font.draw(g, T.b, R.Engine.W >> 1, q.y + q.h + 28, 10, { align: 'center' }); };
+          yield* act(sc, 'unmask', { text: T, record: run.seven.endings.slice(0, 6), names: roomNames(run), blow: over && over.finisher, taps: function () { return sc.taps; } }, true);
+          sc.cover = null; if (over) over.told = true; return;
+        }
         if (R.Unmask && run && R.LiarStage.unmask && run.seven && sc.stage.show) { if (sc.stage.lock) sc.stage.lock(null); yield* R.LiarStage.unmask(sc, api(sc, null)); }      // the seven rooms fall over like cards
         if (R.Unmask && run && (run.seven || run.fight >= run.order.length - 1)) yield* R.Unmask.play(sc, { open: edgeOn, pose: 'kneel' });
         else yield 0;
@@ -415,5 +422,5 @@ lock(sc);
     });
   }
   for (var n = 1; n <= 7; n++) make(n);
-  var form = R.Seven && R.Seven.form && R.Seven.form('liar'); if (form) form.won = function* (sc, over, won) { if (sc.stage && sc.stage.classic) { if (has(sc, 'won')) var le = lieNow(), nx = (won.step || sc.L.n) + 1; if (le) le.entered = Math.max(le.entered | 0, nx); yield* act(sc, 'won', { n: won.step || sc.L.n, size: Math.round((won.size || 0) * 2), blow: won.blow || 'S' }, true); } else yield* R.LiarStage.won(sc, over, won); };      // what a won stage pays (FIGHT7.md)
+  var form = R.Seven && R.Seven.form && R.Seven.form('liar'); if (form) form.won = function* (sc, over, won) { if (sc.stage && sc.stage.classic) { var le = lieNow(), nx = (won.step || sc.L.n) + 1, nxt = sc.def.plan && sc.def.plan.stages[won.n], back = !!(nxt && nxt.kind === 'slip'); if (le && !back) le.entered = Math.max(le.entered | 0, nx); yield* act(sc, 'won', { hold: back, n: won.step || sc.L.n, size: Math.round((won.size || 0) * 2), blow: won.blow || 'S' }, true); } else yield* R.LiarStage.won(sc, over, won); };      // what a won stage pays (FIGHT7.md)
 })(globalThis.RIVAL = globalThis.RIVAL || {});

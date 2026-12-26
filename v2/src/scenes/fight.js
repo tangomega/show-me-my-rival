@@ -152,7 +152,8 @@
       sfx('final_blow'); yield 0.9;
       if (def.outro) yield* def.outro(sc, over);
       if (def.ends !== false) {
-        if (R.Karma && R.Karma.ending) ending = yield* R.Karma.ending(sc, { blow: over.finisher, room: def.id, endings: run ? run.endings.slice() : [] });
+        if (over.told) { ending = { blow: over.finisher, cost: null }; R.Bus.emit('karma.ending', { blow: over.finisher, room: def.id, endings: (run ? run.endings : []).concat(over.finisher), cost: null }); }      // a form's own last scene has already shown what the last blow did
+        else if (R.Karma && R.Karma.ending) ending = yield* R.Karma.ending(sc, { blow: over.finisher, room: def.id, endings: run ? run.endings.slice() : [] });
         else ending = yield* plainEnding(over);
       }
     } else {
