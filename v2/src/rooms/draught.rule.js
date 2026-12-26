@@ -19,7 +19,7 @@
     fact: function (F, k) { return k === 'G' ? F.edge === 'p' ? ['HIM: EDGE', true] : ['YOU: EDGE', false] : F.edge === 'r' ? F.stones <= 1 ? ['HE FALLS', true] : ['STONE, ' + N.weight(F, 'p', k), true] : ['HITS ' + N.weight(F, 'p', k), false]; },
     foot: function (F) { return F.edge === 'p' ? F.stones <= 1 ? 'YOU STAND ON THE LAST STONE' : 'YOUR EDGE. A GUARD TURNS IT' : 'HIS EDGE. A GUARD SAVES HIM'; },
     told: function (r, F, head) {
-      var s = head + '. ' + (r.won === 'p' ? 'HE LOSES ' : 'YOU LOSE ') + r.dmg; if (r.ev.indexOf('turn') >= 0) return s + '. THE WIND TURNS: ' + (F.edge === 'p' ? 'YOU ARE' : 'HE IS') + ' AT THE EDGE';
+      var s = head + '. ' + (r.won === 'p' ? 'HE LOSES ' : 'YOU LOSE ') + r.dmg; if (r.ev.indexOf('turn') >= 0) return s + '. ' + (F.edge === 'p' ? 'YOUR' : 'HIS') + ' EDGE NOW';
       return r.ev.indexOf('stone') < 0 ? s : s + (F.stones <= 0 ? '. THE LAST STONE GOES' : '. A STONE BREAKS');
     },
     top: function (g, F, y, sc, U) {

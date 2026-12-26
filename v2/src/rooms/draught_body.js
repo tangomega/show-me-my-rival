@@ -1,6 +1,8 @@
 // SHOW ME MY RIVAL 2.0 - his body in the Draught ('draught'): broad and heavy under a mantle, a straight sword longer than he is tall, and a cloak like a black flag. The flag is the largest arrow in the picture: it says where the wind goes.
 // Cloak and scarf are not left to the cloth of the rig (a cloak that streams there is only a line): they are laid out here row by row, each row in the wind of a moment ago, so a turn of the wind runs through them like a whip.
 // They answer the wind of the room (R.Fort.draught.wind), his own speed, and a fall. The rig's cloth (his coat, all of yours) gets the same wind from the place.
+// THE CLOAK MAKES ROOM (S.o.cape, read here before every picture, eased): undefined = by itself: when you are within 64 of him (88 while a blow runs) on the side it streams to, it goes up over his shoulder, shorter, and the sky stays open between the two trunks.
+//   A move may say it: 0 it streams free, whoever is under it    1 up and short    2 it hangs close behind his own back, whatever the wind does (grips, wrestling, two bodies going round).  Set it back to undefined (or delete it): the end of a move of draught_his.js does.
 // All clips of 'rival' work. His own, all quiet (no blow in them), feet at 0 0 unless said:
 //   dr_mast    he hangs on his planted sword with both hands, all his weight in the wind      dr_pull   he draws it out of the stone, a long heave, ends with the blade up behind him
 //   dr_trail   walks, the sword dragged behind him over the stone (loop)                      dr_brace  low and wide, both hands on the hilt, the point ahead of him on the ground
@@ -14,25 +16,29 @@
   if (!G.visage) return;
 
   // ------------------------------------------------------------------ the wind he stands in: written by live() before every picture, read by the flag
-  var HN = 26, now = { w: 0, x: null, y: null, floor: -999 };
+  var HN = 26, now = { w: 0, x: null, y: null, floor: -999, up: 0, wrap: 0 };
+  function room(o, a, w) {      // 0..1: how much you are under it
+    var S = R.Fort.draught && R.Fort.draught.stage && R.Fort.draught.stage(), L = S && S.st && a === S.V ? S.P : null, x, n; if (o.cape !== undefined && o.cape !== null) return o.cape === 1 ? 1 : 0;
+    if (!L || L.hidden || L.sink || L.y - a.y > 30 || a.y - L.y > 50) return 0; n = S.busy ? 88 : 64; x = (L.x - a.x) * (w < 0 ? -1 : 1); return x < -6 || x > n ? 0 : M.min(1, (n - x) / 12) * M.min(1, M.abs(w) * 1.6);
+  }
   function live(P, s, a) {
     var o = R.Fort.rooms.draught && R.Fort.rooms.draught.o, D = R.Fort.draught, w = D && o && o.wind !== undefined ? D.wind(o) : 0, dir = a.flip ? -1 : 1, q = s.flag, vx, vy, dt, i, k, t = s.time;
-    if (!q || s.first) { q = s.flag = { x: new Float32Array(HN), y: new Float32Array(HN), t: t, ax: a.x, ay: a.y, wx: 0, wy: 0, acc: 0, w: 0 }; q.x.fill(w); }
+    if (!q || s.first) { q = s.flag = { x: new Float32Array(HN), y: new Float32Array(HN), t: t, ax: a.x, ay: a.y, wx: 0, wy: 0, acc: 0, w: 0, up: o ? room(o, a, w) : 0, wrap: 0 }; q.x.fill(w); }
     dt = t - q.t; if (dt < 0 || dt > 0.2) dt = 0; if (dt > 0) {
       vx = (a.x - q.ax) / dt; vy = (a.y - q.ay) / dt; if (M.abs(a.x - q.ax) > 40) vx = 0; if (M.abs(a.y - q.ay) > 40) vy = 0; k = M.min(1, dt * 14);
       q.wx += (w * 1.05 - M.max(-1.6, M.min(1.6, vx / 210)) - q.wx) * k; q.wy += (M.max(-0.6, M.min(1.8, vy / 200)) - q.wy) * k;      // wy > 0: he falls, it stands up over him
       q.acc += dt; while (q.acc > 0.0125) { q.acc -= 0.0125; for (i = HN - 1; i > 0; i--) { q.x[i] = q.x[i - 1]; q.y[i] = q.y[i - 1]; } q.x[0] = q.wx; q.y[0] = q.wy; }
-      q.w += (w * dir - q.w) * M.min(1, dt * 9);
+      q.w += (w * dir - q.w) * M.min(1, dt * 9); if (o) { q.up += (room(o, a, w || q.wx) - q.up) * M.min(1, dt * 16); q.wrap += ((o.cape === 2 ? 1 : 0) - q.wrap) * M.min(1, dt * 16); }
     }
-    q.t = t; q.ax = a.x; q.ay = a.y; now.q = q; now.dir = dir; now.low = a.y > 2; now.floor = a.y > 2 || o && o.left !== undefined && (a.x < o.left - 3 || a.x > o.right + 3) ? -999 : a.y; now.k = s.time;
+    q.t = t; q.ax = a.x; q.ay = a.y; now.q = q; now.dir = dir; now.up = q.up; now.wrap = q.wrap; now.low = a.y > 2; now.floor = a.y > 2 || o && o.left !== undefined && (a.x < o.left - 3 || a.x > o.right + 3) ? -999 : a.y; now.k = s.time;
     if (a.clip === 'idle' || a.clip === 'dr_mast' || a.clip === 'walk') { P[2] -= q.w * 2.2; P[3] -= M.abs(q.w) * 0.6; P[0] -= q.w * 0.8; }      // he leans into it
   }
 
   // rows run out from the shoulders. x y z: where it is tied (a line of two points), len, w0 w1 its width there and at the end, lag how late the end is, amp how it beats
   function stream(g, ax, ay, bx, by, len, w1, lag, amp, sp, hang, ph) {
-    var N = g.N, K = G.K, C0 = g.C, i, j, o, v, dx, dy, L, x = (ax + bx) / 2, y = (ay + by) / 2, q = now.q, d = now.dir || 1, st = len / (N - 1), w0 = M.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by)), nx, ny, f, u, w, b, t = K.t, pnx = 0, pny = 1, sgn;
+    var N = g.N, K = G.K, C0 = g.C, i, j, o, v, dx, dy, L, x = (ax + bx) / 2, y = (ay + by) / 2, q = now.q, d = now.dir || 1, st = len / (N - 1), w0 = M.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by)), nx, ny, f, u, w, b, t = K.t, pnx = 0, pny = 1, sgn, up = now.up * (len > 45 ? 1 : 0.8), wr = now.wrap; st *= 1 - 0.2 * up - 0.3 * wr; w1 *= 1 - 0.45 * up - 0.45 * wr; w0 *= 1 - 0.25 * up;
     for (i = 0; i < N; i++) {
-      v = i / (N - 1); f = M.min(HN - 1, v * lag) | 0; dx = q ? q.x[f] * d : 0; dy = (q ? q.y[f] : 0) - hang * (q ? M.max(0.16, 1 - M.abs(q.x[f])) : 1) * (0.6 + 0.4 * v); L = M.sqrt(dx * dx + dy * dy) || 1; b = M.min(1.25, L); dx /= L; dy /= L;
+      v = i / (N - 1); f = M.min(HN - 1, v * lag) | 0; dx = q ? q.x[f] * d : 0; dy = (q ? q.y[f] : 0) - hang * (q ? M.max(0.16, 1 - M.abs(q.x[f])) : 1) * (0.6 + 0.4 * v); if (up > 0.02) { L = M.abs(dx); dy = dy * (1 - up) + up * (0.2 + 0.8 * M.min(1, L)) * (0.8 + 0.3 * v); } if (wr > 0.02) { dx = dx * (1 - wr) - 0.3 * wr * (1 - v); dy = dy * (1 - wr) - wr; } L = M.sqrt(dx * dx + dy * dy) || 1; b = M.min(1.25, L); dx /= L; dy /= L;
       f = M.sin(t * sp - v * 5.2 + ph) * amp * v * (0.35 + 0.65 * b) + M.sin(t * sp * 1.7 - v * 9 + ph * 2) * amp * 0.35 * v * b; nx = -dy; ny = dx; if (nx * pnx + ny * pny < 0) { nx = -nx; ny = -ny; } pnx = nx; pny = ny;
       if (i) { x += dx * st * (0.75 + 0.25 * M.min(1, b)); y += dy * st * (0.75 + 0.25 * M.min(1, b)); } u = M.min(1, v * 2.6); u = u * u * (3 - 2 * u);
       w = (w0 + (w1 - w0) * M.pow(v, 0.7)) * (0.86 + 0.16 * M.sin(t * sp * 0.8 - v * 6 + ph)) / 2;
@@ -99,7 +105,7 @@
   clip('dr_mast', [900, 900], { loop: true, fast: 0.16 }, [
     { h: [-9, 13.4], n: [-3, 24], b: -1, f: [1, 0], g: [-13, 0], a: [8.2, 30.4], s: -90, w: [8.8, 34.6], o: [7.8, 26.6], of: 1, r: -12 }, { h: [-9.4, 12.8], n: [-3.6, 23.4], b: -1.2, f: [1, 0], g: [-13, 0], a: [8.2, 30.2], s: -90, w: [8.8, 34.6], o: [7.8, 26.4], of: 1, r: -15 }]);
   clip('dr_pull', [260, 420, 130, 170, 400], { fast: 0.12 }, [
-    { h: [-1, 12], n: [3.4, 22], b: -1.6, f: [6.6, 0], g: [-7, 0], a: [8.4, 26], s: -90, o: [8.2, 23], of: 1, r: -14 }, { h: [0, 9.6], n: [4, 19.6], b: -2, f: [7.4, 0], g: [-8.4, 0], a: [8.6, 23], s: -90, o: [8.4, 20], of: 1, r: -20 },
+    { h: [-1, 12], n: [3.4, 22], b: -1.6, f: [6.6, 0], g: [-7, 0], a: [8.4, 26], s: -90, w: [8.8, 34.6], o: [8.2, 23], of: 1, r: -14 }, { h: [0, 9.6], n: [4, 19.6], b: -2, f: [7.4, 0], g: [-8.4, 0], a: [8.6, 23], s: -90, w: [8.8, 34.6], o: [8.4, 20], of: 1, r: -20 },
     { h: [-2, 15.6], n: [-2.4, 27], b: 1.6, f: [7, 0], g: [-8, 0], a: [6, 38], s: -76, o: [6.6, 35], of: 1, r: 16 }, { h: [-3, 14], n: [-4, 25.4], b: 1.6, f: [8, 0], g: [-9, 0], a: [-3, 37], s: 96, e: 1, o: [-1, 35], oe: 1, r: 10 },
     { h: [-3, 13], n: [-2, 24], b: 0.6, f: [8.6, 0], g: [-9.6, 0], a: [-8, 27], s: 148, e: 1, o: [7, 21], fg: 1, r: -4 }]);
   clip('dr_trail', [190, 190, 190, 190], { loop: true, fast: 0.12 }, [

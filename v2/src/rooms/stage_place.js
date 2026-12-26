@@ -12,7 +12,8 @@
 //   spotX  world x, null: between the two; the lamp follows with a lag (if the light was out it is there at once).  spotR its radius, 0 = off.  spotFast how quickly it follows (7; 99 at once)
 //   foot   0..1  the footlights along the edge.  footOut [world x, ...] lamps that are gone (kicked)      dark 0 | 1 nothing at all is lit
 // The giant shadow on the scenery (it is him, larger and late)
-//   shadow 0 | 1 there or not.  shWho 'r' 'p' whose.  shZ how large (1.85).  shLag seconds late (0.16).  shX world x (null: behind him, drawn towards the middle of the light, so that it is read against it).  shFlip true / false (null: as he is)
+//   shadow 0 | 1 there or not. One black, in the light and out of it.  shWho 'r' 'p' whose.  shZ how large (2.1).  shLag seconds late (0.16).  shX world x (null: at his back, away from you, so that the light between you stays clean).  shFlip true / false (null: as he is)
+//   shPale 1: still a grey one, in strokes (before it wakes)
 //   shPose the name of a clip: the shadow plays that by itself, whatever he does ('' = it copies him).  shF hold this frame of it (null: it runs).  shWhoP: the body of that clip ('actor')
 // What scenery does
 //   wob    0..1  it was hit: the flats shake from the top; runs out by itself
@@ -114,10 +115,10 @@
   }
 
   // ---------------------------------------------------------------- the giant shadow: the body as it was a moment ago, two and a bit times as large, torn at the edge
-  var SHW = 190, SHH = 200, sh = { ring: [], at: 0, own: { t: 0, x: 0, y: 0, flip: false, rate: 1, seg: 0, f0: 0, f1: 0, pre: 0, hurt: 0, alpha: 1, mask: '', clip: '', who: 'actor' }, cv: [null, null, null], hue: 0, two: false, x: 0, on: false, t: -9, lx: 0, ly: 0, w: 0, h: 0 };
+  var SHW = 190, SHH = 200, sh = { ring: [], at: 0, own: { t: 0, x: 0, y: 0, flip: false, rate: 1, seg: 0, f0: 0, f1: 0, pre: 0, hurt: 0, alpha: 1, mask: '', clip: '', who: 'actor' }, cv: null, off: 0, x: 0, on: false, t: -9, lx: 0, ly: 0, w: 0, h: 0 };
   function keep(a, t) { var s = a.rig7, q, n; if (!s || s.who !== a.who || !(s.rx1 >= s.rx0)) return null; q = sh.ring[sh.at = (sh.at + 1) % 40] || (sh.ring[sh.at] = { d: null }); q.w = s.rx1 - s.rx0 + 1; q.h = s.ry1 - s.ry0 + 1; n = q.w * q.h; if (!q.d || q.d.length < n) q.d = new Uint8Array(M.max(n, 9000)); q.d.set(s.raw.subarray(0, n)); q.D = s.d; q.x0 = s.rx0 - G.X0; q.y0 = s.ry0 - G.Y0; q.dir = s.dir; q.x = a.x; q.y = a.y; q.t = t; return q; }
   function shade(p, S, dt) {
-    var o = p.o, who = o.shWho === 'p' ? S.P : S.V, t = p.t, q = null, i, b, z = o.shZ || 1.85, x, y, u, w, k, c, g, id, px, X, Y, dir, ox, m, n, v, r0, r1; sh.on = false; if (!o.shadow || o.bare > 0.5 && !o.shPose || o.turned) return;
+    var o = p.o, who = o.shWho === 'p' ? S.P : S.V, t = p.t, q = null, i, b, z = o.shZ || 2.1, x, y, u, w, k, c, g, X, Y, dir, ox, m, v, r0, r1, ink, thread, B, X0, Y0; sh.on = false; if (!o.shadow || o.bare > 0.5 && !o.shPose || o.turned) return;
     if (o.shPose) {
       k = sh.own; b = o.shWhoP || 'actor'; if (k.clip !== o.shPose || k.who !== b) { k.who = b; k.clip = o.shPose; k.t = 0; k.def = R.Art.anim(k.who, k.clip) || R.Art.anim(k.who, 'idle'); if (!k.def) return; } else k.t += dt * 1000; if (o.shF !== null && o.shF !== undefined) { for (k.t = 0, i = 0; i < o.shF && i < k.def.n; i++) k.t += k.def.dur[i]; k.t += k.def.dur[M.min(k.def.n - 1, o.shF)] * 0.5; }
       k.x = o.shX === null || o.shX === undefined ? who.x : o.shX; k.flip = o.shFlip === null || o.shFlip === undefined ? !!who.flip : !!o.shFlip; b = G.K; G.advance(k, t + 100); q = keep(k, t);
@@ -125,29 +126,30 @@
       if (who.hidden || !who.rig7) return; keep(who, t); w = t - (o.shLag === undefined ? 0.16 : o.shLag); for (i = 0; i < sh.ring.length; i++) { b = sh.ring[i]; if (b && b.t <= t + 0.001 && b.t > t - 0.6 && (!q || abs(b.t - w) < abs(q.t - w))) q = b; } sh.own.clip = '';
     }
     if (!q) return; dir = o.shPose || o.shFlip === null || o.shFlip === undefined ? q.dir : o.shFlip ? -1 : 1; ox = o.shX === null || o.shX === undefined || o.shPose ? q.x : o.shX;
-    x = dir > 0 ? q.x0 / q.D : -(q.x0 + q.w) / q.D; w = M.min(SHW, M.ceil(q.w / q.D * z) + 4); k = M.min(SHH, M.ceil(q.h / q.D * z) + 4); sh.x = o.shX === null || o.shX === undefined ? sp.x + (ox - sp.x) * (sp.r > 30 ? 0.42 : 1.1) : ox; sh.lx = M.round(x * z) - 2; sh.ly = M.round(q.y0 / q.D * z) - 2; sh.w = w; sh.h = k; r0 = (p.v * 41) & 127;
-    sh.hue = p.hue; sh.two = !p.hue && R.Grit.stain.k > 0 && R.Grit.stain.hue > 0;      // while a deed is being poured there are two pictures, and two shadows
-    for (c = 0; c < 3; c++) {
-      if (!sh.cv[c]) { sh.cv[c] = document.createElement('canvas'); sh.cv[c].width = SHW; sh.cv[c].height = SHH; sh.cv[c].g = sh.cv[c].getContext('2d'); sh.cv[c].dat = sh.cv[c].g.createImageData(SHW, SHH); sh.cv[c].u = new Uint32Array(sh.cv[c].dat.data.buffer); }
+    x = dir > 0 ? q.x0 / q.D : -(q.x0 + q.w) / q.D; w = M.min(SHW, M.ceil(q.w / q.D * z) + 4); k = M.min(SHH, M.ceil(q.h / q.D * z) + 4); c = who === S.V ? S.P : S.V; sh.off += ((who.x < c.x ? -1 : 1) * (S.busy ? 27 : 15) - sh.off) * M.min(1, dt * 6); sh.x = o.shX === null || o.shX === undefined ? ox + sh.off : ox; sh.lx = M.round(x * z) - 2; sh.ly = M.round(q.y0 / q.D * z) - 2; sh.w = w; sh.h = k; r0 = (p.v * 41) & 127;
+    if (!sh.cv) { c = sh.cv = document.createElement('canvas'); c.width = SHW; c.height = SHH; c.g = c.getContext('2d'); c.dat = c.g.createImageData(SHW, SHH); c.u = new Uint32Array(c.dat.data.buffer); }
+    m = sh.cv.u; ink = abgr(p.m[o.shPale ? 2 : 0]); thread = abgr(p.m[3]); r1 = q.D / z; B = who.hidden || !who.rig7 || who.rig7.who !== who.who ? null : who.rig7; if (B) { X0 = B.rx0 - G.X0; Y0 = B.ry0 - G.Y0; }      // black, and a dry thread along its edge that keeps hat, arm and blade apart from a dark wall
+    for (Y = 0; Y < k; Y++) for (X = 0; X < w; X++) {
+      x = (X - 2) * r1; y = (Y - 2) * r1; if (dir < 0) x = q.w - 1 - x; u = M.floor(x); v = M.floor(y); b = 0;
+      if (u >= -1 && v >= -1 && u < q.w && v < q.h) { x -= u; y -= v; b = (at(q, u, v) * (1 - x) + at(q, u + 1, v) * x) * (1 - y) + (at(q, u, v + 1) * (1 - x) + at(q, u + 1, v + 1) * x) * y; if (b > 0) b += (p.K.fl(X + r0, Y) - 0.5) * 0.4; }
+      if (b > 0.42 && B && near(B, B.dir * (sh.x + sh.lx + X - who.x) * B.d - X0, (sh.ly + Y - who.y) * B.d - Y0, 2 * B.d)) b = 0.03;      // a seam of light round him, or he drowns in it
+      m[Y * SHW + X] = b > 0.42 ? (o.shPale && p.K.st(X * 2 + r0, Y) > 0.72 ? thread : ink) : b > 0.02 && p.K.st(X * 2 + r0, Y) > 0.3 ? thread : 0;
     }
-    c = p.K.HUES[R.Grit.stain.hue || 0]; px = [abgr(p.m[0]), abgr(p.m[2]), abgr(p.m[3]), abgr(c[2]), abgr(c[3])]; m = sh.cv[0].u; n = sh.cv[1].u; g = sh.cv[2].u; r1 = q.D / z;
-    for (Y = 0; Y < k; Y++) { y = (Y - 2) * r1; for (X = 0; X < w; X++) {
-      x = (X - 2) * r1; if (dir < 0) x = q.w - 1 - x; u = M.floor(x); v = M.floor(y); i = Y * SHW + X; b = 0;
-      if (u >= -1 && v >= -1 && u < q.w && v < q.h) { x -= u; y = (Y - 2) * r1 - v; b = (at(q, u, v) * (1 - x) + at(q, u + 1, v) * x) * (1 - y) + (at(q, u, v + 1) * (1 - x) + at(q, u + 1, v + 1) * x) * y; b += (p.K.fl(X + r0, Y) - 0.5) * 0.7; y = (Y - 2) * r1; }
-      if (b > 0.5) { c = p.K.st(X * 2 + r0, Y) > 0.72 ? 2 : 1; m[i] = px[0]; n[i] = px[c]; g[i] = px[c + 2]; } else m[i] = n[i] = g[i] = 0;
-    } }
-    for (c = 0; c < (sh.two ? 3 : 2); c++) { g = sh.cv[c].g; g.putImageData(sh.cv[c].dat, 0, 0, 0, 0, w, k); } sh.on = true;
+    sh.cv.g.putImageData(sh.cv.dat, 0, 0, 0, 0, w, k); sh.on = true;
   }
+  function on(B, x, y) { x = M.round(x); y = M.round(y); var w = B.rx1 - B.rx0 + 1; return x >= 0 && y >= 0 && x < w && y <= B.ry1 - B.ry0 && B.raw[y * w + x] > 0; }
+  function near(B, x, y, r) { return on(B, x, y) || on(B, x - r, y) || on(B, x + r, y) || on(B, x, y - r) || on(B, x, y + r); }
   function at(q, x, y) { return x >= 0 && y >= 0 && x < q.w && y < q.h && q.d[y * q.w + x] ? 1 : 0; }
   function abgr(c) { var q = R.Pal.rgb[c]; return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }
 
   // ---------------------------------------------------------------- once for each picture: what runs by itself
-  var sp = { x: 180, r: 0 }, lt = 0, land = -9;
+  var sp = { x: 180, r: 0 }, lt = 0, land = -9, told = 0;
   function run(p) {
     var o = p.o, S = ST, dt = p.t - lt, x; if (dt === 0) return; if (!(dt > 0 && dt < 0.3)) dt = dt < 0 || dt > 0.3 ? 0.016 : dt; lt = p.t; if (land > p.t) land = -9;
     x = o.spotX === null || o.spotX === undefined ? (S ? (S.P.x + S.V.x) / 2 : 180) : o.spotX; if (sp.r < 6) sp.x = x; sp.x += (x - sp.x) * M.min(1, dt * (o.spotFast || 7)); sp.r = o.dark ? 0 : o.spotR;
     if (o.setK < 1) { if (o.setT === o.set && o.setK === 0 && !o.again) o.setK = 1; else { o.setK = M.min(1, o.setK + dt / 0.45); if (o.setK >= 1) { if (o.set && o.set !== o.setT && o.was.indexOf(o.set) < 0) o.was += o.set; o.set = o.setT; o.rip.length = 0; o.wob = 1; land = p.t; bang(S); } } }
-    if (o.wob > 0) o.wob = M.max(0, o.wob - dt * 1.3); if (o.clap > 0) o.clap = M.max(0, o.clap - dt * 1.6); if (S) shade(p, S, dt);
+    if (o.wob > 0) o.wob = M.max(0, o.wob - dt * 1.3); if (o.clap > 0) o.clap = M.max(0, o.clap - dt * 1.6); if (S) shade(p, S, dt); x = R.Scenes.nfight;
+    if (x && x.line && /CURTAIN$/.test(x.line)) { if ((told += dt) > 1.1) x.line = null; } else told = 0;      // it has been read; the end belongs to the picture
   }
   function bang(S) { H.sfx('thud', 0.6, 1); H.sfx('wood', 0.7, 0.9); if (S) { S.kit.shake(3.4); } }
 
@@ -158,8 +160,8 @@
     n = 14; for (i = 0; i < n; i++) { a = M.floor(i * h / n); b = M.floor((i + 1) * h / n); s = wob > 0.03 ? M.round(sin(t * 31 - i * 0.12) * wob * 5 * (1 - i / n)) : 0; if (M.round(b * k) > M.round(a * k)) g.drawImage(cv, 0, a, w, b - a, x + s, y - M.round((h - a) * k), w, M.max(1, M.round((h - a) * k) - M.round((h - b) * k))); }
   }
   function ropes(p, xs, y, c) { for (var i = 0; i < xs.length; i++) p.K.fill(p.g, c, xs[i] - p.cx, y - 260, 1, 260); }
-  function scene(p, kind, lit, dy, k) {                                // one set, dy above its place, k its height as it goes down
-    var o = p.o, q = p.q, x = -OFF - p.cx, y = p.fy + dy, w = o.wob, t = p.t, i, g = p.g, m = p.m, mx, my, a;
+  function scene(p, kind, lit, dy, k, dx) {                            // one set, dy above its place, dx beside it, k its height as it goes down or up
+    var o = p.o, q = p.q, x = -OFF - p.cx + (dx || 0), y = p.fy + dy, w = o.wob, t = p.t, i, g = p.g, m = p.m, mx, my, a;
     if (kind === 'S') {
       put(p, im(q.sky, p, lit), x, y, W, UP, k, w * 0.6); a = t * 0.9;
       put(p, im(q.wv[0], p, lit), x - 50 + sin(a) * 16, y - 26 + sin(a * 1.7) * 3, 540, 96, k, w); put(p, im(q.wv[1], p, lit), x - 74 - sin(a + 0.6) * 20, y - 9 + sin(a * 1.6 + 2) * 3, 540, 78, k, w); put(p, im(q.wv[2], p, lit), x - 40 + sin(a + 1.4) * 14, y, 540, 40, k, w * 0.5);
@@ -179,7 +181,7 @@
     if (o.turned) { p.g.drawImage(im(q.hall, p, lit || o.house > 0.5), x, p.fy - UP); return; }
     if (o.bare > 0) p.g.drawImage(im(q.brick, p, lit || o.house > 0.5), x, p.fy - UP); else p.g.drawImage(im(q.back, p, lit), x, p.fy - UP);
     k = M.cos(M.min(1, o.bare / 0.6) * M.PI / 2); if (o.bare < 0.6) { wings(p, lit); if (o.set) scene(p, o.set, lit, 0, k); }
-    if (o.setK < 1 && o.setT) { e = 1 - o.setK * o.setK; scene(p, o.setT, lit, -M.round(e * 250), 1); }
+    if (o.setK < 1 && o.setT) { e = 1 - o.setK * o.setK; if (o.setT === 'S') scene(p, 'S', lit, 0, 1, M.round(e * 380)); else if (o.setT === 'F') scene(p, 'F', lit, 0, 1 - e); else scene(p, o.setT, lit, -M.round(e * 250), 1); }      // the sea is pushed on from the wings, the wood is pulled up from the boards, the city falls
     if (o.tipUp > 0 && !(o.tip > 0)) put(p, im(q.one[o.tipKind || o.set || 'G'].face, p, lit), (o.tipX === null ? 180 : o.tipX) - 60 - p.cx, p.fy, FWD, FHT, o.tipUp, o.wob);
   }
   function disc(p, x, y, r, ry) { var g = p.g, i, a, q; g.beginPath(); for (i = 0; i < 72; i++) { a = i / 72 * M.PI * 2; q = 1 + (p.K.h(i, p.v, 23) - 0.5) * 0.06; g.lineTo(M.round(x + M.cos(a) * r * q), M.round(y + sin(a) * (ry || r) * q)); } g.closePath(); }
@@ -193,8 +195,8 @@
       lx = c[0] - 110; y = c[1] - 330;
       for (i = 0; i < 90; i++) { a = i < 24 ? (i & 1 ? 1 : -1) * (0.985 - K.h(i, p.v, 24) * 0.05) : (K.h(i, 1, 24) * 2 - 1) * 0.94; n = 0.1 + K.h(i, 2 + p.v, 26) * 0.66; w = n + 0.1 + K.h(i, 5 + p.v, 26) * 0.24; ex = c[0] + a * c[2] * 0.96; ey = c[1] - c[2] * 0.3; for (; n < w; n += 0.012) K.fill(g, m[i < 24 ? 3 : i % 3 ? 2 : 1], lx + (ex - lx) * n, y + (ey - y) * n, 1, 4); }
     }
-    if (sh.on) g.drawImage(sh.cv[0], 0, 0, sh.w, sh.h, M.round(sh.x - p.cx) + sh.lx, p.fy + sh.ly, sh.w, sh.h);
-    if (c[2] > 2) { g.save(); disc(p, c[0], c[1], c[2]); g.clip(); world(p, true); if (sh.on) g.drawImage(sh.cv[p.hue === sh.hue ? 1 : 2], 0, 0, sh.w, sh.h, M.round(sh.x - p.cx) + sh.lx, p.fy + sh.ly, sh.w, sh.h); g.restore(); }
+    if (c[2] > 2) { g.save(); disc(p, c[0], c[1], c[2]); g.clip(); world(p, true); g.restore(); }
+    if (sh.on) g.drawImage(sh.cv, 0, 0, sh.w, sh.h, M.round(sh.x - p.cx) + sh.lx, p.fy + sh.ly, sh.w, sh.h);
     if (o.curtainB > 0) curtain(p, o.curtainB, -2);
     a = p.t - land; if (a >= 0 && a < 0.8) for (i = 0; i < 26; i++) { x = K.h(i, 3, 27) * 360 - p.cx; w = (3 + K.h(i, 4, 27) * 9) * (1 - a * 0.9); y = p.fy - a * (10 + K.h(i, 5, 27) * 50) * (1 - a * 0.5); K.fill(g, m[i % 3 ? 3 : 5], x + (x > c[0] ? 1 : -1) * a * 30, y - w * 0.5, w * 1.6, M.max(1, w * 0.6)); }
     if (top > -60) { x = -K.md(p.cx, 132); for (; x < 180; x += 132) g.drawImage(im(p.q.top, p, false), x, p.fy - 236 - 66); if (p.fy - 300 > 0) K.fill(g, m[0], 0, 0, 180, p.fy - 300); }
@@ -234,8 +236,8 @@
     },
     back: drawBack, floor: drawFloor, front: drawFront
   });
-  F.room('stage', { phrases: false, name: 'THE STAGE', arena: place, who: R.Rig7.BODY.actor ? 'actor' : 'r1', options: function () { return { set: '', setT: '', setK: 1, acts: 0, was: '', bare: 0, curtain: 0, curtainB: 0, spotX: null, spotR: 74, spotFast: 7, foot: 1, footOut: [], dark: 0, house: 0, clap: 0, turned: 0, shadow: 1, shWho: 'r', shPose: '', shWhoP: 'actor', shF: null, shX: null, shFlip: null, shZ: 1.85, shLag: 0.16, wob: 0, rip: [], tip: 0, tipUp: 0, tipX: null, tipKind: '', trap: 0, trapX: null }; }, walk: 'ac_strut', walkSpeed: 44, music: 'room_stage', text: {
-    look: 'HE BOWS TO THE EMPTY SEATS. NOBODY CLAPS.', says: '"WAS I GOOD?"',
+  F.room('stage', { phrases: false, name: 'THE STAGE', arena: place, who: R.Rig7.BODY.actor ? 'actor' : 'r1', options: function () { return { set: '', setT: '', setK: 1, acts: 0, was: '', bare: 0, curtain: 0, curtainB: 0, spotX: null, spotR: 74, spotFast: 7, foot: 1, footOut: [], dark: 0, house: 0, clap: 0, turned: 0, shadow: 1, shWho: 'r', shPose: '', shPale: 0, shWhoP: 'actor', shF: null, shX: null, shFlip: null, shZ: 2.1, shLag: 0.16, wob: 0, rip: [], tip: 0, tipUp: 0, tipX: null, tipKind: '', trap: 0, trapX: null }; }, walk: 'ac_strut', walkSpeed: 44, music: 'room_stage', text: {
+    says: '"WAS I GOOD?"',
     break: { act: 'YOU LET THE CURTAIN DOWN ON HIM.', after: ['IT DOES NOT GO UP AGAIN.', 'SOMEBODY SWEEPS THE STAGE.'] },
     letup: { act: 'YOU CLAP. ALONE, IN ALL THOSE SEATS.', after: ['HE TAKES OFF HIS HAT.', 'HE DOES NOT KNOW WHERE TO PUT IT.'] },
     betray: { act: 'YOU CLAP UNTIL HE BOWS. THEN THE BLADE.', after: ['HE HELD THE BOW FOR A LONG TIME.', 'THE SEATS ARE STILL EMPTY.'] } } });

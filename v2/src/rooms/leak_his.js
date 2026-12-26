@@ -10,7 +10,7 @@
   function rnd(a, b) { return a + M.random() * (b - a); }
 
   // ================================================================ the water: J the spouts
-  var X0 = -60, N = 480, J = new Float32Array(N), JV = new Float32Array(N), DN = 120, D = [], di = 0, wt = 0, calm = true;
+  var X0 = -60, N = 480, J = new Float32Array(N), JV = new Float32Array(N), LEAN = 0.5, LN = 0.5, DN = 120, D = [], di = 0, wt = 0, calm = true;
   while (D.length < DN) D.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, s: 1 });
   function poke(x, v) { R.Leak.ring(x, v / 130); }
   function drops(x, n, v, dir, spread, w) { var q, a; while (n-- > 0) { q = D[di = (di + 1) % DN]; a = (dir === undefined ? -PI / 2 : dir) + (M.random() - 0.5) * (spread || 1.2); q.on = true; q.x = x + rnd(-1, 1) * (w || 3); q.y = -1; q.vx = M.cos(a) * v * rnd(0.4, 1); q.vy = M.sin(a) * v * rnd(0.4, 1); q.s = M.random() < 0.4 ? 2 : 1; } calm = false; }
@@ -19,19 +19,15 @@
   function plunge(x, big) { jet(x, 6 + big * 12 | 0, 110 + 150 * big); poke(x, -140 - 220 * big); drops(x, 6 + 16 * big | 0, 120 + 130 * big, -PI / 2, 1.7, 8); }
   function flow(dt) {
     var i, q, live = 0;
-    for (i = 0; i < N; i++) if (J[i] > 0) { JV[i] += ((J[M.max(0, i - 4)] + J[M.min(N - 1, i + 4)]) / 2 - J[i]) * 45 * dt - 640 * dt; J[i] += JV[i] * dt; if (J[i] <= 0) { J[i] = 0; JV[i] = 0; if (i % 7 === 0) poke(i + X0, -20); } live = 1; }
+    for (i = 0; i < N; i++) if (J[i] > 0) { JV[i] += ((J[M.max(0, i - 4)] + J[M.min(N - 1, i + 4)]) / 2 - J[i]) * (JV[i] > 0 ? 45 : 8) * dt - (JV[i] > 0 ? 640 : 380 + 520 * G.h(i / 6 | 0, 5, 48)) * dt; J[i] += JV[i] * dt; if (J[i] <= 0) { J[i] = 0; JV[i] = 0; if (i % 7 === 0) poke(i + X0, -20); } live = 1; }
     for (i = 0; i < DN; i++) { q = D[i]; if (!q.on) continue; live = 1; q.vy += 440 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > 0) { q.on = false; if (q.s > 1) poke(q.x, -14); } }
     if (!live) calm = true;
   }
+  function tall(x) { var i = x - X0; return i < 1 || i > N - 2 ? 0 : (J[i - 1] + J[i] * 2 + J[i + 1]) / 4; }
+  function apart(x) { var i = x - X0; return i < 0 || i >= N || JV[i] > 40 ? 0 : (40 - JV[i]) / 420; }      // it falls to pieces, it does not shrink
   function water(p) {
-    var K = p.K, g = p.g, m = p.m, fy = p.fy, x, i, h, y, y1, e, n, c, q, b = M.floor(p.t * 10);
-    if (calm) return;
-    for (x = 0; x < 180; x++) {                                       // above: grey water with white threads running up in it and a torn white lip; below: the same in black
-      i = x + p.cx - X0; if (i < 1 || i >= N || (h = (J[i - 1] + J[i] * 2 + (J[i + 1] || 0)) / 4) < 1.5) continue;
-      K.fill(g, m[2], x, fy - h, 1, h); K.fill(g, INK, x, fy + 1, 1, h * 0.85); q = G.h(i >> 1, 3, 47);
-      for (y = -(p.t * 90 + q * 40) % 26, n = i; y < h; y += e + 7) { e = 6 + G.h(i, M.floor((y + p.t * 90) / 9), 31) * 16; if (q < 0.42) { if (q < 0.12) K.fill(g, INK, x, fy - M.min(h, y + e), 1, M.max(0, M.min(h, y + e) - M.max(0, y))); continue; } y1 = M.min(h, y + e); if (y1 <= M.max(0, y)) continue; c = M.max(0, y); K.fill(g, q > 0.72 ? m[6] : m[4], x, fy - y1, 1, y1 - c); if (q > 0.84) K.fill(g, m[3], x, fy + 1 + c * 0.85, 1, (y1 - c) * 0.85); }
-      n = 2 + G.h(i >> 1, b, 33) * 5; K.fill(g, m[6], x, fy - h - 1, 1, M.min(n, h)); if (G.h(i, b, 34) > 0.8) K.fill(g, m[6], x, fy - h - 4 - n, 1, 2);
-    }
+    var K = p.K, g = p.g, m = p.m, fy = p.fy, x, i, n, q; if (calm) return; LN += (LEAN - LN) * 0.2;
+    R.Leak.sea(p, tall, LN, apart);
     for (i = 0; i < DN; i++) { q = D[i]; if (!q.on) continue; x = q.x - p.cx; n = H.cl(M.abs(q.vy) * 0.02, 1, 5); K.fill(g, m[6], x, fy + q.y, q.s, n); K.fill(g, INK, x, fy - q.y * 0.9, q.s, n); }
   }
 
@@ -59,8 +55,8 @@
   function wide(a, b, f) { eye(H.cl(1 + (150 / (M.abs(a - b) + 56) - 1) * 0.66, 1, 1.4), (a + b) / 2, f || 7); }      // both of them in the picture
   function add(cell, id, flags, fn) {
     F.add(ID, cell, id, 'r', flags, function* (c, A, L, d, s) {
-      lend(s); s.fx.hook = hook; L.free = A.free = true; wide(A.x, L.x);
-      try { yield* fn(c, A, L, d); tilt(0, 9); wide(A.x, L.x, 9); yield 0.14; } finally { more.length = 0; st.rise = 0; o.late = o.thinR = o.noR = 0; A.under = L.under = false; if (!o.wrong) bound(L); bound(A); [A, L].forEach(function (a) { a.airborne = false; a.land = ''; a.hidden = false; if (a.y > 0) a.y = 0; }); }
+      lend(s); s.fx.hook = hook; LEAN = d * 0.8; L.free = A.free = true; wide(A.x, L.x);
+      try { yield* fn(c, A, L, d); tilt(0, 9); wide(A.x, L.x, 9); yield 0.14; } finally { more.length = 0; st.rise = 0; o.late = o.thinR = o.noR = 0; o.calm = false; A.under = L.under = false; if (!o.wrong) bound(L); bound(A); [A, L].forEach(function (a) { a.airborne = false; a.land = ''; a.hidden = false; if (a.y > 0) a.y = 0; }); }
     });
   }
   // you, hit: the blow counts now; where you go is the move's own affair
@@ -74,14 +70,14 @@
   // ================================================================ S: his Strike beats your Feint
   // He does not move. The one below him walks over, under your feet, and cuts the one below you; what is above only finds out.
   add('S', 'belowfirst', '', function* (c, A, L, d) {
-    var a, l, x = L.x, i; k.play(A, 'idle', 0.2); k.play(L, 'tell_F', 0.2); k.go(L, x - d * 8, 0.2); yield 0.2; k.play(L, 'dash', 0.1); k.go(L, x + d * 12, 0.16); sfx('whoosh_f', 1.2, 0.4); yield 0.16;
+    var a, l, x = L.x, i; o.calm = true; k.play(A, 'idle', 0.2); k.play(L, 'tell_F', 0.2); k.go(L, x - d * 8, 0.2); yield 0.2; k.play(L, 'dash', 0.1); k.go(L, x + d * 12, 0.16); sfx('whoosh_f', 1.2, 0.4); yield 0.16;
     a = own(A); tilt(-34, 5); eye(1.22, (A.x + L.x) / 2 + d * 4); k.play(a, 'tell_S', 0.26); sfx('plash', 0.5, 0.7); poke(A.x, 60); k.play(L, 'feint', 0.4); k.go(L, x - d * 2, 0.3, k.eIO); yield 0.26;
     k.play(a, 'dash', 0.12); k.go(a, x - d * 44, 0.2, k.eIn); sfx('water_rise', 0.7, 0.5); for (i = 0; i < 4; i++) { poke(a.x, 50); yield 0.05; }
-    l = o.wrong ? null : own(L); k.cut(a, 'strike', 0.08); k.go(a, x - d * 40, 0.08); yield 0.08;
-    sfx('hit', 0.45, 0.9); sfx('thunder', 1.6, 0.25); k.hold(0.08); poke(x, 190); if (l) { l.white = 60; l.hurt = 0.2; k.play(l, 'flung'); l.flip = d > 0; k.hop(l, x + d * 46, 26, 0.42); }
-    k.play(L, 'guard', 0.12, 0, 1); yield 0.2;                        // untouched. You have the time to see it
-    sfx('silence', 1, 0.3); strike(c, L, d); sfx('cut_big', 0.8, 0.9); wide(A.x, x + d * 58, 11); k.line(x - d * 30, -50, x + d * 24, -4, 4, 0.24, 23, 19); L.white = 60; k.play(L, 'flung'); L.flip = d > 0; k.hop(L, x + d * 46, 34, 0.44); jet(x, 9, 200);
-    yield 0.2; if (l) sfx('plash', 0.5, 0.6); tilt(-12, 5); k.play(a, 'land', 0.2); yield 0.24; fall(L, 0.8); if (l) bound(L); k.play(L, 'slam', 0.24, 1, 3); yield 0.16; yield* home(A, a); yield* up(L, L.x - d * 4, 0.3);
+    l = own(L); k.cut(a, 'strike', 0.08); k.go(a, x - d * 40, 0.08); yield 0.08; sfx('hit', 0.45, 0.9); sfx('thunder', 1.6, 0.25); k.hold(0.08); poke(x, 190); l.white = 60; l.hurt = 0.2; k.play(l, 'gutted', 0.2);
+    k.play(L, 'guard', 0.12, 0, 1); yield 0.22; sfx('silence', 1, 0.3); l.flip = d > 0; k.play(l, 'lk_drag'); k.go(l, x + d * 38, 0.5, k.eOut); yield 0.09;      // it is cut, and carried off. You stand there untouched. Then your feet go after it
+    strike(c, L, d); sfx('cut_big', 0.8, 0.9); sfx('yank', 0.5, 0.8); wide(A.x, x + d * 58, 11); k.line(x - d * 30, -50, x + d * 24, -4, 4, 0.24, 23, 19); L.white = 60; k.play(L, 'lk_drag'); L.flip = d > 0; L.y = 0; k.go(L, x + d * 38, 0.56, k.eOut);
+    for (i = 0; i < 10; i++) { jet(L.x - d * 12, 5, 150 - i * 11); drops(L.x + d * 8, 3, 130, d > 0 ? -0.7 : PI + 0.7, 0.6); if (i % 3 === 0) sfx('splash', 1.2 - i * 0.05, 0.45); yield 0.055; }      // on your back along the line, a wake on either side
+    tilt(-20, 5); S.go(S.mid + d * 14); yield* home(A, a); k.play(l, 'rise', 0.26); sfx('plash', 0.5, 0.6); yield 0.14; k.play(L, 'rise', 0.26); drops(L.x, 6, 70); yield 0.24; k.play(l, 'stand'); k.play(L, 'stand'); if (!o.wrong) bound(L); yield 0.1;      // it is up before you are
   });
 
   // He runs the blade along the waterline like a zipper, and the water stands up behind it, with you in it.
@@ -101,7 +97,7 @@
     var x = L.x, x0 = A.x, i; function him(p) { sunk(p, A, false, 1); if (A.y < 60) risen(p, A); }
     k.play(L, 'tell_F', 0.2); eye(1.15, (x + x0) / 2, 6); yield 0.14; k.play(A, 'idle', 0.1); k.lift(A, 70, 0.42, k.eIn); poke(A.x, -120); sfx('water_rise', 0.5, 0.8); yield 0.42; A.hidden = true; A.y = 0; drops(x0, 5, 70); poke(x0, 260); sfx('tick', 0.8, 0.7);
     k.play(L, 'dash', 0.1); k.go(L, x - d * 14, 0.16); yield 0.18; k.play(L, 'guard', 0.14, 0, 1); yield 0.16; L.flip = !L.flip; k.play(L, 'guard', 0.12, 0, 1); eye(1.4, L.x, 4); tilt(-46, 4); yield 0.22; L.flip = !L.flip; sfx('plash', 0.4, 0.4); yield 0.1;
-    sfx('silence', 1, 0.2); more.push(him); him.back = true; A.x = A.px = L.x - d * 9; A.flip = d < 0; k.play(A, 'lk_hold'); A.y = 178; A.airborne = true; k.lift(A, 88, 0.6, k.eOut); sfx('hunt_heart', 0.7, 0.8); for (i = 1; i <= 8; i++) { o.noP = i / 8; yield 0.05; } sfx('water_rise', 1, 0.8); yield 0.2;      // a long black thing, the right way up, where your reflection was
+    sfx('silence', 1, 0.2); o.calm = true; more.push(him); him.back = true; A.x = A.px = L.x - d * 9; A.flip = d < 0; k.play(A, 'lk_hold'); A.y = 178; A.airborne = true; k.lift(A, 88, 0.6, k.eOut); sfx('hunt_heart', 0.7, 0.8); for (i = 1; i <= 8; i++) { o.noP = i / 8; yield 0.05; } sfx('water_rise', 1, 0.8); yield 0.2;      // a long black thing, the right way up, where your reflection was
     k.lift(A, 60, 0.09, k.eIn); poke(L.x, 200); yield 0.09; k.cut(A, 'uppercut', 0.05); k.lift(A, 20, 0.05, k.eOut); yield 0.05; x = L.x; jet(x, 16, 380); poke(x, 460); drops(x, 34, 290, -PI / 2, 1.1, 8); strike(c, L, d); sfx('tide', 1.2); sfx('door_burst', 0.8, 0.8); sfx('cut_big', 1.1, 0.7); k.shake(6); k.kick(0, -7); tilt(8, 12); eye(1, x + d * 12, 12);
     k.play(L, 'flung'); k.go(L, x + d * 26, 0.3); k.lift(L, -122, 0.3, k.eOut); yield 0.06; more.length = 0; A.hidden = false; k.lift(A, -46, 0.26, k.eOut); o.noP = 0; yield 0.26; k.play(L, 'undone', 0.4); yield* k.slowmo(0.16, 0.35);
     k.play(A, 'fall', 0.2); k.go(A, x - d * 6, 0.3); k.lift(A, 0, 0.3, k.eIn); k.lift(L, 0, 0.36, k.eIn); k.go(L, x + d * 56, 0.36, k.eLin); wide(x, x + d * 56, 7); yield 0.3; k.play(A, 'land', 0.2); sfx('plash', 0.8, 0.6); yield 0.06; fall(L, 1); k.play(L, 'slam', 0.12, 1, 1); k.lift(L, 30, 0.22, k.eOut); tilt(0, 5); yield 0.24;      // you go right under, and come up for air
@@ -112,21 +108,24 @@
   // Your sword goes into the water. Down there somebody has it in both hands now, and will not give it back. He only watches.
   add('G', 'keeps', 'h', function* (c, A, L, d) {
     var x0 = A.x, x = x0 + d * 42, a, i, X; k.play(L, 'dash', 0.1); k.go(L, x + d * 6, 0.18, k.eIn); sfx('dash', 1.2, 0.5); yield 0.16; k.cut(L, 'strike', 0.12); k.go(L, x, 0.12); yield 0.05; k.play(A, 'sway', 0.16, 0, 1); k.go(A, x0 - d * 14, 0.14, k.eOut); yield 0.07;
-    plunge(x - d * 24, 0.3); sfx('splash', 0.8); sfx('clank', 0.5, 0.6); k.shake(2); a = own(A); yield 0.1; k.play(A, 'lk_fold', 0.3); eye(1.36, x - d * 16, 7); tilt(-52, 5); k.play(a, 'dash', 0.1); k.go(a, x - d * 20, 0.16, k.eIO); yield 0.16; k.cut(a, 'lk_reach', 0.08); yield 0.08; sfx('lock', 0.6); sfx('yank', 0.7, 0.8); k.hold(0.06); poke(x - d * 16, -160); k.play(L, 'lock', 0.2); L.hurt = 0.12; yield 0.18;
+    plunge(x - d * 24, 0.3); sfx('splash', 0.8); sfx('clank', 0.5, 0.6); k.shake(2); a = own(A); yield 0.1; k.play(A, 'lk_fold', 0.3); eye(1.3, x - d * 30, 7); tilt(-52, 5); k.play(a, 'dash', 0.1); k.go(a, x - d * 20, 0.16, k.eIO); yield 0.16; k.cut(a, 'lk_reach', 0.08); yield 0.08; sfx('lock', 0.6); sfx('yank', 0.7, 0.8); k.hold(0.06); poke(x - d * 16, -160); k.play(L, 'lock', 0.2); L.hurt = 0.12; yield 0.18;
     for (i = 0; i < 2; i++) { k.play(L, 'lock', 0.1); k.go(L, L.x + d * 5, 0.1); k.play(a, 'lk_hold'); yield 0.12; k.go(L, L.x - d * 8, 0.07, k.eIn); k.play(a, 'lk_reach', 0.1, 3, 4); k.lift(L, 8 + i * 9, 0.07, k.eIn); L.hurt = 0.08; poke(L.x, -120); drops(L.x, 5, 80); sfx('yank', 0.6 - i * 0.1, 0.9); k.kick(0, 4); yield 0.12; }      // you pull, it pulls
-    yield 0.08; X = L.x; k.lift(L, 60, 0.12, k.eIn); yield 0.08; strike(c, L, d); k.lift(L, 60, 0.05, k.eIn); plunge(X, 0.7); sfx('splash', 0.5); sfx('thunder', 0.6, 0.4); yield 0.07; bound(L); L.under = true; L.y = -4; L.flip = d > 0; k.play(L, 'flung'); L.airborne = true; eye(1.05, x + d * 14, 6); sfx('silence', 1, 0.2); a.flip = d < 0; k.play(a, 'sprint'); k.go(a, X + d * 22, 0.5, k.eIO); k.go(L, X + d * 50, 0.5, k.eIO); k.lift(L, -10, 0.4);
+    yield 0.08; X = L.x; k.lift(L, 60, 0.12, k.eIn); yield 0.08; strike(c, L, d); k.lift(L, 60, 0.05, k.eIn); plunge(X, 0.6); sfx('splash', 0.5); sfx('thunder', 0.6, 0.4); yield 0.07; bound(L); L.under = true; L.y = -4; L.flip = d > 0; k.play(L, 'flung'); L.airborne = true; wide(A.x, X + d * 58, 6); sfx('silence', 1, 0.2); a.flip = d < 0; k.play(a, 'sprint'); k.go(a, X + d * 22, 0.5, k.eIO); k.go(L, X + d * 50, 0.5, k.eIO); k.lift(L, -10, 0.4);
     for (i = 0; i < 8; i++) { poke(L.x, 90); if (i & 1) sfx('plash', 0.4 + i * 0.05, 0.5); drops(L.x, 2, 50); yield 0.062; }
-    L.under = false; L.y = 34; k.hop(L, X + d * 62, 62, 0.42, 0); k.play(L, 'flung'); jet(X + d * 52, 10, 270); drops(X + d * 52, 18, 230, d > 0 ? -1.1 : PI + 1.1, 0.8, 6); sfx('tide', 1.6, 0.7); k.shake(3); tilt(-14, 6); wide(A.x, X + d * 74, 9); yield 0.42; fall(L, 0.6); k.play(L, 'tumble', 0.3); k.go(L, L.x + d * 6, 0.3); S.go(S.mid + d * 16); yield 0.1; yield* home(A, a); k.play(A, 'idle', 0.3); yield* up(L, L.x, 0.3);
+    L.under = false; L.airborne = false; L.y = 26; L.flip = d > 0; k.play(L, 'lk_drag'); k.lift(L, 0, 0.3, k.eOut); k.go(L, X + d * 66, 0.44, k.eOut); drops(X + d * 52, 9, 120, d > 0 ? -1.1 : PI + 1.1, 1, 8); poke(X + d * 54, 150); sfx('tide', 1.6, 0.5); sfx('water_rise', 1.3, 0.5); tilt(-14, 6); S.go(S.mid + d * 16);      // washed up, flat, a good way off
+    k.play(a, 'walk'); a.flip = d > 0; k.go(a, A.x, 0.5, k.eIO); yield 0.44; k.play(L, 'kneel', 0.2, 0, 1); drops(L.x, 5, 60); sfx('plash', 1.1, 0.5); yield 0.1; a.flip = A.flip; bound(A); k.play(A, 'idle', 0.3); sfx('tick', 0.7, 0.5); k.play(L, 'lookhands7', 0.2, 0, 1); yield 0.26;
   });
 
   // He is a card. You cut, and there is only his edge; he opens behind you, and closes, and opens where he was.
   add('G', 'edgeon', '', function* (c, A, L, d) {
-    var x0 = A.x, x, i; function* fold(v) { var n, a = o.thinR; for (n = 1; n <= 4; n++) { o.thinR = a + (v - a) * n / 4; yield 0.016; } }
-    function edge(p) { if (o.thinR < 0.9) return; var X = A.x - p.cx, b = p.fy + A.y; p.K.fill(p.g, INK, X - 2, b - 66, 4, 132); p.K.fill(p.g, p.m[6], X - 1, b - 66, 2, 66); p.K.fill(p.g, p.m[3], X, b + 1, 1, 65); } more.push(edge); eye(1.25, x0 + d * 26, 7);
-    k.play(L, 'dash', 0.1); k.go(L, x0 + d * 42, 0.18, k.eIn); sfx('dash', 1.2, 0.5); k.play(A, 'idle', 0.1); yield 0.16; k.cut(L, 'strike', 0.12); k.go(L, x0 + d * 20, 0.12, k.eIn); yield 0.05; sfx('draw', 2, 0.6); yield* fold(1); poke(x0 + d * 4, -120); drops(x0, 8, 130, d > 0 ? PI + 0.8 : -0.8, 0.7); sfx('whoosh_s', 1.3, 0.6); yield 0.1;
-    k.go(A, L.x + d * 38, 0.15, k.eIO); for (i = 0; i < 4; i++) { poke(A.x, 40); yield 0.038; } sfx('tick', 1.7, 0.8);      // a thin white line goes through you
-    A.flip = d > 0; k.play(A, 'tell_S', 0.1, 1, 2); yield* fold(0); sfx('draw', 1.6, 0.6); yield 0.09; k.cut(A, 'pommel', 0.07); k.go(A, L.x + d * 34, 0.07, k.eIn); yield 0.07; L.white = 40; L.hurt = 0.14; k.hold(0.06); sfx('hit', 1.2, 0.6); k.kick(-d * 4, 0); k.play(L, 'stagger', 0.24, 0, 1); k.go(L, L.x - d * 5, 0.14); poke(L.x, -110); yield 0.16;
-    sfx('draw', 2.2, 0.6); yield* fold(1); k.go(A, x0 - d * 20, 0.15, k.eIO); L.flip = d < 0; k.play(L, 'guard', 0.12, 0, 1); for (i = 0; i < 4; i++) { poke(A.x, 40); yield 0.038; } A.flip = d < 0; k.play(A, 'tell_S', 0.1, 1, 3); yield* fold(0); sfx('tick', 1.3, 0.8); yield 0.14;      // you turn round to him, and he is not there either
+    var x0 = A.x, x, i; o.calm = true; function* fold(v) { var n, a = o.thinR; for (n = 1; n <= 4; n++) { o.thinR = a + (v - a) * n / 4; yield 0.016; } }
+    function edge(p) {                                               // as tall as he is and no wider than a sheet of paper: a sliver of mask, a thread of scarf
+      if (o.thinR < 0.9) return; var X = M.round(A.x - p.cx), n, b = p.fy + A.y, dp = depth(A) | 0, h = 47 - dp, y, e, w; for (n = -1; n < 2; n += 2) for (y = 1; y < h; y++) { e = G.h(y >> 1, p.v, 95); w = y > h - 3 || y < 3 ? 1 : 2; p.K.fill(p.g, INK, X - 2 + (e > 0.8), b - n * y, 4, 1); if (e < 0.18 && y < h - 12) continue; p.K.fill(p.g, y > h - 13 ? p.m[6] : y > h - 32 ? Q.cloth[e > 0.5 ? 4 : 3] : p.m[e > 0.55 ? 6 : 3], X - 1 + (e > 0.7), b - n * y, w, 1); } }
+    more.push(edge); wide(x0 - d * 6, x0 + d * 66, 7);
+    k.play(L, 'dash', 0.1); k.go(L, x0 + d * 44, 0.2, k.eIn); sfx('dash', 1.2, 0.5); k.play(A, 'idle', 0.1); yield 0.18; k.cut(L, 'strike', 0.12); k.go(L, x0 + d * 24, 0.12, k.eIn); yield 0.05; sfx('draw', 2, 0.6); yield* fold(1); poke(x0 + d * 4, -120); sfx('whoosh_s', 1.3, 0.6); yield 0.14;      // your sword goes past him on both sides
+    k.go(A, L.x + d * 46, 0.2, k.eIO); for (i = 0; i < 5; i++) { poke(A.x, 40); yield 0.04; } sfx('tick', 1.7, 0.8);      // a line goes through you
+    A.flip = d > 0; k.play(A, 'lk_plumb'); sfx('draw', 1.6, 0.6); yield* fold(0); sfx('silence', 1, 0.2); k.play(L, 'guard', 0.2, 0, 1); yield 0.24; k.play(A, 'tell_S', 0.1, 1, 2); yield 0.1; k.cut(A, 'strike', 0.07); k.go(A, L.x + d * 48, 0.07, k.eIn); yield 0.07; L.white = 40; L.hurt = 0.14; k.hold(0.06); sfx('hit', 1.2, 0.6); k.kick(-d * 4, 0); k.play(L, 'stagger', 0.24, 0, 1); k.go(L, L.x - d * 6, 0.14); poke(L.x, -110); yield 0.18;      // behind you he is broad again, and you still look at where he was
+    sfx('draw', 2.2, 0.6); yield* fold(1); k.go(A, x0 - d * 30, 0.2, k.eIO); L.flip = d < 0; k.play(L, 'guard', 0.12, 0, 1); for (i = 0; i < 5; i++) { poke(A.x, 40); yield 0.04; } A.flip = d < 0; k.play(A, 'tell_S', 0.1, 1, 3); yield* fold(0); sfx('tick', 1.3, 0.8); yield 0.16;      // you turn round to him, and he is not there either
     k.cut(A, 'slash2', 0.07); k.go(A, L.x - d * 44, 0.07, k.eIn); yield 0.07; strike(c, L, d); sfx('cut_big', 1.1, 0.8); x = L.x; wide(A.x, x + d * 40, 10); H.clang(S, L.x - d * 6, -24, 0.5, H.rad(d, -0.5)); k.play(L, 'skid'); L.flip = d > 0; k.go(L, x + d * 58, 0.5, k.eOut); for (i = 0; i < 8; i++) { jet(L.x + d * 6, 4, 130 - i * 9); drops(L.x + d * 7, 3, 120, d > 0 ? -0.7 : PI + 0.7, 0.6); if (i % 3 === 0) sfx('splash', 1.4 + i * 0.05, 0.4); yield 0.055; } k.play(A, 'idle', 0.3); k.play(L, 'land', 0.2); yield 0.16;
   });
 
@@ -134,8 +133,8 @@
   add('G', 'carried', 'l', function* (c, A, L, d) {
     var x0 = A.x, X, i, n = 30, v, y = 0, on = true; k.play(L, 'sprint'); k.go(L, x0 + d * 46, 0.2, k.eIn); sfx('dash', 1.1, 0.5); k.play(A, 'idle', 0.2); k.lift(A, -5, 0.16, k.eOut); eye(1.3, x0 + d * 24, 7); yield 0.18; k.cut(L, 'strike', 0.14); k.go(L, x0 + d * 40, 0.14); yield 0.05; A.airborne = false; k.lift(A, 0, 0.05, k.eIn); yield 0.05;
     A.y = 0; A.airborne = false; sfx('tick', 0.45, 1.2); sfx('big_bell', 0.7, 0.5); poke(x0 + d * 12, -260); k.hold(0.06); X = x0 + d * 24; k.shake(1.5); yield 0.05; strike(c, L, d); sfx('tide', 0.9, 0.9); k.play(L, 'stagger', 0.4, 0, 1); L.flip = d > 0; wide(x0, x0 + d * 122, 6);
-    for (i = 0; i < n; i++) { v = M.sin(i / n * PI); X += d * (1.4 + 2.6 * v); jet(X, 13, 70 + 215 * v); jet(X - d * 14, 9, 50 + 130 * v); L.x = X + d * 2; y += (-52 * v - y) * 0.4; L.y = y; L.airborne = true; if (i === 9) k.play(L, 'undone', 0.5); if (i % 5 === 0) { drops(X + d * 10, 5, 130, d > 0 ? -0.8 : PI + 0.8, 0.8); sfx('splash', 0.6 + i * 0.015, 0.4); } yield 0.024; }
-    L.y = 0; fall(L, 0.3); k.play(L, 'kneel', 0.2); yield 0.26; k.play(A, 'idle', 0.2); yield* up(L, L.x, 0.28);
+    for (i = 0; i < n; i++) { v = M.sin(i / n * PI); X += d * (1.4 + 2.6 * v); jet(X, 13, 70 + 215 * v); jet(X - d * 14, 9, 50 + 130 * v); L.x = X + d * 2; y += (-46 * v - y) * 0.4; L.y = y; L.airborne = true; if (i === 9) k.play(L, 'undone', 0.5); if (i % 5 === 0) { drops(X + d * 10, 5, 130, d > 0 ? -0.8 : PI + 0.8, 0.8); sfx('splash', 0.6 + i * 0.015, 0.4); } yield 0.024; }
+    L.y = 0; L.airborne = false; poke(L.x, -120); drops(L.x, 6, 80); sfx('plash', 0.5, 0.8); k.play(L, 'land', 0.24); L.skid = 0.2; k.go(L, L.x + d * 16, 0.34, k.eOut); yield 0.24; k.play(A, 'idle', 0.2); k.play(L, 'turnaway', 0.14, 0, 1); yield 0.12; k.play(L, 'stand'); L.flip = d > 0; yield 0.12;      // it puts you down on your feet. That is the insult
   });
 
   // ================================================================ F: his Feint beats your Guard
@@ -144,20 +143,21 @@
     var x = L.x, q = { k: 0 }, b, i, X;
     function apart(p) { var cv = show(A, st.clock), n, w, e, dp = depth(A); for (n = 1; n < 112; n++) { e = G.h(n >> 1, 4, 91); if (e < q.k * 1.25 - 0.2) continue; w = M.round((M.sin(n * 0.34 - p.t * 17) * 9 + (e - 0.5) * 22) * q.k * (1 + n / 60)); p.g.drawImage(cv, 0, M.round(UP - n - dp) * 2, 360, 2, X - p.ex - 90 + w, p.fy - n, 180, 1); } }
     k.play(L, 'guard', 0.2, 0, 2); sfx('guard_up', 0.8, 0.5); k.play(A, 'tell_S', 0.26, 0, 3); eye(1.25, (x + A.x) / 2, 6); yield 0.3; k.play(A, 'dash', 0.1); k.go(A, x - d * 62, 0.2, k.eIn); sfx('dash', 1, 0.6); yield 0.18; k.cut(A, 'strike', 0.1); yield 0.1; X = A.x; b = own(A); k.play(b, 'crouchland', 0.2, 1, 2); A.hidden = true; more.push(apart); q.k = 0.06; sfx('clash_f', 0.5, 0.5); sfx('water_rise', 1.4, 0.6); k.play(L, 'deflect', 0.2, 0, 0); k.hold(0.04);
-    k.go(b, x - d * 34, 0.24, k.eIO); tilt(-26, 6); for (i = 1; i <= 13; i++) { q.k = M.min(1, 0.06 + 0.94 * i * i / 49); if (i === 6) sfx('plash', 0.6, 0.8); if (i > 5) { b.climb = (i - 5) / 8; if (i % 2) drops(b.x, 4, 110, -PI / 2, 1.6, 7); } yield 0.03; } more.length = 0;
-    A.x = A.px = b.x; A.flip = d < 0; A.y = 0; A.hidden = false; bound(A); k.play(A, 'knee', 0.12, 0, 0); eye(1.4, x - d * 12, 11); sfx('silence', 1, 0.12); yield 0.14;      // the mask, a hand's breadth away
-    k.cut(A, 'knee', 0.06); yield 0.06; L.white = 40; L.hurt = 0.12; k.hold(0.06); sfx('hit', 0.8, 0.9); sfx('guard_break', 1, 0.7); k.play(L, 'gutted', 0.2); k.go(L, x + d * 14, 0.12); k.go(A, x - d * 26, 0.12); poke(x, 160); yield 0.16; k.play(A, 'straight', 0.12, 0, 1); yield 0.12; k.cut(A, 'straight', 0.05); yield 0.05; strike(c, L, d); sfx('deathblow', 1.2, 0.5); k.shake(4); wide(A.x, x + d * 60, 10);
-    k.play(L, 'launch', 0.3); L.flip = d > 0; k.hop(L, x + d * 50, 16, 0.32); yield 0.32; fall(L, 0.45); k.play(L, 'crouchland', 0.36, 1, 4); L.skid = 0.2; k.go(L, L.x + d * 14, 0.3); tilt(0, 5); k.play(A, 'idle', 0.3); yield 0.34;
+    k.go(b, x - d * 60, 0.24, k.eIO); tilt(-26, 6); for (i = 1; i <= 13; i++) { q.k = M.min(1, 0.06 + 0.94 * i * i / 49); if (i === 6) sfx('plash', 0.6, 0.8); if (i > 5) { b.climb = (i - 5) / 8; if (i % 2) drops(b.x, 4, 110, -PI / 2, 1.6, 7); } yield 0.03; } more.length = 0;
+    A.x = A.px = b.x; A.flip = d < 0; A.y = 0; A.hidden = false; bound(A); k.play(A, 'iaidraw', 0.14, 0, 1); eye(1.35, x - d * 26, 11); sfx('silence', 1, 0.2); k.play(L, 'guard', 0.1, 0, 0); yield 0.26;      // up, at an arm's length, and dry. The point is already level with you
+    k.cut(A, 'thrust', 0.07); k.go(A, x - d * 53, 0.07, k.eIn); yield 0.07; strike(c, L, d); L.white = 40; k.hold(0.08); sfx('guard_break', 1, 0.8); sfx('deathblow', 1.2, 0.5); k.shake(4); k.play(L, 'gutted', 0.2); k.go(L, x + d * 6, 0.12); jet(x + d * 12, 7, 190); poke(x, 160); wide(A.x, x + d * 50, 8); yield 0.18;
+    k.play(L, 'kneel', 0.16); L.flip = d > 0; k.go(L, x + d * 56, 0.5, k.eOut); for (i = 0; i < 7; i++) { drops(L.x + d * 6, 3, 110 - i * 8, d > 0 ? -0.6 : PI + 0.6, 0.6); jet(L.x + d * 4, 3, 90 - i * 9); if (i % 3 === 0) sfx('splash', 1.3, 0.35); yield 0.06; } tilt(0, 5); k.play(A, 'idle', 0.3); yield 0.16; k.play(L, 'rise', 0.24); yield 0.22;      // on your knees over the water, as far as it goes
   });
 
   // He walks away, and you watch him go. His reflection has stayed.
   add('F', 'stayed', '', function* (c, A, L, d) {
     var x0 = A.x, x = L.x, a, i, b = { h: 0, x: x };
-    function blade(p) { if (b.h < 1) return; var X = M.round(b.x - p.cx), n, w; for (n = 0; n < b.h; n++) { w = n > b.h - 6 ? 1 : 2; p.K.fill(p.g, INK, X - 2, p.fy - n, 5, 1); p.K.fill(p.g, p.m[6], X - (w > 1), p.fy - n, w, 1); if (w > 1) p.K.fill(p.g, p.m[3], X + 1, p.fy - n, 1, 1); } }
-    k.play(L, 'guard', 0.2, 0, 2); sfx('guard_up', 0.8, 0.5); k.play(A, 'tell_S', 0.24, 0, 2); eye(1.2, (x + x0) / 2, 6); yield 0.32; a = own(A); k.play(A, 'walk'); A.flip = d > 0; k.go(A, x0 - d * 26, 0.9, k.eLin); sfx('step', 0.7, 0.4); poke(x0, -70); yield 0.26; tilt(-40, 4); sfx('plash', 0.5, 0.5); yield 0.2;      // the back of him
+    function blade(p) { if (b.h < 1) return; var X = M.round(b.x - p.cx), n, w; for (n = 0; n < b.h; n++) { w = n > b.h - 22 ? 1 : 2; X = M.round(b.x - p.cx + n * 0.07); p.K.fill(p.g, INK, X - 2, p.fy - n, 5, 1); p.K.fill(p.g, p.m[6], X - (w > 1), p.fy - n, w, 1); if (w > 1) p.K.fill(p.g, p.m[3], X + 1, p.fy - n, 1, 1); } }
+    k.play(L, 'guard', 0.2, 0, 2); sfx('guard_up', 0.8, 0.5); k.play(A, 'tell_S', 0.24, 0, 2); eye(1.2, (x + x0) / 2, 6); yield 0.32; a = own(A); k.play(A, 'walk'); A.flip = d > 0; k.go(A, x0 - d * 24, 0.9, k.eLin); wide(x0 - d * 24, x, 3); sfx('step', 0.7, 0.4); poke(x0, -70); yield 0.26; tilt(-40, 4); sfx('plash', 0.5, 0.5); yield 0.2;      // the back of him
     k.play(a, 'stalk', 0.5); k.go(a, x - d * 6, 0.44, k.eIO); for (i = 0; i < 5; i++) { poke(a.x, 40); if (i % 2 === 0) sfx('tick', 0.6 + i * 0.05, 0.4); yield 0.09; } k.play(a, 'tell_G', 0.16, 0, 1); yield 0.18; sfx('silence', 1, 0.12); k.play(A, 'stand', 0.2);
-    k.cut(a, 'uppercut', 0.06); yield 0.05; more.push(blade); b.x = x - d * 2; for (i = 1; i <= 3; i++) { b.h = 24 * i; yield 0.014; } strike(c, L, d); sfx('cut_big', 1.3, 0.8); sfx('guard_break', 0.8, 0.8); jet(x, 9, 230); drops(x, 20, 240, -PI / 2, 0.9); k.shake(4); k.kick(0, -6); k.play(L, 'launch', 0.3); L.flip = d > 0; k.hop(L, x + d * 38, 66, 0.62); wide(A.x, x + d * 54, 9); yield 0.26; for (i = 0; i < 6; i++) { b.h = 72 - i * 14; yield 0.03; } b.h = 0; poke(x, -90); sfx('plash', 0.9, 0.6);
-    tilt(-8, 5); yield 0.19; fall(L, 0.6); k.play(L, 'sink', 0.4, 1, 3); yield 0.14; k.play(a, 'walk'); a.flip = d > 0; k.go(a, A.x, 0.34, k.eIO); yield 0.34; A.flip = a.flip = d < 0; bound(A); k.play(A, 'idle', 0.24); sfx('tick', 0.7, 0.5); yield* up(L, L.x, 0.3);
+    k.cut(a, 'uppercut', 0.06); yield 0.05; more.push(blade); b.x = x - d * 7; for (i = 1; i <= 3; i++) { b.h = 20 * i; yield 0.014; } strike(c, L, d); sfx('cut_big', 1.3, 0.8); sfx('guard_break', 0.8, 0.8); jet(x - d * 7, 6, 170); drops(x, 14, 200, -PI / 2, 0.9); k.shake(4); k.kick(0, -6); k.play(L, 'bentback', 0.14, 0, 1); L.flip = d > 0; k.lift(L, -9, 0.1, k.eOut); k.go(L, x + d * 6, 0.12); k.hold(0.08); yield 0.24;      // it stands in the hole where your guard was, and you lean back from it on your heels
+    wide(A.x, x + d * 46, 7); S.go(S.mid + d * 12); k.lift(L, 0, 0.12, k.eIn); k.go(L, x + d * 26, 0.42, k.eOut); for (i = 0; i < 6; i++) { b.h = M.max(0, 60 - i * 14); poke(L.x, -40); if (i % 2) { sfx('plash', 0.7 + i * 0.06, 0.5); drops(L.x, 3, 70); } yield 0.05; } b.h = 0; poke(b.x, -90); k.play(L, 'slam', 0.1, 1, 2); tilt(-10, 5); jet(L.x + d * 6, 9, 110); sfx('splash', 0.7, 0.7); k.shake(1.5); yield 0.2;      // three steps backwards, and you sit down in it
+    k.play(a, 'walk'); a.flip = d > 0; k.go(a, A.x, 0.4, k.eIO); k.play(L, 'tumble', 0.34, 1, 4); k.go(L, L.x + d * 8, 0.3); yield 0.4; A.flip = a.flip = d < 0; bound(A); k.play(A, 'idle', 0.24); sfx('tick', 0.7, 0.5); k.play(L, 'stand'); yield 0.14;
   });
 
   // The picture is a playing card, and you are the pin in it. It turns: your guard waits for the one above, and the other comes down behind you.
@@ -169,11 +169,11 @@
       cv = show(A, st.clock); n = UP - M.round(depth(A)); g.save(); g.translate(X, p.fy); g.rotate(q.a * s); g.translate(A.x - x, 0); g.drawImage(cv, 0, 0, 360, n * 2, -90, -n, 180, n); g.scale(1, -1); g.drawImage(cv, 0, 0, 360, n * 2, -90, -n, 180, n); g.restore();
     }
     function* spin(to, t, e) { var a0 = q.a, u = 0, w = 0.0166, v; while (u < t) { yield w; u = M.min(t, u + w); v = a0 + (to - a0) * e(u / t); q.v = (v - q.a) / w; q.a = v; poke(x + M.cos(q.a) * r, -30); } q.v = 0; }
-    k.play(L, 'guard', 0.2, 0, 2); sfx('guard_up', 0.8, 0.5); k.play(A, 'tell_S', 0.34, 0, 3); k.go(A, x - d * r, 0.3, k.eIO); eye(1.16, x - d * 16, 6); yield 0.42; sfx('silence', 1, 0.16); yield 0.1; more.push(turn); q.on = true; A.hidden = true; eye(1, x, 8); tilt(-20, 6);
+    k.play(L, 'guard', 0.2, 0, 2); sfx('guard_up', 0.8, 0.5); k.play(A, 'lk_card', 0.2); k.go(A, x - d * r, 0.3, k.eIO); eye(1.16, x - d * 16, 6); yield 0.42; sfx('silence', 1, 0.16); yield 0.1; more.push(turn); q.on = true; A.hidden = true; eye(1, x, 8); tilt(-20, 6);
     yield* spin(-0.2, 0.2, k.eOut); sfx('whoosh_s', 0.4); sfx('curtain', 0.6, 0.7); sfx('tide', 2, 0.4); yield* spin(PI, 0.42, k.eIn); L.white = 40; L.hurt = 0.16; k.hold(0.09); sfx('hit', 0.8, 0.8); sfx('guard_break', 1.1, 0.7); k.shake(4); k.kick(-d * 6, 4); plunge(x + d * 14, 0.2); k.play(L, 'stagger', 0.3, 0, 1); k.go(L, x - d * 5, 0.16);
     yield 0.22; L.flip = d > 0; k.play(L, 'guard', 0.12, 0, 1); yield 0.14; sfx('whoosh_s', 0.6); yield* spin(2 * PI, 0.28, k.eIn); q.on = false; q.a = 0; A.hidden = false; k.pose(A, 'strike', 3); strike(c, L, d); sfx('deathblow', 0.8, 0.6); sfx('door_burst', 0.7, 0.7); k.shake(6); k.kick(d * 8, 6); jet(L.x, 16, 260); poke(L.x, -400); drops(L.x, 26, 260, d > 0 ? -0.9 : PI + 0.9, 1.1, 6);
     k.play(L, 'flung'); L.flip = d > 0; tilt(-6, 6); wide(A.x, x + d * 62, 9); for (i = 0; i < 3; i++) { n = [26, 15, 7][i]; k.hop(L, L.x + d * [30, 20, 12][i], n, [0.28, 0.22, 0.16][i]); L.trail = 0.2; yield [0.28, 0.22, 0.16][i]; L.airborne = false; plunge(L.x, [0.45, 0.25, 0.1][i]); sfx('plash', 0.8 + i * 0.25, 0.9); sfx('splash', 1 + i * 0.25, 0.5); if (i === 1) k.play(L, 'tumble', 0.3); }      // like a flat stone
-    k.play(A, 'idle', 0.34); S.go(S.mid + d * 12); yield* up(L, L.x, 0.3);
+    k.play(A, 'idle', 0.34); S.go(S.mid + d * 12); k.play(L, 'crouchland', 0.3, 2, 4); yield 0.2; drops(L.x + d * 6, 8, 90); sfx('plash', 1.3, 0.6); k.play(L, 'stand'); yield 0.16;
   });
 
   // ================================================================ he comes in, and you go down
@@ -197,17 +197,27 @@
     // The one below you climbs out over you, dry, takes your hood, and goes away with him, side by side. You stay there, upside down.
     lost: function* (s) {
       lend(s); var P = S.P, V = S.V, e0 = st.each, d, i, x, b, n, hood = { on: false, x: 0, y: 0 }, me = { on: false };
-      function rag(p) { if (!hood.on) return; var X = hood.x - p.ex, y, w = Q.wood; for (y = 0; y < 9; y++) { n = [3, 5, 6, 7, 8, 8, 7, 6, 3][y]; p.K.fill(p.g, INK, X - n - 1, p.fy + hood.y - 9 + y, n * 2 + 2, 1); p.K.fill(p.g, w[y < 2 ? 5 : G.h(y, 1, M.floor(p.t * 6)) > 0.4 ? 4 : 3], X - n, p.fy + hood.y - 9 + y, n * 2 - (y & 1), 1); } }
+      // your hood on its way from your head to its hand: k 0 on you, 1 on it. Cloth all the time: a mouth of dark, folds that run along the pull, a torn end
+      function rag(p) {
+        if (!hood.on) return; var u, n = 22, i, y, X, Y, w, e, W0 = Q.wood, ax = hood.ax - p.ex, bx = hood.bx - p.ex, dx = bx - ax, dy = hood.by - hood.ay, l = M.sqrt(dx * dx + dy * dy) + 0.01, nx = -dy / l, ny = dx / l;
+        for (y = 0; y < 2; y++) for (i = 0; i <= n; i++) { u = i / n; X = ax + dx * u; Y = p.fy + hood.ay + dy * u + M.sin(u * PI) * hood.sag; w = (6.4 - 3.4 * u) * (0.86 + 0.3 * G.h(i, p.v, 96)) + (u < 0.12 ? -1 : 0);
+          for (e = -w; e <= w; e += 0.9) { if (!y) { p.K.fill(p.g, INK, X + nx * e * 1.24 - 1, Y + ny * e * 1.24 - 1, 3, 3); continue; } p.K.fill(p.g, u < 0.2 && M.abs(e) < w * 0.55 ? INK : W0[G.h(M.round(e / 1.8), 2, 97) > 0.66 ? 2 : G.h(M.round(e / 1.8), i >> 3, 98) > 0.4 ? 4 : 5], X + nx * e, Y + ny * e, 2, 2); } }
+      }
       function self(p) { if (me.on) sunk(p, P, true, 1); } self.back = true;
-      st.each = function (dt) { if (e0) e0(dt); hook(dt); }; st.each.leak = true; k.halt(P); k.halt(V); P.free = V.free = true; P.under = V.under = false; bound(P); bound(V); P.y = V.y = 0; P.airborne = V.airborne = false; P.sink = V.sink = false; o.wrong = o.right = false; o.sinkPT = 0; x = P.x; d = x > V.x ? 1 : -1; more.push(self, rag);
-      if (P.clip !== 'kneel') k.play(P, 'kneel', 0.4); V.flip = x < V.x; k.play(V, 'walk'); k.go(V, x - d * 64, M.max(0.3, M.abs(x - d * 64 - V.x) / 42), k.eLin); eye(1.16, x - d * 30, 3); tilt(-46, 2.4); sfx('silence', 1, 0.6); yield 1; sfx('plash', 0.9, 0.8);
-      k.play(V, 'lk_fold', 0.3); b = own(P); b.map7 = bare(); k.play(b, 'rise', 0.8); sfx('water_rise', 0.5, 0.6); yield 0.95; k.play(b, 'lk_fold', 0.2); poke(x, 60); yield 0.7;      // it gets up. You did not
-      k.play(b, 'walk'); b.flip = d > 0; k.go(b, x - d * 24, 0.5, k.eLin); yield 0.5; b.flip = d < 0; k.play(b, 'lk_reach', 0.2, 0, 2); poke(b.x, 120); sfx('splash', 0.7, 0.6); yield 0.2;
-      for (i = 0; i < 3; i++) { for (n = 1; n <= 6; n++) { b.climb = (i + n / 6) / 3; yield 0.03; } drops(b.x, 9, 90, -PI / 2, 2, 8); poke(b.x, 90); sfx('splash', 0.7 + i * 0.12, 0.6); k.play(b, ['lk_hold', 'crouchland', 'stand'][i], 0.24, i === 1 ? 2 : undefined, i === 1 ? 4 : undefined); k.shake(1); if (i === 1) { P.flip = b.x < x; } yield 0.16; }      // hand over hand, and it is dry
-      b.climb = 1; eye(1.26, x - d * 26, 4); tilt(-30, 3); yield 0.5; k.play(b, 'offhand', 0.4, 0, 1); b.flip = x < b.x; yield 0.36;
-      hood.on = true; hood.x = x + (b.flip ? -1 : 1) * 1; hood.y = -20; P.map7 = bare(); sfx('curtain', 1.4, 0.5); for (i = 1; i <= 8; i++) { hood.x += (b.x - hood.x) * 0.3; hood.y = -20 - 21 * i / 8 - 8 * M.sin(i / 8 * PI); yield 0.03; } hood.on = false; b.map7 = null; b.white = 0; sfx('tick', 0.5, 0.9); sfx('seal', 0.6, 0.6); k.play(b, 'stand', 0.3); yield 0.5;
-      k.play(P, 'sinking', 0.5); k.lift(P, 50, 1, k.eIn); poke(x, -120); sfx('water_rise', 0.4, 0.9); o.bubX = x; o.bubK = 1; yield 1; P.hidden = true; P.y = 0; P.airborne = false; poke(x, 160); sfx('thunder', 0.4, 0.4); yield 0.2;
-      P.x = P.px = b.x; P.flip = b.flip; me.on = true; k.play(P, 'lookhands7', 0.4, 1, 2); P.y = -60; k.lift(P, 0, 0.4, k.eOut); eye(1.2, b.x - d * 14, 4); tilt(-46, 3); yield 0.45; o.bubK = 0; k.play(P, 'lk_hold'); poke(b.x, 90); sfx('hit', 0.35, 0.4); yield 0.4;      // where its reflection should be, there is you
+      o.fillT = 0; st.each = function (dt) { if (e0) e0(dt); hook(dt); o.fill = M.max(0, o.fill - dt * 1.3); }; st.each.leak = true;      // the tunnel closes its cracks again: it has what it wanted
+      k.halt(P); k.halt(V); P.free = V.free = true; P.under = V.under = false; bound(P); bound(V); P.y = V.y = 0; P.airborne = V.airborne = false; P.sink = V.sink = false; o.wrong = o.right = false; o.sinkPT = 0; x = P.x; d = x > V.x ? 1 : -1; more.push(self, rag);
+      LEAN = 0.3 * d; if (P.clip !== 'kneel') k.play(P, 'kneel', 0.4); V.flip = x < V.x; k.play(V, 'walk'); k.go(V, x - d * 76, M.max(0.3, M.abs(x - d * 76 - V.x) / 60), k.eLin); eye(1.08, x - d * 34, 3); tilt(-46, 3); sfx('silence', 1, 0.6); yield 0.7; sfx('plash', 0.9, 0.8);
+      k.halt(V); k.play(V, 'lk_plumb', 0.3); b = own(P); b.map7 = bare(); k.play(b, 'rise', 0.5); sfx('water_rise', 0.5, 0.6); yield 0.55; k.play(b, 'stand'); poke(x, 60); yield 0.3;      // it gets up. You did not
+      k.play(b, 'walk'); b.flip = d > 0; k.go(b, x - d * 30, 0.44, k.eLin); yield 0.4; b.flip = d < 0; k.play(b, 'lk_reach', 0.2, 0, 2); poke(b.x, 120); sfx('splash', 0.7, 0.6); yield 0.16;
+      for (i = 0; i < 3; i++) { for (n = 1; n <= 5; n++) { b.climb = (i + n / 5) / 3; yield 0.03; } drops(b.x, 9, 90, -PI / 2, 2, 8); poke(b.x, 90); sfx('splash', 0.7 + i * 0.12, 0.6); k.play(b, ['lk_hold', 'crouchland', 'stand'][i], 0.24, i === 1 ? 2 : undefined, i === 1 ? 4 : undefined); k.shake(1); if (i === 1) { P.flip = b.x < x; } yield 0.12; }      // hand over hand, and it is dry
+      b.climb = 1; eye(1.75, x - d * 13, 5); tilt(-14, 4); yield 0.5;                                                                              // it stands over you, as tall as you were
+      k.play(b, 'lk_hood', 0.24, 0, 0); sfx('tick', 0.5, 0.6); yield 0.4; hood.on = true; hood.ax = x - d * 1; hood.ay = -19; hood.bx = x - d * 14; hood.by = -22; hood.sag = 0; P.map7 = bare(); k.play(b, 'lk_hood', 0.2, 1, 1); sfx('yank', 0.9, 0.6);
+      for (i = 1; i <= 7; i++) { hood.bx = x - d * (14 + 6 * i / 7); hood.by = -22 - 6 * i / 7; hood.sag = -2; k.go(P, x - d * 2, 0.1); yield 0.035; } yield 0.26; sfx('curtain', 1.4, 0.8); k.kick(-d * 4, 0); P.x = x; k.play(P, 'gutted', 0.3, 0, 1); k.play(b, 'lk_hood', 0.2, 2, 2);      // it holds. It holds. It gives
+      for (i = 1; i <= 6; i++) { hood.ax = x - d * (1 + 16 * i / 6); hood.ay = -19 + 2 * M.sin(i / 6 * PI); hood.bx = x - d * (20 + 8 * i / 6); hood.by = -28 - 8 * i / 6; hood.sag = 5; yield 0.035; } yield 0.2; k.play(P, 'kneel', 0.3); k.play(b, 'lk_hood', 0.3, 3, 4);
+      for (i = 1; i <= 5; i++) { hood.ax += (b.x + d * 2 - hood.ax) * 0.5; hood.ay += (-20 - hood.ay) * 0.5; hood.bx += (b.x - d * 1 - hood.bx) * 0.5; hood.by += (-27 - hood.by) * 0.5; hood.sag *= 0.5; yield 0.035; } hood.on = false; b.map7 = null; b.white = 0; sfx('seal', 0.6, 0.7); yield 0.5;      // and it is somebody
+      eye(1.26, x - d * 26, 4); tilt(-34, 3);
+      k.play(P, 'sinking', 0.5); k.lift(P, 50, 0.8, k.eIn); poke(x, -120); sfx('water_rise', 0.4, 0.9); o.bubX = x; o.bubK = 1; yield 0.8; P.hidden = true; P.y = 0; P.airborne = false; poke(x, 160); sfx('thunder', 0.4, 0.4); yield 0.2;
+      P.x = P.px = b.x; P.flip = b.flip; me.on = true; k.play(P, 'lookhands7', 0.4, 1, 2); P.y = -60; k.lift(P, 0, 0.4, k.eOut); eye(1.2, b.x - d * 14, 4); tilt(-46, 3); yield 0.45; o.bubK = 0; k.play(P, 'lk_hold'); poke(b.x, 90); sfx('hit', 0.35, 0.4); b.flip = V.x < b.x; k.play(V, 'lk_give', 0.3); sfx('bow', 0.6, 0.4); yield 0.8;      // he holds out his hand to it. And where its reflection should be, there is you
       V.flip = d > 0 ? true : false; k.play(V, 'walk'); k.play(b, 'walk'); b.flip = V.flip; k.go(V, V.x - d * 130, 2.9, k.eLin); k.go(b, b.x - d * 130, 2.9, k.eLin); eye(1.02, b.x - d * 24, 2);
       k.play(P, 'walk'); P.flip = b.flip; k.go(P, P.x - d * 16, 0.4, k.eLin); for (i = 0; i < 4; i++) { sfx('step', 0.6 + i * 0.03, 0.5 - i * 0.06); poke(b.x, 40); poke(V.x, 40); if (i === 1) k.play(P, 'lk_hold'); if (i > 1) { sfx('hit', 0.3, 0.3); poke(P.x, 90); } yield 0.36; }      // two steps with it, then not any more
       eye(1.1, (P.x - 39.6) / 0.78, 1.6); for (i = 0; i < 30; i++) { o.lit = 1 - 0.54 * i / 29; if (i === 10) k.play(P, 'lk_give'); if (i % 10 === 0) sfx('step', 0.5, 0.2); yield 0.045; } sfx('plash', 0.6, 0.9); yield 0.9; sfx('big_bell', 0.35, 0.3); yield 0.5;

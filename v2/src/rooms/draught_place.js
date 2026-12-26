@@ -3,7 +3,7 @@
 //   left, right  world x of the two broken ends of the wall (what lies outside is air).  leftT, rightT  where they will be. A stone is STONE wide.  R.Fort.edgeMid(o) is the place for the middle of the two
 //                Change leftT / rightT and the stone tips and falls by itself, for a long time, and left / right follow at once
 //   edge   'p' or 'r': whose heels are over the drop.  wind -1..1, eased: it always blows TOWARD the one at the edge (-1 to the left, where you are).  windT
-//   stones 3..0  how many may still break     still 0..1  wind, snow and falling stones stand in the air (the third stone)     shut 0..1  five planks nailed over the gap at o.right, one after the other     snow 0..1
+//   stones 3..0  how many may still break     still 0..1  wind and snow stand in the air (the third stone); the stones of the wall go on falling, without a sound, unless hang 0..1 holds them too     shut 0..1  five planks fall into the frame over the gap at o.right (the frame itself: draught_deeds.js), one after the other     cape  his cloak, see draught_body.js     snow 0..1
 //   tip    0..1  the end stone at o.edge leans outward (it does a little by itself; moves may push it)     gust 0..  more wind for a moment, falls back to 0 by itself     quiet 1  the place makes no sound of its own
 //   R.Fort.draught.wind(o)  the wind as it blows now, -1..1 and more in a gust     .stone(x, y, d)  one loose block thrown from there (y up is negative), d -1 1 its way     .sky(g, ...) see below
 (function (R) {
@@ -24,7 +24,7 @@
   // the end of the wall goes: the stone that was stood on tips over its inner edge, what carried it runs out from under it
   function breaks(o, side, x0, x1) {
     var d = side === 'p' ? -1 : 1, i, x = (x0 + x1) / 2, n = Math.abs(x1 - x0);
-    drop(x, 8, n, 16, d * 12, -10, d * 1.5, 0, 1); for (i = 1; i < 6; i++) drop(x - d * (2 + i * 4), 8 + i * CO, n * (0.7 + 0.45 * h(i, x0, 3)), CO - 5 + 8 * h(i, x0, 12), d * (4 + 46 * h(i, x0, 4)), 0, (h(i, x0, 5) - 0.35) * 6, 0.02 + 0.5 * h(i, x0, 13), 0);
+    drop(x, 8, n, 16, d * 12, -10, d * 1.5, 0, 1); for (i = 1; i < 6; i++) drop(x - d * (2 + i * 4), 8 + i * CO, n * (0.7 + 0.45 * h(i, x0, 3)), CO - 5 + 8 * h(i, x0, 12), d * (16 + 62 * h(i, x0, 4)), 26 * i, (h(i, x0, 5) - 0.35) * 6, 0.02 + 0.055 * (6 - i), 0);
     for (i = 0; i < 7; i++) drop(x + (h(i, x0, 6) - 0.5) * n, 3 + h(i, x0, 7) * 20, 3 + h(i, x0, 8) * 4, 3 + h(i, x0, 9) * 2, d * 40 * h(i, x0, 10), -50 * h(i, x0, 11), 6, 0, 0);
     A.puff.push({ x: x, t: 0, s: x0 }); sfx(o, 'crack', 0.6, 0.9); sfx(o, 'stone', 0.55, 1);
   }
@@ -37,13 +37,14 @@
     if (o.gust > 0) o.gust = Math.max(0, o.gust - dt * 2.2);
     w = blows(o); A.sx += w * dt * 330; A.sy += dt * k * (26 + 20 * (o.shut || 0)); A.off += w * dt * 26;
     if ((A.blow -= dt * Math.abs(w)) < 0) { A.blow = 1.6 + 2.2 * Math.random(); sfx(o, 'gust', (0.7 + Math.random() * 0.5), 0.22); }      // the wind breathes
+    k = 1 - (o.still || 0) * (o.hang || 0);
     for (i = A.fall.length - 1; i >= 0; i--) {
       q = A.fall[i]; q.t += dt * k; if (q.t < 0) continue; if (q.big && q.t < 0.34) { q.a += q.va * dt * k * (0.3 + q.t * 4); q.y += dt * k * 10; continue; }      // it hangs on by one corner first
       q.vy += 270 * dt * k; q.vy *= 1 - 0.9 * dt * k; q.vx += w * 26 * dt; q.x += q.vx * dt * k * q.s; q.y += q.vy * dt * k * (0.25 + 0.75 * q.s); q.a += q.va * dt * k; if (q.y > 60) q.s *= 1 - 1.15 * dt * k;      // far down it grows small: it falls into the picture
       if (q.s < 0.07) { if (q.big) sfx(o, 'stone', 0.4, 0.13); A.fall.splice(i, 1); }
     }
     for (i = A.puff.length - 1; i >= 0; i--) if ((A.puff[i].t += dt * k) > 0.9) A.puff.splice(i, 1);
-    if (!ST) return; k = ST.st.behind; if (!k || !k.airy) { i = airy(ST, k); i.airy = true; ST.st.behind = i; }
+    k = 1 - (o.still || 0); if (!ST) return; k = ST.st.behind; if (!k || !k.airy) { i = airy(ST, k); i.airy = true; ST.st.behind = i; }
     if (ST.busy || ST.over) return; ST.st.cam.look = (o.edge === 'p' ? -1 : 1) * 15;      // while you choose the eye leans over the drop with the one who stands there
     stay(ST.P, o.left + HEEL, 1); stay(ST.V, o.right - HEELR, -1);
   }
@@ -85,6 +86,11 @@
           e -= up * 0.17 + low * 0.1; if (e < 0.16) return 3; if (e < 0.3) return 4; return e > 0.6 ? 6 : 5;
         }),
         far: mountain(K, 260, 120, 34, 26, 5, 4, 6), mid: mountain(K, 300, 120, 40, 37, 7, 3, 6), near: mountain(K, 360, 160, 26, 40, 9, 0, 4),
+        // snow that blows through the valley under the black teeth: torn rags of it, a last ridge comes out of them
+        valley: K.sheets(256, 92, function (x, y, v) {
+          var a = x / 256 * Math.PI * 2, w = Math.sin(y / 92 * Math.PI), j = (K.fl(x + v * 31, y) - 0.5) * 0.1, e = brush(x * 2, y * 4, 64, 16, 14) * 0.6 + brush(x * 2, y * 4, 32, 4, 15) * 0.4 + j, t = 46 + 9 * Math.sin(a * 3) + 6 * Math.sin(a * 7 + 1) + 5 * Math.abs(Math.sin(a * 11));
+          if (y > t && y < t + 26) return e > 0.8 && y > t + 3 ? 2 : 0; if (y >= t - 2 && y <= t && K.st(x * 2, y + v * 9) > 0.45) return 4; e -= (1 - w) * 0.55; return e > 0.44 ? 3 : e > 0.3 ? 2 : e > 0.2 && K.st(x + v * 7, y * 2) > 0.6 ? 2 : -1;
+        }),
         // the stone of the wall: courses, broken joints, dry strokes; the top is trodden snow
         wall: K.sheets(TW, TH, function (x, y, v) {
           var c = Math.floor((y + x * 0.06) / CO), yy = (y + x * 0.06) - c * CO, bw = 23, xx = K.md(x + c * 11 + 5 * h(c, 0, 12), bw), s = K.st(x + v * 31, y * 2 + v * 13), f = K.fl(x + v * 17, y), n = h(c, Math.floor((x + c * 11) / bw), 13);
@@ -116,7 +122,7 @@
       for (i = 0; i < 2; i++) { g.drawImage(q.sky[v].get(p.hue), Math.round(x) + i * SW, top); if (top > 0) g.drawImage(q.sky[(v + 1) % 3].get(p.hue), Math.round(x) + i * SW - 90, top - SH); } g.restore();
       // the mountains: small, and a long way down. They stand deeper the lower the wall's foot is seen
       function range(sh, k, dy) { var W0 = sh[0].w, a = -K.md(cx * k, W0); for (var j = 0; j < 2; j++) g.drawImage(sh[v].get(p.hue), Math.round(a) + j * W0, Math.round(fy + dy - p.cy * k)); }
-      range(q.far, 0.06, 40); range(q.mid, 0.12, 56); drift(p, 0, fy + 66, 40, 0.3); range(q.near, 0.2, 90); fill(g, m[0], 0, fy + 246, 180, 200);
+      range(q.far, 0.06, 40); range(q.mid, 0.12, 56); drift(p, 0, fy + 66, 40, 0.3); range(q.near, 0.2, 90); fill(g, m[0], 0, fy + 246, 180, 200); x = -K.md(cx * 0.26 - A.off * 0.9, 256); for (i = 0; i < 2; i++) g.drawImage(q.valley[v].get(p.hue), Math.round(x) + i * 256, fy + 126); drift(p, 0, fy + 128, 60, 0.7);
       // the other tower
       g.drawImage(q.tower[v].get(p.hue), Math.round(150 - cx * 0.35), fy - 170);
       drift(p, 1, fy - 210, 300, 0.6);
@@ -153,30 +159,33 @@
     px += 9 * Z; for (i = 0; i < 11; i++) { a = Math.PI / 2 - w * (1.25 + 0.16 * Math.sin(p.t * 9 - i * 0.7)) * Math.min(1, 0.7 + i * 0.05); fill(g, m[0], px, py + 1, i & 1 ? 2 : 4, i & 1 ? 2 : 1); px += Math.cos(a) * 3 * Z; py += Math.sin(a) * 3 * Z; }
     for (i = 0; i < 13; i++) { b = (2 + 6 * h(i, 1, 70) * h(i, 2, 70)) * Z; a = p.X(163 + (i > 6 ? 18 : 0) + 17 * h(i, 3, 70)); for (j = 0; j < b; j++) fill(g, m[0], a + w * j * j * 0.16 / Z + (j > 2 ? Math.sin(p.t * 11 + i) * 0.6 : 0), fy - j, 1, 1); }      // dry grass
   }
-  // five planks over the hole in the sky
+  // the hole in the sky is closed: five old planks fall into the frame that he set up (timber() in draught_deeds.js draws the frame), then two battens over them
   function shutter(p) {
-    var g = p.g, m = p.m, K = p.K, Z = p.Z, u = p.o.shut * 5, i, x, y, j, a, k, W = 17 * Z, n = 150 * Z; for (i = 0; i < 5; i++) {
-      k = K.cl(u - i); if (k <= 0) break; x = p.X(p.o.right - 8 + i * 17); a = (1 - k) * (1 - k) * (i & 1 ? 0.5 : -0.5); y = p.fy - (104 + (1 - k) * 60) * Z;
-      for (j = 0; j < n; j += 2) fill(g, m[h(j >> 1, i, 72) > 0.95 ? 3 : h(j >> 3, i, 73) > 0.75 ? 0 : 1], x + a * (j - n / 2) + h(j >> 4, i, 74), y + j - 4 * h(i, 1, 75), W - 2 + h(j >> 2, i, 76) * 1.4, 2); if (k >= 1) { fill(g, m[6], x + W * 0.4, p.fy - 82 * Z, 2, 2); fill(g, m[6], x + W * 0.4, p.fy - 14 * Z, 2, 2); }
+    var g = p.g, m = p.m, K = p.K, Z = p.Z, fy = p.fy, u = p.o.shut * 5, i, x, y, j, a, k, e, W = 17 * Z, H1 = 107 * Z, v = p.v; for (i = 0; i < 5; i++) {
+      k = K.cl(u - i); if (k <= 0) break; a = (1 - k) * (1 - k) * (i & 1 ? 0.5 : -0.5); x = p.X(p.o.right - 8 + i * 17); y = fy - H1 - (1 - k) * 60 * Z;
+      for (j = 0; j < H1; j++) { e = h(j >> 3, i, 74) * 1.7 + (h(j, i, v + 90) > 0.8 ? 1 : 0); fill(g, m[h(j >> 1, i, 72 + v) > 0.93 ? 3 : h(j >> 3, i, 73) > 0.8 ? 0 : 1], x + a * (j - H1 / 2) + e, y + j, W - 1 - e - h(j >> 2, i, 76) * 1.5, 1); if (h(j >> 1, i, v + 78) > 0.5) fill(g, m[4], x + a * (j - H1 / 2) + e, y + j, 1, 1); if (h(j >> 3, i, 79) > 0.6 && h(j, i, v + 95) > 0.2) fill(g, m[2], x + a * (j - H1 / 2) + W * (0.3 + 0.4 * h(j >> 4, i, 77)), y + j, 1, 1); }
+      if (k >= 1) { fill(g, m[6], x + W * 0.4, fy - 82 * Z, 2, 2); fill(g, m[6], x + W * 0.4, fy - 14 * Z, 2, 2); }
     }
-    if (u >= 5) for (j = 0; j < 2; j++) { y = p.fy - (j ? 18 : 86) * Z; x = p.X(p.o.right - 12); fill(g, m[0], x, y, 92 * Z, 7 * Z); fill(g, m[4], x + 3, y, 88 * Z, 1); for (i = 0; i < 5; i++) fill(g, m[6], x + 11 * Z + i * W, y + 3 * Z, 2, 2); }
+    if (u >= 5) for (i = 0; i < 2; i++) { y = fy - (i ? 22 : 88) * Z; x = p.X(p.o.right - 10); for (j = 0; j < 90 * Z; j++) { e = h(j >> 3, i, 97 + v) * 1.4; fill(g, m[0], x + j, y + e - j * (i ? 0.02 : -0.02), 1, 7 * Z - e); if (h(j >> 1, i, v + 98) > 0.35) fill(g, m[5], x + j, y + e - j * (i ? 0.02 : -0.02), 1, 1); } for (j = 0; j < 5; j++) fill(g, m[6], x + 9 * Z + j * W, y + 3 * Z, 2, 2); }
   }
 
-  F.draught = { wind: blows, stone: function (x, y, d, w) { drop(x, y, w || 12, (w || 12) * 0.8, (d || 1) * 60, -70, (d || 1) * 5, 0, 0); }, block: block, poly: poly, state: function () { return A; } };
+  F.draught = { wind: blows, stone: function (x, y, d, w) { drop(x, y, w || 12, (w || 12) * 0.8, (d || 1) * 60, -70, (d || 1) * 5, 0, 0); }, block: block, poly: poly, state: function () { return A; }, stage: function () { return ST; } };
 
   // bodies out in the air have no shadow at the height of the wall: the picture behind is painted over it again
   function airy(S, next) {
     return function (g, ox, fy, hh) {
-      var i, a, b, x, o = S.o; if (LP && LP.g === g) for (i = 0; i < 4; i++) {
-        a = i & 1 ? S.V : S.P; if (a.hidden || a.sink || a.alpha < 0.5) continue; x = i < 2 ? a.x - 14 : Math.max(o.right, a.x - 14); b = i < 2 ? Math.min(o.left, a.x + 14) : a.x + 14; if (b <= x) continue;
-        x = Math.round(x - ox); b = Math.round(b - ox); if (R.Grit.rush.k) { fill(g, LP.m[5], x, fy, b - x, 3); continue; } g.save(); g.beginPath(); g.rect(x, fy, b - x, 3); g.clip(); behind(LP); floor(LP); g.restore();
+      var i, a, b, x, o = S.o, q = []; function out(u, v) { u = Math.max(0, Math.round(u - ox)); v = Math.min(180, Math.round(v - ox)); if (v > u) q.push(u, v - u); }
+      if (LP && LP.g === g) {
+        if (o.left > L0) out(ox, o.left); if (o.right < R0) out(o.right, ox + 180);      // where a stone is gone: also no blood that still lies there
+        for (i = 0; i < 4; i++) { a = i & 1 ? S.V : S.P; if (a.hidden || a.sink || a.alpha < 0.5 || (i < 2 ? o.left > L0 : o.right < R0)) continue; x = i < 2 ? a.x - 14 : Math.max(o.right, a.x - 14); b = i < 2 ? Math.min(o.left, a.x + 14) : a.x + 14; if (b > x) out(x, b); }
+        if (q.length) { if (R.Grit.rush.k) for (i = 0; i < q.length; i += 2) fill(g, LP.m[5], q[i], fy, q[i + 1], 3); else { g.save(); g.beginPath(); for (i = 0; i < q.length; i += 2) g.rect(q[i], fy - 1, q[i + 1], 18); g.clip(); behind(LP); floor(LP); g.restore(); } }
       }
       if (next) next(g, ox, fy, hh);
     };
   }
 
   F.room('draught', { phrases: false, name: 'THE DRAUGHT', arena: arena, who: R.Rig7.BODY.draught ? 'draught' : 'r1', span: [90, 270], mid: 132, options: function () { return { left: L0, right: R0, leftT: L0, rightT: R0, edge: 'p', wind: -1, windT: -1, stones: 3, still: 0, shut: 0, snow: 1, tip: 0, gust: 0, quiet: 0 }; }, music: 'room_draught', text: {
-    look: 'HE HANGS BY ONE HAND. HE LOOKS AT YOURS.', says: '"IT IS A LONG WAY."',
+    says: '"IT IS A LONG WAY."',
     break: { act: 'YOU LIFT HIS FINGERS, ONE BY ONE.', after: ['THE WIND TAKES HIM.', 'HIS SWORD STAYS IN THE WALL.'] },
     letup: { act: 'YOU PULL HIM BACK OVER THE EDGE.', after: ['HE NAILS A SHUTTER OVER THE GAP.', 'IT IS WARMER IN HERE NOW.'] },
     betray: { act: 'HE TAKES YOUR HAND. YOU OPEN IT.', after: ['HE NEVER LOOKED DOWN.', 'HE LOOKED AT YOUR HAND.'] } } });

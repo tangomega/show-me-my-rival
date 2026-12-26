@@ -37,6 +37,19 @@
     { h: [-0.4, 16.4], n: [1, 28], b: -0.4, f: [4, 0], g: [-4, 0], a: [-2, 14], l: 0, o: [15.4, 22], oe: -1, of: 1, fg: 1, r: -6 }, { h: [-0.4, 16.4], n: [1, 27.8], b: -0.4, f: [4, 0], g: [-4, 0], a: [-2, 14], l: 0, o: [15.6, 21.4], oe: -1, of: 1, fg: 1, r: -9 }], [
     { h: [0, 10.4], n: [2, 18.6], b: -0.6, f: [4, 0], g: [-4, 0], a: [-2, 9], l: 0, o: [12, 12], oe: -1, of: 1, fg: 1, r: -10 }, { h: [0, 10.4], n: [2.2, 18.4], b: -0.6, f: [4, 0], g: [-4, 0], a: [-2, 9], l: 0, o: [12.2, 11.4], oe: -1, of: 1, fg: 1, r: -13 }]);
 
+  // on his back on the water, pulled along by the feet of his reflection, arms behind
+  clip('lk_drag', [120, 120], { loop: true, fast: 0.08 }, [
+    { h: [0, 4.6], n: [-11, 7], b: 0.6, f: [14, 4.4], g: [12, 1.4], a: [4, 13], s: 34, o: [-20, 8], oe: 1, of: 1, r: 40 }, { h: [0, 5], n: [-11, 6.4], b: 0.4, f: [14, 5.4], g: [13, 2], a: [3, 14], s: 30, o: [-20, 9.4], oe: 1, of: 1, r: 48 }], [
+    { h: [0, 3.4], n: [-9, 5], b: 0.6, f: [10, 3.2], g: [9, 0.8], a: [3, 9.4], s: 34, o: [-15, 6], oe: 1, of: 1, r: 40 }, { h: [0, 3.8], n: [-9, 4.6], b: 0.4, f: [10, 4.4], g: [9.4, 1.4], a: [2.4, 10.4], s: 28, o: [-15, 7.4], oe: 1, of: 1, r: 48 }]);
+  // it takes your hood: a hand to your head, a pull with the whole back, and on
+  clip('lk_hood', [260, 200, 260, 300, 300], { fast: 0.08 }, V7.idle.slice(0, 1), [
+    { h: [0, 11], n: [3, 19.6], b: -0.6, f: [5, 0], g: [-4, 0], a: [-3, 10], l: 0, o: [15, 17], of: 1, fg: 1, r: -14 }, { h: [-2.4, 10.4], n: [-3, 19.6], b: 0.8, f: [6, 0], g: [-6, 0], a: [8, 19], l: 0, o: [10, 24], of: 1, r: 8 },
+    { h: [-3, 10.2], n: [-5, 19], b: 1.4, f: [7, 0], g: [-7, 0], a: [2, 25], l: 0, o: [3, 30], of: 1, r: 12 }, { h: [0, 10.8], n: [0.4, 19.8], b: 0.2, f: [4, 0], g: [-4, 0], a: [4, 25], l: 0, o: [-3, 27], of: 1, r: -8 },
+    { h: [0, 11.2], n: [0.4, 20.4], f: [3, 0], g: [-3, 0], a: [4, 9], l: 0, o: [-4, 9], of: 1, r: 0 }]);
+  // one card: the arms along the body, the blade straight up before it
+  clip('lk_card', [900, 900], { loop: true, fast: 0.1 }, [
+    { h: [0, 16.4], n: [0, 28.6], f: [2, 0], g: [-2, 0], a: [9.4, 17], s: 90, o: [8.8, 13], r: 0 }, { h: [0, 16.4], n: [0, 28.8], f: [2, 0], g: [-2, 0], a: [9.4, 17.2], s: 90, o: [8.8, 13.2], r: 0 }]);
+
   // ---------------------------------------------------------------- cloth: four long flat folds, a hem cut straight, water standing in the edges
   var FOLD = C.folds([0, 0, 0.14, 2, 0.19, 0, 0.36, 1, 0.42, 0, 0.6, 2, 0.64, 0, 0.84, 1, 0.9, 0]), COL = [N0, N2, N3];
   function coatCol(U, V, T, inner) { if (V > 0.34 && (U < 0.035 || U > 0.965)) return 0; if (inner) return N0; if (V > 0.965) return S1; return COL[V < 0.1 ? 1 : FOLD(U)]; }
@@ -62,11 +75,14 @@
   var sl = mat([N0, N1, N2], 0, 3), slF = mat([N0, N0, N1], 0, 3), hand = mat([W4, W3, W2], 0, 3), handF = mat([W4, W4, W3], 0, 3), leg = mat([N0, N1, N1], 0, 3), chest = mat([N0, N1, N2], 0, 3);
   function torso(K) { var h = K.hip, m = K.mid, n = K.neck, U = K.U; C.next(); C.cap(m[0], m[1], 2.9, h[0], h[1], 3, chest); C.cap(n[0] - U[0] * 4.6, n[1] - U[1] * 4.6, 3.6, m[0], m[1], 2.9, chest); }
 
+  // His wind-up: this body is so thin that hands, hilt and mask over one another are one white lump. So the sword goes back beside him, at the end of a black arm
+  function wind(q, i) { var r = {}, k; for (k in q) r[k] = q[k]; r.a = [[9, 24], [-6, 27], [-15.4, 30], [-14.6, 30.6], [-14.8, 30.2]][i]; r.s = [40, 120, 168, 162, 164][i]; if (i > 1) r.e = 1; return r; }
+
   G.body('leak', {
     px: true, from: 'rival', poses: 'rival', scale: [1.36, 1.74], face: 34, shoulder: 5.2, hipw: 1.9, drop: 3, arm: [12, 12.4], leg: [15.2, 15.2], ankle: 2, blade: 41, head: [8.4, 1],
     armw: [2.8, 2.5, 2.1], legw: [2.4, 1.9, 1.6], bladeu: 1.3, cuff: false, guard: hilt, solid: [4, 3.7, 2.6],
     mat: { arm: sl, armF: slF, glove: hand, gloveF: handF, leg: leg, legF: leg, boot: leg, bootF: leg },
-    over: { idle: V7.lk_plumb.map(function (p, i) { var r = {}, k; for (k in p) r[k] = p[k]; r.a = [8.6, 21 + (i === 1 ? 0.5 : 0)]; r.l = 17; r.r = [-3, -5, -6, -4][i]; return r; }) },
+    over: { tell_S: V7.tell_S.map(wind), idle: V7.lk_plumb.map(function (p, i) { var r = {}, k; for (k in p) r[k] = p[k]; r.a = [8.6, 21 + (i === 1 ? 0.5 : 0)]; r.l = 17; r.r = [-3, -5, -6, -4][i]; return r; }) },
     cloth: [
       { id: 'coat', C: 15, N: 8, th: [14, 346], pin: 'neck', top: [2.2, 2.8], drop: 0.8, yoke: [3.8, 6.4, 2.8, 0.8], hem: [6, 6.4], len: coatLen, mem: 0.045, air: 1, follow: 0.5, weight: 620, flutter: 0.16, damp: 2.4, col: coatCol, sub: 2 },
       { id: 'enA', chain: true, N: 9, len: 27, w: 3.4, wid: endW, dir: [0], ph: 0, air: 0.9, weight: 760, flutter: 0.2, damp: 3, mem: 0.05, at: endA, col: endCol, solid: false },
