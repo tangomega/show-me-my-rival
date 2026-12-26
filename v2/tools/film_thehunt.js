@@ -4,6 +4,7 @@
 //   set='{"open":["S"],"hp":4,"swords":1}'   changes the state before the first turn (held: "S" puts him on the ground)
 //   wait=9    seconds he is kept waiting before every choice
 //   film=3    which beating he gives in this stage, and which you give him
+//   scene=sun   last stage: how the sword goes in (its name in hunt_turn3.js or hunt_turn4.js)
 //   rest=300   how many 1/60 s it goes on after the last turn (45), to see how they stand
 //   quick=1   skips the opening and the card      frames=1  writes single pictures out-0001.png instead of a sheet
 //   want=h_furrow   the phrase(s) that are to be played, by name      seen=hunt.fallS   what has been seen before (short versions)
@@ -11,7 +12,7 @@
 //   video=1   writes out.mp4 (no sound), 60 pictures a second
 'use strict';
 const cp = require('child_process'), fs = require('fs'), path = require('path'), pw = require(cp.execSync('npm root -g').toString().trim() + '/playwright');
-const o = { out: '/tmp/hunt.png', stage: '1', seed: '7', every: '6', from: '0', to: '20', cols: '12', size: '180x360', x: '1', play: '', set: '', quick: '', bot: '', frames: '', video: '', rest: '', wait: '', film: '', want: '', seen: '', scars: '', harm: '', chase: '', page: path.resolve(__dirname, '../hunt.html') };
+const o = { out: '/tmp/hunt.png', stage: '1', seed: '7', every: '6', from: '0', to: '20', cols: '12', size: '180x360', x: '1', play: '', set: '', quick: '', bot: '', frames: '', video: '', rest: '', wait: '', film: '', want: '', seen: '', scars: '', harm: '', chase: '', scene: '', page: path.resolve(__dirname, '../hunt.html') };
 for (const a of process.argv.slice(2)) { const i = a.indexOf('='); if (i < 0 || !(a.slice(0, i) in o)) { console.error('unknown: ' + a); process.exit(1); } o[a.slice(0, i)] = a.slice(i + 1); }
 (async () => {
   const b = await pw.chromium.launch(), [w, h] = o.size.split('x').map(Number), p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +o.x }), errs = [];
@@ -22,6 +23,7 @@ for (const a of process.argv.slice(2)) { const i = a.indexOf('='); if (i < 0 || 
     const R = RIVAL, sc = R.Scenes.hfight, D = window.D = { k: 0, n: 0, pics: [], end: false, log: [], play: o.play ? o.play.split(',') : [], stopAt: 0 };
     R.HuntGame.log = r => D.log.push([(D.k / 60).toFixed(1), (r.p || 'run') + ':' + r.r, r.won, r.ev.join('+'), 'hp ' + sc.F.hp + ' swords ' + sc.F.swords + (sc.F.both ? ' mine ' + sc.F.mine : '')].join(' '));
     if (o.quick) for (const id in R.HuntMoves.enter) R.HuntMoves.enter[id] = function* () { yield 0.01; };
+    if (o.scene) R.HuntTurn.only = o.scene;
     if (o.film) { const d = R.HuntStages[+o.stage - 1]; d.film = [+o.film]; if (d.pay) d.pay.n = +o.film; }
     if (o.seen) for (const s of o.seen.split(',')) R.Save.data.seen[s] = true;
     if (o.want) { const w = o.want.split(','), st = R.Classic.stage; R.Classic.stage = function () { const S = st.apply(this, arguments), ex = S.exchange; let n = 0; S.want = w; S.exchange = (r, x) => ex(r, Object.assign({}, x, { id: w[n++ % w.length] })); return S; }; R.Scenes.hfight.stage && R.Engine.go('hfight', R.Scenes.hfight.o); }

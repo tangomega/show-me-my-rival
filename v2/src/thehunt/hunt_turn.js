@@ -1,4 +1,4 @@
-// SHOW ME MY RIVAL 2.0 - the Hunt, stage 5, THE HUNT TURNS: how it begins, the exchanges (set h_turn), and what they do between them. The ends are in hunt_turn2.js, how a sword goes in in hunt_turn3.js.
+// SHOW ME MY RIVAL 2.0 - the Hunt, stage 5, THE HUNT TURNS: the exchanges (set h_turn), and what they do between them. The ends are in hunt_turn2.js, how a sword goes in in hunt_turn3.js, how it begins in hunt_turn4.js.
 // The rule binds both, so the pictures do: nearly every phrase here can be won by either of the two. You have his moves now and he has yours.
 //   S.P.mine7 (0..6)   how many swords stand in a body of yours. Drawn on the body itself (below), so they are there in every picture that shows it. His own fan is M.opts.shed (body7_8.js).
 //   R.HuntTurn         what hunt_turn2.js needs of this file
@@ -15,18 +15,19 @@
   // [degrees from the spine, backwards; how far out the guard stands; how far down the spine it went in]
   var IN = [[30, 17, 3], [64, 16, 5.4], [4, 18, 1.4], [90, 17, 8], [47, 20, 4], [17, 20, 2]];
   (function () {
-    var B = R.Rig7 && R.Rig7.BODY && R.Rig7.BODY.ash7, C, draw, live, n = 0, lag = 0; if (!B) return; C = R.Rig7.C; draw = B.draw; live = B.live;
-    B.live = function (P, s, a) { n = a.mine7 || 0; if (live) live.call(this, P, s, a); if (a.bare) P[15] = 0.02; };      // bare: he has given his sword away
+    var B = R.Rig7 && R.Rig7.BODY && R.Rig7.BODY.ash7, C, draw, live, n = 0, lag = 0, quiet = false; if (!B) return; C = R.Rig7.C; draw = B.draw; live = B.live;
+    T.mine = [];                                                                            // while you choose: where they stand (x forward, y up, from the feet), so that the place can lay them down behind you, thin; you yourself stay one clear shape
+    B.live = function (P, s, a) { var c = R.Scenes.hfight; n = a.mine7 || 0; quiet = n > 1 && !!(c && c.picking) && !(c.stage && c.stage.busy); T.mine.length = 0; if (live) live.call(this, P, s, a); if (a.bare) P[15] = 0.02; };      // bare: he has given his sword away
     B.draw = function (C2, K) {
       var i, q, a, dx, dy, x, y, r, m = clamp(K.cos * 1.7, -1, 1), sg = m < 0 ? -1 : 1, base = Math.atan2(K.U[1], K.U[0]);
       lag += (clamp((K.vx || 0) * 0.06, -16, 16) - lag) * 0.2;
       for (i = 0; i < n && i < 6; i++) {
-        q = IN[i]; a = base + (q[0] + lag * (1 - i * 0.12)) * sg * PI / 180; dx = cos(a); dy = sin(a); r = q[1]; x = K.neck[0] - K.U[0] * q[2]; y = K.neck[1] - K.U[1] * q[2]; if (dy < -0.2) r = Math.max(5, Math.min(r, (y - 1.6) / -dy - 7));
+        q = IN[i]; a = base + (q[0] + lag * (1 - i * 0.12)) * sg * PI / 180; dx = cos(a); dy = sin(a); r = q[1]; x = K.neck[0] - K.U[0] * q[2]; y = K.neck[1] - K.U[1] * q[2]; if (dy < -0.2) r = Math.max(5, Math.min(r, (y - 1.6) / -dy - 7)); if (quiet) { T.mine.push([x, y, dx, dy, r]); continue; }
         C.next(); C.line(x, y, x + dx * r, y + dy * r, WHITE, 2); x += dx * r; y += dy * r;
         C.next(); C.line(x + dx * 2, y + dy * 2, x + dx * 9, y + dy * 9, INK, 3); C.line(x - dy * 3.6, y + dx * 3.6, x + dy * 3.6, y - dx * 3.6, RED, 3);
       }
       draw.call(this, C2, K);
-      for (i = 0; i < n && i < 6; i++) if (i !== 2 && i !== 5) { q = IN[i]; a = base + (q[0] * 0.7 + 150) * sg * PI / 180; dx = cos(a); dy = sin(a); x = K.neck[0] - K.U[0] * (q[2] + 1); y = K.neck[1] - K.U[1] * (q[2] + 1); C.next(); C.line(x + dx * 4.4, y + dy * 4.4, x + dx * 9.4, y + dy * 9.4, WHITE, 1); }
+      if (!quiet) for (i = 0; i < n && i < 6; i++) if (i !== 2 && i !== 5) { q = IN[i]; a = base + (q[0] * 0.7 + 150) * sg * PI / 180; dx = cos(a); dy = sin(a); x = K.neck[0] - K.U[0] * (q[2] + 1); y = K.neck[1] - K.U[1] * (q[2] + 1); C.next(); C.line(x + dx * 4.4, y + dy * 4.4, x + dx * 9.4, y + dy * 9.4, WHITE, 1); }
       n = 0;
     };
   })();
@@ -61,20 +62,22 @@
 
   // ================================================================ the place. It climbs with the swords (S.turn, the fuller of the two bodies): nothing moves; it cracks; at three the sun breaks; at four it comes
   // apart; at five everything there is moves. And the more swords there are in the two of them, the fewer stand round them
-  var PL = R.HuntPlace, W = PL.pen, HOW = PL.how, NIGHT = W.INK, WHOLE = [[-2.55, -0.62], [-0.62, 0.35], [0.35, 1.3], [1.3, 2.35], [2.35, 3.2], [3.2, 3.73]], BRK = [0, 0, 0, 0];
+  var PL = R.HuntPlace, W = PL.pen, HOW = PL.how, NIGHT = W.INK, WHOLE = [[-2.55, -0.62], [-0.62, 0.35], [0.35, 1.3], [1.3, 2.35], [2.35, 3.2], [3.2, 3.73]], BRK = [0, 0, 0, 0], DIM = 0, WIND = 0;
   function wedge(g, c, x, y, r, a0, a1) { var q = [x, y], i, n = 5; for (i = 0; i <= n; i++) q.push(x + cos(a0 + (a1 - a0) * i / n) * r, y + sin(a0 + (a1 - a0) * i / n) * r); W.poly(g, c, q); }
   function clear(v, x, r) { return (v.st.p.hidden || abs(x - v.st.p.x + v.cx) > r) && (v.st.r.hidden || abs(x - v.st.r.x + v.cx) > r); }
   T.place = function (g, v) {
-    var box = W.box, noise = W.noise, V = v.st.r, P = v.st.p, n = v.S && v.S.turn || { p: 0, r: 0 }, lv = Math.max(n.p, n.r), all = n.p + n.r, t = v.now, i, j, x, y, l, a, u, e, sx = 90 - v.cx * 0.06, sy = v.fy - 62, r = 68, hz = v.fy - 12, row, wild, d = V.x > P.x ? -1 : 1, X;
+    var box = W.box, noise = W.noise, V = v.st.r, P = v.st.p, n = v.S && v.S.turn || { p: 0, r: 0 }, lv = Math.max(n.p, n.r), all = n.p + n.r, t, i, j, x, y, l, a, u, e, sx = 90 - v.cx * 0.06, sy = v.fy - 62, r = 68, hz = v.fy - 12, row, wild, d = V.x > P.x ? -1 : 1, X;
+    // you choose: the sky goes dark behind the two of you, in two steps, and whatever flies in it stands still
+    i = R.Scenes.hfight; i = i && i.picking && !(v.S && v.S.busy) && all > 0 ? 1 : 0; DIM = clamp(DIM + (i ? 1 : -1) * v.dt * 5, 0, 1); WIND += v.dt * (1 - DIM); t = WIND; var SKY = DIM > 0.6 ? all > 3 ? W.G1 : W.G2 : DIM > 0.2 ? W.G2 : WHITE, EDGE = DIM > 0.2 ? DARK : RED, CORE = DIM > 0.6 ? Q.cloth[1] : EDGE, VEIN = DIM > 0.2 ? NIGHT : W.PAPER;
     for (i = 0; i < 4; i++) BRK[i] += ((lv >= [1, 3, 4, 5][i] ? 1 : 0) - BRK[i]) * Math.min(1, v.dt * 3.4); wild = BRK[3]; box(g, NIGHT, 0, 0, 180, v.fy + v.bot);
     if (lv) for (i = 0; i < 8 + lv * 5; i++) { x = ((noise(i) * 220 - t * (3 + lv * lv * 2.4 + i % 3 * 3)) % 220 + 220) % 220 - 20; box(g, W.G1, x, noise(i + 7) * (hz - 10), 6 + i % 5 * (4 + lv * 2), 1); }
     if (BRK[1] < 0.02) {
-      W.disc(g, RED, sx, sy, r + 4, 4); W.disc(g, WHITE, sx, sy, r, 9); for (i = 0; i < 12; i++) box(g, W.PAPER, sx - 50 + noise(i) * 60, sy - 50 + i * 9, 10 + noise(i + 5) * 30, 2);
+      W.disc(g, EDGE, sx, sy, r + 4, 4); W.disc(g, SKY, sx, sy, r, 9); for (i = 0; i < 12; i++) box(g, VEIN, sx - 50 + noise(i) * 60, sy - 50 + i * 9, 10 + noise(i + 5) * 30, 2);
       for (i = 0; i < Math.min(4, all); i++) { a = [-0.95, -2.2, -1.5, -0.25][i]; x = sx + cos(a) * (r + 4); y = sy + sin(a) * (r + 4); W.bar(g, NIGHT, x, y, sx + cos(a + 0.12) * r * 0.55, sy + sin(a + 0.12) * r * 0.55, 3); W.bar(g, NIGHT, sx + cos(a + 0.12) * r * 0.55, sy + sin(a + 0.12) * r * 0.55, sx + cos(a - 0.1) * r * 0.2, sy + sin(a - 0.1) * r * 0.2, 1); }      // the cracks come from above: down where the two of them stand it stays white
     } else {                                                                               // six pieces round a red heart
-      e = BRK[1]; u = BRK[2]; W.disc(g, DARK, sx, sy, 30 + 24 * u, 5); W.disc(g, RED, sx, sy, 24 + 24 * u + sin(t * 5) * 3 * wild, 7);
-      for (i = 0; i < 6; i++) { l = WHOLE[i]; a = (l[0] + l[1]) / 2; x = e * (5 + noise(i + 4) * 5) + u * (10 + noise(i + 2) * 10) + wild * (12 + 9 * sin(t * 1.7 + i * 2)); y = wild * 0.16 * sin(t * 1.1 + i * 1.7) + u * (noise(i) - 0.5) * 0.16; X = sx + cos(a) * x; j = sy + sin(a) * x * 0.9; wedge(g, RED, X, j, r + 4, l[0] + y, l[1] + y); wedge(g, WHITE, X + cos(a) * 1.5, j + sin(a) * 1.5, r - 1, l[0] + y + 0.02, l[1] + y - 0.02); W.bar(g, W.PAPER, X + cos(a + y) * 24, j + sin(a + y) * 24, X + cos(a + 0.2 + y) * 52, j + sin(a + 0.2 + y) * 52, 2); }
-      if (u > 0.1) for (i = 0; i < 14; i++) { a = noise(i) * 6.28 + t * wild * 0.5; x = r * (0.5 + noise(i + 9) * 0.9) + u * 16; W.box(g, i % 3 ? WHITE : RED, sx + cos(a) * x, sy + sin(a) * x, 2 + i % 3, 2 + i % 2); }
+      e = BRK[1]; u = BRK[2]; W.disc(g, DIM > 0.2 ? Q.cloth[1] : DARK, sx, sy, 30 + 24 * u, 5); W.disc(g, CORE, sx, sy, 24 + 24 * u + sin(t * 5) * 3 * wild, 7);
+      for (i = 0; i < 6; i++) { l = WHOLE[i]; a = (l[0] + l[1]) / 2; x = e * (5 + noise(i + 4) * 5) + u * (10 + noise(i + 2) * 10) + wild * (12 + 9 * sin(t * 1.7 + i * 2)); y = wild * 0.16 * sin(t * 1.1 + i * 1.7) + u * (noise(i) - 0.5) * 0.16; X = sx + cos(a) * x; j = sy + sin(a) * x * 0.9; wedge(g, EDGE, X, j, r + 4, l[0] + y, l[1] + y); wedge(g, SKY, X + cos(a) * 1.5, j + sin(a) * 1.5, r - 1, l[0] + y + 0.02, l[1] + y - 0.02); W.bar(g, VEIN, X + cos(a + y) * 24, j + sin(a + y) * 24, X + cos(a + 0.2 + y) * 52, j + sin(a + 0.2 + y) * 52, 2); }
+      if (u > 0.1) for (i = 0; i < 14; i++) { a = noise(i) * 6.28 + t * wild * 0.5; x = r * (0.5 + noise(i + 9) * 0.9) + u * 16; W.box(g, i % 3 ? SKY : EDGE, sx + cos(a) * x, sy + sin(a) * x, 2 + i % 3, 2 + i % 2); }
     }
     box(g, NIGHT, 0, hz, 180, v.bot + 12); if (wild < 0.05) box(g, WHITE, 0, hz, 180, 1); else for (i = -4; i < 46; i++) { y = 4 * wild * sin(i * 0.35 - t * 6) - 2 * wild; box(g, NIGHT, i * 4, hz + y, 4, 9); box(g, WHITE, i * 4, hz + y, 4, 1); }
     for (row = 0; row < 4; row++) for (j = -1; j < [30, 20, 9, 6][row]; j++) {
@@ -84,9 +87,12 @@
     }
     HOW.grooves(g, v, WHITE, W.G2); HOW.shadow(g, v, P, WHITE, 1.5 * d, all > 5 ? 0.7 : 1.1); HOW.shadow(g, v, V, W.G1, 0.8 * d, 0.4);
     HOW.SUN.x = sx + v.cx; HOW.SUN.y = sy - v.fy; HOW.SUN.r = r; HOW.ink(function (yy, q) { if (yy > -12) { q[0] = q[1] = 0; } else HOW.round(yy, q); }, true);
-    [V, P].forEach(function (f) { if (all > 2) { HOW.outline(g, { cx: v.cx - 1, fy: v.fy, st: v.st }, f, f === V ? RED : NIGHT, 8); HOW.outline(g, { cx: v.cx + 1, fy: v.fy - 1, st: v.st }, f, f === V ? RED : NIGHT, 8); } HOW.outline(g, v, f, WHITE); });      // with many swords in them: a second line, red round him, ink round you
+    if (T.mine.length && !P.hidden) for (e = P.flip ? -1 : 1, i = 0; i < T.mine.length; i++) {                                  // yours, while you choose
+      l = T.mine[i]; x = P.x - v.cx + l[0] * e; y = v.fy + P.y - l[1]; a = l[2] * e; u = -l[3]; X = x + a * (l[4] + 7); j = y + u * (l[4] + 7); W.bar(g, NIGHT, x, y, X, j, 3); W.bar(g, W.G3, x, y, x + a * l[4], y + u * l[4], 1); W.bar(g, WHITE, x + a * (l[4] + 2), y + u * (l[4] + 2), X, j, 2); x += a * l[4]; y += u * l[4]; W.bar(g, RED, x - u * 3, y + a * 3, x + u * 3, y - a * 3, 1);
+    }
+    [V, P].forEach(function (f) { if (all > 2 && DIM < 0.4) { HOW.outline(g, { cx: v.cx - 1, fy: v.fy, st: v.st }, f, f === V ? RED : NIGHT, 8); HOW.outline(g, { cx: v.cx + 1, fy: v.fy - 1, st: v.st }, f, f === V ? RED : NIGHT, 8); } HOW.outline(g, v, f, WHITE); });      // with many swords in them: a second line, red round him, ink round you. While you choose only the one
   };
-  PL.show.turn = T.place; T.calm = function () { BRK[0] = BRK[1] = BRK[2] = BRK[3] = 0; };
+  PL.show.turn = T.place; T.calm = function () { DIM = 0; BRK[0] = BRK[1] = BRK[2] = BRK[3] = 0; };
 
   // who has how many, as far as it has been shown. The place, his back and yours follow
   function count(sc) { var F = sc.F; return { p: F.mineAll - F.mine, r: F.all - F.swords }; }
@@ -150,14 +156,21 @@
     if (how === 'launch') { k.play(a, 'launch', 0.3); k.hop(a, a.x + d * dist, h || 26, 0.36); a.land = 'tumble'; } else { k.play(a, 'hit', 0.34, 1, 2); k.go(a, a.x + d * dist, 0.36, k.eOut); a.skid = 0.4; }
   }
   // both bodies are hit in one moment. dv: which way he goes; you go the other way
-  function* both(c, S, how, dist, h, dv, dp, z) { var k = S.kit, a; c.nopeak = true; c.pow = 1.28; a = T.card || INK; stark(S, (S.P.x + S.V.x) / 2, z || 2, a, a === INK ? WHITE : INK, 0.06); sfx('final_blow', 0.9, 0.7); sfx('cut_big', 0.8, 0.8); M.buzz([50, 30, 50]); k.hold(0.17); yield 0.02; k.blow(c, how, dist, h, dv); knock(S, S.P, how, dist, h, dp === undefined ? -dv : dp); k.shake(6); k.punch(0.2); }
-  // the held picture of a hit: a page in one colour, the two of them cut out of it, larger. x: the middle; pause: how long, by the clock on the wall
-  function stark(S, x, z, bg, body, sec) {
+  function* both(c, S, how, dist, h, dv, dp, z) { var k = S.kit, a; c.nopeak = true; c.pow = 1.28; a = T.card || INK; stark(S, 'x', z || 2, a, a === INK ? 26 : -30, 0.06); sfx('final_blow', 0.9, 0.7); sfx('cut_big', 0.8, 0.8); M.buzz([50, 30, 50]); k.hold(0.17); yield 0.02; k.blow(c, how, dist, h, dv); knock(S, S.P, how, dist, h, dp === undefined ? -dv : dp); k.shake(6); k.punch(0.2); }
+  // the held picture of a hit. Two colours: who is hit is light, who hits is black, there is empty space between them, and a blade across it. who: 'p' 'r' is hit, 'x' both.
+  // bg RED: one page in red; else it is cut in two along a slanted line, each half in the other's colour. tilt: how slanted; sec: how long after the stop
+  function stark(S, who, z, bg, tilt, sec) {
     var st = S.st, P = S.P, V = S.V, m = st.cam; if (!st.wild7) A.zt = m.zt; st.wild7 = true; A.stark = sec; m.zt = 1; m.punch = 0;
     st.wild = function (g, h) {
-      R.Lens7.look.whole = 1; var y = Math.round(h * 0.56), i, a, u, t = R.Engine.real || 0, j = Math.floor(t * 30) % 2; g.fillStyle = hex(bg); g.fillRect(0, 0, 180, h);
-      for (i = 0; i < 22; i++) { a = i * 0.2856 + (i & 1) * 0.1; u = 46 + (i * 37 % 50); g.fillStyle = hex(body); for (var q = u; q < 230; q += 2) { var w = 1 + (q - u) * 0.03 | 0; g.fillRect(Math.round(90 + cos(a) * q), Math.round(y - 40 + sin(a) * q), w, w); } }
-      var hi = (P.y + V.y) / 2; [V, P].forEach(function (f) { if (f.hidden) return; var c = bg === WHITE ? INK : f === P || bg !== INK ? WHITE : RED; g.save(); g.translate(Math.round(90 + (f.x - x) * z) + (j ? 1 : -1), y + Math.round((f.y - hi) * z)); g.scale(z, z); for (i = 0; i < 8; i++) R.Art.live7(g, f, [1, -1, 0, 0, 1, -1, 1, -1][i], [0, 0, 1, -1, 1, 1, -1, -1][i], st.clock, i ? 3 : 1, c); R.Art.live7(g, f, 0, 0, st.clock, 0); g.restore(); });
+      R.Lens7.look.whole = 1; var y = Math.round(h * 0.56), i, q, w, a, u, d = sgn(V.x - P.x), D = clamp(abs(V.x - P.x) * z, 78, 100), hi = (P.y + V.y) / 2, j = Math.floor((R.Engine.real || 0) * 30) % 2 ? 1 : -1, light = who === 'r' ? V : P, dark = light === P ? V : P, e = light === P ? -d : d, n = P.mine7, sh = R.Art.shed8, X, Y;
+      function at(f) { return [90 + (f === V ? d : -d) * D / 2 + j, y + clamp((f.y - hi) * z, -40, 40)]; }
+      function side(x, yy) { return (x - 90 - tilt * (yy - y + 40) / 160) * e > 0; }                                          // is this the half of the light one
+      if (bg === RED) { g.fillStyle = hex(RED); g.fillRect(0, 0, 180, h); } else for (i = 0; i < h; i += 2) { q = Math.round(90 + tilt * (i - y + 40) / 160); g.fillStyle = hex(e > 0 ? WHITE : INK); g.fillRect(0, i, q, 2); g.fillStyle = hex(e > 0 ? INK : WHITE); g.fillRect(q, i, 180 - q, 2); }
+      for (i = 0; i < 22; i++) { a = i * 0.2856 + (i & 1) * 0.1; for (q = 74 + (i * 37 % 40); q < 230; q += 2) { w = 1 + (q - 60) * 0.03 | 0; X = 90 + cos(a) * q; Y = y - 40 + sin(a) * q; g.fillStyle = hex(bg === RED ? INK : side(X, Y) ? WHITE : INK); g.fillRect(Math.round(X), Math.round(Y), w, w); } }
+      P.mine7 = 0; R.Art.shed8 = 6; P.t += 0.01; V.t += 0.01;                               // the swords in their backs are not in this picture: only the one that counts
+      [dark, light].forEach(function (f) { var c = f === light ? WHITE : INK, o = f === light ? INK : WHITE; if (f.hidden) return; q = at(f); g.save(); g.translate(Math.round(q[0]), Math.round(q[1])); g.scale(z, z); for (i = 0; i < 8; i++) R.Art.live7(g, f, [1, -1, 0, 0, 1, -1, 1, -1][i], [0, 0, 1, -1, 1, 1, -1, -1][i], st.clock, i ? 3 : 1, o); R.Art.live7(g, f, 0, 0, st.clock, 1, c); g.restore(); });
+      P.mine7 = n; R.Art.shed8 = sh; q = at(light); w = at(dark); q[1] -= (light === V ? 25 : 18) * z; w[1] -= (dark === V ? 27 : 19) * z; a = Math.atan2(q[1] - w[1], q[0] - w[0]); u = bg === RED ? WHITE : RED;
+      if (who === 'x') { T.sword(g, q[0] + e * 15, q[1] - 9, a, (D + 8) / 2, u, u, INK, 2); T.sword(g, w[0] - e * 15, w[1] + 11, a + PI, (D + 8) / 2, u, u, INK, 2); } else T.sword(g, q[0] + e * 19, q[1] + 2, a, (D + 12) / 2, u, u, INK, 2);
       return true;
     };
   }
@@ -272,7 +285,7 @@
   add('SS', 'fall', 'x', 'h', function* (c, P, V, d, S) {
     var k = S.kit, m = (P.x + V.x) / 2, i; k.play(P, 'land', 0.1); k.play(V, 'land', 0.1); yield 0.1; k.play(P, 'leap', 0.1); k.play(V, 'leap', 0.1); P.trail = V.trail = 0.7; k.puff(P.x, -d * 50, true); k.puff(V.x, d * 50, true); k.go(P, m - d * 19, 0.3, k.eIO); k.go(V, m + d * 19, 0.3, k.eIO); k.lift(P, -90, 0.32, k.eOut); k.lift(V, -90, 0.32, k.eOut); sfx('leap'); yield 0.2;
     k.play(P, 'air', 0.1); k.play(V, 'air', 0.1); yield 0.08; k.cut(P, 'aerial', 0.08); k.cut(V, 'aerial', 0.08); yield 0.08; k.slash(m - d * 10, -104, 38, rad(d, 0.4), d, 10, 1, 1); k.slash(m + d * 10, -112, 38, rad(-d, 0.4), -d, 10, 1, 1);
-    c.pow = 1.28; c.nopeak = true; stark(S, m, 2, RED, INK, 0.06); k.hold(0.2); yield 0.02; k.blow(c, 'launch', 1, 1, d); k.halt(V); V.land = ''; P.white = 30; k.blood(P.x, -110, 12, PI / 2); k.blood(V.x, -110, 12, PI / 2); sfx('final_blow', 0.8, 0.8); k.play(P, 'undone'); k.play(V, 'undone'); P.flip = d < 0; V.flip = d > 0; k.go(P, m - d * 13, 0.3, k.eIO); k.go(V, m + d * 13, 0.3, k.eIO); k.lift(P, -96, 0.1); k.lift(V, -96, 0.1); yield 0.1;
+    c.pow = 1.28; c.nopeak = true; stark(S, 'x', 2, RED, 0, 0.06); k.hold(0.2); yield 0.02; k.blow(c, 'launch', 1, 1, d); k.halt(V); V.land = ''; P.white = 30; k.blood(P.x, -110, 12, PI / 2); k.blood(V.x, -110, 12, PI / 2); sfx('final_blow', 0.8, 0.8); k.play(P, 'undone'); k.play(V, 'undone'); P.flip = d < 0; V.flip = d > 0; k.go(P, m - d * 13, 0.3, k.eIO); k.go(V, m + d * 13, 0.3, k.eIO); k.lift(P, -96, 0.1); k.lift(V, -96, 0.1); yield 0.1;
     P.trail = V.trail = 0.4; k.lift(P, 0, 0.32, k.eIn); k.lift(V, 0, 0.32, k.eIn); for (i = 0; i < 4; i++) { k.line(m - 24 + i * 16, P.y - 90, m - 24 + i * 16, P.y - 30, 1, 0.1); yield 0.08; }
     down(k, P); down(k, V); P.x = m - d * 16; V.x = m + d * 16; k.play(P, 'slam', 0, 1); k.play(V, 'slam', 0, 1); k.ring(m, 0, 90, 0.2, 0.4, INK, 5); k.scar(m - 46, 92, 1); k.shake(10); k.kick(0, 12); k.hold(0.1); sfx('slam', 0.45, 1); sfx('door_burst', 0.5, 0.7); for (i = -3; i < 4; i++) k.puff(m + i * 12, i * 50, true); k.burst('shard', m, -4, 16, -PI / 2, 2.4, 1.6); yield 0.5; k.go(P, m - d * 26, 0.3); k.go(V, m + d * 26, 0.3); yield 0.2;
   });
@@ -338,16 +351,4 @@
     k.play(P, 'sprint'); k.play(V, 'sprint'); k.go(P, m - d * 26, 0.24, k.eIn); k.go(V, m + d * 26, 0.24, k.eIn); yield 0.12; k.play(P, 'leap', 0.1); k.play(V, 'leap', 0.1); k.lift(P, -14, 0.1); k.lift(V, -14, 0.1); yield 0.13; sfx('clang', 1.3, 0.8); A.air.length = 0; P.bare = false; k.cut(P, 'aerial', 0.07); k.cut(V, 'aerial', 0.07); P.trail = V.trail = 0.3; k.go(P, m - d * 17, 0.07); k.go(V, m + d * 17, 0.07); yield 0.07;
     for (i = -1; i < 2; i += 2) k.slash(m + i * 12, -34, 42, i > 0 ? 0.5 : PI - 0.5, i, 10, 1, 1); yield* both(c, S, 'launch', 44, 22, d); P.bare = false; yield 0.46;
   });
-
-  // ================================================================ the beginning: the line in the ground
-  // He comes as he always came. You do not go. It is your blade that draws the line now; and he takes a step back
-  M.enter.turn = function* (S, sc) {
-    var k = S.kit, P = S.P, V = S.V, m = S.mid, c = S.st.cam, i, line, x; hook(S, sc); M.free(S); P.x = P.px = m - 104; V.x = V.px = m + 78; P.flip = false; V.flip = true; c.foc = c.hold = m + 40; k.play(P, 'stand'); k.play(V, 'stalk'); sfx('hunt_silence', 1, 1);
-    for (i = 0; i < 2; i++) { k.go(V, V.x - 13, 0.5, k.eLin); yield 0.42; sfx('hunt_step', 1, 1); k.shake(1.5); yield 0.1; } k.play(V, 'stand', 0.2); yield 0.2;      // as always, two steps
-    c.zf = 2; c.hold = c.foc = P.x + 16; line = [P.x + 6, P.x + 14]; A.lines.push(line); k.play(P, 'walk', 0.3); k.spark(P.x + 16, -1, 10, -PI / 2, 2, 130); sfx('draw', 0.45, 1); yield 0.3;
-    k.play(P, 'walk'); k.go(P, m - 46, 1.45, k.eLin); for (i = 0; i < 22; i++) { x = P.x + 14; line[1] = x; c.hold = P.x + 18; if (i % 2) k.spark(x, -1, 3, PI + 0.5, 0.9, 120); if (i % 7 === 3) sfx('step', 0.7, 0.9); if (i % 5 === 0) sfx('clash_s', 0.4, 0.22); if (i === 12) { c.zf = 1; } yield 0.066; } line[1] = P.x + 14;
-    k.play(P, 'stand', 0.2); sfx('hunt_heart', 1, 1, { rate: 0.7 }); yield 0.42; c.hold = V.x; c.zf = 1.5; yield 0.3;      // and he
-    V.flip = true; k.play(V, 'walk', 0.5, 5, 3); k.go(V, V.x + 8, 0.42, k.eIO); sfx('step', 0.5, 1); yield 0.46; k.play(V, 'stand', 0.16); yield 0.24; k.play(V, 'walk', 0.4, 2, 0); k.go(V, m + 44, 0.36, k.eIO); sfx('step', 0.45, 1); k.puff(V.x + 6, 30, true); yield 0.4;
-    c.zf = 0; c.hold = null; k.play(P, 'idle', 0.2); k.play(V, 'idle', 0.3); yield 0.3; yield* M.done(S);
-  };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
