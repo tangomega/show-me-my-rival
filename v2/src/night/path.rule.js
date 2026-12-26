@@ -2,7 +2,7 @@
 // A seed builds a web of rooms, six deep. From every place two doors lead on, one up and one down; branches part and meet again. Behind the sixth room waits the seventh fight.
 //   YOU TAKE ONE DOOR, HE COMES THROUGH THE OTHER. Each door shows a room (how the fight in it is won) and a thing that lies in it. What lies behind yours is yours,
 //   and he carries what lay behind the one you left. So a door is never only good: what you want may stand in the room you like least, and what you leave he brings.
-//   THE HARDER ROOM PAYS DOUBLE: of two doors the one with more bars holds two of its thing. Whoever comes through it has both, so the easy room is easy against a Rival with full hands.
+//   THE HARDER ROOM PAYS DOUBLE: of two doors the one with more bars holds two of its thing (a coin is always alone: it helps every blow). Whoever comes through it has both, so the easy room is easy against a Rival with full hands.
 //   A THING LASTS TWO FIGHTS, for you and for him: the one you took and the one after. So a door is also half of the next fight, and what lies further on can be planned for (the whole map shows it).
 //   A fall burns everything you carry; he keeps his. And the fortress moves: two other rooms stand where the two doors were, with something else in each.
 //   A thing that is of no use in one of the two rooms (gifts: 0) never lies behind either.
@@ -62,7 +62,7 @@
   function pair(a, b) { return Object.keys(A.THINGS).filter(function (t) { return !dull(a, t) && !dull(b, t); }).length > 1; }
   // What can lie here: of use in this room and in the one behind the other door, and not the same as there. ids: the other doors that count, else all there can be
   function good(P, n, TH, ids) { var ma = (ids || mates(P, n.id)).map(function (k) { return P.nodes[k]; }); return TH.filter(function (t) { return !dull(n.room, t) && ma.every(function (m) { return m.thing !== t && !dull(m.room, t); }); }); }
-  function thing(P, n, g, TH) { var l = good(P, n, TH); return pick(g, l.length ? l : TH); }
+  function thing(P, n, g, TH) { var l = good(P, n, TH); l = l.length ? l : TH; return pick(g, l.concat(l.filter(function (t) { return t !== 'coin'; }))); }      // a coin helps every blow, so it lies there half as often
 
   A.build = function (seed) { var g = rng(seed), w = web(g), P = { v: 1, seed: seed >>> 0, at: null, way: [], nodes: w.nodes, first: w.first, keep: { p: [], r: [] }, fell: 0 }; fill(P, g); sight(P); return P; };
   // The two doors before you, upper one first; [] after the sixth room
@@ -84,7 +84,7 @@
   // What the fight behind this door would be: the room, the thing you take and the one he brings; bag: everything each of you has in it, the older thing last
   function many(t, n) { return n > 1 ? [t, t] : [t]; }
   A.offer = function (P, id) {
-    var d = A.doors(P), o = d[0] === id ? d[1] : d[0], a = ROOMS[P.nodes[id].room].hard, b = ROOMS[P.nodes[o].room].hard, m = a > b ? 2 : 1, h = b > a ? 2 : 1;
+    var d = A.doors(P), o = d[0] === id ? d[1] : d[0], a = ROOMS[P.nodes[id].room].hard, b = ROOMS[P.nodes[o].room].hard, t = P.nodes[id].thing, u = P.nodes[o].thing, m = a > b && t !== 'coin' ? 2 : 1, h = b > a && u !== 'coin' ? 2 : 1;
     return { n: m, hisN: h, id: id, room: P.nodes[id].room, mine: P.nodes[id].thing, his: P.nodes[o].thing, other: o, bag: { p: many(P.nodes[id].thing, m).concat(P.keep.p), r: many(P.nodes[o].thing, h).concat(P.keep.r) } };
   };
   // What n of a thing do in a room, in 9 letters: [words, of little use in here]

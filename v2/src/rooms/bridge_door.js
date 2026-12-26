@@ -2,7 +2,7 @@
 (function (R) {
   'use strict';
   if (!R.Path || !R.Path.room) return;
-  R.Path.room({ id: 'bridge', name: 'THE ROPE BRIDGE', lies: 'high', want: 'DO NOT BREAK THE LAST PLANK', hard: 4, likes: 'G', late: false, gifts: { bread: 0 }, window: function (p, L, D) {
+  R.Path.room({ id: 'bridge', name: 'THE ROPE BRIDGE', lies: 'high', want: 'DO NOT BREAK THE LAST PLANK', hard: 4, likes: 'G', late: false, gifts: { bread: 0, coin: 0 }, window: function (p, L, D) {
     var i, x, y; p.rect(2, 2, 38, 38, L); p.poly([15, 40, 18, 27, 23, 25, 27, 40], D); p.line(21, 27, 20, 32, L, 1); p.line(20, 32, 22, 39, L, 1.6);
     p.poly([2, 2, 12, 2, 10, 7, 7, 11, 8, 16, 7, 21, 11, 26, 10, 31, 15, 36, 15, 40, 2, 40], 0); p.poly([40, 2, 32, 2, 34, 8, 35, 14, 34, 21, 32, 25, 33, 30, 28, 35, 27, 40, 40, 40], 0);
     function sag(x) { var u = (x - 21) / 14; return 21.5 - 4.5 * u * u; }

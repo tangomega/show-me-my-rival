@@ -197,5 +197,5 @@
     return out;
   }
 
-  R.Night = { KS: KS, BEATS: BEATS, ANS: ANS, W: W, extra: extra, SITS: SITS, HOT: HOT, start: start, clone: clone, sits: sits, habitNow: habitNow, left: left, weight: weight, push: push, tie: tie, winner: winner, ends: ends, worth: worth, value: value, seal: seal, mayBet: mayBet, mayYield: mayYield, heYields: heYields, yieldStep: yieldStep, eat: eat, burn: burn, resolve: resolve, known: known, counts: counts, habitsOf: habitsOf, learn: learn, draw: draw, kinds: kinds, count: count };
+  R.Night = { KS: KS, BEATS: BEATS, ANS: ANS, W: W, extra: extra, SITS: SITS, HOT: HOT, start: start, clone: clone, sits: sits, habitNow: habitNow, left: left, weight: weight, push: push, tie: tie, plainTie: plainTie, winner: winner, ends: ends, worth: worth, value: value, seal: seal, mayBet: mayBet, mayYield: mayYield, heYields: heYields, yieldStep: yieldStep, eat: eat, burn: burn, resolve: resolve, known: known, counts: counts, habitsOf: habitsOf, learn: learn, draw: draw, kinds: kinds, count: count };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
