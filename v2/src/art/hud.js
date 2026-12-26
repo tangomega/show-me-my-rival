@@ -39,7 +39,7 @@
     var D = R.D, rs = rects(st.y, st.h), i, j;
     D.rect(g, 0, st.y - 2, 180, st.h + 4, NIGHT);
     for (i = 0; i < 3; i++) {
-      var b = rs[i], k = b.k, held = rule.left(view, 'p', k), lg = rule.lets ? rule.lets(view, 'p', k) && rule.can(view, 'p', k) : false, n = held || (lg ? 1 : 0), can = n > 0 && st.on, down = st.pressed === k && can;
+      var b = rs[i], k = b.k, held = rule.left(view, 'p', k), lg = rule.lets ? rule.lets(facts || view, 'p', k) && rule.can(facts || view, 'p', k) : false, n = held || (lg ? 1 : 0), can = n > 0 && st.on, down = st.pressed === k && can;
       var live = n > 0, card = !live ? BACK : down ? NIGHT : BONE, fg = !live ? EDGE : down ? BONE : NIGHT, soft = !live ? EDGE : down ? GREY : DIM, mc = st.marks ? st.marks(k) : 0, dy = down ? 1 : 0;
       if (live && !down) D.rect(g, b.x + 2, b.y + 2, b.w - 2, b.h - 2, EDGE);                 // a hard shadow: the card lies on the table; pressed, it is down on it
       D.rect(g, b.x + dy, b.y + dy, b.w - 2, b.h - 2, live ? (down ? BONE : NIGHT) : EDGE);
@@ -51,16 +51,15 @@
       for (j = 0; j < s.length; j++) if (s[j].k === k) tot++;
       for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, b.x + dy + ((b.w - 2) >> 1) - tot * 4 + shown * 8 + 1, b.y + dy + (s[j].spent ? 49 : 44), 5, s[j].spent ? 2 : 7, s[j].spent ? soft : s[j].from ? RED : fg); shown++; }   // tallies: standing = held, a low dash = thrown, red = one of his
       var v = facts || view, vl = v === view ? held : rule.left(v, 'p', k);
-      if (v !== view) lg = !vl && rule.lets ? rule.lets(v, 'p', k) && rule.can(v, 'p', k) : false;
       if (live && (vl || lg)) {
         var w = Math.max(0, (rule.weightOf ? rule.weightOf(v, 'p', k) : rule.weight(v, 'p', rule.slotOf(v, 'p', k))) + v.pot);
         var sn = rule.sentenceOf && rule.sentenceOf(v), fc = sn && sn.face ? sn.face(v, { k: k, w: w }) : null;      // a sentence may turn a blow into something that is not a hit: { n, word }
         if (fc) { w = fc.n; R.Font.draw(g, fc.word, b.x + dy + b.w - 8, b.y + dy + 23, fg, { align: 'right' }); }
         R.Font.draw(g, String(w), b.x + dy + b.w - 8, b.y + dy + 8, fg, { align: 'right', scale: 2 });
-        if (lg) R.Font.draw(g, 'LET GO', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, soft, { align: 'center' });
+        if (lg) { R.Font.draw(g, 'LET GO', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, soft, { align: 'center' }); var pr = rule.letPrice ? rule.letPrice(v, 'p') : 0; if (pr && st.h >= 78) R.Font.draw(g, 'COSTS ' + pr, b.x + dy + ((b.w - 2) >> 1), b.y + dy + 67, RED, { align: 'center' }); }
         else if (rule.left(v, 'r', k) > 0 && st.h >= 70) {
           var tw = rule.tieWinner(v, k), more = Math.min(v.cfg.tieStep, v.cfg.tieCap - v.pot);      // what an even tie still adds: nothing once the bonus is full
-          R.Font.draw(g, tw === 'p' ? 'TIE: YOURS' : tw === 'r' ? 'TIE: HIS' : more > 0 ? 'TIE: +' + more : v.cfg.tieStep ? 'TIE: EVEN' : 'TIE: NONE', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, tw === 'p' ? fg : soft, { align: 'center' });
+          R.Font.draw(g, tw === 'p' ? 'TIE: YOURS' : tw === 'r' ? 'TIE: HIS' : !v.cfg.tieStep ? 'TIE: NONE' : more > 0 ? 'TIE: +' + more : 'TIE: EVEN', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, tw === 'p' ? fg : soft, { align: 'center' });
         }
       } else if (!live) R.Font.draw(g, 'SPENT', b.x + ((b.w - 2) >> 1), b.y + 57, EDGE, { align: 'center' });
     }

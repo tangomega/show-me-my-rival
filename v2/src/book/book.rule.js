@@ -46,7 +46,7 @@
     }
   }
   // A room that asks for the same kind twice does not also punish it: its sentence says noPage.
-  function writes(F) { var s = Rule.sentenceOf(F); return !(s && s.noPage); }
+  function writes(F) { var s = Rule.sentenceOf(F); return !(s && s.noPage) && !(F.room && F.room.book === 0); }
   // After every exchange (called from inside R.Rule.resolve and peek, see the wrap below).
   function step(F, res) {
     var B = F.book, k, pk, pg;

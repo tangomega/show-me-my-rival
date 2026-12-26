@@ -5,9 +5,13 @@
   var E, Rule, sc;
   var WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
 
+  function paid(res) {             // what letting go cost, as it was paid
+    var a = 0, b = 0, i; for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'hurt' && res.ev[i].why === 'letgo') { if (res.ev[i].side === 'p') a = res.ev[i].n; else b = res.ev[i].n; }
+    return a || b ? ' FOR ' + (a && b && a !== b ? a + ' AND ' + b : a || b) + ' HEALTH' : '';
+  }
   function line(res) {            // one true line about the exchange that just happened, short enough for the screen
     var w = res.won, y = WORD[res.p.k], h = WORD[res.r.k], n = res.force === undefined ? res.dmg : res.force, tie = res.p.k === res.r.k;
-    var lg = res.let && (res.let.p || res.let.r) ? (res.let.p && res.let.r ? 'BOTH LET GO. ' : res.let.p ? 'YOU LET GO. ' : 'HE LETS GO. ') : '';
+    var lg = res.let && (res.let.p || res.let.r) ? (res.let.p && res.let.r ? 'BOTH LET GO' : res.let.p ? 'YOU LET GO' : 'HE LETS GO') + paid(res) + '. ' : '';
     if (lg) return lg + line(Object.assign({}, res, { let: null }));
     var own = typeof sc.def.line === 'function' ? sc.def.line(res, sc) : null;
     if (own) return own;                                         // a fight may word its own exchanges (the hunt)
@@ -99,7 +103,7 @@
     if (last) { music(null); yield 0.35; }
     var own = sc.def.heft ? sc.def.heft(res, sc) : null, w = own ? own.w : res.won ? res[res.won].w + res.pot : 1;      // def.heft: how heavy an exchange looks where the numbers do not say it (the hunt's goals)
     if (sc.stage.classic) { yield* detailed(res, w, last); return; }
-    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: own ? own.last : res.last[res.won || 'p'], shown: res.dmg || 0, hitAt: accent() });
+    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: own ? own.last : res.last[res.won || 'p'], shown: (res.waits ? res.dmg : res.force || res.dmg) || 0, hitAt: accent() });
     var tHit = p.sec * 0.5, i;
     for (i = 0; i < p.cues.length; i++) if (p.cues[i].name === 'hit') tHit = p.cues[i].t;
     sfx(res.p.k === 'S' || res.r.k === 'S' ? 'whoosh_s' : 'whoosh_f', { vol: 0.7 });
@@ -113,7 +117,7 @@
       if (E.buzz) E.buzz(res.won === 'r' ? [20 + Math.round(heavy * 60)] : [10]);
     } else { sfx('clash_' + res.p.k.toLowerCase()); E.shake(1, 0.1); }
     v.p.hp = F.p.hp; v.r.hp = F.r.hp; v.pot = F.pot;          // the bars move on the hit
-    for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'hurt' && res.ev[i].why !== 'hit') v[res.ev[i].side].hp += res.ev[i].n;   // room damage shows with the room's own scene
+    for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'hurt' && res.ev[i].why !== 'hit' && res.ev[i].why !== 'letgo') v[res.ev[i].side].hp += res.ev[i].n;   // room damage shows with the room's own scene
     sc.line = line(res);
     var bk = R.Book && R.Book.say ? R.Book.say(res) : null;
     yield Math.max(def0().lineSec || 0.2, p.sec - tHit);      // def.lineSec: the result line stands at least that long
@@ -126,9 +130,9 @@
   function* lessons(res) {
     var seen = R.Save.data.seen;
     if (sc.F.over || sc.def.lessons === false) return;      // a fight whose blows do no damage teaches none of this
-    if (Rule.live(sc.F, 'p') === 1 && sc.F.cfg.letGo && !seen.letgo) {
+    if (!seen.letgo && R.MOVES.some(function (k) { return Rule.lets(sc.F, 'p', k); })) {
       seen.letgo = true;
-      yield* card(['ONE BLOW LEFT', 'THROW IT: IT HITS HARDEST. OR LET IT GO AND THROW ANOTHER KIND FROM A FRESH HAND, FOR 1.', 'HE MAY DO THE SAME.'], { head: true, tap: true });
+      yield* card(['LET GO', 'WITH ' + (sc.F.cfg.letAt > 1 ? 'TWO BLOWS OR ONE' : 'ONE BLOW') + ' LEFT YOU MAY DROP THEM AND THROW A KIND YOU NO LONGER HOLD, FROM A FRESH HAND. IT HITS LIKE A FIRST BLOW.'.replace('THEM', sc.F.cfg.letAt > 1 ? 'THEM' : 'IT'), (sc.F.cfg.letCost ? 'IT COSTS YOU ' + sc.F.cfg.letCost + ' HEALTH. ' : '') + 'HE MAY DO THE SAME.'], { head: true, tap: true });
     } else if (!seen.ramp) {
       seen.ramp = true;
       yield* card(['THE NUMBERS GREW', 'THE LONGER YOU KEEP A BLOW, THE HARDER IT HITS. THE LAST OF THE SIX HITS HARDEST.'], { head: true, tap: true });

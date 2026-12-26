@@ -115,12 +115,12 @@
       if (F.room.blunt && !s[c.slot].from) { var o = F[other(c.side)].slots; for (i = 0; i < o.length; i++) if (o[i].from === c.side && !o[i].spent && o[i].k === c.k) return 1; }
       return c.w + (ownLive(F, c.side) === 1 && all > 1 ? F.cfg.lastBonus : 0) + (F.room.owed ? F.room.owed[c.side] : 0);      // a cut that is owed sits on every blow until one lands
     },
+    letgo: function () { return false; },               // the shared LET GO is off: the duel has its own (R.Duel.letGo), with the held blow kept
     slot: function (F, c) {
       if (!F.room.own || !F.room.own[c.side]) return -1;
       var s = F[c.side].slots; for (var i = 0; i < s.length; i++) if (!s[i].spent && !s[i].from && s[i].k === c.k) return i;
       return -1;
     },
-    letgo: function () { return false; },      // the shared LET GO stays off: the duel has its own
     lay: function (F, c) { var s, sl, i, has; if (F.room.any) for (s in c) if (typeof c[s] === 'string') { sl = F[s].slots; has = false; for (i = 0; i < sl.length; i++) if (!sl[i].spent && sl[i].k === c[s]) has = true; if (!has) { F.room.drop = F.room.drop || []; letGo(F, s, F.room.drop); } } },
     legal: function (F, c) {
       if (F.room.any) return R.MOVES.slice();
@@ -237,6 +237,6 @@
   var STEPS = STAGES;
   R.Duel.STAGES = STAGES;
   R.Duel.STEPS = STEPS;
-  R.Duel.register = function () { if (R.Seven && R.Seven.form) R.Seven.form('duel', { count: 4, steps: STEPS.map(function (s, i) { return { sentence: 'duel', room: s.room, hpR: s.hpR, cfg: { letGo: false }, fight: 'duel' + (i + 1) }; }), choose: chooseR }); };
+  R.Duel.register = function () { if (R.Seven && R.Seven.form) R.Seven.form('duel', { count: 4, skip: [2], steps: STEPS.map(function (s, i) { return { sentence: 'duel', room: s.room, hpR: s.hpR, cfg: { letGo: false }, fight: 'duel' + (i + 1) }; }), choose: chooseR }); };
   R.Duel.register();      // the frame (_seven.rule.js) loads first
 })(globalThis.RIVAL = globalThis.RIVAL || {});
