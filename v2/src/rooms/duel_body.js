@@ -39,7 +39,7 @@
     STR = -4 * b; steel(x, y, M.atan2(-U[1] - F[1] * 0.22 * b, -U[0] - F[0] * 0.22 * b) / RAD, kind, whose, K, small ? 25 : 36);
   }
   // your brown stays brown on his black body: the ink of the room makes night of all his wood
-  if (R.Grit && R.Grit.INKS) (function (ash) { R.Grit.INKS.ash = function (c, l, f, s, e, w, him) { if (him && live === frame()) { if (w === 'wood' && l > 0.7) return s > 60 ? P7.wood[4] : P7.wood[3]; if (w === 'bone' && l > 0.7) return BO[5]; } return ash(c, l, f, s, e, w, him); }; })(R.Grit.INKS.ash);
+  if (R.Grit && R.Grit.INKS) (function (ash) { R.Grit.INKS.ash = function (c, l, f, s, e, w, him) { if (c === MARK) return (DR.edgeInk = R.Grit.stain.hue && R.Grit.stain.ramp() ? R.Grit.stain.ramp()[5] : BO[4]); if (him && live === frame()) { if (w === 'wood' && l > 0.7) return s > 60 ? P7.wood[4] : P7.wood[3]; if (w === 'bone' && l > 0.7) return BO[5]; } return ash(c, l, f, s, e, w, him); }; })(R.Grit.INKS.ash);
   function frame() { return R.Engine ? R.Engine.frame : 0; }
   function loose(g, sx, sy, a, whose, kind, t) {
     var c = M.cos(a * RAD), s = M.sin(a * RAD), z = SIZE[kind] || SIZE.S, H = R.Pal.hex, i, k, w = M.round(z[1]), r = whose === 'r' ? CL : WO, x, y, st = M.abs(s) > M.abs(c);
@@ -47,21 +47,45 @@
     for (i = 0; i < 9; i++) { g.fillStyle = H[r[i % 5 < 3 ? 4 : 3]]; g.fillRect(M.round(sx - c * 2 + M.sin((t || 0) * 2.2 - i * 0.4) * i * 0.16) - 1, M.round(sy + s * 2) + i, 2, 1); }
   }
 
+  // ================================================================ the last hour: both stay black and brown in the shadow of the great sword, and round the whole outline goes a torn edge of bone.
+  // It is part of the body's own picture, so it goes with every step, leap and nearness of the eye. Steel and mask need none
+  var MARK = P7.violet[P7.violet.length - 1], EDGE = false, SRC = null, SPR = new Uint8Array(1), NOW = new Uint8Array(1);
+  function edged(a) { var S = ARMS.S; return !!(S && (S.P === a || S.V === a) && S.fort && S.fort.id === 'duel' && S.o && S.o.hour === 3 && S.o.neg !== false); }
+  function rim(C, K) {
+    if (!EDGE) return; EDGE = false; var D = C.D, z = M.ceil(3.4 * D), b = R.Grit.beat() % 4, P = [K.hip, K.neck, K.head, K.hand, K.handF, K.ft, K.ftF], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, i, j, k, x, y, w, l, r, q, o, h = R.Grit.h, up = D > 1.5 ? 3 : 2;
+    if (!SRC) { SRC = new Uint8Array(256).fill(1); SRC[0] = 0; BO.forEach(function (c) { SRC[c] = 0; }); ST.forEach(function (c, i) { if (i > 2) SRC[c] = 0; }); }
+    P.forEach(function (p) { x0 = M.min(x0, p[0]); x1 = M.max(x1, p[0]); y0 = M.min(y0, p[1]); y1 = M.max(y1, p[1]); });
+    x0 = M.max(2, M.floor(C.X0 + (x0 - 24) * D)); x1 = M.min(C.W - 3, M.ceil(C.X0 + (x1 + 20) * D)); q = M.max(2, M.floor(C.Y0 - (y1 + 14) * D)); y1 = M.min(C.H - 3, M.ceil(C.Y0 - (y0 - 4) * D)); y0 = q; w = x1 - x0 + 1; k = w * (y1 - y0 + 1); if (!(k > 0)) return;
+    if (SPR.length < k) { SPR = new Uint8Array(k); NOW = new Uint8Array(k); } else SPR.fill(0, 0, k);
+    for (y = y0, o = 0; y <= y1; y++) for (x = x0; x <= x1; x++, o++) NOW[o] = SRC[C.at(x, y)];
+    for (y = 0, o = 0; y <= y1 - y0; y++) {                                       // sideways two or three pixels, here and there a dry bristle that runs out, here and there torn off
+      i = h(y >> 1, b, 101); j = h((y + 5) / 3, b, 102); l = M.min(z, M.round((j < 0.3 ? 0 : j > 0.93 ? 3 : j > 0.6 ? 1.8 : 1) * D)); r = M.min(z, M.round((i < 0.08 ? 0.5 : i > 0.84 ? 3.4 : i > 0.4 ? 2.5 : 1.7) * D));      // he looks at the light: before him it is broad, down his back it is thin and broken
+      for (x = 0; x < w; x++, o++) if (NOW[o]) { SPR[o] = 1; if (!x || !NOW[o - 1]) for (i = 1; i <= l && x - i >= 0; i++) SPR[o - i] = 1; if (x === w - 1 || !NOW[o + 1]) for (i = 1; i <= r && x + i < w; i++) SPR[o + i] = 1; }
+    }
+    C.next(); for (y = 0; y <= y1 - y0; y++) for (x = 0; x < w; x++) { if (C.at(x + x0, y + y0)) continue; q = h(x >> 1, b, 103); q = q > 0.55 ? up : up - 1; for (j = q > 1 ? -1 : 0, k = 0; j <= q && !k; j++) if (y + j >= 0 && y + j <= y1 - y0) k = SPR[(y + j) * w + x]; if (k) C.set(x + x0, y + y0, MARK); }
+  }
+
   // ================================================================ his body
   var FOLD = C.folds([0, 0, 0.06, 1, 0.12, 0, 0.21, 1, 0.26, 0, 0.36, 1, 0.41, 0, 0.55, 1, 0.61, 0, 0.72, 1, 0.78, 0, 0.90, 1, 0.95, 0]);
   function coatCol(U, Q, T, inner) { return inner ? NI[0] : Q > 0.965 ? NI[1] : FOLD(U) && Q > 0.12 ? NI[3] : NI[1]; }
   function endCol(U, Q, T, inner) { return Q > 0.93 && (U < 0.3 || U > 0.7) ? 0 : U > 0.66 ? CL[2] : CL[4]; }
   var black = mat([NI[0], NI[1], NI[3]], 0, 3), blackF = mat([NI[0], NI[0], NI[1]], 0, 3), glove = mat([BO[3], BO[4], BO[5]], 0, 3), gloveF = mat([BO[2], BO[3], BO[4]], 0, 3), SCARF = mat([CL[2], CL[3], CL[4]], 0, 3);
-  // the head: a black shaft with a flat top, as the coat below it, and let into it a mask longer than a face. Two level cuts and nothing else: he looks, he does not feel
-  var HOOD = [-5.4, -7, -5.8, 0, -5.6, 10.2, 3.8, 10.8, 5, 8.4, 5, -1, 3.8, -7], TOP = [-5.6, 8.6, -5.6, 10.2, 3.8, 10.8, 4.6, 9], FW = 20, FB = new Uint8Array(FW * 30);
+  // the head: the Rival of the Nave (body7_r1.js), the same porcelain, the same two cuts that fall to the outside, the same tilt, but a finger longer.
+  // Over it a hood that runs to a soft point behind the crown and hangs in rags down the back of the neck: no straight line in it
+  var HOOD = [-5, -8.4, -6.5, -7.4, -5.6, -5, -7.3, -3.4, -5.9, -1.2, -6.2, 2, -5.2, 5, -4.4, 7.4, -2.6, 8.4, -1, 7.7, 1.4, 7, 3.4, 5.4, 4.7, 2.8, 4.8, -1, 3.8, -5, 1, -7.4, -2.4, -7], FW = 20, FB = new Uint8Array(FW * 30);
+  function dots(w, h, x, y, n, t, c) { var i, j; for (j = y; j < y + t; j++) for (i = x; i < x + n; i++) if (i >= 0 && j >= 0 && i < w && j < h && FB[j * w + i]) FB[j * w + i] = c; }
   function head(K, yaw) {
-    var D = C.D, a = C.step(K.r, 12), q = a * RAD, w, h, x, y, u, v, e, c, l, side, m = yaw < 0 ? -1 : 1, t = M.max(1, M.round(0.7 * D)), n; yaw = M.abs(yaw);
-    C.next(); C.poly(HOOD, NI[1], K.head[0], K.head[1], a); C.poly(TOP, NI[3], K.head[0], K.head[1], a); if (yaw > 104) return;
-    side = yaw > 58; w = M.round((side ? 5 : 7) * D); h = M.round(13 * D); c = side ? w : M.round(w * (0.5 + 0.2 * M.sin(yaw * RAD))); e = M.round(h * 0.36); n = M.round(2 * D); FB.fill(0);
-    for (y = 0; y < h; y++) { v = (y + 0.5) / h; l = v < 0.12 ? (0.12 - v) * 10 * D : v > 0.62 ? (v - 0.62) * (v - 0.62) * 17 * D : 0; l = M.round(l); for (x = l; x < w - (side ? l >> 1 : l); x++) FB[y * w + x] = x < l + t && v > 0.2 ? BO[3] : BO[5]; }
-    for (y = e; y < e + t; y++) for (x = 0; x < w; x++) if (FB[y * w + x] && (x >= c - n - t && x < c - (side ? 0 : t) || !side && x >= c + t - (D < 1.4 ? 1 : 0) && x < w - t)) FB[y * w + x] = NI[0];
+    var D = C.D, a = C.step(K.r, 12), q = a * RAD, w, h, x, y, u, v, e, c, l, r, k, side, m = yaw < 0 ? -1 : 1, t = M.max(1, M.round(0.62 * D)), n, s = M.sin(yaw * RAD); yaw = M.abs(yaw);
+    C.next(); C.poly(HOOD, NI[1], K.head[0] - 0.7 * s, K.head[1], a); if (yaw > 104) return;
+    side = yaw > 58; w = M.min(FW, M.round((side ? 7 : 8) * D)); h = M.min(30, M.round(12 * D)); c = side ? w - t : M.round(w * (0.5 + 0.26 * M.abs(s))); e = M.round(h * 0.4); n = M.round(2.6 * D); FB.fill(0);
+    for (y = 0; y < h; y++) {
+      v = (y + 0.5) / h * 2 - 1; k = w / 2 * (v < -0.1 ? M.sqrt(M.max(0, 1 - M.pow(-(v + 0.1) / 0.98, 2.6))) : 1 - 0.62 * M.pow((v + 0.1) / 1.1, 2.6)); l = M.round(w / 2 - k); r = side ? w - M.round(l * 0.4) : w - l;
+      for (x = l; x < r; x++) FB[y * w + x] = x < l + t || y >= h - t ? BO[3] : BO[5];
+    }
+    u = side ? n : M.max(2 * t, M.min(n, w - c - 2 * t)); dots(w, h, c - n - t, e, n, t, NI[0]); dots(w, h, c - n - t, e + t, t, t, NI[0]); if (!side) { dots(w, h, c + t, e, u, t, NI[0]); if (D > 1.4) dots(w, h, c + u, e + t, t, t, NI[0]); }
+    if (D > 1.4) { dots(w, h, c - (side ? 0 : t), e + t, t, M.round(1.8 * D), BO[2]); dots(w, h, c - M.round(1.6 * D), M.round(h * 0.76), M.round((side ? 1.8 : 2.4) * D), t, BO[1]); }
     if (m < 0) for (y = 0; y < h; y++) for (x = 0; x < w >> 1; x++) { u = FB[y * w + x]; FB[y * w + x] = FB[y * w + w - 1 - x]; FB[y * w + w - 1 - x] = u; }
-    u = (side ? 2 : 1) * m; v = 0.6; C.next(); C.stamp(FB, w, h, K.head[0] + u * M.cos(q) - v * M.sin(q), K.head[1] + u * M.sin(q) + v * M.cos(q), a);
+    u = side ? 1.2 * m : 0.5 * s; v = -0.6; C.next(); C.stamp(FB, w, h, K.head[0] + u * M.cos(q) - v * M.sin(q), K.head[1] + u * M.sin(q) + v * M.cos(q), a);
   }
   function sleeve(K, B, far, what) {                                 // a wide straight sleeve, and out of it a white hand
     var s = far ? K.shF : K.sh, e = far ? K.elF : K.el, h = far ? K.handF : K.hand, m = far ? blackF : black, dx = h[0] - e[0], dy = h[1] - e[1], L = M.sqrt(dx * dx + dy * dy) || 1, a = M.atan2(dy, dx) / RAD; dx /= L; dy /= L;
@@ -103,7 +127,7 @@
     },
     // steel never slants away from the floor when it is set down: it goes in
     live: function (Q, s, a) {
-      hand = a.carry; var i = C.near(0, Q[14]); var g = Q[27] > 0.5 ? Q[26] : Q[12]; if (i < -58 && i > -122 && a.y > -2 && g > 0) { i = g / (-M.sin(i * RAD) * this.blade); if (i < Q[15]) Q[15] = i; }
+      EDGE = edged(a); hand = a.carry; var i = C.near(0, Q[14]); var g = Q[27] > 0.5 ? Q[26] : Q[12]; if (i < -58 && i > -122 && a.y > -2 && g > 0) { i = g / (-M.sin(i * RAD) * this.blade); if (i < Q[15]) Q[15] = i; }
     },
     cloth: [
       { id: 'coat', C: 15, N: 10, th: [5, 355], pin: 'neck', top: [2.4, 3.2], drop: 0.6, yoke: [4.4, 6.2, 3, 0.9], hem: [7.2, 7.8], len: function (th) { return 41 - 1.5 * M.cos(th * RAD); }, mem: 0.13, air: 1.8, weight: 700, follow: 0.1, damp: 7, flutter: 0.6, col: coatCol, sub: 2 },
@@ -133,13 +157,13 @@
       if (near) sleeve(K, B, false, 2);
     }
   });
-  G.TWEAK.champ = {};
+  G.BODY.champ.after = rim; G.TWEAK.champ = {};
 
   // ================================================================ you: your body as it is, with what you hold of his on your back
   (function (B) {
     if (!B || B.duel) return; B.duel = true; var draw = B.draw, lv = B.live, cry, mine = false;
-    B.live = function (Q, s, a) { mine = !!(ARMS.S && ARMS.S.P === a && ARMS.S.fort && ARMS.S.fort.id === 'duel'); cry = mine ? a.carry : undefined; if (lv) lv.call(B, Q, s, a); };
-    B.draw = function (C, K) {
+    B.live = function (Q, s, a) { mine = !!(ARMS.S && ARMS.S.P === a && ARMS.S.fort && ARMS.S.fort.id === 'duel'); cry = mine ? a.carry : undefined; EDGE = edged(a); if (lv) lv.call(B, Q, s, a); };
+    B.after = rim; B.draw = function (C, K) {
       var k, L = K.L, two = K.u[3] > 9.9; if (!mine && !two) { draw.call(B, C, K); return; }
       if (cry !== undefined) K.L = K.gl = 0; k = two ? null : held('p');
       draw.call(B, C, K); K.L = L;

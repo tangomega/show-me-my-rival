@@ -73,14 +73,16 @@
   // The small buttons of the duel, over the bottom of the picture while you pick: LET GO, and which of two blows of
   // one kind you throw. And the three boxes of the choosing stage.
   var pickS = null, heLet = false;
+  // In the soot and bone stage the small buttons lie under the feet of the two, not over them, and while the hand is away everything else goes to the foot of the page.
+  function soot(sc) { return !!(sc.stage && sc.stage.soot); }
   function boxes(sc) {
-    var r = sc.rect, y = r.y + r.h - 40, F = sc.F, D = R.Duel, out = {}, h = D.held(F, 'p'), i, dbl = false;
+    var r = sc.rect, y = soot(sc) ? R.Engine.H - 132 : r.y + r.h - 40, F = sc.F, D = R.Duel, out = {}, h = D.held(F, 'p'), i, dbl = false;
     if (h && !h.spent) for (i = 0; i < F.p.slots.length; i++) if (!F.p.slots[i].spent && !F.p.slots[i].from && F.p.slots[i].k === h.k) dbl = true;
     if (D.canLet(F, 'p')) out.let = { x: 4, y: y, w: 62, h: 14 };
     if (dbl) out.own = { x: 70, y: y, w: 106, h: 14, k: h.k };
     return out;
   }
-  function pickBoxes(sc) { var r = sc.rect, ks = pickS ? pickS.ks : [], w = 50, x0 = (r.w - ks.length * (w + 4) + 4) >> 1, out = []; for (var i = 0; i < ks.length; i++) out.push({ k: ks[i], x: x0 + i * (w + 4), y: r.y + r.h - 62, w: w, h: 30 }); return out; }
+  function pickBoxes(sc) { var r = sc.rect, ks = pickS ? pickS.ks : [], w = 50, x0 = (r.w - ks.length * (w + 4) + 4) >> 1, out = []; for (var i = 0; i < ks.length; i++) out.push({ k: ks[i], x: x0 + i * (w + 4), y: soot(sc) ? R.Engine.H - 56 : r.y + r.h - 62, w: w, h: 30 }); return out; }
   function inBox(b, x, y) { return b && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
   function tap(sc, x, y) {
     var F = sc.F, D = R.Duel, b, i;
@@ -200,10 +202,10 @@
       var bx2 = boxes(sc), F2 = sc.F;
       if (bx2.let) { D.rect(g, bx2.let.x, bx2.let.y, bx2.let.w, bx2.let.h, HOT); D.rect(g, bx2.let.x + 1, bx2.let.y + 1, bx2.let.w - 2, bx2.let.h - 2, 1); R.Font.draw(g, 'LET GO: -' + Math.min(R.Duel.LETCOST, F2.p.hp - 1), bx2.let.x + (bx2.let.w >> 1), bx2.let.y + 4, HOT, { align: 'center' }); }
       if (bx2.own) { D.rect(g, bx2.own.x, bx2.own.y, bx2.own.w, bx2.own.h, INK); D.rect(g, bx2.own.x + 1, bx2.own.y + 1, bx2.own.w - 2, bx2.own.h - 2, 1); R.Font.draw(g, NAME[bx2.own.k] + ': ' + (F2.room.own.p ? 'YOUR OWN' : 'HIS, HELD'), bx2.own.x + (bx2.own.w >> 1), bx2.own.y + 4, F2.room.own.p ? INK : HOT, { align: 'center' }); }
-      if (R.Duel.canLet(F2, 'r')) R.Font.draw(g, 'HE MAY LET GO', bx2.let ? 122 : cx, r.y + r.h - 50, INK, { align: 'center' });
+      if (R.Duel.canLet(F2, 'r')) { var hx = bx2.let && !soot(sc) ? 122 : cx, hy = soot(sc) ? r.y + 6 : r.y + r.h - 50; if (soot(sc)) D.rect(g, hx - 44, hy - 3, 88, 11, 1); R.Font.draw(g, 'HE MAY LET GO', hx, hy, INK, { align: 'center' }); }
     }
     if (T) {
-      var y0 = r.y + r.h - 34;
+      var y0 = soot(sc) ? E.H - 50 : r.y + r.h - 34; if (soot(sc)) D.rect(g, 0, y0 - 4, r.w, T.who === 'r' && !T.touched ? 33 : 23, 1);
       D.rect(g, cx - 51, y0, 102, 7, INK); D.rect(g, cx - 50, y0 + 1, 100, 5, 1);
       D.rect(g, cx - 50, y0 + 1, Math.round(100 * Math.min(1, T.rise)), 5, T.alone ? 7 : INK);
       if (T.who === 'r') {

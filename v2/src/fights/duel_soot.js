@@ -16,7 +16,7 @@
   DS.stage = function (sc, n) {
     var D = R.DuelRoom, MO = D.moments, E = R.Engine, S, T = { classic: true, soot: true, size: 0, res: null, heLet: false, blunted: null, thumb: null }, co = null, down = null, told = false, pick0;
     if (R.Grit.stain) R.Grit.stain.set('', 0); R.Grit.use('ash');
-    sc.floors = [Math.max(196, E.H - 149), Math.max(240, E.H - 66)];      // a tall phone has more ground, and the shadows lie on it
+    sc.floors = [E.H - 139, E.H - 78];      // under their feet: one row of small buttons and one line of text while you choose; the shadows on the ground when the hand is away
     S = T.S = R.Classic.stage(sc, SET); R.Fort.make(S, SET); D.hour(S, n - 1); S.mid = 180; pick0 = S.pick;
     S.P.x = S.P.px = 128; S.V.x = S.V.px = 232; S.st.cam.foc = 180; T.kit = S.kit; T.st = S.st;
 

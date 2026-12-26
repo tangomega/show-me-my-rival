@@ -243,7 +243,7 @@
   function hands(S, g, H, gap, shut, drop, t) {
     var cx = 92, cy = H * 0.47, dx = 0.62, dy = -0.785, nx = 0.785, ny = 0.62, b = R.Grit.beat(), i, y, r, q, x, a, u, L = function (s, p, r0, s1, p1, r1, c, li, dk, sd, o) { limb(g, cx + dx * s + nx * p + (o || 0), cy + dy * s + ny * p + drop, r0, cx + dx * s1 + nx * p1 + (o || 0), cy + dy * s1 + ny * p1 + drop, r1, c, li, dk, sd); };
     // all the sky is the sun; under you nothing
-    fill(g, ST.HUES[0][2], 0, 0, 180, H); SKY = SKY || K.sheets(180, 420, function (x, y, v) { var q = K.st(x + v * 31, y); return q > 0.56 ? 1 : q < 0.12 ? 3 : -1; }); g.drawImage(SKY[b % 3].get(0), 0, 0); for (y = 0; y < H; y++) { r = 118 + (h(y >> 1, b, 63) - 0.5) * 5; q = r * r - (y - cy + 14) * (y - cy + 14); if (q > 0) { q = M.sqrt(q); row(g, B5, 90 - q, y, q * 2); } }
+    fill(g, ST.HUES[0][2], 0, 0, 180, H); SKY = SKY || K.sheets(180, 420, function (x, y, v) { var q = K.st(x + v * 31, y); return q > 0.56 ? 1 : q < 0.12 ? 3 : -1; }); g.drawImage(SKY[b % 3].get(0), 0, 0); for (y = 0; y < H; y++) { r = 150 + (h(y >> 1, b, 63) - 0.5) * 5; q = r * r - (y - H * 0.84) * (y - H * 0.84); if (q > 0) { q = M.sqrt(q); row(g, B5, 90 - q, y, q * 2); } }
     for (y = M.round(H * 0.86); y < H; y++) row(g, INK, 0, y, 180); for (i = 0; i < 180; i += 3) { q = 4 + h(i, b, 64) * 16; g.fillStyle = R.Pal.hex[INK]; g.fillRect(i, H * 0.86 - q, 3, q + 1); }
     for (i = 0; i < 12; i++) { q = (t * (0.7 + h(i, 1, 65)) + h(i, 2, 65)) % 1; x = h(i, 3, 65) * 180; g.fillStyle = R.Pal.hex[INK]; g.fillRect(x, H * (0.2 + q * 0.7), 2 + h(i, 4, 65) * 7, 2 + h(i, 5, 65) * 5); }  // stones of the causeway, going down
     // his scarf, his arm, the glove. Yours from below
@@ -270,7 +270,7 @@
     // and up, past the sun, with a blade nobody holds any more
     play(P, 'float'); play(V, 'du_high'); P.haste = 0.6; sfx('whoosh_s', 0.5); i = now(); var U = 0, sp = { x: 0, y: 0, a: 0, kind: 'S', who: 'p', k: 1.3 };
     Q.fr = (g, ox, fy, H) => {
-      var t = now() - i, y, q, r = 82, cy = H * 0.42 + io(cl((U - 0.3) / 0.7)) * H * 1.1, b = R.Grit.beat(), e = out(cl(U * 1.5)), w = io(cl((o.turn - 0.3) / 0.7)); w = lerp(12, 32, cl(5.2 * w * (1 - w))); if (cy < H + r) for (y = M.max(0, M.round(cy - r)); y < M.min(H, cy + r); y++) { q = r * r - (y - cy) * (y - cy); if (q > 0) { q = M.sqrt(q) + h(y >> 1, b, 67) * 2; row(g, B5, 90 - q, y, q - w); row(g, B5, 90 + w, y, q - w); } }
+      var t = now() - i, y, q, r = 82, cy = H * 0.42 + io(cl((U - 0.3) / 0.7)) * H * 1.1, b = R.Grit.beat(), e = out(cl(U * 1.5)), w = io(cl((o.turn - 0.3) / 0.7)); w = lerp(12, 32, cl(5.2 * w * (1 - w))); if (cy < H + r) for (y = M.max(0, M.round(cy - r)); y < M.min(H, cy + 12); y++) { if (y > cy - 14 && h(y >> 1, b, 69) < (y - cy + 14) / 26) continue; q = r * r - (y - cy) * (y - cy); if (q > 0) { q = M.sqrt(q) + h(y >> 1, b, 67) * 2; row(g, B5, 90 - q, y, q - w); row(g, B5, 90 + w, y, q - w); } }
       for (y = 0; y < 16; y++) { q = (t * 2.6 + h(y, 1, 68)) % 1; g.fillStyle = R.Pal.hex[y & 1 ? INK : B4]; g.fillRect(h(y, 2, 68) * 180, H * q * 1.3 - 60, 1, 30 + h(y, 3, 68) * 60); }
       sp.x = 58 + ox; sp.y = lerp(H * 0.9, H * 0.16, e) - fy; sp.a = 90 - t * 520; steel(g, sp, ox, fy, now());
       tiny(g, S, V, 126 - 4 * t, lerp(H * 0.8, H * 0.4, e), 0.86, { dir: -1, at: 22, rot: -14, rim: B4 }); tiny(g, S, P, 46 + 8 * t, lerp(H * 1.05, H * 0.5, e), 0.86, { dir: 1, at: 16, rot: 24 - t * 20, rim: B4 });

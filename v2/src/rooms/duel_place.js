@@ -5,7 +5,7 @@
 //   part    { x, y, a, k }  x in the world, y from the floor (up is minus), a in radians (0 level), k 0..1 how far open     len: how long (default 200), wide: half its breadth in the middle (24)
 //   cuts    [x0, x1, x0, x1, ...] in the world     stands [x, 'p' | 'r', 'S' | 'G' | 'F', ...]     ring 0..1 falls back by itself in about 1.5 seconds (o.hold true: it stays)
 //   MORE than the plan has:  night 0..1  the same hour goes dark    day  0..1 (null: off) a whole day and night go by over the same place: the sun in an arc (0 .. 0.55; the shadows go round with it), night with a moon (0.6 .. 0.92), the hour as it was at 1
-//                            neg false: in hour 3 whoever stands in the shadow keeps his own colours           shade false: no long shadows of the bodies
+//                            neg false: in hour 3 the two of them have no torn light edge                       shade false: no long shadows of the bodies
 // The bodies' shadows are read off the drawn body itself (R.Rig7.stateOf(a).raw), row by row, so a shadow is one pixel fine however long it is.
 (function (R) {
   'use strict';
@@ -51,10 +51,20 @@
   }
 
   // =============================================================== small planted blades. x, y the foot on the screen, H its height, k 0 long 1 broad 2 short, l its lean in pixels, rim: the tone of its lit edge or -1
-  function blade(p, x, y, H, k, l, rim, tone, strip) {
-    var g = p.g, w = M.max(1, rnd(H * (k === 1 ? 0.13 : 0.075))), b = H * (k === 2 ? 0.62 : 0.72), n = M.max(1, M.ceil(abs(l))), i, X, gw = M.max(1, rnd(H * (k === 1 ? 0.13 : 0.17))), Y; x = rnd(x);
-    for (i = 0; i < n; i++) { X = x + rnd(l * (i + 0.5) / n); Y = rnd(y - H * (i + 1) / n); g.fillStyle = hex(p.m[tone]); box(g, X - (w >> 1), M.max(Y, y - b), w, M.max(0, rnd(y - H * i / n) - M.max(Y, y - b))); if (H > 12 && Y < y - b) box(g, X - (w >> 2), Y, M.max(1, w >> 1), M.min(H / n, y - b - Y) + 1); if (rim >= 0) { g.fillStyle = hex(p.m[rim]); if (h(i, x, 74) < 0.85) if (Y < p.fy - 2 || y < p.fy + 14) box(g, X - (w >> 1), M.max(Y + 1, y - b), 1, M.max(1, H / n - 2)); } }
-    if (H > 5) { X = x + rnd(l * b / H); g.fillStyle = hex(p.m[tone]); box(g, X - gw, y - b - 1, gw * 2 + 1, H > 26 ? 2 : 1); if (rim >= 0 && H > 12) { g.fillStyle = hex(p.m[rim]); box(g, X - gw, y - b - 1, gw * 2, 1); } if (H > 12) { g.fillStyle = hex(p.m[tone]); box(g, x + l - (w > 2 ? 2 : 1), y - H - 1, w > 2 ? 4 : 2, 2); } }
+  // From 13 pixels up it is a sword and not a cross: a blade that narrows to the ground, a guard square to it, a thin grip, a pommel, all of it leaning together. bow: a guard that is bent (1 to the point, -1 to the hand), gone: no guard left
+  function sword(p, x, y, H, k, l, rim, tone, bow) {
+    var a = l / H, n = M.sqrt(1 + a * a), c = 1 / n, s = a / n, b = H * (k === 2 ? 0.64 : 0.74), w = M.max(1.9, H * (k === 1 ? 0.13 : 0.075)), gw = M.max(2, H * (k === 1 ? 0.14 : 0.15)), gh = H > 60 ? 3 : H > 26 ? 2 : 1, g = p.g, i, j, X, Y, q, t = H - b;
+    function at(u, e) { return [x + e * c + u * s, y - u * c + e * s]; }
+    if (H < 22) bow = 0;
+    function bar(u0, u1, w0, w1, e) { w0 = M.max(0.1, w0 - 0.9); w1 = M.max(0.1, w1 - 0.9); quad(p, at(u0, -w0 / 2 + (e || 0)).concat(at(u0, w0 / 2 + (e || 0)), at(u1, w1 / 2 + (e || 0)), at(u1, -w1 / 2 + (e || 0))), tone, 0); }
+    bar(-2, b, w * 0.62, w * 1.08); bar(b, H - t * 0.2, M.max(1, w * 0.45), M.max(1, w * 0.4)); q = M.max(2, w * 0.95); bar(H - t * 0.22, H, q, q * 0.8);
+    g.fillStyle = hex(p.m[tone]); for (i = -gw; i <= gw; i++) { q = bow ? bow * i * i / gw * 0.34 : 0; X = at(b + q, i); box(g, X[0], X[1] - gh / 2, 1, gh + (H > 26 && i === 0 ? 1 : 0)); }
+    if (rim >= 0) { g.fillStyle = hex(p.m[rim]); for (j = H > 40 ? 3 : 1; j < b - 1; j++) if (h(j >> 2, rnd(x + p.cx), 74) < 0.8) { X = at(j, -mix(w * 0.62, w * 1.08, j / b) / 2); if (X[1] < p.fy - 2 || y < p.fy + 14) box(g, X[0], X[1], 1, 1); } if (H > 20) for (i = -gw; i < gw * 0.5; i++) { q = bow ? bow * i * i / gw * 0.34 : 0; X = at(b + q, i); box(g, X[0], X[1] - gh / 2, 1, 1); } }
+  }
+  function blade(p, x, y, H, k, l, rim, tone, strip, bow) {
+    var g = p.g, w = M.max(1, rnd(H * (k === 1 ? 0.13 : 0.075))), b = H * (k === 2 ? 0.62 : 0.72), n = M.max(1, M.ceil(abs(l))), i, X, Y, gw = M.max(1, rnd(H * 0.17)); x = rnd(x);
+    if (H >= 13) { sword(p, x, y, H, k, l, rim, tone, bow); b = H * (k === 2 ? 0.64 : 0.74); }
+    else { for (i = 0; i < n; i++) { X = x + rnd(l * (i + 0.5) / n); Y = rnd(y - H * (i + 1) / n); g.fillStyle = hex(p.m[tone]); box(g, X - (w >> 1), Y, w, M.max(1, rnd(y - H * i / n) - Y)); } if (H > 8) { X = x + rnd(l * b / H); box(g, X - gw, y - b - 1 + (l > 2 ? 1 : 0), gw, 1); box(g, X, y - b - 1 - (l < -2 ? -1 : 0), gw + 1, 1); } }
     if (strip) { X = x + rnd(l * (b + 3) / H); for (i = 0; i < H * 0.42; i++) { g.fillStyle = hex(strip[i % 7 === 3 ? 0 : 1]); box(g, X + 1 + sin(p.t * 1.6 + i * 0.3 + x) * i * 0.12 + num(p.o.wind, 0) * i * 0.6, y - b - 3 + i, i < 4 ? 3 : 2, 1); } }
   }
   function stands(p) { var a = p.o.stands, i, k, H; if (!a) return; for (i = 0; i + 2 < a.length; i += 3) { k = a[i + 2] === 'G' ? 1 : a[i + 2] === 'F' ? 2 : 0; H = k ? k === 1 ? 38 : 27 : 50; blade(p, a[i] - p.cx + shake(p, i), p.fy + 2, H, k, (h(i, rnd(a[i]), 5) - 0.5) * 9, p.o.hour === 2 ? 3 : 5, 0, a[i + 1] === 'p' ? [P7.wood[3], P7.wood[4]] : [P7.cloth[2], P7.cloth[4]]); } }
@@ -70,11 +80,11 @@
   // =============================================================== the long shadow of a body: read off its own picture, row by row. sx: where the sun stands on the screen, len: rows it takes to lay down one pixel of his height, wide: how much broader it gets
   function shadow(p, a, sx, len, wide, tone, lean) {
     var g = p.g, W = R.Rig7, s, d, j, r, y, hh, x, w, o, X, f, n = p.H - p.fy, i0, on, bx, dir, ft, k; if (!a || a.hidden || a.off || !a.def || !a.def.hd) return; W.advance(a, p.t); s = W.stateOf(a); if (!(s.rx1 >= s.rx0) || !s.raw) return;
-    d = s.d; w = s.rx1 - s.rx0 + 1; bx = a.x - p.cx; dir = s.dir < 0 ? -1 : 1; g.fillStyle = hex(p.m[tone]); ft = p.fy + 1;
+    d = s.d; w = s.rx1 - s.rx0 + 1; bx = a.x - p.cx; dir = s.dir < 0 ? -1 : 1; g.fillStyle = hex(p.m[tone]); ft = p.fy + 1; var L = R.Lens7.state(), zo = 1, no = D.edgeInk || 0; if (L.gl && !L.dead && L.sw > 90 && L.sw < 180) { zo = 180 / L.sw; bx = (bx - L.sx) * zo; }      // the lens brings the bodies nearer and leaves the place as it was painted: the shadow goes with the feet it belongs to
     for (r = 0; r < n; r++) {
-      hh = r / len; y = rnd(W.Y0 - (hh + num(a.y, 0)) * d); j = y - s.ry0; if (j < 0) break; if (j >= s.ry1 - s.ry0 + 1) { if (num(a.y, 0) > -2 && r < 3) j = s.ry1 - s.ry0; else continue; }
-      f = (1 + r / 70 * wide) / d; X = bx + (bx - sx) * r / 70 * lean; o = j * w; i0 = -1; k = 0; on = r > 8 && h(r >> 1, p.v, 91) < 0.10 + r / 700;
-      for (x = 0; x <= w; x++) { if (x < w && s.raw[o + x]) { if (i0 < 0) i0 = x; k = 0; } else if (i0 >= 0 && (++k > 2 * d || x === w)) { var A = X + (i0 + s.rx0 - W.X0) * dir * f, B = X + (x - k + 1 + s.rx0 - W.X0) * dir * f, q; if (A > B) { q = A; A = B; B = q; } A += (h(r >> 1, p.v + 3, 92) - 0.5) * 2.4 * r / 40; B += (h(r >> 1, p.v + 6, 93) - 0.5) * 2.4 * r / 40; if (on) B = mix(A, B, 0.3 + h(r, 4, 94) * 0.5); if (B > A) g.fillRect(rnd(A), ft + r, M.max(1, rnd(B) - rnd(A)), 1); i0 = -1; k = 0; } }
+      hh = r / len / zo; y = rnd(W.Y0 - (hh + num(a.y, 0)) * d); j = y - s.ry0; if (j < 0) break; if (j >= s.ry1 - s.ry0 + 1) { if (num(a.y, 0) > -2 && r < 3) j = s.ry1 - s.ry0; else continue; }
+      f = (1 + r / 70 * wide) / d * zo; X = bx + (bx - sx) * r / 70 * lean; o = j * w; i0 = -1; k = 0; on = r > 8 && h(r >> 1, p.v, 91) < 0.10 + r / 700;
+      for (x = 0; x <= w; x++) { if (x < w && s.raw[o + x] && s.raw[o + x] !== no) { if (i0 < 0) i0 = x; k = 0; } else if (i0 >= 0 && (++k > 2 * d || x === w)) { var A = X + (i0 + s.rx0 - W.X0) * dir * f, B = X + (x - k + 1 + s.rx0 - W.X0) * dir * f, q; if (A > B) { q = A; A = B; B = q; } A += (h(r >> 1, p.v + 3, 92) - 0.5) * 2.4 * r / 40; B += (h(r >> 1, p.v + 6, 93) - 0.5) * 2.4 * r / 40; if (on) B = mix(A, B, 0.3 + h(r, 4, 94) * 0.5); if (B > A) g.fillRect(rnd(A), ft + r, M.max(1, rnd(B) - rnd(A)), 1); i0 = -1; k = 0; } }
     }
   }
   function both(p, sx, len, wide, lean) { var S = D.stage; if (p.o.shade === false || !S || !S.P) return; shadow(p, S.V, sx, len, wide, 0, lean); shadow(p, S.P, sx, len, wide, 0, lean); }
@@ -84,7 +94,14 @@
   // the wet plain gives the light back; every blade that stands before it draws a black line through it, towards you
   var wet = made('wet', 300, 190, function (X, Y, v) { var z = 1 + Y / 38, u = (X - 150) / z, s = lev(X * 0.9 + v * 43, Y * 1.5 + v * 17), a = big(u + 200, 3, 5) + (h(M.floor(u / 2.6), 1, 67) < 0.24 ? -0.6 : 0), t = 5.6 - M.pow(Y, 0.72) * 0.3 - M.max(0, abs(u) - 40) * 0.02 + (big(X, Y * 5, 26) - 0.5) * 1.6; if (s + a * 0.34 < 0.62 + Y / 420) return -1; return M.max(1, M.min(5, rnd(t))); });
   var field = null;
-  function plant() { var i, z, u; field = []; for (i = 0; i < 190; i++) { z = M.pow(i / 190, 2.6); u = h(i, 1, 61); field.push({ x: (h(i, 2, 61) - 0.5) * (300 + 190 * z) + 90, z: z, H: (3 + z * 48) * (0.6 + 0.75 * u), k: i % 7 === 3 ? 1 : i % 5 === 2 ? 2 : 0, l: (h(i, 3, 61) - 0.5) * (1 + z * 22) }); } }
+  // three depths: strokes on the edge of the world; blades that are read one by one before the light, each leaning its own way; a few near ones
+  function plant() {
+    var i, z, v, H, x; field = []; function put(x, z, H, i, l) { field.push({ x: x, z: z, H: H, k: i % 6 === 3 ? 1 : i % 5 === 2 ? 2 : 0, l: l, rim: h(i, 4, 61) < 0.5 ? 4 : -1, bow: i % 7 === 5 ? -1 : i % 2 }); }
+    for (i = 0; i < 70; i++) put((h(i, 2, 61) - 0.5) * 320 + 90, 0.01, 3 + h(i, 1, 61) * 4.5, i, (h(i, 3, 61) - 0.5) * 5);
+    for (i = 0; i < 32; i++) { v = h(i, 7, 61) - 0.5; z = 0.12 + 0.3 * h(i, 5, 61); H = 17 + 16 * h(i, 6, 61); x = -84 + i * 11 + (h(i, 8, 61) - 0.5) * 5; put(x, z, H, i, H * (v < 0 ? -1 : 1) * (0.1 + v * v * 2.6)); }
+    for (i = 0; i < 9; i++) { v = h(i, 9, 61) - 0.5; put(-120 + i * 52 + (h(i, 10, 61) - 0.5) * 20, 0.62 + 0.3 * h(i, 11, 61), 34 + 12 * h(i, 12, 61), i + 2, v * 26); }
+    field.sort(function (a, b) { return a.z - b.z; });
+  }
   function crack(p, hy, H, sw) { return function (r) { return function (y) { var u = (hy - y) / (H * r); if (u < 0 || u > 1) return null; var q = (150 + 40 * r) * M.sqrt(1 - M.pow(u, 1.5)) * (0.8 + 0.4 * h(y >> 2, 3, 62)) + (h(y >> 1, p.v, 63) - 0.5) * 16; return [sw - q * 0.96, sw + q * 1.05]; }; }; }
   function hour0_(p) {
     var g = p.g, o = p.o, tu = cl(num(o.turn, 0)), da = cl(num(o.dawn, 0)), fy = p.fy, hy = fy - 13, dx = p.cx - 90, sx = num(o.swordX, 180) - p.cx, H = mix(30, 104, da) + tu * 40, i, q, y, x, c, z, up = sm(tu * 3), back = sm((tu - 0.25) / 0.75), e;
@@ -100,18 +117,19 @@
     q = wet(p.v).get(p.hue); z = mix(0.34, 1, da) + tu; for (y = 0; y < 190 && fy + y < p.H; y++) { x = 150 * M.min(1, z * (1.15 - y / 330) * (0.75 + 0.5 * h(y >> 1, p.v, 65))); if (h(y, p.v, 68) > 0.35 + z * 0.8) continue; g.drawImage(q, 150 - x, y, x * 2, 1, rnd(mix(sx, 90, 0.6) - x), fy + y, x * 2, 1); }
     if (back < 0.6) rows(p, fy, p.H, function (y) { var r = y - fy, w = 21 + r * 0.32 + (h(y >> 1, p.v, 69) - 0.5) * 3; return [sx + (sx - 90) * r * 0.006 - w, sx + (sx - 90) * r * 0.006 + w]; }, 0);
     // the field behind them
-    for (i = 0; i < field.length; i++) { q = field[i]; z = 0.16 + q.z * 0.72; x = q.x - dx * z; if (x < -20 || x > 200) continue; y = hy + q.z * 14; if (abs(q.x - sx) < 26 && q.z > 0.1) continue; blade(p, x + (q.z > 0.02 ? shake(p, i) : 0), y, q.H, q.k, q.l, num(o.ring, 0) > 0.25 && h(i, p.v, 66) < o.ring ? 5 : q.z > 0.5 ? 3 : -1, 0); }
+    for (i = 0; i < field.length; i++) { q = field[i]; z = 0.16 + q.z * 0.72; x = q.x - dx * z; if (x < -20 || x > 200) continue; y = hy + q.z * 14; if (abs(q.x - sx) < 26 && q.z > 0.1) continue; blade(p, x + (q.z > 0.02 ? shake(p, i) : 0), y, q.H, q.k, q.l, num(o.ring, 0) > 0.25 && h(i, p.v, 66) < o.ring ? 5 : q.H > 12 ? q.rim : -1, 0, null, q.bow); }
     great(p, mix(sx, 90 + (sx - 90) * 0.4, back), fy + mix(3, -6, back), mix(44, 8 + fy * 0.042, back), mix(fy > 230 ? fy * 0.86 : fy * 1.7, fy * (fy < 200 ? 0.6 : 0.7), back), num(o.swordA, 0), { rim: [tu > 0 ? 6 : 3, tu > 0 ? 5 : 2, tu > 0 ? 1 : 0.62 + da * 0.3], up: tu > 0 ? mix(0.1, 1, up) : 1, in: 1, hum: [5, 4, 3], guard: 2.3 });
     cuts(p, 1, 4); stands(p);
   }
   // blades nearer than the two of them, black, at the edges of the picture and under their feet
-  function front0(p) { var i, dx = p.cx - 90, L = [[-9, 40, 128, 0, 17], [9, 34, 66, 1, -5], [188, 44, 150, 0, -19], [174, 30, 58, 0, 6], [38, 84, 62, 0, 7], [137, 92, 66, 1, -8]], q, x; for (i = 0; i < L.length; i++) { q = L[i]; x = q[0] - cl(dx * 0.5, -26, 26) * (i < 4 ? 0.4 : 1.7) + (q[0] < 90 ? -1 : 1) * 130 * num(p.o.turn, 0); blade(p, x + shake(p, i * 3), p.fy + q[1], q[2], q[3], q[4], i < 4 ? 4 : -1, 0); } }
+  function front0(p) { var i, dx = p.cx - 90, L = [[-9, 40, 128, 0, 17], [9, 34, 66, 1, -5], [188, 44, 150, 0, -19], [174, 30, 58, 0, 6], [38, 84, 62, 0, 7], [137, 92, 66, 1, -8]], q, x; for (i = 0; i < L.length; i++) { q = L[i]; x = q[0] - cl(dx * 0.5, -26, 26) * (i < 4 ? 0.4 : 1.7) + (q[0] < 90 ? -1 : 1) * 130 * num(p.o.turn, 0); blade(p, x + shake(p, i * 3), p.fy + q[1], q[2], q[3], q[4], i < 4 ? 4 : -1, 0, null, i === 0 ? 1 : i === 3 ? -1 : 0); } }
 
   // =============================================================== HOUR 1
   var sky1 = made('sky1', 250, 360, function (X, Y, v) { var y = 360 - Y, s = lev(X + v * 37, Y + v * 19), b = big(X, Y * 3, 40), t = 2.9 - y / 105 + (b - 0.5) * 1.3 + (s - 0.5) * 1.3; return t < 0.7 ? 1 : t > 3.1 ? 3 : M.max(1, rnd(t)); });
   var pave = made('pave', 420, 190, function (X, Y, v) { var y = Y, z = 1 + y / 45, u = (X - 210) / z, r = M.floor(M.log(1 + y / 9) * 3.4), k = 1 + y / 9, w = 27, i = M.floor((u + (r & 1) * 13 + h(r, 3, 31) * 8) / w), ex = u + (r & 1) * 13 + h(r, 3, 31) * 8 - i * w, s = lev(X + v * 29, Y + v * 7), f = fl(X + v * 11, Y), e = M.exp(r / 3.4) * 9 - 9, t; if (Y < 2) return 0; if (y - e < 1 + y / 60) return f < 0.82 ? 0 : 3; if (ex * z < 1.4 + y / 40) return f < 0.8 ? 0 : 3; t = 4.55 - M.min(y, 100) / 85 - M.max(0, y - 100) / 130 + (h(i, r, 32) - 0.5) * 1.1 + (s - 0.5) * 1.1; if (h(i, r, 33) > 0.93) t -= 1.6; return M.max(1, M.min(5, rnd(t))); });
   function dayOf(p) { var d = p.o.day; return typeof d === 'number' && d > 0 && d < 1 ? d : -1; }
-  function sun1(p) { var da = cl(num(p.o.dawn, 0)), x = 90 - (p.cx - 90) * 0.1, y = p.fy - 22 + mix(26, -22, sm(da)), d = dayOf(p), u; if (d >= 0) { if (d < 0.56) { u = d / 0.56; x += u * u * 190; y -= sin(u * M.PI) * 74 - u * u * 120; } else if (d < 0.88) y += 200; else y += 120 * M.pow((1 - d) / 0.12, 2); } return { x: x, y: y, r: 82 }; }
+  // half a disc, always: its middle never gets more than a hand above the edge of the world (fy - 20), not even when a whole day goes by
+  function sun1(p) { var da = cl(num(p.o.dawn, 0)), x = 90 - (p.cx - 90) * 0.1, y = p.fy - 20 + mix(28, -12, sm(da)), d = dayOf(p), u; if (d >= 0) { if (d < 0.56) { u = d / 0.56; x += u * u * 190; y = mix(y, p.fy - 20 - sin(u * M.PI) * 14 + u * u * u * 110, sm(u * 5)); } else if (d < 0.88) y += 200; else y += 120 * M.pow((1 - d) / 0.12, 2); } return { x: x, y: y, r: 82 }; }
   function hour1_(p) {
     var g = p.g, o = p.o, tu = cl(num(o.turn, 0)), fy = p.fy, hy = fy - 20, dx = p.cx - 90, S = sun1(p), i, x, y, z, q, w, sx = 90 + (num(o.swordX, 180) - p.cx - 90) * 0.4, sl = cl(M.max(num(o.slab, 0), tu * 3.4)), wf = p.t * (4 + num(o.wind, 0) * 30);
     g.drawImage(sky1(p.v).get(p.hue), -35 - rnd(dx * 0.1), hy - 360); if (hy > 360) { g.fillStyle = hex(p.m[1]); g.fillRect(0, 0, 180, hy - 359); }
@@ -138,8 +156,11 @@
   }
 
   // =============================================================== HOUR 2
-  function waist(k) { return 22 - k * 7 + sin(k * M.PI) * 3.5; }                                   // half its breadth: k 0 at the guard, 1 under the pommel
-  var hilt = made('hilt', 56, 256, function (X, Y, v) { var x = X - 28, f = fl(X + v * 13, Y), s = st(X * 2 + v * 9, Y + v * 5), q = tall(X + v * 7, Y + v * 3), n = M.floor((Y + x * 0.5 + 60) / 21), u = Y + x * 0.5 + 60 - n * 21 + (h(n, 1, 59) - 0.5) * 6; if (u < 1.6 && f < 0.86) return x < -8 ? 4 : x < 3 ? 2 : 1; if (u < 3.4) return 0; if (x < -11) return q > 0.62 ? 3 : q > 0.4 ? 2 : 0; if (x < -4) return q > 0.8 ? 2 : s < 0.2 ? 1 : 0; return x > 9 && q > 0.86 ? 2 : s < 0.16 ? 1 : 0; });
+  function waist(k) { return 14.5 - k * 2.5 + sin(k * M.PI) * 1.6; }                             // half its breadth: k 0 at the guard, 1 under the pommel. Much narrower than the blade under the guard: that is what makes a sword of it
+  // cord wound over leather from both sides: it crosses and leaves lozenges
+  var hilt = made('hilt', 56, 256, function (X, Y, v) {
+    var x = X - 28, f = fl(X + v * 13, Y), s = st(X * 2 + v * 9, Y + v * 5), b = M.asin(cl(x / 16, -1, 1)) * 9, w = 25.6, i = md(Y + b, w), j = md(Y - b, w), n = M.floor((Y + b) / w) + M.floor((Y - b) / w), lit = x < -5 ? 4 : x < 4 ? 3 : 2, m;
+    m = i < 7 && !(j < 7 && n & 1) ? i : j < 7 ? j : -1; if (m >= 0) return m < 1 || m >= 6 ? 0 : m < 3 && f < 0.9 ? lit : s < 0.55 ? lit - 1 : 1; return s < 0.16 && x < 0 ? 1 : 0; });
   var guard = made('guard', 344, 44, function (X, Y, v) { var x = X - 172, a = abs(x), f = fl(X + v * 9, Y), s = lev(X + v * 15, Y * 2 + v * 5), k = a > 128 ? (a - 128) / 38 : 0, bot = 18 + k * k * 17 + (a < 40 ? (40 - a) * 0.4 : 0) + (f - 0.5) * 2, c = M.sqrt(x * x + (Y - 17) * (Y - 17)); if (a > 166 + f * 4 || Y > bot) return -1; if (Y < 1) return 0; if (Y < 3) return s > 0.28 ? 5 : 1; if (Y > bot - 2) return 0; if (c < 13) return abs(c - 11) < 1.1 ? 5 : c < 5 ? (x + Y < 15 ? 4 : 1) : 0; if (Y > 7 && Y < 9 && a > 30 && a < 134) return s > 0.3 ? 4 : 0; if (Y > 12 && Y < 13.2 && a > 34 && a < 130) return s > 0.5 ? 2 : 0; if (k > 0 && abs(M.sqrt((a - 146) * (a - 146) + (Y - 16) * (Y - 16)) - 7) < 1) return s > 0.2 ? 4 : 0; return s > 0.93 ? 2 : s < 0.2 ? 1 : 0; });
   var heap = null, sea = made('sea', 384, 90, function (X, Y, v) {      // round heaps before round heaps, each light above and dry shade below
     var i, q, u, w, d, t = -1, s = lev(X + v * 31, Y + v * 11), f = fl(X + v * 7, Y + v * 9) - 0.5; if (!heap) { heap = []; for (i = 0; i < 46; i++) { u = i / 46; heap.push([h(i, 1, 51) * 384, 26 + u * 58 + h(i, 2, 51) * 8, (10 + h(i, 3, 51) * 22) * (0.8 + u * 0.4), 1.3 + h(i, 4, 51) * 1]); } }
@@ -149,7 +170,7 @@
   var mount = made('mount', 384, 170, function (X, Y, v) { var i, u, w, d, t, s = lev(X + v * 31, Y + v * 11), f = fl(X + v * 7, Y + v * 9) - 0.5, r, cx, cy, a; for (i = 33; i >= 0; i--) { a = i / 33; cx = (i & 1 ? 300 : 84) + (h(i, 1, 24) - 0.5) * (40 + a * 190); cy = 24 + a * 140 + h(i, 2, 24) * 10; r = 14 + h(i, 3, 24) * 14 + a * 8; u = (md(X - cx + 192, 384) - 192) / 1.15; w = Y - cy; d = M.sqrt(u * u + w * w) + f * 4; if (d < r) { t = 6.5 - (w / r + 1 + u / r * 0.5) * 1.9 + (s - 0.5) * 1.2; return M.max(4, M.min(6, rnd(t))); } } return -1; });
   function plain2(p, y0) { var g = p.g, i, x, y; g.fillStyle = hex(p.m[0]); g.fillRect(0, 0, 180, p.H); lay(p, 1, 0.55, 0, 0, 0, 180, p.H, p.cx * 0.1, 0); lay(p, 2, 0.2, 0, 0, 0, 180, p.H, p.cx * 0.1, 60); g.fillStyle = hex(p.m[5]); for (i = 0; i < 130; i++) { x = h(i, 1, 52) * 200 - 10 - (p.cx - 90) * 0.06; y = y0 - 70 + h(i, 2, 52) * 190; box(g, x, y, 1, 1 + (i % 4 === 0 ? 1 : 0)); } for (i = 0; i < 60; i++) { g.fillStyle = hex(p.m[6]); box(g, i * 3.2, y0 - 14 + 22 * sin(i * 0.07), 3, 1); if (i % 2) { g.fillStyle = hex(p.m[0]); box(g, i * 3.2, y0 - 13 + 22 * sin(i * 0.07), 1, 3); } } }
   function hour2_(p) {
-    var g = p.g, o = p.o, da = cl(num(o.dawn, 0)), fy = p.fy, dx = p.cx - 90, sx = num(o.swordX, 180) - p.cx + shake(p, 1), i, y, x, c, w = p.t * (3 + num(o.wind, 0) * 26), low = mix(0, 26, da), top = fy * 0.86, H = p.H, z;
+    var g = p.g, o = p.o, da = cl(num(o.dawn, 0)), fy = p.fy, dx = p.cx - 90, sx = num(o.swordX, 180) - p.cx + shake(p, 1), i, y, x, c, w = p.t * (3 + num(o.wind, 0) * 26), low = mix(0, 26, da), top = fy - 14, H = p.H, z;
     g.fillStyle = hex(p.m[6]); g.fillRect(0, 0, 180, H);
     within(p, 0, fy * 0.6, function (y) { return h(y >> 2, 1, 53) > y / (fy * 0.6) + da * 0.5 ? [0, 180] : null; }, function () { lay(p, 5, 0.42, 0, 0, 0, 180, fy * 0.6, dx * 0.05 + w * 0.2, 0); });
     lay(p, 5, 0.12, 0, 0, 0, 180, fy, dx * 0.05 + w * 0.2, 50);
@@ -158,11 +179,13 @@
     parted(p, function () { plain2(p, fy); }, 3); if (o.part && o.part.k > 0.01) under(p, sx, fy, M.min(H, fy + 60 + low));
     // the grip behind them, as high as a tower, wound with leather, and its pommel
     x = rnd(sx); z = hilt(p.v).get(p.hue); rows(p, fy - top, fy + 1, function (y) { var k = waist((fy - y) / top); return [x - k, x + k]; }, 0); within(p, fy - top, fy + 1, function (y) { var k = waist((fy - y) / top) - 1; return [x - k + (h(y >> 1, p.v, 54) < 0.2 ? 1 : 0), x + k]; }, function () { for (y = fy; y > fy - top; y -= 256) g.drawImage(z, x - 28, y - 256); });
-    y = fy - top - 13; rows(p, y - 19, y + 20, function (Y) { var u = (Y - y) / 19, k = 1 - u * u; return k <= 0 ? null : [x - 24 * M.sqrt(k), x + 24 * M.sqrt(k)]; }, 0); rows(p, y - 15, y + 15, function (Y) { var u = (Y - y) / 15, k = 1 - u * u; return k <= 0 || h(Y >> 1, p.v, 55) < 0.2 ? null : [x - 20 * M.sqrt(k), x - 20 * M.sqrt(k) + 2 + (1 - u) * 1.5]; }, 5); rows(p, y - 8, y + 9, function (Y) { var u = (Y - y) / 8, k = 1 - u * u; return k <= 0 ? null : [x - 8 * M.sqrt(k), x + 9 * M.sqrt(k)]; }, 1); rows(p, y - 6, y + 7, function (Y) { var u = (Y - y) / 6, k = 1 - u * u; return k <= 0 ? null : [x - 6 * M.sqrt(k), x + 7 * M.sqrt(k)]; }, 0);
+    // the pommel: a wheel of iron, so high that as a rule only its lower rim comes into the picture
+    y = fy - top - 21; function wheel(r) { return function (Y) { var k = r * r - (Y - y) * (Y - y); return k <= 0 ? null : [x - M.sqrt(k), x + M.sqrt(k)]; }; } rows(p, y - 25, y + 26, wheel(25), 0); rows(p, y - 22, y + 23, function (Y) { var q = wheel(22)(Y); return q && h(Y >> 1, p.v, 55) > 0.2 ? [q[0], q[0] + 2 + (Y > y ? 1 : 0)] : null; }, 5); within(p, y - 22, y + 23, wheel(20), function () { lay(p, 1, 0.5, 0, x - 24, y - 24, x + 24, y + 24, 0, 0); }); rows(p, y - 13, y + 14, wheel(13), 4); rows(p, y - 11, y + 12, wheel(11.5), 0); g.fillStyle = hex(p.m[3]); box(g, x - 1, y - 8, 3, 17); box(g, x - 8, y - 1, 17, 3);
+    g.fillStyle = hex(p.m[0]); box(g, x - 15, fy - 5, 31, 5); g.fillStyle = hex(p.m[4]); for (i = -14; i < 10; i += 3) if (h(i, p.v, 56) < 0.75) box(g, x + i, fy - 5, 3, 1);
     ringing(p, x, fy - 6, top); g.drawImage(guard(p.v).get(p.hue), x - 172, fy); g.fillStyle = hex(p.m[0]);
     cuts(p, 0, 6); stands(p);
   }
-  function under(p, sx, fy, H) { rows(p, fy + 8, H, function (y) { var u = (y - fy) / 120, w = mix(21, 6, cl(u)) + (h(y >> 1, p.v, 56) - 0.5) * 1.4; return [sx - w, sx + w]; }, 0); var g = p.g, y; g.fillStyle = hex(p.m[4]); for (y = fy + 16; y < H; y += 3) if (h(y, p.v, 57) < 0.6) box(g, sx - mix(21, 6, cl((y - fy) / 120)) * 0.86, y, 1, 3); }
+  function under(p, sx, fy, H) { rows(p, fy + 8, H, function (y) { var u = (y - fy) / 120, w = mix(27, 17, cl(u)) + (h(y >> 1, p.v, 56) - 0.5) * 1.4; return [sx - w, sx + w]; }, 0); var g = p.g, y; g.fillStyle = hex(p.m[4]); for (y = fy + 16; y < H; y += 3) if (h(y, p.v, 57) < 0.6) box(g, sx - mix(27, 17, cl((y - fy) / 120)) * 0.86, y, 1, 3); g.fillStyle = hex(p.m[2]); for (y = fy + 16; y < H; y += 3) if (h(y, p.v, 60) < 0.7) box(g, sx - 4, y, 1, 3); for (y = fy + 16; y < H; y += 3) if (h(y, p.v, 61) < 0.5) box(g, sx + 4, y, 1, 3); }
   function ringing(p, x, y, H) { var r = num(p.o.ring, 0), g = p.g, i, j, k; if (r < 0.03) return; g.fillStyle = hex(p.m[1]); for (i = 1; i < 4; i++) for (j = 0; j < H; j += 3) if (h(j, i + p.v * 5, 58) < r) { k = 20 + r * i * i * 2.6 * (sin(p.t * 46 + j * 0.07) > 0 ? 1 : 0.6); box(g, x - k, y - j, 1, 3); box(g, x + k, y - j, 1, 3); } }
 
   // =============================================================== HOUR 3
@@ -192,12 +215,9 @@
     for (i = 0; i < 46; i++) { q = h(i, 1, 47); x = h(i, 2, 47) * 330 - 75 - dx * (0.4 + q * 0.4); y = hy + 1 + q * q * 26; if (abs(x - sx) < 20) continue; u = u; var S = A.at(y), dk = S && x > S[0] && x < S[1]; blade(p, x + shake(p, i), y, 4 + q * 15, i % 5 === 2 ? 2 : 0, (h(i, 3, 47) - 0.5) * 5, -1, dk ? 4 : 0); if (!dk) { g.fillStyle = hex(p.m[1]); box(g, x + A.k * 3, y, 1 + A.k * 5, 1); } }
     great(p, sx, hy + 7, 24, fy * 0.95, num(o.swordA, 0) + u * 87, { rim: [da < 0.6 ? 5 : 2, da > 0.4 ? 5 : 2, 0.8], in: 1, hum: [4, 3, 2], guard: 2.2 });
     if (tu > 0.6 && tu < 1) for (i = 0; i < 40; i++) { q = (tu - 0.6) / 0.4; x = sx + h(i, 1, 48) * 130; y = hy + 6 - q * (10 + h(i, 2, 48) * 46) * (1 - q * 0.6); g.fillStyle = hex(p.m[3 + i % 3]); box(g, x + (h(i, 3, 48) - 0.5) * 60 * q, y, (4 + h(i, 4, 48) * 18) * (1 - q * 0.6), 1 + i % 3); }
-    both(p, sunx, 1.3, 0.9, 0.55); cuts(p, 0, 3); stands(p); two(p, A);
+    both(p, sunx, 1.3, 0.9, 0.55); cuts(p, 0, 3); stands(p);
   }
-  // whoever stands in the shadow is seen as light on dark
-  function lit(p, x) { var q = p.o.part, a, u, w; if (!q || !(q.k > 0.5)) return false; a = num(q.a, 0); if (abs(a) > 6.4) a *= M.PI / 180; x -= q.x - p.cx; w = -34 - num(q.y, -60); u = x * cos(a) + w * sin(a); return abs(u) < num(q.len, 200) * 0.36 && abs(-x * sin(a) + w * cos(a)) < 26; }
-  var NEG = null;
-  function two(p, A) { var S = D.stage, q, a, i, k; if (!S || !S.P || !A) return; if (!NEG) { NEG = new Uint8Array(256); for (i = 0; i < 256; i++) NEG[i] = i; [[P7.night[0], P7.bone[3]], [P7.night[1], P7.bone[3]], [P7.night[2], P7.bone[2]], [P7.steel[0], P7.bone[3]], [P7.steel[1], P7.bone[2]], [P7.steel[2], P7.night[0]], [P7.bone[2], P7.bone[4]], [P7.bone[3], P7.steel[1]]].forEach(function (q) { NEG[q[0]] = q[1]; }); } q = A.at(p.fy); for (k = 0; k < 2; k++) { a = k ? S.V : S.P; i = a.x - p.cx; a.map7 = p.o.neg !== false && q && i > q[0] && i < q[1] && !lit(p, i) ? NEG : null; } }
+  // Both stay as they are, black and brown, wherever they stand: what parts them from the shadow is a torn edge of bone round the whole outline (duel_body.js, rim)
 
   // =============================================================== the whole picture: an hour, or two while one becomes the other
   var HOURS = [hour0_, hour1_, hour2_, hour3_], lt = 0;
@@ -228,7 +248,6 @@
     back: function (p) {
       var o = p.o, n = cl(num(o.hour, 0) | 0, 0, 3), tu = cl(num(o.turn, 0)), S = D.stage, dt = p.t - lt, g = p.g, z; lt = p.t; p.H = 440;
       if (dt > 0 && dt < 0.2 && o.ring > 0 && !o.hold) { o.ring = M.max(0, o.ring - dt * (0.18 + o.ring * 0.9)); }
-      if (S && S.P && n !== 3) { S.P.map7 = null; S.V.map7 = null; }
       z = hueOf(p); if (z !== p.hue) { p.hue = z; p.m = K.HUES[z]; }
       if (n === 1 && tu > 0.3) travel(p, 1, sm((tu - 0.3) / 0.7), 1); else if (n === 2 && tu > 0.02) travel(p, 2, sm(tu), -1);
       else { HOURS[n](p); if (n === 0 && tu > 0.6) { z = 430 * sm((tu - 0.6) / 0.4); within(p, 0, p.H, function (y) { var u = y - p.fy + 20, k = z * z - u * u; if (k <= 0) return null; k = M.sqrt(k) + (h(y >> 1, p.v, 25) - 0.5) * 30 + (h(y >> 3, 1, 25) - 0.5) * 30; return [90 - k, 90 + k]; }, function () { hour1_(moved(p, 0, { hour: 1, turn: 0, dawn: 0, slab: 0, cuts: [], stands: [], part: null })); }); } }
