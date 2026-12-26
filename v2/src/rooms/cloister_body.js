@@ -1,24 +1,20 @@
-// SHOW ME MY RIVAL 2.0 - his body in the Cloister ('cloister'): the caretaker of the candles. A hood as wide and flat as a roof, a robe down to the stone and no feet under it (he glides), sleeves that hang to the ground and come late,
-// the mask low under the roof, the red scarf as a cord round his waist with two ends. A long pole: at its point a snuffer (a cone that always hangs mouth down and swings), at its other end a hook with a burning wick.
+// SHOW ME MY RIVAL 2.0 - his body in the Cloister ('cloister'): the caretaker of the candles. A hood as wide and flat as a wet roof (level, sagging, no peak), a robe and no feet under it, sleeves that come late, the red scarf as a cord with two ends.
+// A long pole: at its point a snuffer (a small bell, always mouth down), at its other end a burning wick on a small hook.
 // The pole is his 'blade': K.s points to the snuffer, 42 long from the hand; the hook end reaches BACK = 34 the other way (it never goes into the floor). So s: 90 = upright, snuffer above; s: 180 + x = the hook end is held out to you.
 // V.wick = 0 the wick at the hook is out (default 1: a small white flame).      V.cone = 0 no snuffer on the pole, V.pole = 0 empty hands (set them back to undefined)
 // All clips of 'rival' work. His own (quiet: no blow sound in them), all numbers from between the feet, x forward:
-//   cl_sweep  4 frames, contact 2: the pole goes low along the stands, wick high; snuffer passes x 46 y 25          cl_snuff  4, contact 2: high up, then the cone comes down at x 34, y 38 (your crown is about 31) and stays
-//   cl_plant  loop: both hands high on the pole that stands at x 9, coiled to jump                                   cl_fly    loop: the body flat out in the air beside the planted pole (pole at x 9; turn him by flip)
-//   cl_offer  loop: he bows a little and holds the burning hook out: wick at x 40 y 25                               cl_hook   3, contact 1: the hook jerks back to him: from x 40 y 27 to x 8 y 26
-//   cl_sleeve loop: an arm out, the sleeve hangs over a flame at x 19                                                cl_unveil 3, contact 1: the sleeve is drawn off, up and away
-//   cl_back   loop: his back to you, the pole up before him (evening round)                                          cl_turn   3: only the pole comes over, the snuffer points at you behind him, he does not turn
-//   cl_bow    2: a deep polite bow, the roof hides the mask                                                          cl_sit    loop: he sits in his robe as in a heap, hands in the sleeves
-//   cl_tidy   loop: sits, wipes something at x 13 y 9 with his sleeve                                                cl_reach  loop: on his knees, both hands round something at x 13 y 14 (a flame)
-//   cl_hang   loop: stands, one arm far up (hangs up the pole)                                                       cl_sag    loop: sits, head sunk, sleeves empty on the floor
-// R.CloisterKit.pole(g, x, y, deg, hue, wick)   the pole by itself on the screen: x y the hand, deg to the snuffer
+//   cl_sweep  4 frames, contact 2: the pole goes low along the stands, wick high; snuffer passes x 46 y 25
+//   cl_plant  loop: both hands high on the pole that stands at x 9        cl_offer  loop: he bows a little, burning hook out: wick at x 40 y 25
+//   cl_sleeve loop: the sleeve hangs over a flame at x 19        cl_unveil 3, contact 1: it is drawn off, up and away
+//   cl_back   loop: his back to you, the pole up before him      cl_turn   3: only the pole comes over, he does not turn      cl_bow  2: deep, the roof hides the mask
+//   cl_sit    loop: in his robe as in a heap      cl_tidy  loop: sits, wipes something at x 13 y 9      cl_reach  loop: both hands round something at x 13 y 14      cl_hang  loop: one arm far up      cl_sag  loop: sits, head sunk
 (function (R) {
   'use strict';
-  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, NI = P7.night, ST = P7.steel, BO = P7.bone, CL = P7.cloth, V7 = G.POSE.rival, U7 = G.POSE.player, BACK = 34, h = R.Grit.h, B0 = R.CloisterKit = R.CloisterKit || {};
+  var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, NI = P7.night, ST = P7.steel, BO = P7.bone, CL = P7.cloth, V7 = G.POSE.rival, U7 = G.POSE.player, BACK = 34, h = R.Grit.h;
   if (!G.visage) return;
   function mix(a, b) { var r = {}, k; for (k in a) r[k] = a[k]; for (k in b) r[k] = b[k]; return r; }
 
-  // ------------------------------------------------------------------ what comes late: the two sleeves and the cone
+  // what comes late: the two sleeves and the cone
   var cur = null;
   function live(P, s, a) { cur = s; s.cx = a.x; s.cy = a.y; s.cd = a.flip ? -1 : 1; s.wick = a.wick === undefined ? 1 : a.wick; s.nocone = a.cone === 0; s.nopole = a.pole === 0; var d = (a.x - (s.lx === undefined ? a.x : s.lx)); s.lx = a.x; if (a.clip === 'idle' || a.clip === 'walk') P[2] += M.max(-1.4, M.min(1.4, d * s.cd * 1.2)); }
   function late(s, id, hx, hy, len) {      // the lower end of a sleeve: a weight on a string. In the world, so that a turn or a dash leaves it behind
@@ -40,29 +36,29 @@
   function robeCol(U, V, T, inner) { if (inner) return NI[0]; if (V > 0.93 + 0.05 * M.sin(U * 41)) return 0; var k = M.sin(U * 26 + V * 2.2); if (V > 0.34 && k > 0.86) return V > 0.8 ? BO[1] : BO[2]; if (V > 0.95) return BO[1]; return NI[0]; }
   function endCol(U, V, T, inner) { return V > 0.88 && M.abs(U - 0.5) < (V - 0.88) * 4 ? 0 : U > 0.62 ? CL[2] : CL[4]; }
 
-  // ------------------------------------------------------------------ the pole
-  function coneCol(x, y) { return y > -1.6 ? ST[0] : y < -11.4 ? ST[5] : M.abs(x) > 0.42 * -y - 0.4 ? ST[5] : x < 0.4 ? ST[4] : ST[1]; }
-  function cone(x, y, a) { C.next(); C.poly([-1.6, 1.8, 1.6, 1.8, 2.2, -2, 4, -6.4, 7, -12.6, -7, -12.6, -4, -6.4, -2.2, -2], coneCol, x, y, a); }
+  // the pole
+  function coneCol(x, y) { return y > 0.4 ? ST[5] : y < -11.8 ? ST[5] : y < -10.6 ? NI[0] : x < -2.4 && x > -4.4 && y < -2.6 ? ST[5] : x > 4.4 || y > -1.4 ? ST[4] : NI[0]; }      // iron, black, with a bright lip
+  function cone(x, y, a) { C.next(); C.poly([-1.6, 2.6, 1.6, 2.6, 1.6, 0.4, 4.4, -0.8, 5.8, -3.6, 6, -9.4, 8.6, -12, 8.6, -13.8, -8.6, -13.8, -8.6, -12, -6, -9.4, -5.8, -3.6, -4.4, -0.8, -1.6, 0.4], coneCol, x, y, a); }
   function pole(K, B, bit) {
     var c = M.cos(K.s * RAD), s = M.sin(K.s * RAD), x = K.grip[0], y = K.grip[1], L = K.L, b = BACK, tx, ty, w, q, n, j, u, fx, fy, S = cur || { time: 0 }; if (S.nopole || L < 2) return; b = K.L < B.blade * 0.9 ? M.min(BACK, BACK * L / B.blade + 14) : BACK;
     if (s > 0.05 && y - s * b < 6) b = M.max(0, (y - 6) / s); tx = x + c * L; ty = y + s * L; fx = x - c * b; fy = y - s * b;
     C.next(); C.line(fx, fy, tx, ty, ST[5], 2); for (j = 0; j < 4; j++) { u = 0.14 + j * 0.24; C.line(fx + (tx - fx) * u, fy + (ty - fy) * u, fx + (tx - fx) * (u + 0.05), fy + (ty - fy) * (u + 0.05), ST[1], 2); }
-    // the hook: a quarter ring over its end, a wick in it
-    if (b > 12) { q = [fx - c * 1, fy - s * 1]; C.line(q[0], q[1], q[0] - c * 4 + s * 1, q[1] - s * 4 - c * 1, ST[5], 2); C.line(q[0] - c * 4 + s * 1, q[1] - s * 4 - c * 1, q[0] - c * 5 + s * 5, q[1] - s * 5 - c * 5, ST[5], 2); C.line(q[0] - c * 5 + s * 5, q[1] - s * 5 - c * 5, q[0] - c * 2.6 + s * 7.6, q[1] - s * 2.6 - c * 7.6, ST[5], 2);
+    // a small crook at its end, a wick in it
+    if (b > 12) { q = [fx - c * 1, fy - s * 1]; C.line(q[0], q[1], q[0] - c * 2 + s * 2.4, q[1] - s * 2 - c * 2.4, ST[5], 1.4);
       if (S.wick && fy > 4) { n = M.floor(S.time * 12); u = 5 + h(n, 3, 4) * 2.4; w = -(S.wv || 0) * 0.02; for (j = 0; j < u; j += 0.5) C.line(q[0] - c * 4 + w * j, q[1] - s * 4 + 1 + j, q[0] - c * 4 + w * j + (j < u * 0.5 ? 1.2 : 0.2), q[1] - s * 4 + 1 + j, BO[5], 1); } }
     if (!S.nocone && L >= B.blade * 0.6) {      // the cone swings behind the pole's end
       q = S.cn; w = S.cx + S.cd * tx; if (!q) q = S.cn = { x: w, a: 0, v: 0, t: S.time }; j = S.time - q.t; if (j > 0) { j = M.min(0.04, j); u = (w - q.x) / j; if (M.abs(w - q.x) > 60) u = 0; q.v += (-q.a * 130 - q.v * 5 - (u - (q.u || 0)) * 0.9) * j - (u - (q.u || 0)) * 0.02; q.u = u; q.a = M.max(-1.3, M.min(1.3, q.a + q.v * j)); q.x = w; q.t = S.time; S.wv = u; } cone(tx, ty, -q.a * S.cd / RAD * 0.8);
     }
   }
 
-  // ------------------------------------------------------------------ the roof
-  var ROOF = [-19.5, -3.4, -15, 0.6, -8, 4.2, -2.4, 6.8, 1.6, 7.2, 6, 5, 13, 1.4, 18.4, -3, 14.6, -3.6, 9, -1.4, 0, -0.6, -8, -1.2, -14, -3.8], NAPE = [-9, 1, -11, -7, -8.4, -12.6, -3, -14.6, 5, -14, 8, -10, 7.4, -1, 0, 2];
+  // the roof
+  var ROOF = [-21, -1.6, -20, 2.6, -13, 4.4, -7, 4, 0, 4.6, 8, 4, 14, 4.2, 20, 1.8, 21, -2.4, 18, -1.6, 15.6, -2.6, 9, -0.8, 0, -0.2, -8, -0.8, -13, -2.6, -16.6, -1.4], NAPE = [-9, 1, -11, -7, -8.4, -12.6, -3, -14.6, 5, -14, 8, -10, 7.4, -1, 0, 2];
   function plain(D) { var v = G.visage, V = v.V, t = V.t, c = V.c, e = V.e, n = V.n, k = V.side ? n : M.max(2 * t, M.min(n, V.w - c - 2 * t)); v.row(c - n - t, e + t, n, NI[0], t); if (!V.side) v.row(c + t, e + t, k, NI[0], t); v.row(c - (V.side ? 0 : t), e + 2 * t, t, BO[2], M.round(2 * D)); }      // two short level lines: he keeps his eyes down
   function roof(K, w) {
     var a = M.max(-26, M.min(26, C.step ? C.step(K.r * 0.7, 6) : K.r * 0.7)), x = K.head[0] + 0.4, y = K.head[1] + 4.2, c = M.cos(a * RAD), s = M.sin(a * RAD); if (K.U[1] < 0.35) { a = M.atan2(K.U[1], K.U[0]) / RAD - 90; c = M.cos(a * RAD); s = M.sin(a * RAD); }
     function ln(x0, y0, x1, y1, col, t) { C.line(x + x0 * w * c - y0 * s, y + x0 * w * s + y0 * c, x + x1 * w * c - y1 * s, y + x1 * w * s + y1 * c, col, t); }
-    C.next(); C.poly(ROOF, NI[0], x, y, a, w, 1); ln(-14.6, 0.4, -2.6, 6.4, BO[3], 1); ln(2, 6.8, 9, 3.4, BO[4], 1); ln(10, 2.8, 17.4, -2.4, BO[5], 1); ln(-18.6, -3, -15.6, -0.2, BO[2], 1); ln(-9, 0.8, -2, 1.6, BO[1], 1); ln(4, 1.6, 10, -0.2, BO[1], 1);
-    var t = cur ? cur.time : 0, j, u, q = [-19, 18]; for (j = 0; j < 2; j++) { u = (t * 1.1 + j * 0.47) % 1; if (u < 0.55 && K.U[1] > 0.6) { var py = y + q[j] * w * s - 4 - u * u * 150; if (py > 1) C.px(x + q[j] * w * c, py, BO[4]); } }      // it drips from both corners
+    C.next(); C.poly(ROOF, NI[0], x, y, a, w, 1); ln(-19, 2.8, -13, 4.2, BO[3], 1); ln(-12, 4.2, -7, 3.8, BO[4], 1); ln(-5, 4, 0, 4.4, BO[5], 1); ln(3, 4.2, 13, 4, BO[5], 1); ln(14.6, 3.8, 19.4, 1.8, BO[4], 1); ln(-17, -0.4, -10, 0.4, BO[2], 1); ln(-4, 1.4, 4, 1.2, BO[1], 1); ln(8, 0.6, 17, -0.6, BO[2], 1);
+    var t = cur ? cur.time : 0, j, u, q = [-20.4, 20]; for (j = 0; j < 2; j++) { u = (t * 1.1 + j * 0.47) % 1; if (u < 0.55 && K.U[1] > 0.6) { var py = y + q[j] * w * s - 4 - u * u * 150; if (py > 1) C.px(x + q[j] * w * c, py, BO[4]); } }      // it drips from both corners
   }
 
   function std(o) { return mix({ h: [0, 16.6], n: [0.4, 27.4], b: -0.2, f: [2.6, 0], g: [-2.6, 0], a: [15, 21], s: 76, o: [5.6, 19.4], of: 0, fg: 1, r: -4 }, o || {}); }
@@ -91,18 +87,13 @@
   });
   if (G.TWEAK && !G.TWEAK.cloister) G.TWEAK.cloister = {};
 
-  // ------------------------------------------------------------------ his own clips
+  // his own clips
   function clip(n, dur, o, his) { o.quiet = true; G.clip(n, dur, o); V7[n] = his; if (!U7[n]) U7[n] = U7.idle || U7.stand.slice(0, 1); }
   clip('cl_sweep', [240, 60, 90, 420], { contact: 2, snap: [0.5, 0, 0, 0.4], fast: 0.06 }, [
     { h: [-3, 12.4], n: [-2, 23.4], b: 0.6, f: [5, 0], g: [-6, 0], a: [-10, 17.4], s: 178, e: 1, o: [2, 19], fg: 1, r: -4 }, { h: [0, 12], n: [3, 22], b: -0.4, f: [5, 0], g: [-6, 0], a: [2, 16], s: 60, o: [6, 18], fg: 1, r: -6 },
     { h: [2, 11.6], n: [6, 21.4], b: -0.8, f: [6, 0], g: [-6, 0], a: [10, 16.4], s: 1, o: [7, 16.4], of: 1, r: -8 }, { h: [2, 11.8], n: [5, 21.6], b: -0.8, f: [6, 0], g: [-6, 0], a: [12, 18], s: 12, o: [8, 17], of: 1, r: -10 }]);
-  clip('cl_snuff', [420, 70, 100, 700], { contact: 2, snap: [0.7, 0, 0, 0], fast: 0.06 }, [
-    { h: [-1, 16.8], n: [-1, 28], b: 0.4, f: [3, 0], g: [-3, 0], a: [4, 34], s: 52, e: 1, o: [6, 28], oe: 1, of: 1, r: -8 }, { h: [0, 16.4], n: [1, 27.4], f: [3, 0], g: [-3, 0], a: [6, 33], s: 40, e: 1, o: [7, 28], oe: 1, of: 1, r: -10 },
-    { h: [0.6, 15.6], n: [2.4, 26.4], b: -0.4, f: [3, 0], g: [-3, 0], a: [1, 26], s: 12, o: [7, 27], of: 1, r: -14 }, { h: [0.6, 15.6], n: [2.4, 26.4], b: -0.4, f: [3, 0], g: [-3, 0], a: [1, 26], s: 9, o: [7, 27], of: 1, r: -16 }]);
   clip('cl_plant', [500, 500], { loop: true, fast: 0.1 }, [{ h: [-3, 11.6], n: [0.6, 22], b: -0.6, f: [3, 0], g: [-6, 0], a: [6.6, 28], s: 90, o: [6.4, 23.4], of: 1, r: -10 }, { h: [-3.2, 11.2], n: [0.4, 21.4], b: -0.7, f: [3, 0], g: [-6, 0], a: [6.6, 27.6], s: 90, o: [6.4, 23], of: 1, r: -12 }]);
-  clip('cl_fly', [200, 200], { loop: true, fast: 0.1 }, [{ h: [-14, 27], n: [-4, 29.6], b: 0.8, f: [-24, 28], g: [-25, 24], a: [6.4, 31.6], s: 90, o: [5.8, 27], of: 1, r: -36 }, { h: [-14, 28.4], n: [-4, 30], b: 1.4, f: [-24.4, 25], g: [-25, 29.6], a: [6.4, 31.6], s: 90, o: [5.8, 27], of: 1, r: -40 }]);
   clip('cl_offer', [900, 900], { loop: true, fast: 0.1 }, [{ h: [-1.6, 15], n: [2.6, 25], b: -0.8, f: [3, 0], g: [-3.6, 0], a: [5, 18.6], s: 187, o: [10, 17], of: 1, fg: 1, r: -16 }, { h: [-1.6, 14.8], n: [2.8, 24.6], b: -0.9, f: [3, 0], g: [-3.6, 0], a: [5.4, 18.4], s: 187, o: [10.4, 16.8], of: 1, fg: 1, r: -19 }]);
-  clip('cl_hook', [120, 80, 420], { contact: 1, snap: [0.5, 0, 0], fast: 0.05 }, [{ h: [0, 14.6], n: [4, 24.4], b: -0.8, f: [4, 0], g: [-4, 0], a: [8, 19.4], s: 186, o: [12, 18.4], of: 1, r: -14 }, { h: [-3, 14], n: [-3.4, 24.8], b: 0.8, f: [5, 0], g: [-6, 0], a: [-12, 20], s: 184, e: 1, o: [-2, 20], r: 4 }, { h: [-3, 14.4], n: [-2.4, 25.2], b: 0.5, f: [5, 0], g: [-6, 0], a: [-9, 21], s: 168, e: 1, o: [0, 20], r: 0 }]);
   clip('cl_sleeve', [700, 700], { loop: true, fast: 0.12 }, [{ h: [0, 16.2], n: [1.6, 26.8], b: -0.4, f: [3, 0], g: [-3, 0], a: [-6, 19], s: 96, o: [13.4, 27], oe: 1, of: 1, r: -12 }, { h: [0, 16], n: [1.8, 26.6], b: -0.4, f: [3, 0], g: [-3, 0], a: [-6, 19], s: 96, o: [13.6, 26.4], oe: 1, of: 1, r: -14 }]);
   clip('cl_unveil', [140, 90, 600], { contact: 1, snap: [0.4, 0, 0], fast: 0.06 }, [{ h: [0, 16], n: [1.8, 26.6], f: [3, 0], g: [-3, 0], a: [-6, 19], s: 96, o: [13.4, 25.4], oe: 1, of: 1, r: -14 }, { h: [-1, 16.6], n: [-0.6, 27.8], b: 0.6, f: [3, 0], g: [-3, 0], a: [-7, 19], s: 98, o: [9, 38], oe: 1, of: 1, r: 4 }, { h: [-1, 16.6], n: [-0.4, 27.6], b: 0.4, f: [3, 0], g: [-3, 0], a: [-7, 19], s: 98, o: [4, 37], oe: 1, of: 1, r: 2 }]);
   clip('cl_back', [900, 900], { loop: true, fast: 0.1 }, [std({ y: 150, a: [11, 24], s: 72, o: [6, 21], r: 4 }), std({ y: 150, a: [11, 24.4], s: 72, o: [6, 21], r: 5 })]);
@@ -114,10 +105,4 @@
   clip('cl_reach', [900, 900], { loop: true, fast: 0.12 }, [mix(sit, { n: [2.4, 14.6], a: [11.4, 9.6], o: [8.4, 9.4], fg: 1, r: -16 }), mix(sit, { n: [2.6, 14.2], a: [11.4, 9.2], o: [8.6, 9], fg: 1, r: -19 })]);
   clip('cl_hang', [900, 900], { loop: true, fast: 0.09 }, [std({ y: 60, h: [0, 17], n: [0.6, 28.4], a: [8, 40], e: 1, s: 90, l: 0, o: [4, 19], r: 12 }), std({ y: 60, h: [0, 17], n: [0.6, 28.4], a: [8, 39.4], e: 1, s: 90, l: 0, o: [4, 19], r: 10 })]);
   clip('cl_sag', [1300, 1300], { loop: true, fast: 0.12 }, [mix(sit, { n: [3.4, 11.6], a: [9, 2.6], o: [-5, 2.6], of: 0, r: -44 }), mix(sit, { n: [3.6, 11.2], a: [9, 2.6], o: [-5, 2.6], of: 0, r: -47 })]);
-
-  B0.pole = function (g, x, y, deg, hue, wick) {
-    var m = R.Grit.stain.HUES[hue || 0], f = R.Grit.kit.fill, c = M.cos(deg * RAD), s = -M.sin(deg * RAD), i, u = M.abs(s) > M.abs(c); for (i = -BACK; i <= 42; i += 0.7) f(g, m[0], x + c * i - (u ? 1 : 0), y + s * i - (u ? 0 : 1), u ? 3 : 1, u ? 1 : 3); for (i = -BACK; i <= 42; i += 0.7) if (h(i >> 2, 3, 5) > 0.3) f(g, m[5], x + c * i, y + s * i, 1, 1);
-    for (i = 0; i < 10; i++) { f(g, m[0], x + c * 42 - 1 - i * 0.5, y + s * 42 + i, 3 + i, 1); f(g, i > 8 ? m[4] : m[6], x + c * 42 - 1 - i * 0.5, y + s * 42 + i, i > 8 ? 12 : 1, 1); }
-    for (i = 0; i < 8; i++) f(g, m[0], x - c * BACK - c * 4 * M.sin(i / 7 * 3.1) - s * i, y - s * BACK - s * 4 * M.sin(i / 7 * 3.1) + c * i, 2, 2); if (wick) B0.flame(g, x - c * (BACK + 3), y - s * (BACK + 3) - 1, 0.5, 'r', 0, 4);
-  };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
