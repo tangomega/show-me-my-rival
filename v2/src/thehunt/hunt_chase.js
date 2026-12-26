@@ -42,8 +42,8 @@
     q.two = function (g, line, lv) { var v = q.v, p = q.p; if (!v.hide) q.fig(g, S.V, q.X(v.x), q.Y(v.y), q.z * (v.z || 1), v.f, lv === undefined ? line : lv, v.c, v.turn); if (!p.hide) q.fig(g, S.P, q.X(p.x), q.Y(p.y), q.z * (p.z || 1), p.f, line, p.c, p.turn); };
     // two rhythms of feet: yours quick and light, his slower, and louder as he gains
     q.feet = function (d, both) { var n; q.foot += d; q.step += d; if (q.foot > 0.15) { q.foot = 0; sfx('step', 1.15 + noise(q.t) * 0.2, 0.55); if (!q.dark) q.chips(1, q.p.x + 8, q.p.y, 60, -60, 4, 0.3); } if (both !== false && q.step > 0.2) { q.step = 0; n = clamp(1 - (M.abs(q.v.x - q.p.x) - 30) / 90, 0, 1); sfx('step', 0.55, 0.5 + 0.5 * n); q.sh = M.max(q.sh, 1 + n * 1.6); } };
-    q.hit = function (n, stop) { q.sh = M.max(q.sh, n); q.fl = 0.06; q.lamp = 1.2; k.hold(stop); };
-    q.end = function () { st.wild = null; S.V.map7 = null; S.V.dark9 = undefined; };
+    q.hit = function (n, stop) { q.sh = M.max(q.sh, n); q.fl = 0.06; q.lamp = 1.55; k.hold(stop); };
+    q.end = function () { st.wild = null; S.st.near = 1; S.V.map7 = null; S.V.dark9 = undefined; };
     return q;
   }
   function wedge(g, c, x0, y0, x1, y1, w) { var a = M.atan2(y1 - y0, x1 - x0), s = M.sin(a) * w / 2, o = M.cos(a) * w / 2, mx = mix(x0, x1, 0.6), my = mix(y0, y1, 0.6); poly(g, c, [x0, y0, mx - s, my + o, x1, y1, mx + s, my - o]); }
@@ -188,7 +188,7 @@
     if (lit) { for (i = 0; i < 5; i++) U.one(g, G3, ((i * 47 - q.x * 0.4) % 235 + 235) % 235 - 25, y, 0.8 + i % 3 * 0.12, i & 1); box(g, INK, 0, y, 180, q.H); }
     else for (i = 0; i < 16; i++) { x = ((i * 37 + noise(i) * 20 - q.x * q.z) % 230 + 230) % 230 - 30; box(g, i % 4 ? G1 : G2, x, y + 1 + i % 5 * 5, 6 + i % 3 * 8, 1); } if (more) more(g, lit);
   }
-  function duo(g, q) { var lit = q.lamp > 0.55; q.two(g, lit ? WHITE : G2, lit ? WHITE : null); }
+  function duo(g, q) { var lit = q.lamp > 0.55; q.two(g, lit ? WHITE : G2, lit ? WHITE : DARK); }
   function sparks(q, x, y, n) { for (var i = 0; i < n; i++) q.bits.push({ t: 0, l: 0.12 + M.random() * 0.22, x: x, y: y, vx: 40 + M.random() * 160, vy: -M.random() * 170, s: 2, h: 1, c: M.random() < 0.5 ? WHITE : RED }); }
   // his blade strikes sparks behind you. Then it does not
   RUN.dark.sparks = function* (q, k, P, V, c) {
@@ -240,7 +240,7 @@
     if (!n) { left = l.filter(function (a) { return C.last.indexOf(a) < 0; }); if (!left.length) { C.last = C.last.filter(function (a) { return l.indexOf(a) < 0; }); left = l; } n = left[M.floor(M.random() * left.length)]; } C.next = null; C.last.push(n); if (C.last.length > 4) C.last.shift();
     yield* reel(S, function* (q, k, P, V) { yield* RUN[id][n](q, k, P, V, c); });
     // another corner. You are there first; you always are
-    PL.part++; PL.grooves.length = 0; i = PL.part % 3; k.black(1); HM.place(S); HM.free(S); P.x = P.px = S.mid + 24; V.x = V.px = S.mid + 42; V.hidden = true; S.st.cam.foc = S.mid; yield 0.07; k.black(0); P.flip = false; k.play(P, 'skid', 0.3); k.go(P, S.mid - 42, 0.36, k.eOut); k.puff(P.x, -60, true); sfx('land', 0.9, 0.7); yield 0.24;
+    PL.part++; PL.grooves.length = 0; i = PL.part % 3; HM.place(S); HM.free(S); P.x = P.px = S.mid + 24; V.x = V.px = S.mid + 42; V.hidden = true; S.st.cam.foc = S.mid; P.flip = false; k.play(P, 'skid', 0.3); k.go(P, S.mid - 42, 0.36, k.eOut); k.puff(P.x, -60, true); sfx('land', 0.9, 0.7); yield 0.24;
     if (i === 0) { V.hidden = false; V.x = V.px = S.mid + 58; V.y = -170; V.airborne = true; k.play(V, 'fall'); k.go(V, S.mid + 42, 0.17, k.eLin); k.lift(V, 0, 0.17, k.eIn); V.land = 'land'; yield 0.18; ground(S, V.x); yield 0.22; }
     else if (i === 1) { V.hidden = false; V.x = V.px = S.mid + 110; k.play(V, 'sprint'); k.go(V, S.mid + 42, 0.24, k.eOut); sfx('step', 0.5, 1); yield 0.24; k.play(V, 'land', 0.2); k.shake(3); yield 0.16; }
     else { k.play(P, 'stand', 0.1); yield 0.16; V.hidden = false; k.play(V, 'stand', 0.05); sfx('hunt_step', 0.8, 1, { near: 3 }); k.shake(2); yield 0.26; }                                                        // he is simply there
@@ -260,7 +260,7 @@
         if (!gone) { X = 90 + M.sin(q.t * 2) * z; Y = hy + 1 + z * (h - hy) * 0.33; g.save(); g.beginPath(); g.rect(0, Y, 180, h); g.clip(); g.translate(X, Y); g.transform(1, 0, 0.12, -2.6, 0, 0); g.scale(z, z); R.Art.live7(g, V, 0, 0, q.st.clock, 1, INK); g.restore(); q.fig(g, V, X, Y, z, true, z > 0.3 ? WHITE : null, z < 0.3 ? INK : null); }      // before him his shadow, long before he is there
         if (gone && sh > 0) { g.save(); g.translate(86, h * 1.02); g.transform(1, 0, 0.1, 1.5 * sh, 0, 0); g.scale(3.4, 3.4); R.Art.live7(g, V, 0, 0, q.st.clock, 1, G2); g.restore(); }                                                                             // it falls on the road from behind you
         q.fig(g, P, 62, h * 0.93, 2.6, false, WHITE);
-        if (shut > 0) { a = h * 0.5 * shut; box(g, INK, 0, 0, 180, a); box(g, INK, 0, h - a, 180, a + 1); for (i = 0; i < 18; i++) if (shut < 1) { box(g, INK, i * 10, a, 6, noise(i) * 9); box(g, INK, i * 10 + 3, h - a - noise(i + 5) * 6, 6, 8); } }
+        if (shut > 0) { a = h * 0.5 * shut; box(g, INK, 0, 0, 180, a); box(g, INK, 0, h - a, 180, a + 1); if (shut > 0.8) { U.halo(g, DARK, 90, hy - 16, 47, 2); if (!gone) { X = 90; Y = hy + 1 + z * (h - hy) * 0.33; q.fig(g, V, X, Y, z, true, null, RED); } for (i = 0; i < 9; i++) box(g, i % 3 ? G1 : DARK, 20 + noise(i + 60) * 130, h * 0.2 + noise(i + 70) * h * 0.6, 10 + noise(i) * 24, 1); } /* what stays behind closed lids */ for (i = 0; i < 18; i++) if (shut < 1) { box(g, INK, i * 10, a, 6, noise(i) * 9); box(g, INK, i * 10 + 3, h - a - noise(i + 5) * 6, 6, 8); } }
       });
       shut = 1; sfx('gust', 0.5, 0.7); yield* q.run(0.3); yield* q.run(0.3, function (u) { shut = 1 - eIO(u); }); yield* q.run(0.75);
       for (i = 1; i < 5; i++) { yield* q.run(0.07, function (u) { shut = u; }); z = Z[i]; sfx('hunt_step', 1, 0.6 + i * 0.1, { near: M.min(3, i - 1) }); yield* q.run(0.07); yield* q.run(0.1, function (u) { shut = 1 - u; }); q.sh = i > 2 ? 3 : 0; if (i > 2) sfx('hunt_heart', 1, 0.8); yield* q.run(i === 4 ? 0.34 : 0.5 - i * 0.05, function (u) { z = Z[i] * (1 + 0.07 * u); }); }
@@ -274,17 +274,17 @@
   // Windows. They go out, one after another, and they come your way
   HM.enter.city = function* (S) {
     yield* reel(S, function* (q, k, P, V) {
-      var off = 0, i, wall = 0, lit = 24, p = q.p, v = q.v, N = 24, burst = 0; p.x = 128; p.f = true; q.x = 60; q.z = 1; q.y = 0; k.play(P, 'sprint'); k.play(V, 'stand', 0.05); v.hide = true;
+      var off = 0, i, wall = 0, face = 0, look = -40, lit = 24, p = q.p, v = q.v, N = 24, burst = 0; p.x = 128; p.f = true; q.x = 60; q.z = 1; q.y = 0; k.play(P, 'sprint'); k.play(V, 'stand', 0.05); v.hide = true;
       function win(i) { return [150 - (i % 6) * 23, -148 + M.floor(i / 6) * 34]; }
       q.show(function (g, h) {
-        var i, w, X, Y, y = q.Y(0), a = q.X(-3), f = q.fl > 0; q.y = -40; back(g, q); box(g, INK, a, 0, q.X(172) - a, y); box(g, WHITE, a - 1, 0, 1, y); for (i = 0; i < 60; i++) box(g, G1, a + 3 + noise(i) * 160 * q.z, noise(i + 80) * y, 4 + noise(i + 2) * 9, 1);
-        for (i = -6; i < N; i++) { w = win(i < 0 ? i + 6 : i); X = q.X(w[0] - 8); Y = q.Y(w[1] - (i < 0 ? 34 : 0)); box(g, G1, X - 1, Y - 1, 13 * q.z + 2, 19 * q.z + 2); box(g, i >= off ? (f ? WHITE : PAPER) : INK, X, Y, 13 * q.z, 19 * q.z); if (i === N - 1 && wall) { g.save(); g.beginPath(); g.rect(X, Y, 13 * q.z, 19 * q.z); g.clip(); q.fig(g, V, X + 6 * q.z, Y + 56 * q.z * 1.15, q.z * 1.15, true, null); g.restore(); } box(g, INK, X + 6 * q.z, Y, 1, 19 * q.z); box(g, INK, X, Y + 8 * q.z, 13 * q.z, 1); }
+        var i, w, X, Y, y = q.Y(0), a = q.X(-3), f = q.fl > 0; q.y = look; y = q.Y(0); back(g, q); box(g, INK, a, 0, q.X(172) - a, y); box(g, WHITE, a - 1, 0, 1, y); for (i = 0; i < 60; i++) box(g, G1, a + 3 + noise(i) * 160 * q.z, noise(i + 80) * y, 4 + noise(i + 2) * 9, 1);
+        for (i = -6; i < N; i++) { w = win(i < 0 ? i + 6 : i); X = q.X(w[0] - 8); Y = q.Y(w[1] - (i < 0 ? 34 : 0)); box(g, G1, X - 1, Y - 1, 13 * q.z + 2, 19 * q.z + 2); box(g, i >= off ? (f ? WHITE : PAPER) : INK, X, Y, 13 * q.z, 19 * q.z); if (i === N - 1 && wall) { g.save(); g.beginPath(); g.rect(X, Y, 13 * q.z, 19 * q.z); g.clip(); q.fig(g, V, X + (7 - 1.5 * face) * q.z, Y + (54 + 9.7 * face) * q.z, q.z * (0.9 + 0.12 * face), true, null); g.restore(); if (face > 0.5) { box(g, RED, X - 2, Y - 3, 13 * q.z + 4, 2); box(g, RED, X - 2, Y + 19 * q.z + 1, 13 * q.z + 4, 2); } } else box(g, INK, X + 6 * q.z, Y, 1, 19 * q.z); if (i !== N - 1 || !wall) box(g, INK, X, Y + 8 * q.z, 13 * q.z, 1); }
         U.roof(g, 0, 180, M.round(y), h - y, 40, WHITE); if (burst) { w = win(N - 1); X = q.X(w[0]); Y = q.Y(-20); poly(g, f ? RED : G3, [X - 22, Y - 34, X - 4, Y - 44, X + 16, Y - 32, X + 26, Y - 8, X + 14, Y + 20, X - 20, Y + 21, X - 30, Y - 4]); } q.two(g, WHITE); q.air(g);
       });
       yield* q.run(0.55, function (u, d) { p.x = mix(150, 30, u); q.x = mix(96, 74, u); q.feet(d, false); }); k.play(P, 'skid', 0.2); p.f = false; yield* q.run(0.2, function (u) { p.x = 30 - 14 * eOut(u); }); k.play(P, 'stand', 0.2); sfx('hunt_breath', 1, 0.9, { left: 0.4 }); yield* q.run(0.45);      // out of breath. Nobody behind you
       sfx('hunt_silence', 1, 0.8); for (i = 0; i < 4; i++) { off = [2, 5, 9, 12][i]; sfx('hunt_step', 1, 0.7, { near: 0 }); sfx('tick', 0.5, 0.8); yield* q.run(0.34 - i * 0.05); }
       yield* q.run(0.95, function (u) { var n = 12 + M.floor(u * 11.99); if (n !== off && n < N) { off = n; sfx('tick', 0.5 + n * 0.03, 0.9); if (n % 3 === 0) { sfx('hunt_step', 1, 1, { near: 2 }); q.sh = 2; } } q.z = mix(1, 1.5, eIn(u)); q.x = mix(74, 28, eIO(u)); });
-      wall = 1; sfx('mind', 0.4, 1); sfx('hunt_heart', 1, 1); yield* q.run(0.5, function (u) { q.z = 1.5 + 0.12 * u; q.x = 28; });                                                     // the last one is still lit, and he is in it
+      wall = 1; sfx('mind', 0.4, 1); sfx('hunt_heart', 1, 1); i = win(N - 1); yield* q.run(0.3); sfx('hunt_step', 0.7, 1, { near: 3 }); lit = q.y; yield* q.run(0.16, function (u) { q.z = mix(1.5, 5.6, eIO(u)); q.x = mix(28, i[0] - 1, eIO(u)); q.low = mix(0.62, 0.5, u); look = mix(-40, i[1] + 10, eIO(u)); face = u; }); q.sh = 3; sfx('hunt_heart', 1, 1); yield* q.run(0.5, function (u) { q.z = 5.6 + 0.5 * u; }); look = -40; q.low = 0.62; q.z = 1.62; face = 0; q.x = 28;                                                     // the last one is still lit, and he is in it
       off = N; yield* q.run(0.2); burst = 1; wall = 0; v.hide = false; v.x = 38; v.y = 0; v.f = true; k.play(V, 'pommel', 0.4, 2, 3); q.chips(34, 34, -20, -230, -190, 44, 0.9); q.hit(13, 0.12); sfx('door_burst', 0.5, 1); sfx('glass_storm', 0.6, 0.9); HM.buzz([50]); k.play(P, 'flip', 0.42); i = p.x;
       yield* q.run(0.4, function (u) { p.x = i - 70 * eOut(u); p.y = -34 * M.sin(u * PI); v.x = 38 - 22 * eOut(u); q.x = mix(28, 0, u); q.z = mix(1.62, 1.25, u); });
     });
@@ -310,31 +310,100 @@
   };
 
   // ================================================================ WHILE YOU CHOOSE. One small act after another; W.t is how long you have waited in this turn
-  var W = { pace: null, t: 0, n: 0, left: 0, act: '', gait: 0 };
+  // Your time runs out (sc.clockLeft 1 to 0, then late() in hunt_fight.js, three times): first he prowls, then he only comes. Nothing here outlives the moment you choose:
+  // the picture of the scare looks for itself whether you have, and the place gives the rest back (hunt_places.js, S.busy).
+  var W = { pace: null, t: 0, n: 0, left: 0, act: '', gait: 0 }, A = { late: 0, heart: 0, turn: -1, body: null };
+  function clock() { var s = R.Scenes.hfight, F = s && s.F, l = F ? F.late || 0 : 0, c = s && s.clockLeft !== undefined ? clamp(1 - s.clockLeft, 0, 1) : l > 2 ? 0.8 : 0; return { s: s, F: F, late: l, c: c, u: clamp([0, 0.3, 0.45, 0.6][l] + (1 - [0, 0.3, 0.45, 0.6][l]) * c * M.sqrt(c), 0, 1) }; }
+  // -> { late, c, u }. The picture's part of it: it closes in, the edges darken, the wind drops, his blade draws a line to your feet, your heart; and the scare at each late().
+  // u: how bad it is, 0 to 1 (left out: from the clock). It moves nobody. After a scare q.near is true once: put him nearer now, nobody sees it.
+  C.dread = function (S, dt, u) {
+    var q = clock(), sc = q.s; if (u !== undefined) q.u = u; if (!sc) return q; if (sc.over !== over) sc.over = over;
+    if (!sc.picking || sc.cardLines) { q.u = q.c = 0; }
+    PL.dread += clamp(q.u - PL.dread, -dt * 3, dt * 1.5); PL.reach += clamp((q.c < 0.25 && q.late < 3 ? 0 : clamp((q.c - 0.25) / 0.7, 0, 1)) - PL.reach, -dt * 4, dt * 1.2);
+    S.st.near = 1 + 0.1 * clamp((q.t || 0), 0, 1) + (S.orb ? 0.12 : 0.7) * PL.dread;      // last stage: they circle, and the eye would jump with them
+    if (q.u > 0.25 && (A.heart -= dt) <= 0) { A.heart = mix(1.25, 0.42, q.u); PL.beat = (PL.beat || 0) + 1; sfx('hunt_heart', 1, 0.3 + 0.6 * q.u); }
+    if (A.turn !== q.F) { A.turn = q.F; A.late = q.late; } if (q.late < A.late) A.late = q.late; if (q.late > A.late) { A.late = q.late; scare(S, q.late); q.near = true; } return q;
+  };
+  function over(g, sc) { var L = R.HuntUI.layout(); if (!sc.picking) PL.dread = PL.reach = 0; if (sc.cover) return; PL.front(g, L.top + L.topH, sc.hud ? M.min(R.Engine.H, L.y + (sc.slide || 0)) : R.Engine.H); }
+  // He is suddenly there. A picture of its own for four tenths of a second, over the place only; three different ones
+  function scare(S, n) {
+    var st = S.st, k = S.kit, sc = R.Scenes.hfight, t = 0, l = R.Engine.time, bare = S.set.name === 'h_hands', w = bare ? 'k8b' : 'k8', q = A.body && A.body.w === w ? A.body : null, L = R.HuntUI.layout();
+    if (!q) q = A.body = { w: w, v: k.actor(w, 0, true), p: k.actor(S.P.who, 0, false) }; n = (n - 1) % 3; k.pose(q.v, 'stand', 0); k.pose(q.p, n === 2 ? 'guard' : 'hit', n === 2 ? 1 : 0);
+    sfx(bare ? 'whoosh_s' : 'whoosh_f', 0.45, 1); sfx('mind', 0.35, 1); sfx('hunt_silence', 1, 1); if (!bare) sfx('cut_big', 1.5, 0.7); HM.buzz([60]);
+    function fig(g, a, x, y, z, line, c, turn, flip) { var i; a.flip = flip; for (i = 0; i < 5; i++) { g.save(); g.translate(M.round(x + [2, -2, 0, 0, 0][i]), M.round(y + [0, 0, 2, -2, 0][i])); g.scale(z, z); if (turn) { g.translate(0, -24); g.rotate(turn); g.translate(0, 24); } R.Art.live7(g, a, 0, 0, st.clock, i < 4 ? 1 : c === null ? 0 : 1, i < 4 ? line : c); g.restore(); } }
+    st.wild = function (g) {
+      var e = R.Engine.time, u, top = L.top + L.topH, h = L.y - top, i, y, x; t += M.max(0, e - l); l = e; if (t > 0.42 || S.busy || !sc.picking || sc.choice !== null) { st.wild = null; return false; } u = eOut(clamp(t / 0.12, 0, 1)); g.imageSmoothingEnabled = false;
+      if (n === 0) {                                                       // from behind: his mask at your cheek, his steel past your ear
+        box(g, INK, 0, 0, 180, 400); for (i = 0; i < 12; i++) box(g, i % 4 ? G1 : RED, noise(i) * 200 - 30, top + noise(i + 5) * h, 40 + noise(i + 2) * 60, 1 + i % 2); y = top + h * 0.6;
+        fig(g, q.v, 132 - 12 * u, y + 226, 5, RED, null, 0, true); fig(g, q.p, 56 - 6 * u, y + 128, 4.2, WHITE, null, 0, false);
+        if (!bare) { wedge(g, RED, 190, y - 25, -30 * u, y + 3, 15); wedge(g, WHITE, 190, y - 27, -30 * u, y - 1, 9); } else for (i = 0; i < 5; i++) wedge(g, i & 1 ? RED : WHITE, 190, y - 40 + i * 12, 60 - 60 * u, y - 24 + i * 10, 3);
+      } else if (n === 1) {                                                // his face is all there is; you are the small thing before it
+        box(g, RED, 0, 0, 180, 400); for (i = 0; i < 20; i++) { x = i * PI / 10 + 0.1; wedge(g, i % 3 ? DARK : INK, 90 + M.cos(x) * 230, top + h * 0.45 + M.sin(x) * 230, 90 + M.cos(x) * 62, top + h * 0.45 + M.sin(x) * 62, 9); }
+        x = mix(5, 9, u); fig(g, q.v, 90, top + h * 0.4 + 53.6 * x, x, WHITE, null, 0, true); fig(g, q.p, 40, top + h + 2, 1.6, INK, WHITE, 0, false); if (!bare) { wedge(g, INK, 160, top - 10, 58, top + h + 26, 13); wedge(g, WHITE, 158, top - 10, 56, top + h + 24, 8); }
+      } else {                                                             // from above, head down, mask to mask
+        box(g, PAPER, 0, 0, 180, 400); disc(g, RED, 90, top + h * 0.5, 74, 5); for (i = 0; i < 16; i++) box(g, i % 4 ? G3 : INK, i * 12 - 4, top, 1 + i % 2, noise(i) * h * 0.7);
+        fig(g, q.v, 124, top + h * 0.42 - 44 + 22 * u, 4, WHITE, null, PI, false); fig(g, q.p, 50, top + h * 0.55 + 132, 4, WHITE, null, 0, false); if (!bare) { wedge(g, INK, 88, top - 10, 78, top + h * 0.98, 10); wedge(g, WHITE, 86, top - 10, 77, top + h * 0.96, 6); }
+      } return true;
+    };
+  }
   function rest(S, dt) {
-    var k = S.kit, P = S.P, V = S.V, m = S.mid, near, x, tip, d = 1, bare = S.set.name === 'h_hands', c = S.st.cam; if (S.busy || S.held || S.over || V.down) return;
+    var k = S.kit, P = S.P, V = S.V, m = S.mid, near, x, tip, d = 1, bare = S.set.name === 'h_hands', q, gap, a, L; if (S.busy || S.held || S.over || V.down) return;
     if (S.pace !== W.pace || !S.pace) { W.pace = S.pace = { a: V, t: 1e9 }; W.t = 0; W.n = 0; W.left = 0.25; W.act = ''; }
-    W.t += dt; W.left -= dt; near = 56 + 36 * M.exp(-W.t / 7);                                             // 92 at first, 60 after a quarter of a minute
+    W.t += dt; W.left -= dt; q = C.dread(S, dt); L = q.late; near = q.s && q.s.clock > 0 || L ? mix([92, 72, 63, 56][L], [70, 62, 55, 52][L], q.c) : 62 + 30 * M.exp(-W.t / 9);                 // how near he has come
     if (V.clip === 'walk' && V.mt < V.md) {
       if (!bare) { tip = V.x + (V.flip ? 25 : -25); if (W.tip !== undefined && M.abs(tip - W.tip) < 6) PL.groove(W.tip, tip); W.tip = tip; if ((W.sp = (W.sp || 0) + dt) > 0.13) { W.sp = 0; k.spark(tip, 0, 1, V.flip ? -0.5 : PI + 0.5, 1, 70, 23, 18); } }
-      if ((W.gait += dt) > 0.35) { W.gait = 0; sfx('hunt_step', 1, 0.35 + 0.4 * (1 - (near - 56) / 36), { near: W.t > 9 ? 3 : W.t > 4 ? 2 : 1 }); }
+      if ((W.gait += dt) > 0.35) { W.gait = 0; sfx('hunt_step', 1, 0.35 + 0.5 * q.u, { near: q.u > 0.6 ? 3 : q.u > 0.25 ? 2 : 1 }); }
     } else W.tip = undefined;
-    S.st.near = 1 + 0.22 * clamp((W.t - 2) / 12, 0, 1);                                                   // the picture closes in as well (given back by the place, hunt_places.js)
+    if (q.near) {                                                                                         // he stands before you when you can see again, and you go back
+      V.flip = true; V.x = V.px = P.x + near + 3; k.halt(V); k.play(V, bare ? 'catch' : 'tell_S', 0.3, 0, 2); P.flip = false; k.play(P, 'stagger', 0.4, 1, 3); k.go(P, M.max(m - 64, P.x - 14), 0.4, k.eOut); W.left = 0.55; W.act = 'late'; W.n++; return;
+    }
     if (V.mt >= V.md && V.clip === 'walk') { V.flip = d > 0; k.play(V, W.act === 'in' ? 'idle' : 'stand', 0.16); }
-    if (P.mt >= P.md && P.clip !== 'idle') { P.flip = false; k.play(P, 'idle', 0.16); }
-    if (W.left > 0) return; W.n++;
-    var gap = V.x - P.x, a = gap > near + 6 ? 'in' : ['crack', 'out', 'lunge', 'low'][(W.n + (W.t * 3 | 0)) % 4]; if (a === W.act && a !== 'in') a = 'out'; if (a === 'lunge' && W.t < 2.5) a = 'crack'; W.act = a;
-    if (a === 'in') { x = P.x + near; W.left = walk(S, x) + 0.35 + M.random() * 0.4; }
+    if (P.mt >= P.md && P.clip !== 'idle' && W.left < 0.2) { P.flip = false; k.play(P, 'idle', 0.16); }
+    gap = V.x - P.x;
+    if (q.c > 0.82 && W.act !== 'raise') { W.act = 'raise'; W.left = 9; k.halt(V); V.flip = true; k.play(V, bare ? 'catch' : 'tell_S', 1, 0, 3); if (P.x > m - 60) { P.flip = false; k.play(P, 'walk'); k.go(P, P.x - 6, 0.9, k.eLin); } sfx('draw', 0.45, 0.8); return; }      // it is over your head
+    if (q.c < 0.5 && W.act === 'raise') W.left = 0; if (W.left > 0) return; W.n++;
+    a = gap > near + 5 ? 'in' : q.c > 0.4 ? 'step' : ['crack', 'out', 'lunge', 'low'][(W.n + (W.t * 3 | 0)) % 4]; if (a === W.act && a !== 'in' && a !== 'step') a = 'out'; if (a === 'lunge' && W.t < 2.5) a = 'crack'; if (L && a === 'out') a = 'low'; W.act = a;
+    if (a === 'in') { x = P.x + near; W.left = walk(S, x) + (q.c > 0.4 ? 0.05 : 0.35 + M.random() * 0.4); }
+    else if (a === 'step') { P.flip = false; if (P.x > m - 62) { k.play(P, 'walk'); k.go(P, M.max(m - 64, P.x - 7), 0.3, k.eLin); } W.left = walk(S, M.max(P.x - 7 + near, V.x - 9)) + 0.18; }      // he has stopped prowling: one step, and you give one
     else if (a === 'out') { x = M.min(m + 74, V.x + 20 + M.random() * 12); W.left = walk(S, x) + 0.12; }     // he goes past the edge of your eye, and turns
     else if (a === 'crack') { V.flip = d > 0; k.play(V, 'crack', 0.9, 0, 4); W.left = 1; sfx('tick', 0.4, 0.5); }
     else if (a === 'low') { V.flip = d > 0; k.play(V, bare ? 'catch' : 'tell_G', 0.5, 0, 2); W.left = 0.8; }
     else {                                                                                               // one step too near; you jump, he does nothing
       V.flip = d > 0; k.play(V, 'dash', 0.3, 0, 1); k.go(V, M.max(P.x + 48, V.x - 15), 0.09, k.eOut); sfx('land', 0.7, 0.6); k.shake(1.5); k.puff(V.x, 30, false); x = M.max(m - 66, P.x - 13); P.flip = false; k.play(P, 'skid', 0.2); k.go(P, x, 0.22, k.eOut); W.left = 0.75;
     }
-    if (a !== 'lunge' && P.x < m - 50 && W.n % 2) { k.play(P, 'walk', 0); P.flip = false; k.go(P, m - 42, 0.3, k.eIO); }
+    if (a !== 'lunge' && a !== 'step' && !L && P.x < m - 50 && W.n % 2) { k.play(P, 'walk', 0); P.flip = false; k.go(P, m - 42, 0.3, k.eIO); }
   }
   function walk(S, x) { var V = S.V, t = M.abs(x - V.x) / 42; S.kit.play(V, 'walk'); V.flip = x < V.x; S.kit.go(V, x, t, S.kit.eLin); return t; }
   ['h_road', 'h_city', 'h_hands', 'h_dark', 'h_turn'].forEach(function (n) { var s = R.Classic.sets[n]; if (s && !s.rest) s.rest = rest; });
+
+  // ================================================================ YOU GIVE ONE OF HIS BEATINGS (R.HuntShow.beat, swap). st: the old stage, st.r is you, st.p is he
+  // Before it: your eyes, your hand, and the words. After it: the last blow, as large as the page, and he lies where you lay
+  C.mine = function* (st, n) {
+    var B = st.beat.pen, K = st.kit, H = 360, V = st.r, P = st.p, w = 0, x = 0, bare = R.Art.bareYou7; K.reset(); sfx('hunt_silence', 1, 1);
+    function rays(g, c, c2, cx, cy, r0) { for (var i = 0; i < 26; i++) { var q = i * PI / 13 + noise(i + n) * 0.16; wedge(g, i % 3 ? c : c2, cx + M.cos(q) * 300, cy + M.sin(q) * 300, cx + M.cos(q) * (r0 + noise(i) * 34), cy + M.sin(q) * (r0 + noise(i) * 34), 7 + i % 4 * 2); } }
+    K.pose(V, 'guard', 1); K.pose(P, 'stagger', 1);
+    B.paint(function (g, h) {                                               // the hood lifts. It fills the page, as his mask did
+      var i, s = [1, -1, 1, -1, 1, -1][n]; H = h; box(g, INK, 0, 0, 180, H); disc(g, RED, 90 + s * 30, H * 0.4, 66, 4); for (i = 0; i < 14; i++) box(g, i % 4 ? G1 : DARK, noise(i) * 220 - 40, noise(i + 5) * H, 40, 2);
+      B.cut(g, V, 90 - s * (14 + 4 * w), H * 0.42 + 272 - 34 * w, 7, null, WHITE, 0, s < 0); box(g, INK, 0, H * 0.72, 180, H); box(g, RED, 0, H * 0.72, 180, 3); R.Font.draw(g, 'YOUR TURN', 90, M.round(H * 0.72) + 24, 23, { align: 'center', scale: 3 });
+    });
+    sfx('hunt_heart', 0.8, 1); sfx('draw', 0.7, 1); yield* B.run(0.62, function (u) { w = eOut(u); });
+    K.pose(V, ['uppercut', 'aerial', 'kick', bare ? 'uppercut' : 'strike', 'uppercut', 'kick'][n], n === 1 ? 2 : 0); sfx('whoosh_f', 0.5, 1);
+    B.paint(function (g) {                                                 // now it is he who looks small
+      box(g, RED, 0, 0, 180, H); rays(g, DARK, INK, 128, H * 0.4, 50); B.cut(g, P, 138 + 5 * x, H * 0.5, 1.5, INK, WHITE, 0.12 * x, true); B.cut(g, V, 58 + 16 * x, H * 0.62 + 80, 4.2 + 0.3 * x, null, WHITE, 0, false);
+    });
+    yield* B.run(0.4, function (u) { x = u * u; }); B.gone();
+  };
+  var ENDS = [['uppercut', 2, 'launch', 1, 62, 0.74, 100, 0.6], ['aerial', 3, 'undone', 1, 88, 0.42, 92, 0.76], ['kick', 2, 'launch', 1, 56, 0.68, 102, 0.63], ['strike', 2, 'bentback', 2, 58, 0.62, 108, 0.72], ['uppercut', 2, 'flung', 1, 58, 0.74, 106, 0.62], ['kick', 2, 'bentback', 2, 50, 0.67, 108, 0.65]];
+  C.last7 = function* (st, n) {
+    var B = st.beat.pen, K = st.kit, H = 360, V = st.r, P = st.p, e = ENDS[n] || ENDS[0], w = 0, neg = 0, cx = (e[4] + e[6]) / 2; K.reset(); V.hidden = P.hidden = false; K.pose(V, e[0], e[1]); K.pose(P, e[2], e[3]);
+    B.paint(function (g, h) {
+      var i, q, z = 2.6 + 0.12 * w, cy; H = h; cy = H * (e[5] + e[7]) / 2 - 40; box(g, neg ? RED : WHITE, 0, 0, 180, H); for (i = 0; i < 34; i++) { q = i * PI / 17 + noise(i + n * 5) * 0.14; wedge(g, i % 4 ? INK : neg ? WHITE : RED, cx + M.cos(q) * 330, cy + M.sin(q) * 330, cx + M.cos(q) * (78 + noise(i + 2) * 44), cy + M.sin(q) * (78 + noise(i + 2) * 44), 5 + i % 3 * 4); }
+      B.cut(g, P, e[6] + 6 + 5 * w, H * e[7], z, neg ? null : RED, neg ? WHITE : INK, 0.12 * w, true); B.cut(g, V, e[4] - 4, H * e[5], z, neg ? null : INK, WHITE, 0, false); U.burst(g, INK, cx + 8, cy, 21, 3); U.burst(g, WHITE, cx + 8, cy, 17, 3);
+    });
+    B.quake(14); sfx('final_blow', 0.5, 1); sfx('land', 0.35, 1); sfx('thunder', 0.5, 1); HM.buzz([80]); yield* B.run(0.07); neg = 1; yield* B.run(0.8, function (u) { w = eOut(u); });
+    // the place again. This time he is the one who comes down in it
+    var m = st.marks, c = st.cam, i; B.gone(); K.reset(); c.foc = m.mid; c.zf = 1.25; c.fast = 30; m.land(); P.x = P.px = m.p - 6; P.y = -240; P.flip = true; V.x = V.px = m.r; V.y = 0; V.flip = false; K.play(V, 'stand'); K.play(P, 'undone'); K.lift(P, 0, 0.18, K.eIn); P.trail = 0.4; sfx('whoosh_f', 0.5, 1); yield 0.18; P.y = 0; K.play(P, 'slam', 0.6, 1, 4); ground({ kit: K }, P.x); K.shake(9); K.hold(0.12); if (K.hit.slabs) { K.hit.slabs(P.x, 1, 1.6); K.hit.slabs(P.x, -1, 1.6); } yield 0.75; c.zf = 0; c.fast = 6;
+  };
 
   // ================================================================ WON. What takes his balance; the film in which you beat him follows at once
   HM.won = function* (S, sc, i) {
@@ -343,8 +412,24 @@
       k.cut(V, 'strike', 0.16); k.go(V, P.x + d * 40, 0.16, k.eIn); sfx('dash', 0.5, 1); yield 0.1; k.play(P, 'leap', 0.1); k.lift(P, -20, 0.1); yield 0.07; ground(S, P.x + d * 8); k.play(V, 'land', 0.1); k.go(P, V.x - d * 26, 0.12, k.eIO); k.lift(P, -10, 0.12); k.play(P, 'crouchland', 0.14, 0, 1); yield 0.14; sfx('clang', 0.5, 1); c.zf = 1.7; c.hold = V.x - d * 12; k.play(V, 'kneel', 0.3); k.shake(3); yield 0.28;      // it will not come out of the ground
       k.play(P, 'sprint'); k.lift(P, -34, 0.16); k.go(P, V.x - d * 16, 0.16, k.eIn); yield 0.12; k.cut(P, 'kick', 0.06); yield 0.06; crack(S, d, 'stagger'); k.play(P, 'flip', 0.4); k.hop(P, V.x - d * 60, 26, 0.4); yield 0.5;
     } else if (i === 1) {                                                                                // he comes down on you, and the roof has had enough
-      k.play(V, 'leap', 0.12); k.lift(V, -92, 0.26); k.go(V, P.x + d * 14, 0.34, k.eLin); sfx('whoosh_s', 0.5, 1); yield 0.24; k.play(V, 'fall'); k.play(P, 'flip', 0.36); k.hop(P, P.x - d * 44, 18, 0.34); k.lift(V, 0, 0.12, k.eIn); yield 0.12; ground(S, V.x); PL.extra++; k.hold(0.08); V.airborne = false; V.sink = true; k.play(V, 'stagger', 0.3, 0, 1); k.lift(V, 26, 0.12, k.eIn); k.burst('shard', V.x, -4, 16, -PI / 2, 2.6, 1.6); sfx('door_burst', 0.6, 1); yield 0.3; V.airborne = false;      // up to the waist
-      c.zf = 1.6; c.hold = V.x - d * 14; k.shake(3); sfx('land', 0.6, 0.8); yield 0.24; k.play(P, 'dash'); k.go(P, V.x - d * 24, 0.16, k.eIn); yield 0.12; k.cut(P, 'kick', 0.05); yield 0.05; crack(S, d, null); yield 0.4; V.sink = false; V.y = 0;
+      k.play(V, 'leap', 0.12); k.lift(V, -150, 0.26); k.go(V, P.x + d * 14, 0.34, k.eLin); sfx('whoosh_s', 0.5, 1); yield 0.24;
+      yield* reel(S, function* (q, k, P, V) {                                                             // from near. First he is far too large, then he stands in the roof up to his belt, and you look down at him
+        var p = q.p, v = q.v, hole = 0, sink = 0, x; p.x = -14; p.f = false; v.x = 12; v.y = -170; v.f = true; q.x = 6; q.z = 1.5; q.y = -34; q.low = 0.66; k.play(P, 'guard', 0.1, 0, 1); k.play(V, 'fall');
+        q.show(function (g, h) {
+          var y = q.Y(0), i, X; back(g, q); U.roof(g, 0, 180, M.round(y), h, 40, WHITE);
+          if (!v.hide) { g.save(); g.beginPath(); g.rect(-20, -20, 220, hole && !v.out ? y + 24 : h + 40); g.clip(); if (hole) poly(g, q.fl > 0 ? RED : DARK, [q.X(-24), y, q.X(46), y, q.X(38), y + 20, q.X(24), y + 26, q.X(-6), y + 24, q.X(-17), y + 15]); q.fig(g, V, q.X(v.x), q.Y(v.y + sink), q.z, v.f, WHITE, v.c, v.turn); g.restore(); }
+          if (hole) for (i = 0; i < 13; i++) { X = q.X(-26 + i * 6 + noise(i) * 4); poly(g, i % 3 ? INK : G1, [X - 8, y + 6 + noise(i + 2) * 22, X - 3, y - 4 - noise(i + 5) * 11 * (M.abs(i - 6) > 2 ? 1 : 0.2), X + 5, y + 2, X + 9, y + 12 + noise(i + 7) * 22]); if (i % 2) bar(g, WHITE, X - 3, y - 4 - noise(i + 5) * 11 * (M.abs(i - 6) > 2 ? 1 : 0.2), X + 5, y + 2, 1); }
+          if (!p.hide) q.fig(g, P, q.X(p.x), q.Y(p.y), q.z, p.f, WHITE, null, p.turn); q.air(g);
+        });
+        k.play(P, 'flip', 0.36); x = p.x; yield* q.run(0.15, function (u) { v.y = -170 * (1 - eIn(u)); p.x = x - 40 * eOut(u); p.y = -16 * M.sin(u * PI / 2); });
+        hole = 1; q.chips(34, 12, 0, 0, -260, 60, 0.9); q.hit(13, 0.1); sfx('door_burst', 0.5, 1); sfx('land', 0.35, 1); HM.buzz([50]); PL.extra++; k.play(V, 'stagger', 0.4, 0, 1); x = p.x;
+        yield* q.run(0.22, function (u) { sink = 31 * eOut(u); p.x = x - 18 * u; p.y = -16 * (1 - u); }); p.y = 0; k.play(V, 'crack', 1.1, 0, 4); sfx('stone', 0.5, 1);
+        yield* q.run(0.34, function (u) { v.x = 12 + M.sin(u * 26) * 1.5; if (u > 0.5 && !v.o) { v.o = 1; q.sh = 3; sfx('land', 0.7, 0.7); q.chips(5, 12, 0, 0, -70, 60, 0.4); } });                                            // it holds him
+        k.play(P, 'walk'); x = p.x; yield* q.run(0.5, function (u, dt) { p.x = mix(x, -21, u); q.z = mix(1.5, 2, eIO(u)); q.y = mix(-34, -27, u); q.x = mix(6, -2, u); q.feet(dt * 0.6, false); }); k.play(P, 'stand', 0.1); sfx('hunt_silence', 1, 1); yield* q.run(0.3);
+        k.cut(P, 'kick', 0.07); yield* q.run(0.07); q.slash(-16, -4, 26, -30, 7, 0.24); q.hit(12, 0.18); q.chips(20, 12, -10, 90, -200, 40, 0.8); sfx('final_blow', 0.8, 1); sfx('crack', 0.7, 1); HM.buzz([60]); k.play(V, 'launch', 0.5); v.out = 1; PL.extra++;
+        yield* q.run(0.42, function (u) { v.x = 12 + 78 * u; v.y = -74 * M.sin(u * PI * 0.62); sink = 31 * (1 - eOut(M.min(1, u * 3))); v.turn = u * 1.7; q.z = mix(2, 1.5, u); });
+      });
+      P.x = P.px = S.mid - 42; V.x = V.px = S.mid + 42; P.flip = false; V.flip = true;
     } else if (i === 2) {                                                                                // he runs at you with both hands; you go between his legs, and there are the swords
       k.play(V, 'sprint'); k.go(V, P.x + d * 34, 0.2, k.eIn); sfx('dash', 0.5, 1); yield 0.18; k.play(V, 'catch', 0.2, 0, 1); P.trail = 0.3; k.play(P, 'slide', 0.4); k.go(P, V.x + d * 34, 0.3, k.eOut); k.go(V, x - d * 14, 0.26, k.eOut); sfx('whoosh_f', 0.6, 1); yield 0.26; P.flip = d > 0; k.play(V, 'stagger', 0.3, 0, 2); k.shake(3); sfx('clank', 0.6, 1); yield 0.16;
       c.zf = 1.5; k.play(P, 'dash'); k.go(P, V.x + d * 26, 0.14, k.eIn); yield 0.1; k.cut(P, 'kick', 0.05); yield 0.05; crack(S, -d, 'slam'); k.go(V, V.x - d * 30, 0.4, k.eOut); yield 0.55;

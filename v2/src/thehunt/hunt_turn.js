@@ -74,6 +74,7 @@
   function rest(S, dt) {
     var o = S.orb, P = S.P, V = S.V, k = S.kit, lead, u, a, b, x, y, m, st = S.st, d; if (!dt || S.held || S.over) return;
     if (!S.turned || S.turned !== R.Scenes.hfight.F) hook(S, R.Scenes.hfight);
+    if (R.HuntChase && R.HuntChase.dread) R.HuntChase.dread(S, dt);                          // your time runs out (hunt_chase.js)
     S.pace = { a: P, t: 1e9 };                                                             // the stage's own pacing stands still
     if (!o) o = S.orb = { t: 0, n: 0, k: 'wait', T: 0.35 }; o.t += dt; lead = S.turn.r - S.turn.p; m = (P.x + V.x) / 2;
     if (o.t >= o.T) {
