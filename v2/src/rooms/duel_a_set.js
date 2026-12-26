@@ -42,7 +42,7 @@
   D.open = function () {
     if (!D.place) D.place = R.Grit.place({ id: 'duel', back: function (p) { p.K.fill(p.g, p.m[p.o.hour === 2 ? 5 : 1], 0, 0, 180, p.fy); p.K.fill(p.g, p.m[5], 0, p.fy - 40, 180, 30); p.K.fill(p.g, 0, p.o.swordX - p.cx - 12, 0, 24, p.fy); }, floor: function (p) { p.K.fill(p.g, p.K.INK, 0, p.fy, 180, 300); }, build: function () { return {}; } });      // until duel_place.js is there
     F.room('duel', {
-      name: 'THE DUEL', arena: function (o) { return D.place(o); }, options: D.options, who: R.Rig7.BODY.champ ? 'champ' : 'r1', near: 104, far: 132, mid: 180, walkSpeed: 26, span: [90, 270], music: 'duel', after: after,
+      name: 'THE DUEL', arena: function (o) { return D.place(o); }, options: D.options, who: R.Rig7.BODY.champ ? 'champ' : 'r1', near: 104, far: 132, mid: 180, walk: R.Rig7.BODY.champ ? 'du_walk' : 'walk', walkSpeed: 26, span: [90, 270], music: 'duel', after: after,
       ready: function (S) { S.held = { p: null, r: null }; D.hour(S, S.o.hour); if (D.dress) D.dress(S); },
       turn: function (S, f) { D.follow(S, f); },
       text: { look: 'HE KNEELS, BECAUSE HE CHOSE TO.', says: '"WELL FOUGHT."',
