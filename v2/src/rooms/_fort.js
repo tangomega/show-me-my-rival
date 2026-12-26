@@ -18,12 +18,12 @@
   function def(id) { return F.rooms[id] || (F.rooms[id] = { id: id }); }
   F.room = function (id, q) {
     var r = def(id), k, on = {}; for (k in q) r[k] = q[k]; r.o = on;
-    R.Classic.set('f_' + id, { own: true, brisk: true, ghost: q.ghost || [96, 95], arena: (function (a) { return function () { return a; }; })(q.arena(on)), who: q.who || 'r1', pwho: q.pwho || 'ash7', near: q.near || 66, far: q.far || 84, walk: q.walk, walkSpeed: q.walkSpeed || 30, mid: q.mid === undefined ? 180 : q.mid, o: on, lamp: q.lamp || [1, 0.9, 0.75] });
+    R.Classic.set('f_' + id, { own: true, full: true, brisk: true, ghost: q.ghost || [96, 95], arena: (function (a) { return function () { return a; }; })(q.arena(on)), who: q.who || 'r1', pwho: q.pwho || 'ash7', near: q.near || 66, far: q.far || 84, walk: q.walk, walkSpeed: q.walkSpeed || 30, mid: q.mid === undefined ? 180 : q.mid, o: on, lamp: q.lamp || [1, 0.9, 0.75] });
   };
   F.on = function (id, q) { var r = def(id), k; for (k in q) r[k] = q[k]; };
   F.of = function (set) { return set && set.slice(0, 2) === 'f_' ? F.rooms[set.slice(2)] : null; };
   // a new fight on the stage: options as new, nothing left over
-  F.make = function (S, name) { var r = F.of(name), z, q; S.fort = r; S.o = r.o; for (q in r.o) delete r.o[q]; z = r.options ? r.options() : {}; for (q in z) r.o[q] = z[q]; S.moved = true; S.go = function (x) { var b = r.span || [70, 290]; S.mid = Math.max(b[0], Math.min(b[1], x)); }; if (r.ready) r.ready(S); return S; };
+  F.make = function (S, name) { var r = F.of(name), z, q; S.fort = r; if (S.st) S.st.fort = true; S.o = r.o; for (q in r.o) delete r.o[q]; z = r.options ? r.options() : {}; for (q in z) r.o[q] = z[q]; S.moved = true; S.go = function (x) { var b = r.span || [70, 290]; S.mid = Math.max(b[0], Math.min(b[1], x)); }; if (r.ready) r.ready(S); return S; };
 
   F.add = function (id, cell, move, who, flags, fn) {
     R.Classic.add('f_' + id, cell, move, who, flags, function* (c, A, L, d, S) {

@@ -71,7 +71,7 @@
       if (F.room === 'hunt' && r.won === 'r' && !F.over && (r.dmg >= 5 || F.p.hp <= 5) && sc.beaten < 2) { yield 0.5; yield* beaten(); }
       sc.view = N.clone(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
       if (F.over) break; if (S.fort && S.fort.turn) { c = S.fort.turn(S, F, r); if (c && c.next) yield* c; }      // what the place does as the fight goes on
-      if (r.ev.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!R.Save.data.seen.nhand) { R.Save.data.seen.nhand = true; yield 0.5; yield* card(['NEW HANDS', 'AS SOON AS ONE OF YOU HAS ONLY ONE KIND LEFT, BOTH HOLD ALL SIX BLOWS AGAIN.' + (F.room === 'nave' ? '' : ' HITS START AT 1 AGAIN.')]); } }
+      if (r.ev.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!R.Save.data.seen.nhand) { R.Save.data.seen.nhand = true; yield 0.5; yield* card(['NEW HANDS', 'AS SOON AS ONE OF YOU HAS ONLY ONE KIND LEFT, BOTH HOLD ALL SIX BLOWS AGAIN.' + (F.room === 'nave' ? '' : ' HITS START LOW AGAIN.')]); } }
       if (r.ev.indexOf('heavy') >= 0) { sfx('guard_break', 0.5); sc.stage.kit.shake(4); if (!R.Save.data.seen.nheavy) { R.Save.data.seen.nheavy = true; yield 0.4; yield* card(['THE FLOOR GIVES', 'FROM NOW ON EVERY BLOW PUSHES 1 STEP MORE. HIS TOO.']); } else yield* say('THE FLOOR GIVES. EVERY BLOW PUSHES 1 MORE', 1.6); }
       if (F.room === 'kiln' && r.ev.indexOf('glow') >= 0 && !R.Save.data.seen.nglow) { R.Save.data.seen.nglow = true; yield 0.7; yield* card(r.won === 'p' ? ['YOUR ' + WORD[r.p] + ' GLOWS', 'LAND ANOTHER ' + WORD[r.p] + ' AND HE FALLS.'] : ['HIS ' + WORD[r.r] + ' GLOWS', 'IF HE LANDS ANOTHER ' + WORD[r.r] + ', YOU FALL.']); }
       if (!R.Save.data.seen.nfile && !o.mine && N.known(F).length) { R.Save.data.seen.nfile = true; c = N.known(F)[0]; yield 0.5; yield* card(['YOUR FILE ON HIM', U.HE[c.sit] + ', HE THROWS ' + WORD[c.k] + ': ' + c.n + ' OF ' + c.of + '.', 'WHEN THAT MOMENT COMES AGAIN YOU WILL SEE IT HERE.', 'BUT ONCE YOU HAVE BEATEN IT, HE MAY USE IT AS A TRAP.']); }
@@ -83,9 +83,9 @@
     var F = sc.F, S = sc.stage, church = S.church, d, w, x;
     if (church) { S.st.anchor = R.NightSets.at(was); d = (R.NightSets.at(F) - S.st.anchor) / R.NightSets.PACE; w = r.won ? r.push * 2.2 : 1; if (F.over) d *= 0.8; }
     else { d = undefined; w = r.dmg || (r.ev.indexOf('sword') >= 0 ? 7 : 2); }
-    S.finish = !!((church || S.fort) && F.over && F.over.winner === 'p');            // the blow that puts him out of his gate may have moves of its own (flag 'z')
+    S.finish = !!((church || S.fort) && F.over && F.over.winner === 'p' && r.won === 'p');            // the blow that puts him out of his gate may have moves of its own (flag 'z')
     if (S.fort && S.fort.before) S.fort.before(S, F, r);
-    yield* S.exchange({ p: r.p, r: r.r, won: r.won, w: w, dmg: r.dmg || r.push, last: !!(F.over && (F.room === 'kiln' || S.fort && F.over.winner === 'r')) }, { push: d, hit: function () {
+    yield* S.exchange({ p: r.p, r: r.r, won: r.won, w: w, dmg: r.dmg || r.push, last: !!(F.over && (F.room === 'kiln' || S.fort && F.over.winner === 'r' && r.won === 'r')) }, { push: d, hit: function () {
       sc.view = N.clone(F); if (!F.over && F.fresh) { sc.view.p.hand = N.clone(was.p.hand); sc.view.r.hand = N.clone(was.r.hand); sc.view.p.hand[r.p]--; sc.view.r.hand[r.r]--; }
       sc.view.now = null; sc.line = told(r, F); sc.lineC = r.won === 'r' ? 18 : 0; if (r.won) buzz(r.won === 'r' ? [30 + Math.min(60, w * 7)] : [12]);
       if (church) { S.mid = R.NightSets.at(F); } if (S.fort && S.fort.hit) S.fort.hit(S, F, r);

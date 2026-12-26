@@ -1,4 +1,4 @@
-// SHOW ME MY RIVAL 2.0 - the Rival of the Wake (body 'veil'): a tall mourning dress, a cloth over two horns, his white mask before it, and nobody inside. Between the mask and the
+// SHOW ME MY RIVAL 2.0 - the Rival of the Wake (body 'veil'): a tall mourning dress, a heavy pall that lies over his head as over a box, square at both corners, and falls over the shoulders, his white mask before it, and nobody inside. Between the mask and the
 // collar you see through him. No feet: he stands on his hem. One long sleeve with the end of a strap wound round it, no hand; the other sleeve hangs flat. The red scarf lies on the collar.
 // On the rig of v2/show/art/rig7.js (ART7.md, "Bodies"), with the key poses of 'rival', so every clip works on him. His own: 'veilwalk' (the hem runs over the floor, 24 units a second), 'veilbear' (stands under a weight, loop).
 //   actor.fill   1 whole .. 0 flat: the dress lies on the floor as an empty heap with the mask on top. Tween it: R.Engine.tween(S.V, 'fill', 0, 0.5, 'in').  Over 1 (to 1.15) it is blown up
@@ -13,16 +13,17 @@
   var HEM = new Float32Array(129); (function () { var p = [0, 0.02, 0.05, 0.16, 0.11, 0.03, 0.19, 0.12, 0.24, 0, 0.33, 0.2, 0.38, 0.05, 0.47, 0.02, 0.52, 0.17, 0.6, 0.04, 0.66, 0.13, 0.74, 0, 0.82, 0.19, 0.88, 0.05, 1, 0.02], i, k = 0, u; for (i = 0; i < 129; i++) { u = i / 128; while (k + 4 < p.length && p[k + 2] < u) k += 2; HEM[i] = p[k + 1] + (p[k + 3] - p[k + 1]) * (u - p[k]) / (p[k + 2] - p[k]); } })();
   var FOLD = C.folds([0, 0, 0.05, 1, 0.1, 0, 0.17, 1, 0.21, 0, 0.3, 1, 0.34, 0, 0.44, 1, 0.49, 0, 0.6, 1, 0.64, 0, 0.75, 1, 0.8, 0, 0.9, 1, 0.94, 0]);
   function dressCol(U, V, T, inner) { if (V > 1 - HEM[U * 128 & 127] * 0.8) return 0; if (inner) return NI[0]; return FOLD(U) && V > 0.14 ? NI[4] : NI[0]; }
-  function veilCol(U, V, T, inner) { if (V > 1 - HEM[(U * 128 + 40) & 127] * 1.3) return 0; return inner ? NI[0] : FOLD(U) && V > 0.3 ? NI[3] : NI[0]; }
+  function veilCol(U, V, T, inner) { if (V > 1 - HEM[(U * 128 + 40) & 127] * 1.3) return 0; return inner ? NI[0] : V > 0.8 - HEM[(U * 128 + 40) & 127] && V < 0.88 - HEM[(U * 128 + 40) & 127] ? BO[3] : FOLD(U) && V > 0.3 ? NI[3] : NI[0]; }
   function sleeveCol(U, V) { return V > 0.84 && (U < 0.3 || U > 0.72 && V > 0.92) ? 0 : V > 0.42 && V < 0.5 || V > 0.6 && V < 0.67 ? BO[4] : U > 0.84 ? BO[1] : NI[0]; }
   function tailCol(U, V, T, inner) { return V > 0.86 && M.abs(U - 0.5) < (V - 0.86) * 2.6 ? 0 : inner ? CL[2] : V > 0.5 && V < 0.64 ? CL[3] : CL[4]; }
   function cuffAt(K, o) { o[0] = K.hand[0]; o[1] = K.hand[1]; o[2] = 5; }
   function cuffW(v) { return 5.6 + 3 * v * (1.6 - v); }
   function tailAt(K, o) { o[0] = K.neck[0] - K.F[0] * 4 + K.U[0]; o[1] = K.neck[1] - K.F[1] * 4 + K.U[1]; o[2] = -1; }
 
-  // ---------------------------------------------------------------- the head: a cloth hung over two horns, and the mask that hangs before it
-  var HOOD = [-4.4, -7, -7, -2, -8.4, 4, -10.6, 10.5, -11.6, 17.5, -7.6, 12.2, -3.4, 8.8, 0, 8, 3.2, 9.4, 6.6, 13.2, 10.4, 18.6, 9.4, 11, 6.6, 4.4, 5, -1, 3.4, -4];
-  function hoodSh(x, y) { return x < -6.4 && y > 8 && y < 13 || x > 5.4 && x < 6.8 && y > 6 ? NI[3] : NI[0]; }
+  // ---------------------------------------------------------------- the head: the pall, heavy from the crown down over his back; the mask hangs before it
+  var HOOD = [-16.4, -22, -14.8, -12, -12.8, -3, -11, 5, -9.8, 12, -8.2, 13.6, -3.6, 14, 2, 14, 6.4, 13.4, 7.8, 11.8, 8.2, 5, 9, -2.6, 10.8, -9, 6.6, -7.2, 2.6, -11.6, -1.6, -10.4, -5.4, -16.4, -8.8, -15.2, -12.4, -21];
+  // it lies over him as over a box: square at both corners, spread over the shoulders, a pale border round the opening and along the lower edge. A round and narrow one would be taken for hair
+  function hoodSh(x, y) { var e = y + 13.6 - (x + 6) * 0.5 - 1.6 * M.sin(x * 0.86 + 1.3), a = x + 0.4, b = y > 3 ? (y - 3) * 0.84 : (y - 3) * 0.5, r = M.sqrt(a * a + b * b); return r > 6.5 && r < 7.6 && y > -7 || e > -0.2 && e < 1.5 && x < 1 ? BO[3] : y > 12.6 && M.abs(M.abs(a) - 6.6) > 0.8 || x < -8 && M.abs(x + 10.4 - (y + 3) * 0.16) < 0.5 ? NI[4] : NI[0]; }
   function face(D, bare) {
     var V = VI.V, row = VI.row, t = V.t, c = V.c, e = V.e, n = V.n, k = V.side ? n : M.max(2 * t, M.min(n, V.w - c - 2 * t)); row(c - n - t, e - t, n, BO[3], t); row(c - n - t, e, n, NI[0], t); row(c - n - t, e + t, t, NI[0], t); if (!V.side) row(c + t, e, k, NI[0], t);
     if (!bare) { row(c - (V.side ? 0 : t), e + t, t, BO[2], M.round(1.6 * D)); row(c - M.round(1.6 * D), M.round(V.h * 0.78), M.round(2.4 * D), BO[1], t); }
@@ -36,7 +37,7 @@
     for (i = 0; i < 3; i++) { w = 0.36 + i * 0.24; x = e[0] + dx * w; y = e[1] + dy * w; C.line(x + nx * 3.2 - dx / L, y + ny * 3.2 - dy / L, x - nx * 3.2 + dx / L, y - ny * 3.2 + dy / L, BO[4], 1); }
   }
   function flatSleeve(K) { var s = K.shF; C.next(); C.poly([-2.4, 1, 2.4, 1, 3, -13, 1, -16, -1, -13.6, -2.6, -17], NI[0], s[0], s[1], M.max(-40, M.min(40, -K.vx * 0.12))); }
-  function wrap(K) { var n = K.neck, U = K.U, F = K.F, k = K.sin; C.next(); C.cap(n[0] - F[0] * 4 + U[0] * 0.6, n[1] - F[1] * 4 + U[1] * 0.6, 2, n[0] + F[0] * (2.6 + 2.4 * k) - U[0] * 0.6, n[1] + F[1] * (2.6 + 2.4 * k) - U[1] * 0.6, 2.3, SCARF); }
+  function wrap(K) { var n = K.neck, U = K.U, F = K.F, k = K.sin; C.next(); C.cap(n[0] - F[0] * 4 + U[0] * 0.6, n[1] - F[1] * 4 + U[1] * 0.6, 2.8, n[0] + F[0] * (2.6 + 2.4 * k) - U[0] * 0.6, n[1] + F[1] * (2.6 + 2.4 * k) - U[1] * 0.6, 2.6, SCARF); }
 
   function mix(a, b) { var r = {}, k; for (k in a) r[k] = a[k]; for (k in b) r[k] = b[k]; return r; }
   var I0 = { h: [-1, 16], n: [0.6, 27.6], b: -0.4, f: [3, 0], g: [-3, 0], a: [7.4, 14], s: -86, o: [-4, 14], r: -6 };
@@ -59,7 +60,7 @@
     s.hold = (s.hold || 0) + ((on ? 1 : 0) - (s.hold || 0)) * 0.12; if (!on) { s.next = t + 2.6; if (s.hold < 0.02) s.act = 0; }
     else if (!s.act && t > s.next) {
       s.n = (s.n || 0) + 1; s.act = 1 + s.n % 3; s.t0 = t; b = S.o.coffin;
-      if (s.act === 1 && b && b.who === 'r') { W.kick(0, b.mode === 'back' ? -46 : 0, b.mode === 'back' ? -1.6 : 0); R.Fort.H.sfx('string', 0.5, 0.22); } if (s.act === 2) W.clods(180 + (s.n & 2 ? 34 : -34), -104, 3, 10); if (s.act === 3) R.Fort.H.sfx('gust', 1.5, 0.12);
+      if (s.act === 1 && b && b.who === 'r') { W.kick(0, b.mode === 'back' ? -46 : 0, b.mode === 'back' ? -1.6 : 0); R.Fort.H.sfx('string', 0.5, 0.22); } if (s.act === 2) W.clods(180 + (s.n & 2 ? 34 : -34), -120, 3, 10); if (s.act === 3) R.Fort.H.sfx('gust', 1.5, 0.12);
     }
     if (!s.act) return 0; u = (t - s.t0) / 1.6; if (u >= 1) { s.act = 0; s.next = t + 2.4 + M.random() * 2.4; return 0; } return M.sin(u * PI) * M.min(1, 1.5 * M.sin(u * PI)) * s.hold;
   }
@@ -84,14 +85,13 @@
       DR,
       { id: 'veil', C: 11, N: 8, th: [96, 264], pin: 'neck', top: [5.6, 6], drop: -15.6, hem: [10, 9], len: function (th) { return 29 + 9 * (0.5 - 0.5 * M.cos(th * RAD)); }, mem: 0.02, air: 2.6, weight: 240, solid: false, col: veilCol, sub: 2 },
       { id: 'cuff', chain: true, N: 7, len: 15, w: 6, dir: [0.1], wid: cuffW, ph: 1, air: 1.4, mem: 0.012, weight: 420, at: cuffAt, col: sleeveCol, solid: false },
-      { id: 'tail', chain: true, N: 10, len: 25, w: 3, dir: [-0.8], wid: function (v) { return 3.4 + 2 * v; }, ph: 0, air: 3, mem: 0.024, at: tailAt, col: tailCol, solid: false }
+      { id: 'tail', chain: true, N: 10, len: 27, w: 4, dir: [-0.8], wid: function (v) { return 4.4 + 2.6 * v; }, ph: 0, air: 3, mem: 0.024, at: tailAt, col: tailCol, solid: false }
     ],
     draw: function (C, K) {
       if (K.cos >= 0) { C.next(); C.sheet(K.veil, 0); C.sheet(K.tail, 0); }
       flatSleeve(K); if (!K.swN) sleeve(K);
       C.next(); C.sheet(K.dress, 0);
-      wrap(K); if (K.cos < 0) { C.next(); C.sheet(K.tail, 0); }
-      head(K); if (K.cos < 0) { C.next(); C.sheet(K.veil, 0); }
+      head(K); wrap(K); if (K.cos < 0) { C.next(); C.sheet(K.tail, 0); } if (K.cos < 0) { C.next(); C.sheet(K.veil, 0); }
       if (K.swN) sleeve(K);
     }
   });
