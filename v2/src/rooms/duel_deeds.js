@@ -229,6 +229,8 @@
       for (i = 0; i < 26; i++) { q = (t - 0.35 - i * 0.075); if (q < 0 || q > 1.5) continue; x = 90 + (i & 1 ? 1 : -1) * (24 + i * 3.1); e = 5 + h(i, 1, 62) * 12; if (q < 0.5 || (q * 9 | 0) & 1) { row(g, B5, x, y + 3 - e, 1); fill(g, B5, x, y + 3 - e, 1, e); if (q < 0.16) { row(g, B5, x - 4, y + 3 - e, 9); fill(g, B5, x, y - 4 - e, 1, 9); } } }
     };
     yield 0.45; play(V, 'tell_S', 0.7); sfx('gust', 0.5, 0.5); yield 1; play(V, 'strike', 0.4); yield 0.09;
+    // near: his blade in the great one
+    T = Q.fr; Q.fr = null; near(S, 90, 150, 1.95); V.flip = P.flip = false; cam(1.95, 158, 20); S.st.cam.foc = 158; k.pose(V, 'strike', 2); play(P, 'stand', 0.01); k.ring(178, -34, 70, 1, 0.4, 23, 5); k.spark(174, -34, 22, PI, 2.4, 240, 23, 22); sfx('clang', 0.4); k.shake(8); o.ring = 1; k.hold(0.2); yield 0.42; gone(S); Q.fr = T;
     hit = now(); sfx('bell', 0.3, 1); sfx('final_blow', 0.5, 0.7); k.shake(5); k.hold(0.16); o.ring = 1; o.hold = true; buzz([90]); yield 0.4; for (T = 0; T < 7; T++) { sfx('tick', 0.7 + T * 0.13, 0.5); yield 0.07; }
     play(V, 'du_rest', 0.6); sfx('levelup', 0.45, 0.5); yield* over(2.7, u => { o.turn = io(u); if (u > 0.4) o.hold = false; }); yield 0.45; V.flip = true; hit = -99;
     Q.fr = null; near(S, 128, 232); cam(1.2, 180, 3); play(P, 'du_salute', 0.7, 0, 1); play(V, 'du_salute', 0.7, 0, 1); yield 0.7;
@@ -286,7 +288,7 @@
     var k = S.kit, P = S.P, V = S.V, o = S.o, U = 0, t0, last = -1, SP = 0, sx = 0, sy = 0, CL2 = [0.17, 0.33, 0.48, 0.62, 0.76];
     near(S, 128, 232); play(P, 'stand', 0.2); play(V, 'stand', 0.2); yield 0.4; play(V, 'du_salute', 1.3); sfx('draw', 1, 0.5); yield 0.35; play(P, 'du_salute', 1.1); yield 0.95; sfx('gust', 0.6, 0.7);
     play(P, 'float'); play(V, 'float'); k.go(P, 118, 0.3); k.go(V, 242, 0.3); k.lift(P, -20, 0.3, k.eOut); k.lift(V, -20, 0.3, k.eOut); yield 0.3;
-    gone(S); t0 = now(); play(P, 'tell_S', 0.3, 1, 2); play(V, 'tell_S', 0.3, 1, 2); sfx('whoosh_s', 0.4);
+    gone(S); if (R.Art.fx7) R.Art.fx7.clear(); S.st.fx.clear(); o.cuts.length = 0; t0 = now(); play(P, 'tell_S', 0.3, 1, 2); play(V, 'tell_S', 0.3, 1, 2); sfx('whoosh_s', 0.4);
     function place(H, u) {                                          // round one another and round the blade, all the way down
       var a = u * PI * 5, w = M.cos(a), e = 1, i; for (i = 0; i < 5; i++) e = M.min(e, M.abs(u - CL2[i]) * 11); e = cl(e, 0.42, 1); var y = H * (0.40 + 0.1 * M.sin(u * 7)), d = 50 * e;
       return [90 - w * d, y - M.sin(a) * 60 * e, 90 + w * d, y + M.sin(a) * 60 * e, M.sin(a)];
@@ -302,7 +304,7 @@
       if (i !== last) { last = i; j = place(S.st.H || 320, u); sx = (j[0] + j[2]) / 2; sy = (j[1] + j[3]) / 2; SP = now(); sfx('clang', 0.8 + i * 0.12); sfx('parry', 0.9 + i * 0.1, 0.6); k.hold(0.09); k.shake(3); buzz([20]); } else if (now() - SP > 0.4 && P.clip === 'strike') { play(P, 'tell_S', 0.3, 1, 2); play(V, 'tell_S', 0.3, 1, 2); }
     });
     o.turn = 1; Q.fr = null; near(S, 128, 232); P.y = V.y = -150; play(P, 'float'); play(V, 'float'); k.lift(P, 0, 0.26, k.eIn); k.lift(V, 0, 0.26, k.eIn); yield 0.26; play(P, 'crouchland', 0.6); play(V, 'crouchland', 0.6); sfx('land', 0.4); sfx('final_blow', 0.5, 0.6); k.shake(7); k.hold(0.08);
-    [P, V].forEach(function (a) { k.puff(a.x - 12, -70, true); k.puff(a.x + 12, 70, true); k.ring(a.x, 0, 46, 0.2, 0.5, INK, 2); }); yield 0.9;
+    [P, V].forEach(function (a) { k.puff(a.x - 12, -70, true); k.puff(a.x + 12, 70, true); k.ring(a.x, 0, 90, 0.2, 0.5, INK, 5); R.Fort.H.stone(S, a.x - 8, -4, 12, -1); R.Fort.H.stone(S, a.x + 8, -4, 12, 1); k.hit.slabs(a.x, 1, 1.3); }); o.cuts.push(100, 156, 204, 260); sfx('door_burst', 0.4); sfx('thunder', 0.5); k.kick(0, 12); yield 1.1;
   }
 
   // hour 3. Two shadows longer than the field. Then one crossing. Then nothing
@@ -315,12 +317,12 @@
       for (i = 0; i < 2; i++) { q = L[i]; e = q[1] > 90; tiny(g, S, q[0], q[1], y, 0.6, { dir: q[2], rim: BONE[e ? 5 : 4] }); }
       if (c) { q = now() - c; if (q < 0.3) { for (i = 0; i < 3; i++) row(g, i === 1 ? B5 : INK, 90 - 110 * (1 - q * 3), y - 9 + i, 220 * (1 - q * 3)); } }
     };
-    yield 0.8; play(V, 'du_low', 1.6, 0, 1); play(P, 'du_low', 1.6, 0, 1); sfx('heartbeat', 0.7, 0.8); yield 0.9; sfx('heartbeat', 0.65, 0.8); yield 0.9; k.halt(P); sfx('heartbeat', 0.6, 0.8); yield 0.6;
+    yield 0.8; play(V, 'du_low', 1.6, 0, 1); play(P, 'du_low', 1.6, 0, 1); sfx('heartbeat', 0.7, 0.8); yield 0.6; sfx('heartbeat', 0.65, 0.8); yield 0.5; k.halt(P); sfx('heartbeat', 0.6, 0.8); yield 0.4;
     c = now(); play(P, 'du_low', 2, 2, 3); play(V, 'du_low', 2, 2, 3); sfx('whoosh_f', 0.6); sfx('clang', 0.5); yield* over(0.09, u => { xp = lerp(132, 44, u); xv = lerp(44, 132, u); }); k.hold(0.12);
     // cut, near: the two blades go through one another, and time stands
     near(S, 208, 152, 1.9); P.flip = true; V.flip = false; Q.fr = null; k.pose(P, 'du_low', 2); k.pose(V, 'du_low', 2); k.go(P, 199, 0.3, k.eLin); k.go(V, 161, 0.3, k.eLin); k.spark(180, -26, 10, -PI / 2, 5, 170, 23, 21); k.ring(180, -26, 30, 1, 0.3, 23, 3); sfx('clang', 0.7); yield 0.05; k.hold(0.3); yield 0.12; k.silhouette(8); yield 0.14;
     // cut: back to back. Nobody moves
-    near(S, 128, 234); P.flip = true; V.flip = false; Q.fr = null; play(P, 'du_low', 2, 3, 3); play(V, 'du_low', 2, 3, 3); cam(1, 180, 9); yield 1.35;
+    near(S, 128, 234); P.flip = true; V.flip = false; Q.fr = null; play(P, 'du_low', 2, 3, 3); play(V, 'du_low', 2, 3, 3); cam(1, 180, 9); yield 0.9;
     k.blood(V.x, -30, 5, PI); sfx('tick', 0.5, 0.6); play(P, 'stand', 0.9); play(V, 'stand', 0.9); yield 0.8; play(P, 'turnaway', 0.001, 0, 0); P.flip = false; V.flip = true; play(P, 'stand', 0.3); play(V, 'stand', 0.3); cam(1.22, 181, 1.4); yield 0.75;
     play(V, 'du_plant', 0.9, 0, 3); yield 0.52; sfx('stone', 0.5, 0.9); k.shake(2.4); k.puff(V.x - 14, -20, false); yield 0.5; play(V, 'dd_kneel'); yield 1.5; sfx('step', 0.4, 0.7); cam(1, 180, 1.3); yield 0.5;
     // behind him the great sword leans, and falls, and for a long time there is no sound

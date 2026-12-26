@@ -39,7 +39,7 @@
     });
     return function (dt) {
       D.tick(S, dt);
-      var m = M.abs(A.x - ax) + M.abs(L.x - lx) > 50 * dt || M.abs(A.y - ay) + M.abs(L.y - ly) > 0.2 || A.clip !== ac || L.clip !== lc; ax = A.x; ay = A.y; lx = L.x; ly = L.y; ac = A.clip; lc = L.clip; if (!(dt > 0)) return; t += dt; n = m ? 0 : n + dt; v += ((n > 0.16 ? 1 : 0) - v) * M.min(1, dt * 6);
+      var m = M.abs(A.x - ax) + M.abs(L.x - lx) > 50 * dt || M.abs(A.y - ay) + M.abs(L.y - ly) > 0.2 || A.clip !== ac || L.clip !== lc; ax = A.x; ay = A.y; lx = L.x; ly = L.y; ac = A.clip; lc = L.clip; if (!(dt > 0)) return; t += dt; n = m ? 0 : n + dt; D.still(S, n); v += ((n > 0.16 ? 1 : 0) - v) * M.min(1, dt * 6);
       if (v > 0.1) S.kit.hit.gust(dir, v * (0.62 + 0.4 * M.sin(t * 4.3))); if (h.hour === 3 && n > 0.2 && far < 0.06 && h.dawn < 0.94) { far += dt * 0.09; h.dawn += dt * 0.09; }
     };
   };

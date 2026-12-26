@@ -50,7 +50,7 @@
   // ================================================================ the last hour: both stay black and brown in the shadow of the great sword, and round the whole outline goes a torn edge of bone.
   // It is part of the body's own picture, so it goes with every step, leap and nearness of the eye. Steel and mask need none
   var MARK = P7.violet[P7.violet.length - 1], EDGE = false, SRC = null, SPR = new Uint8Array(1), NOW = new Uint8Array(1);
-  function edged(a) { var S = ARMS.S; return !!(S && (S.P === a || S.V === a) && S.fort && S.fort.id === 'duel' && S.o && S.o.hour === 3 && S.o.neg !== false); }
+  function edged(a) { var S = ARMS.S; return !!(S && (S.P === a || S.V === a) && S.fort && S.fort.id === 'duel' && S.o && (S.o.hour === 3 || S.o.hour === 0) && S.o.neg !== false); }
   function rim(C, K) {
     if (!EDGE) return; EDGE = false; var D = C.D, z = M.ceil(3.4 * D), b = R.Grit.beat() % 4, P = [K.hip, K.neck, K.head, K.hand, K.handF, K.ft, K.ftF], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, i, j, k, x, y, w, l, r, q, o, h = R.Grit.h, up = D > 1.5 ? 3 : 2;
     if (!SRC) { SRC = new Uint8Array(256).fill(1); SRC[0] = 0; BO.forEach(function (c) { SRC[c] = 0; }); ST.forEach(function (c, i) { if (i > 2) SRC[c] = 0; }); }

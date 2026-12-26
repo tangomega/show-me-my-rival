@@ -84,7 +84,7 @@
     if (a.hidden || o.off) return; var x = o.x === undefined ? w.x + (a.x - S.mid) * w.k : o.x, y = (o.y === undefined ? a.y * w.k : o.y) + (w.tilt || 0) * (x - 90), dark = w.hour === 3 ? (x - w.sx) * w.side > 0 : o.lit, c = a === S.P ? PR.wood[4] : INK, e = dark ? U[5] : w.hour === 0 ? U[6] : U[6], n;
     o.X = x; o.Y = y; if (sh) { fig(S, g, a, x, fy + 1, w.z, INK, -w.z * 2.6); return; }
     for (n = 0; n < 4; n++) fig(S, g, a, x + (n === 0) - (n === 1), fy + y + (n === 2) - (n === 3), w.z, w.hour === 3 ? U[6] : w.hour === 0 || dark || o.rim ? e : U[w.hour === 2 ? 6 : 5]);
-    fig(S, g, a, x, fy + y, w.z, c); n = a.flip ? -1 : 1; if (a === S.V && a.eyeY) { F(g, PR.bone[5], x + n * a.eyeX * w.z - 1, fy + y - a.eyeY * w.z - 1, 2, 3); F(g, RED[0], x - n * 2 - 1, fy + y - (a.eyeY - 9) * w.z, 4, 2); F(g, RED[1], x - n * 4 - cl(a.vx * 0.02, -5, 5), fy + y - (a.eyeY - 11) * w.z, 2, 3); }
+    fig(S, g, a, x, fy + y, w.z, a === S.P && !w.p.col ? undefined : c); n = a.flip ? -1 : 1; if (a === S.V && a.eyeY) { F(g, PR.bone[5], x + n * a.eyeX * w.z - 1, fy + y - a.eyeY * w.z - 1, 2, 3); F(g, RED[0], x - n * 2 - 1, fy + y - (a.eyeY - 9) * w.z, 4, 2); F(g, RED[1], x - n * 4 - cl(a.vx * 0.02, -5, 5), fy + y - (a.eyeY - 11) * w.z, 2, 3); }
   }
   st.wild = function (g, h, fy) {
     var t = st.clock, v = v3(t), j = w.jolt ? M.round((h3(M.floor(t * 40), 1, 5) - 0.5) * w.jolt * 2) : 0, n, i, b, s; w.H = h; w.fy = fy; w.t = t; g.save(); g.imageSmoothingEnabled = false; g.translate(0, j); F(g, w.hour === 2 ? U[5] : U[1], 0, -6, 180, h + 12);

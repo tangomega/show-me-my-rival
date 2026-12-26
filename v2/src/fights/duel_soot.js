@@ -63,9 +63,9 @@
     T.choose = function (by, kinds, shown) { return run(MO.choose(S, by, kinds, shown), { stay: true, pace: again('choose') }); };
     T.chosen = function (by, k) { return run(MO.chosen(S, by, k), { then: T.sync, pace: again('chosen') }); };
     T.letGo = function (side) { return run(MO.letGo(S, side, 'S'), { narrow: true }); };
-    T.fall = function (side) { down = null; return run(MO.fall(S, side), { stay: true, then: function () { down = side; } }); };
+    T.fall = function (side) { down = null; return run(MO.fall(S, side), { stay: true, pace: again('fall'), then: function () { down = side; } }); };
     T.cutHim = function () { down = null; run(MO.cut(S), { then: T.sync }); };
-    T.raised = function (alone) { var s = down || 'p'; down = null; run(MO.raised(S, s, !!alone), { then: T.sync }); };
+    T.raised = function (alone) { var s = down || 'p'; down = null; run(MO.raised(S, s, !!alone), { then: T.sync, pace: again('raised') }); };
     T.standoff = function () { return run(MO.standoff(S), { then: T.sync }); };
     T.enter = function () { return run(S.fort.enter(S)); };
     T.won = function () { return run(MO.won(S), { stay: true }); };
