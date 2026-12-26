@@ -109,7 +109,7 @@
     for (i = 0; i < CELLS.length; i++) {
       c = CELLS[i]; m = s.rooms[c.id]; on = s.open.indexOf(c.id) >= 0; hue = HUE[m] || 0;
       if (hue || on || s.lit && s.lit.indexOf(c.id) >= 0 || m === 'new' && (s.at || c.id === 'nave') && c.id === 'nave') windows(g, c.id, v, y, hue, m, s.pour === c.id ? s.k : 1); else g.drawImage(nailed(c, i, v).get(0), c.x - 3, y + c.y);
-      if (s.names) { if (on) { u = M.floor(t * 3) & 1; x = M.max(RW + 2, R.Font.width(c.s) + 16); S.stroke(g, c.x + 21 - (x >> 1), y + c.y + 42, x, 11, 0, u ? 6 : 5, 3, false); T(g, c.s, c.x + 21, y + c.y + 44, S.INK, 'center'); } else T(g, c.s, c.x + 21, y + c.y + 44, m && m !== 'new' ? S.WHITE : S.DUST, 'center'); }
+      if (s.names) { if (on) { u = M.floor(t * 3) & 1; x = M.max(RW + 2, R.Font.width(c.s) + 17); S.stroke(g, c.x + 21 - (x >> 1) + (c.s.length > 6 ? 3 : 0), y + c.y + 42, x, 11, 0, u ? 6 : 5, 3, false); T(g, c.s, c.x + 21, y + c.y + 44, S.INK, 'center'); } else T(g, c.s, c.x + 21, y + c.y + 44, m && m !== 'new' ? S.WHITE : S.DUST, 'center'); }
     }
     if (s.open.indexOf('out') >= 0) { u = M.floor(t * 3) & 1; S.stroke(g, -3, y + 167, 33, 15, 0, 0, 9, false, true); R.D.poly(g, [6 - u, y + 170, 2 - u, y + 174.5, 6 - u, y + 179], S.WHITE); T(g, 'OUT', 9, y + 171, S.WHITE); }
     if (s.at) S.you(g, s.at.x, y + s.at.y + 1, s.walk ? M.floor(t * 9) : 0, s.back);
