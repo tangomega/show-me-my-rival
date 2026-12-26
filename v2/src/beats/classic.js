@@ -13,10 +13,10 @@
 //       first game's vocabulary (play, cut, go, hop, blow, settle, arc ...), S.st its stage. c.done must be made true by blow(c, ...) or c.fire().
 (function (R) {
   'use strict';
-  var C = R.Classic = { sets: {}, ON: true }, st = null, own = {}, AR = { y: 0, h: 0 }, FLOOR = 196, LOW = 240, FL = [FLOOR, LOW], fl = FLOOR;
+  var C = R.Classic = { sets: {}, ON: true, seen: {}, tick: 0 }, st = null, own = {}, AR = { y: 0, h: 0 }, FLOOR = 196, LOW = 240, FL = [FLOOR, LOW], fl = FLOOR;
 
   C.set = function (name, q) { q.name = name; q.moves = (C.sets[name] && C.sets[name].moves) || q.moves || []; C.sets[name] = q; return q; };
-  C.add = function (name, cell, id, who, flags, fn) { var s = C.sets[name] || (C.sets[name] = { name: name, moves: [] }); s.moves.push({ cell: cell, id: id, who: who, heavy: flags.indexOf('h') >= 0, last: flags.indexOf('z') >= 0, light: flags.indexOf('l') >= 0, fn: fn, used: -99 }); };
+  C.add = function (name, cell, id, who, flags, fn) { var s = C.sets[name] || (C.sets[name] = { name: name, moves: [] }); s.moves.push({ cell: cell, id: id, who: who, heavy: flags.indexOf('h') >= 0, last: flags.indexOf('z') >= 0, light: flags.indexOf('l') >= 0, fn: fn }); };
   C.ready = function (name) { var E = R.Engine, s = C.sets[name]; return !!(C.ON && s && s.arena && s.arena() && s.moves.length && E && E.W === 180 && R.Stage && R.Stage.create && R.Lens7 && R.Rig7 && R.Art && R.Art.anim(s.who, 'idle')); };
 
   // set.own: a stage of its own, for a room that brings phrases of its own or takes some away (the Nave)
@@ -30,7 +30,7 @@
   function nothing() { /* the flat stage's word, not needed here */ }
 
   C.stage = function (sc, name) {
-    var set = C.sets[name], s = base(set.own && name), k = s.kit, P = s.p, V = s.r, E = R.Engine, ar = set.arena(), mid = set.mid === undefined ? 90 : set.mid, tick = 0, idle = 0, plan = null;
+    var set = C.sets[name], s = base(set.own && name), k = s.kit, P = s.p, V = s.r, E = R.Engine, ar = set.arena(), mid = set.mid === undefined ? 90 : set.mid, idle = 0, plan = null;
     var S = { st: s, kit: k, P: P, V: V, set: set, classic: true, sides: !!sc.sides, floor: FLOOR, mid: mid,      // mid: where in the place the two of them stand; a room may move it (the Nave: the steps to the gate)
       live: ar.live || {}, busy: false, over: null, wound: nothing, setHand: nothing, hands: nothing, form: nothing, skip: nothing };
     var arena = {}, q; for (q in ar) arena[q] = ar[q]; arena.opts = { who: set.who, pwho: set.pwho, souls: 0, k: 0 }; arena.bold = function (y) { return (fl - 30) / (74 - y); }; arena.ghost = set.ghost || [28, 20]; s.lamp = set.lamp || null; s.tone = set.tone ? set.tone() : null; fl = FLOOR; if (set.act) s.setAct(set.act, set.actOpts); else s.setArena(arena); if (set.act) { P.who = R.Art.body7(set.pwho, 'player'); }
@@ -63,13 +63,14 @@
     S.draw = function (g) { s.draw(g); };
 
     S.pick = function (cell, side, o) {
-      var i, m, w, best = null, bw = -99;
+      // Nothing twice on this stage while another phrase of the cell has not been seen on it; of those left, the one seen longest ago (C.seen: over all stages of the page). Weight only decides between equals
+      var i, m, w, q, best = null, bw = -1e15, U = S.used || (S.used = {});
       for (i = 0; i < set.moves.length; i++) {
         m = set.moves[i]; if (m.cell !== cell || (m.who !== 'x' && m.who !== side) || (m.last && !o.last)) continue;
-        w = Math.random() + Math.min(3, (tick - m.used) * 0.5); if (m.last) w += 9; if (m.heavy !== !!o.heavy) w -= m.heavy ? 2.5 : 1.2; if (m.light && o.heavy) w -= 4; if (o.id) w += m.id === o.id ? 99 : 0;
+        q = cell + ':' + m.id; w = Math.random() * 2 - (U[q] || 0) * 1e8 + (C.seen[q] ? C.tick - C.seen[q] : 1e6); if (m.last) w += 1e10; if (m.heavy !== !!o.heavy) w -= m.heavy ? 2.5 : 1.2; if (m.light && o.heavy) w -= 4; if (o.id && m.id === o.id) w += 1e12;
         if (w > bw) { bw = w; best = m; }
       }
-      if (best) best.used = ++tick; return best;
+      if (best) { q = cell + ':' + best.id; U[q] = (U[q] || 0) + 1; C.seen[q] = ++C.tick; } return best;
     };
     // res: { p: 'S'|'G'|'F', r: ..., won: 'p'|'r'|null, w: how hard (1 to 12), dmg, last: this ends the fight }
     S.exchange = function* (res, x) {

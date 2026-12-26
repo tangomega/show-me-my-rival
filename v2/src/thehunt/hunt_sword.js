@@ -11,20 +11,26 @@
 
   // ---------------------------------------------------------------- the frame round every phrase
   function clean(S) {
-    var st = S.st, k = S.kit, i, a; st.wild = null; st.front = null; st.each = null; S.marks = null;
+    var st = S.st, k = S.kit, i, a; st.wild = null; st.front = null; st.each = null; S.marks = null; S.see = null;
     for (i = 0; i < 2; i++) { a = i ? S.V : S.P; a.hidden = a.sink = a.free = false; a.tint = 0; a.trail = 0; if (a.land === 'x') a.land = ''; }
     if (S.V.who === 'k8b' && S.set.who === 'k8') { S.V.who = 'k8'; k.play(S.V, 'idle'); }
-    k.ts(1); st.cam.hold = null; st.cam.zf = 0; st.cam.fast = 6; S.slip = 0;
+    k.ts(1); st.cam.hold = null; st.cam.zf = 0; st.cam.fast = 6; S.slip = 0; S.empty = S.set.name === 'h_hands';
   }
-  function wrap(fn) { return function* (c, A, L, d, S) { S.n = (S.n || 0) + 1; S.w = c.w || 0; c.pow = M.min(c.pow, 1.2); S.st.top = A === S.P ? 'p' : 'r'; try { S.P.free = S.V.free = true; yield* fn(c, A, L, d, S); } finally { clean(S); } }; }
+  function wrap(fn) { return function* (c, A, L, d, S) { S.n = (S.n || 0) + 1; S.w = c.w || 0; c.pow = M.min(c.pow, 1.2); S.st.top = A === S.P ? 'p' : 'r'; try { S.P.free = S.V.free = true; S.st.each = function () { inside(S); }; yield* fn(c, A, L, d, S); } finally { clean(S); } }; }
   T.add = function (cell, id, who, flags, fn) { LIST.push({ cell: cell, id: id, who: who, flags: flags, fn: wrap(fn) }); };
   T.addTo = function (set, rename) { LIST.forEach(function (m) { var f = rename ? rename(m) : m.flags; if (f !== null && f !== undefined) R.Classic.add(set, m.cell, m.id, m.who, f, m.fn); }); };
   T.clean = clean;
 
   // ---------------------------------------------------------------- the eye
   // z: 1 the whole width, 1.5, or 2: half of it (between these the picture would jump). x: what it looks at (left out: between the two)
-  function eye(S, z, x, fast) { var m = S.st.cam; m.zf = z < 1.25 ? 1 : z < 1.75 ? 1.5 : 2; m.hold = x === undefined ? (S.P.x + S.V.x) / 2 : x; m.fast = fast || 8; }
+  function eye(S, z, x, fast) { var m = S.st.cam; m.zf = z < 1.25 ? 1 : z < 1.75 ? 1.5 : 2; m.hold = x === undefined ? (S.P.x + S.V.x) / 2 : x; m.fast = fast || 8; S.see = [m.zf, m.hold]; }
   function cutTo(S, z, x) { eye(S, z, x); var m = S.st.cam; m.zt = z; m.foc = m.hold; m.punch = 0; }
+  // both of them stay in the picture, whatever a phrase has asked for: the eye goes back, or to the middle, before one of them leaves it
+  function inside(S) {
+    var m = S.st.cam, P = S.P, V = S.V, z, half0, lo, hi; if (S.st.wild || P.hidden || V.hidden || !S.see || m.hold === null || m.hold === undefined) return;
+    lo = M.min(P.x - 16, V.x - 27); hi = M.max(P.x + 16, V.x + 27); z = S.see[0]; m.hold = S.see[1]; if (z > 1.5 && hi - lo > (m.zf < z ? 84 : 92)) z = 1.5; if (z > 1 && hi - lo > (m.zf < z ? 112 : 122)) z = 1; m.zf = z;
+    half0 = 90 / z; if (lo < m.hold - half0) m.hold = hi - lo > half0 * 2 ? (lo + hi) / 2 : lo + half0; else if (hi > m.hold + half0) m.hold = hi - lo > half0 * 2 ? (lo + hi) / 2 : hi - half0;
+  }
   // sec seconds in steps of a sixtieth; fn(u, dt)
   function* run(sec, fn) { var t = 0, n = 1 / 60; while (t < sec - 0.001) { if (fn) fn(t / sec, n); yield n; t += n; } if (fn) fn(1, 0); }
   // b beside a: b is a list of [seconds, function]
@@ -71,7 +77,7 @@
     st.wild = function (g, h) {
       var X = function (x) { return 90 + (x - W.x) * W.z; }, Y = function (y) { return h * (W.at || 0.62) + (y - W.y) * W.z; }, i, x, y, w, n, col, q, b = W.b === undefined ? C.b : W.b; W.H = h; if (W.sh > 0.3) W.sh *= 0.9; else W.sh = 0;
       g.save(); g.imageSmoothingEnabled = false; if (W.sh) g.translate(M.round((noise(st.clock * 71) - 0.5) * 2 * W.sh), M.round((noise(st.clock * 53) - 0.5) * 2 * W.sh)); box(g, b, -20, -20, 220, h + 40);
-      n = 60 * M.sqrt(W.z); y = Y(0) - 68 * W.z * 0.8 - 14; disc(g, RED, 90 - W.x * 0.03, y, n + 5); disc(g, C.s, 90 - W.x * 0.03, y, n);
+      n = 60 * M.sqrt(W.z); y = Y(0) - 68 * W.z * 0.8 - 14; if (!W.nosun) disc(g, RED, 90 - W.x * 0.03, y, n + 5); if (!W.nosun) disc(g, C.s, 90 - W.x * 0.03, y, n);
       for (i = 0; i < 14; i++) { w = 260 + noise(i + 4) * 240; x = ((noise(i) * 1600 - W.x * 0.35) % 1600 + 1600) % 1600 - 800; n = (20 + noise(i + 30) * noise(i + 31) * 210) * W.z; x = 90 + x * W.z * 0.7; w = (10 + noise(i + 50) * 22) * W.z; if (x < -40 || x > 220) continue; box(g, b === INK ? G1 : i % 3 ? INK : G2, x, Y(0) - n, w, n); }      // a town that is only edges
       y = Y(0); if (y < h + 20) { box(g, C.g, -20, y, 220, h - y + 40); box(g, C.l, -20, y, 220, M.max(1, 2 * W.z)); for (i = 0; i < 26; i++) { x = ((noise(i + 60) * 700 - W.x) % 700 + 700) % 700 - 350; n = noise(i + 90); w = Y(8 + n * n * 150); if (w < h) box(g, i % 4 ? G2 : C.l, X(W.x + x), w, (8 + 30 * n) * W.z, M.max(0.5, 1.5 * W.z)); } }
       if (W.more) W.more(g, X, Y, W.z);
@@ -86,32 +92,38 @@
     for (i = line === null ? 4 : 0; i < 5; i++) { g.save(); g.translate(half(x + (i === 0) - (i === 1)), half(y + (i === 2) - (i === 3))); g.scale(z, z); if (turn) { g.translate(0, -m); g.rotate(turn); g.translate(0, m); } o = i < 4 ? line : col; R.Art.live7(g, a, 0, 0, S.st.clock, o === null || o === undefined ? 0 : 1, o === null || o === undefined ? undefined : o); g.restore(); }
     a.flip = f;
   }
-  // THE STAMP (his small hits, under 3, do without it): for as long as time stands there are two shapes, one colour, and the wound. x, y where; W wins. z how near. It is taken away by itself
-  function stamp(S, W, x, y, sec, z, dir) {
-    if (S.w < 3 && W === S.V) { S.kit.hold(sec * 0.9); return; }
-    var st = S.st, k = S.kit, n = S.n % 3, L = W === S.P ? S.V : S.P, s = (S.n * 37) % 500, on = true, mx = 90 + (x > W.x ? 18 : x < W.x ? -18 : 0), back = st.wild, at = st.clock, C = look(), bg = C.b === RED ? (n ? INK : WHITE) : n === 1 ? INK : RED, cw = bg === INK ? RED : INK, cl = bg === WHITE ? RED : WHITE; z = z || 2.2;
+  // THE STAMP (his small hits, under 3, do without it): for as long as time stands there are two bodies on an empty page, and the wound. x, y where; W wins. z how near, at most:
+  // both are always whole in it, from the swords on his back to the soles, and never one shape. more(g, X, Y, z): what else belongs to it (the sword that comes out). It is taken away by itself
+  function stamp(S, W, x, y, sec, z, dir, more) {
+    var k = S.kit; if (S.w < 3 && W === S.V) { k.hold(M.max(0.12, sec)); return; }
+    var st = S.st, n = S.n % 3, P = S.P, V = S.V, s = (S.n * 37) % 500, on = true, back = st.wild, at = st.clock, C = look(), bg = C.b === RED ? (n ? INK : WHITE) : n === 1 ? INK : RED, cl = bg === INK ? RED : INK, line = bg === WHITE ? INK : WHITE, px = P.x, vx = V.x, q, far;
+    q = M.abs(vx - px); far = 30 - 0.4 * M.min(40, M.abs(V.y - P.y)); if (q < far) { q = (far - q) / 2 * (vx === px ? (V.flip ? 1 : -1) : vx > px ? 1 : -1); px -= q; vx += q; }      // a hand's breadth of air between them
     st.wild = function (g, h) {
       if (st.clock - at > 0.034 || !on) { on = false; st.wild = back; return back ? back(g, h) : false; }
-      var cy = M.round(h * 0.52), i, a, r0, r1, X = function (q) { return mx + (q - x) * z; }, Y = function (q) { return cy + (q - y) * z; };
+      var x0 = M.min(px - 24, vx - 40), x1 = M.max(px + 24, vx + 40), y0 = M.min(P.y - 46, V.y - 66), y1 = M.max(P.y, V.y) + 8, zz = M.min(z || 2.2, 180 / (x1 - x0), (h - 120) / (y1 - y0)), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, cx, cy, i, a, r0, r1, X = function (q) { return 90 + (q - mx) * zz; }, Y = function (q) { return h * 0.52 + (q - my) * zz; }; cx = X(x); cy = Y(y);
       g.save(); g.imageSmoothingEnabled = false; box(g, bg, 0, 0, 180, h); box(g, bg === INK ? G1 : bg === RED ? DARK : PAPER, 0, Y(0), 180, h);
-      for (i = 0; i < 34; i++) { a = i * PI / 17 + (noise(s + i) - 0.5) * 0.16; r0 = 34 + noise(s + i * 3) * 60; r1 = r0 + 40 + noise(s + i * 5) * 190; if (dir !== undefined) r0 *= 1.25 - 0.4 * M.cos(a - dir); scratch(g, i % 5 === 0 ? cl : cw, mx + M.cos(a) * r0, cy + M.sin(a) * r0, mx + M.cos(a) * r1, cy + M.sin(a) * r1, i % 4 ? 2 : 5, s + i); }
-      man(g, S, W, X(W.x), Y(W.y), z, 0, W.flip, null, cw); man(g, S, L, X(L.x), Y(L.y), z, 0, L.flip, cw === bg ? null : bg, cl);
-      for (i = 0; i < 9; i++) { a = i * PI * 2 / 9 + noise(s + i); r1 = (14 + noise(s + 70 + i) * 34); bar(g, i & 1 ? bg : cl, mx, cy, mx + M.cos(a) * r1, cy + M.sin(a) * r1, i & 1 ? 2 : 4); }
-      g.restore(); return true;
+      for (i = 0; i < 34; i++) { a = i * PI / 17 + (noise(s + i) - 0.5) * 0.16; r0 = 40 + noise(s + i * 3) * 60; r1 = r0 + 40 + noise(s + i * 5) * 190; if (dir !== undefined) r0 *= 1.25 - 0.4 * M.cos(a - dir); scratch(g, i % 5 === 0 ? line : cl, cx + M.cos(a) * r0, cy + M.sin(a) * r0, cx + M.cos(a) * r1, cy + M.sin(a) * r1, i % 4 ? 2 : 5, s + i); }
+      var one = function (a) { bold(g, S, a, X(a === P ? px : vx), Y(a.y), zz, line, a === W ? null : bg === RED ? INK : RED); };      // who wins it is himself, who loses it is a hole
+      one(V); one(P);      // the smaller one is never covered
+      for (i = 0; i < 7; i++) { a = i * PI * 2 / 7 + noise(s + i); r1 = 10 + noise(s + 70 + i) * 20; bar(g, i & 1 ? bg : line, cx, cy, cx + M.cos(a) * r1, cy + M.sin(a) * r1, i & 1 ? 2 : 3); }
+      if (more) more(g, X, Y, zz); g.restore(); return true;
     };
-    k.hold(sec);
+    k.hold(M.max(0.12, sec));
   }
+
+  // a body with an edge as thick as a finger: it stands out from everything, also from the other one
+  function bold(g, S, a, x, y, z, line, col) { for (var j = 0; j < 8; j++) man(g, S, a, x + [2, -2, 0, 0, 1.5, -1.5, 1.5, -1.5][j], y + [0, 0, 2, -2, 1.5, 1.5, -1.5, -1.5][j], z, 0, a.flip, null, line); man(g, S, a, x, y, z, 0, a.flip, null, col); }
 
   // ---------------------------------------------------------------- small words
   function step(S, A, v) { var k = S.kit; k.sfx('hunt_step', 0.9, v || 0.8, { near: 1.4 }); k.shake(1.4); k.puff(A.x, A.flip ? 30 : -30, true); }
   // a hit that is not yet the blow
-  function tap(S, L, x, y, dir, big) { var k = S.kit; L.white = 24; L.hurt = 0.1; k.hold(big ? 0.08 : 0.045); k.kick(dir * (big ? 5 : 3), 1); k.shake(big ? 4 : 2); star(S, x, y, big ? 30 : 18, dir > 0 ? 0 : PI); k.sfx('hit', big ? 0.7 : 0.95, big ? 1 : 0.75, undefined, L === S.P ? 'p' : 'r'); }
+  function tap(S, L, x, y, dir, big) { var k = S.kit; L.white = 24; L.hurt = 0.1; k.hold(big ? 0.12 : 0.06); k.kick(dir * (big ? 5 : 3), 1); k.shake(big ? 4 : 2); star(S, x, y, big ? 30 : 18, dir > 0 ? 0 : PI); k.sfx('hit', big ? 0.7 : 0.95, big ? 1 : 0.75, undefined, L === S.P ? 'p' : 'r'); }
   function down(S, L, v) { var k = S.kit; k.halt(L); L.y = 0; L.sink = false; L.airborne = false; L.land = ''; k.shake(3 + 4 * v); k.kick(0, 3 + 5 * v); k.puff(L.x - 8, -70, true); k.puff(L.x + 8, 70, true); k.sfx('land', 0.7 - 0.2 * v, 1); }
   // the way back on to your feet: over the shoulder, or on one hand
   function* kip(S, L, dir, dist) { var k = S.kit; k.halt(L); L.y = 0; k.play(L, 'flip', 0.3, 1, 5); k.hop(L, L.x + dir * (dist || 18), 12, 0.3); L.land = 'land'; k.sfx('whoosh_f', 1.3, 0.4); yield 0.33; }
   function* onHand(S, L, dir, slip) { var k = S.kit; k.halt(L); L.y = 0; L.airborne = false; L.land = ''; L.flip = dir > 0; k.play(L, 'crouchland', 0.3, 1, 3); L.skid = 0.3; k.go(L, L.x + dir * (slip || 26), 0.3, k.eOut); k.spark(L.x - dir * 10, -1, 9, dir > 0 ? PI + 0.6 : -0.6, 0.8, 190); k.puff(L.x, dir * 50, true); k.shake(2.5); k.sfx('land', 0.9); yield 0.3; }
   function fly(S, L, dir, dist, h, sec, clip, land) { var k = S.kit; k.halt(L); L.flip = dir > 0; k.play(L, clip || 'flung'); L.trail = sec; k.hop(L, L.x + dir * dist, h, sec); L.land = land || ''; }
-  T.kit = { eye: eye, cutTo: cutTo, run: run, beside: beside, mark: mark, scratch: scratch, star: star, broken: broken, sword: sword, page: page, man: man, stamp: stamp, look: look, blot: blot, step: step, tap: tap, down: down, kip: kip, onHand: onHand, fly: fly };
+  T.kit = { eye: eye, cutTo: cutTo, run: run, beside: beside, mark: mark, scratch: scratch, star: star, broken: broken, sword: sword, page: page, man: man, bold: bold, inside: inside, stamp: stamp, look: look, blot: blot, step: step, tap: tap, down: down, kip: kip, onHand: onHand, fly: fly };
   var add = T.add;
 
   // ================================================================ S: his Strike beats your Feint

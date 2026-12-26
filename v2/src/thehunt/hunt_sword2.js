@@ -1,4 +1,4 @@
-// SHOW ME MY RIVAL 2.0 - the Hunt with swords in hand, the other half (hunt_sword.js has the means): what YOU do to him, the ties, and R.HuntMoves.pull.
+// SHOW ME MY RIVAL 2.0 - the Hunt with swords in hand, the other half (hunt_sword.js has the means; hunt_sword3.js has what he does with a dull blow, the second pulls, and more phrases): what YOU do to him, the ties, and R.HuntMoves.pull.
 // A blow you win means one of two things, and the rule has already said which (told()): it HURTS (its kind was open: he is thrown, and pull() follows at once, without a walk back), or it is DULL:
 // it lands, and nothing happens to him. Then one of his shrugs. A blow in the last stage is neither: it lands, and stab() or nothing follows.
 (function (R) {
@@ -11,10 +11,10 @@
   // he stays where the blow has thrown him: the walk back between two turns is left out this once, because pull() comes now
   function stay(S) { var old = S.settle; S.settle = function* () { S.settle = old; }; }
 
-  // ---------------------------------------------------------------- it lands. o: how 'fly' 'fall' 'spin'; x, y the wound; dir which way he goes; shrug: 0 to 4, if this phrase wants one of its own
+  // ---------------------------------------------------------------- it lands. o: how 'fly' 'fall' 'spin'; x, y the wound; dir which way he goes; what he does with a blow that does not hurt him: T.shrug, hunt_sword3.js
   function* lands(c, A, L, S, o) {
     var k = S.kit, w = c.won === 'p' ? told() : 'his', dir = o.dir, x = o.x === undefined ? L.x : o.x, y = o.y === undefined ? -34 : o.y, i;
-    if (w === 'dull') { yield* shrug(c, A, L, S, o, x, y, dir); return; }
+    if (w === 'dull') { yield* T.shrug(c, A, L, S, x, y, dir); return; }
     if (w === 'hurt') {
       A.trail = 0; c.pow = 0.9; stamp(S, A, x, y, 0.22, 2.3, dir > 0 ? 0 : PI); k.blow(c, 'skid', 0, 0, dir); k.halt(L); k.halt(A); star(S, x, y, 58, dir > 0 ? 0 : PI, true); k.blood(x, y, 16, dir > 0 ? -0.4 : PI + 0.4); k.shake(8); k.sfx('cut_big', 0.8, 1); yield 0.05; stay(S);
       eye(S, o.z || 1.5, (A.x + L.x) / 2 + dir * 20, 9); L.y = 0;
@@ -30,48 +30,13 @@
   }
   // What the knock leaves: a small black ring of splinters that falls down. Nothing red
   function knock(S, x, y) { var k = S.kit, s = S.n * 13; mark(S, 0.5, function (g, X, Y, u, t) { var i, a; for (i = 0; i < 9; i++) { a = i * 0.7 + noise(s + i); box(g, i % 3 ? INK : WHITE, X(x + M.cos(a) * (6 + 50 * t)), Y(y + M.sin(a) * 6 - 40 * t * noise(s + i) + 210 * t * t), 3, 2); } }); k.sfx('stone', 0.5, 1); k.sfx('clang', 0.42, 0.9); k.shake(1.5); }
-  function* shrug(c, A, L, S, o, x, y, dir) {
-    var k = S.kit, d = -dir, i, g0, n = o.shrug, face = A.x < L.x ? 1 : -1; if (n === undefined) { n = S.shr = ((S.shr === undefined ? 4 : S.shr) + 1) % 5; if (n === S.shrWas) n = S.shr = (n + 1) % 5; } S.shrWas = n;
-    c.fire(); k.halt(L); k.halt(A); A.trail = 0; L.y = 0; L.airborne = false; knock(S, x, y); S.st.top = 'p';
-    if (n === 0) {                               // the head goes over, stays over, and comes back with one crack
-      k.play(L, 'hit', 0.1, 1, 1); k.hold(0.12); eye(S, 2, x - face * 6, 14); k.sfx('hunt_silence', 1, 0.7); yield 0.3; L.flip = L.x > A.x; k.play(L, 'stand'); k.sfx('crack', 0.7, 1); k.hold(0.09); k.shake(1.2); yield 0.24;
-      k.play(A, 'flip', 0.3, 1, 5); k.hop(A, L.x - face * 66, 18, 0.32); A.land = 'land'; eye(S, 1.5, L.x - face * 30); yield 0.34;
-    } else if (n === 5) {                        // he puts his fingers to it, and looks at them. Then at you
-      yield 0.16; k.play(L, 'hit', 0.1, 1, 1); k.sfx('hunt_silence', 1, 0.6); yield 0.2; L.flip = L.x > A.x; k.play(L, 'regard', 0.16, 0, 1); k.sfx('crack', 0.8, 0.8); yield 0.34; k.play(L, 'stalk'); step(S, L, 1); k.go(L, L.x - face * 14, 0.4, k.eLin); k.play(A, 'land', 0.2); A.flip = L.x < A.x; yield 0.3;
-    } else if (n === 1) {                        // the back of a hand, as one moves a branch out of the way
-      k.play(L, 'stand'); k.hold(0.14); eye(S, 2, x - face * 4, 14); yield 0.3; L.flip = L.x > A.x; k.cut(L, 'pushaside', 0.13); yield 0.13; k.sfx('clank', 0.7, 0.9); k.sfx('whoosh_s', 0.8, 0.7); star(S, (A.x + L.x) / 2, y, 14); k.play(A, 'pushed', 0.2, 0, 3); A.flip = L.x < A.x; k.go(A, A.x - face * 36, 0.32, k.eOut); A.skid = 0.4; eye(S, 1.5, L.x - face * 30); yield 0.36;
-    } else if (n === 2) {                        // he walks on. The blade is still at his neck, and you are on the end of it
-      L.flip = L.x > A.x; k.play(L, 'stand'); k.hold(0.14); eye(S, 1.5, x - face * 16, 9); yield 0.26; k.play(L, 'stalk'); k.play(A, 'lock'); A.flip = L.x < A.x; g0 = A.x - L.x; k.go(L, L.x - face * 38, 0.66, k.eLin);
-      for (i = 0; i < 11; i++) { if (i % 5 === 0) step(S, L, 1); A.x = A.px = L.x + g0; if (i & 1) { k.spark(A.x - face * 7, -1, 4, face > 0 ? -0.5 : PI + 0.5, 0.7, 150); k.puff(A.x - face * 6, -face * 20, false); k.scar(A.x - 5, 10, face); } if (i % 3 === 0) k.sfx('clash_s', 0.5 + i * 0.03, 0.4); yield 0.06; }
-      k.play(A, 'flip', 0.28, 1, 5); k.hop(A, A.x - face * 26, 14, 0.28); A.land = 'land'; yield 0.3;
-    } else if (n === 3) {                        // by the hood, and put away behind him, or before him, wherever you do not belong
-      k.play(L, 'stand'); k.hold(0.14); eye(S, 1.5, L.x, 10); yield 0.28; L.flip = L.x > A.x; k.cut(L, 'catch', 0.08); yield 0.1; k.sfx('clank', 0.6, 0.8); k.play(A, 'dangle'); k.go(A, L.x - face * 17, 0.08); k.lift(A, -17, 0.2, k.eIO); yield 0.28;      // you hang there, and he considers it
-      i = L.x < A.x ? -1 : 1; k.play(L, 'hurl', 0.24, 0, 4); yield 0.1; L.flip = L.x > S.mid - 200; k.sfx('whoosh_f', 0.7, 0.9); k.halt(A); g0 = L.x - 66; k.play(A, 'flung'); A.flip = false; A.trail = 0.3; k.hop(A, g0, A.x > L.x ? 44 : 18, A.x > L.x ? 0.4 : 0.3); A.land = 'land'; S.st.top = 'p'; yield A.x > L.x ? 0.42 : 0.32;
-    } else {                                     // nothing. Not even that. The hilts rattle once
-      k.play(L, 'stand'); k.hold(0.16); eye(S, 2, x - face * 6, 14); yield 0.16; yield* stare(S, A, L, 0.44); A.hurt = 0.1; for (i = 0; i < 3; i++) { k.sfx('tick', 0.5 + i * 0.1, 0.8); k.go(A, A.x - face * 5, 0.05); yield 0.05; } k.play(A, 'skid'); A.flip = L.x < A.x; k.go(A, A.x - face * 36, 0.26, k.eOut); A.skid = 0.3; eye(S, 1.5, L.x - face * 30); yield 0.3;
-    }
-    if (A.x > L.x) yield* over(S, A, L);
-  }
-  // you are on his far side: he does not turn his back on you, he takes the ground away. You go through under his arm
-  function* over(S, A, L) { var k = S.kit, x = L.x - 58; k.play(A, 'slide', 0.4, 0, 4); A.flip = true; A.trail = 0.3; k.go(A, x, 0.36, k.eIO); A.skid = 0.3; k.sfx('dash', 1.1, 0.7); yield 0.1; L.flip = true; k.cut(L, 'low', 0.1); k.sfx('whoosh_s', 0.7, 0.6); yield 0.28; }
-  // his face, as large as the picture, and your blade across his neck. It turns to you
-  function* stare(S, A, L, sec) {
-    var st = S.st, C = H.look(), t = 0, dir = A.x < L.x ? -1 : 1, s = S.n * 7; S.kit.sfx('hunt_breath', 0.7, 1, { near: 2 });
-    st.wild = function (g, h) {
-      var cy = M.round(h * 0.5), z = 7, i, a, y0 = cy + 50 * z, late = t > 0.35; g.save(); g.imageSmoothingEnabled = false; box(g, INK, 0, 0, 180, h); for (i = 0; i < 26; i++) { a = noise(s + i) * h; scratch(g, i % 6 ? G1 : DARK, -5, a, 185, a + (noise(s + i * 3) - 0.5) * 40, 1 + (i % 3), s + i); }
-      L.flip = late ? dir < 0 : dir > 0; man(g, S, L, 90 + (late ? -dir * 14 : dir * 26), y0, z, 0, L.flip, WHITE, null);      // first he looks away from you
-      i = cy + 62 + (late ? 2 : 0); a = dir > 0 ? 185 : -5; bar(g, INK, a, i + 30, 90 - dir * 10, i, 22); bar(g, WHITE, a, i + 30, 90 - dir * 10, i, 15); bar(g, Q.stone[4], a, i + 36, 90 - dir * 10, i + 5, 4); g.restore(); return true;
-    };
-    yield* run(sec, function (u) { if (t <= 0.35 && u > 0.35) S.kit.sfx('crack', 1.1, 0.5); t = u; }); st.wild = null; L.flip = L.x > A.x;
-  }
-
   // ================================================================ S: your Strike beats his Feint
   // His point is where you were. You are under it, and through between his feet, and up
   add('S', 'y_under', 'p', '', function* (c, A, L, d, S) {
     var k = S.kit, x = L.x; eye(S, 1.5, x - d * 26, 7); k.play(L, 'tell_F', 0.2, 0, 3); k.go(L, x - d * 6, 0.3, k.eIO); k.play(A, 'dash', 0.1); A.trail = 0.3; k.go(A, x - d * 60, 0.2, k.eIn); yield 0.2; k.cut(L, 'feint', 0.12); yield 0.05;
     k.play(A, 'slide', 0.34, 0, 2); k.go(A, x + d * 26, 0.24, k.eLin); S.st.top = 'r'; k.sfx('dash', 1, 1); yield 0.08; star(S, x - d * 34, -24, 12); for (var i = 0; i < 3; i++) { k.spark(A.x, -1, 5, d > 0 ? PI + 0.5 : -0.5, 0.7, 180); yield 0.055; }
     A.flip = d > 0; k.play(A, 'low', 0.1, 0, 0); A.skid = 0.2; k.go(A, x + d * 32, 0.1); yield 0.09; S.st.top = 'p'; k.cut(A, 'slash2', 0.09); k.go(A, x + d * 24, 0.09, k.eIn); k.sfx('whoosh_s', 1.1, 1); yield 0.09; k.lune(A, 1, 40, 1);
-    yield* lands(c, A, L, S, { how: 'fall', x: x + d * 6, y: -30, dir: -d, shrug: S.shrWas === 3 ? 0 : 3 });
+    yield* lands(c, A, L, S, { how: 'fall', x: x + d * 6, y: -30, dir: -d });
   });
 
   // He holds it out to you, straight and long. It is a stair
@@ -88,7 +53,7 @@
     var k = S.kit, x = L.x, w; eye(S, 1.5, x - d * 20, 7); k.play(L, 'tell_F', 0.18, 0, 3); k.play(A, 'sheathe', 0.16, 0, 1); k.go(A, A.x + d * 8, 0.18); yield 0.2; k.cut(L, 'feint', 0.12); yield 0.06; k.play(A, 'dash'); k.sfx('dash', 1, 1); A.trail = 0.2; S.st.top = 'r'; k.go(A, x + d * 48, 0.13, k.eLin); k.line(x - d * 60, -20, x + d * 50, -18, 2, 0.14, 23); yield 0.14;
     A.flip = d > 0; k.play(A, 'land', 0.12, 0, 1); A.skid = 0.16; k.go(A, x + d * 56, 0.12); yield 0.13; k.cut(A, 'iai', 0); S.st.top = 'p'; A.trail = 0.2; k.sfx('cut_big', 1.2, 1); k.go(A, x - d * 46, 0.1, k.eLin); yield 0.05; w = L.white = 20; k.hold(0.05);
     mark(S, 0.75, function (g, X, Y, u) { if (u < 0.12 || u > 0.8 && M.floor(u * 60) & 1) { bar(g, WHITE, X(x - d * 90), Y(-26), X(x + d * 80), Y(-33), 2); return; } bar(g, RED, X(x - d * 14), Y(-29), X(x + d * 15), Y(-31), 2); }); yield 0.05; k.play(A, 'iai', 0.5, 2, 2); A.skid = 0.2; k.go(A, x - d * 54, 0.2, k.eOut); k.play(L, 'stand'); L.flip = d < 0; L.flip = d > 0; k.sfx('hunt_silence', 1, 1); eye(S, 1.5, x - d * 28, 6); yield 0.34;      // nothing moves
-    k.sfx('sheathe', 1.2, 0.8); yield 0.08; yield* lands(c, A, L, S, { how: 'fall', x: x, y: -30, dir: d, shrug: 5 });
+    k.sfx('sheathe', 1.2, 0.8); yield 0.08; yield* lands(c, A, L, S, { how: 'fall', x: x, y: -30, dir: d });
   });
 
   // ================================================================ G: your Guard beats his Strike
@@ -123,7 +88,7 @@
   add('F', 'y_hem', 'p', '', function* (c, A, L, d, S) {
     var k = S.kit, x = L.x; eye(S, 1.5, x - d * 26, 7); k.play(A, 'dash', 0.1); A.trail = 0.2; k.go(A, x - d * 46, 0.16, k.eIn); yield 0.13; k.play(A, 'leap', 0.1); k.hop(A, x - d * 38, 10, 0.2); k.play(A, 'tell_S', 0.18, 0, 3); k.play(L, 'tell_G', 0.14, 0, 3); yield 0.2;
     A.y = 0; k.play(A, 'low', 0.08, 0, 0); k.go(A, x - d * 32, 0.08); yield 0.08; k.cut(A, 'low', 0.04); A.trail = 0.2; S.st.top = 'p'; k.go(A, x + d * 30, 0.15, k.eOut); k.slash(x - d * 2, -9, 34, d > 0 ? 0 : PI, d, 8, 0.4, 1); yield 0.05; tap(S, L, x, -9, d, false); k.play(L, 'kneel', 0.12); k.sfx('cut_big', 1.2, 0.8); yield 0.14;      // behind the knee
-    A.flip = d > 0; k.play(A, 'land', 0.1, 0, 0); A.skid = 0.1; yield 0.09; k.cut(A, 'spin', 0.12); k.go(A, x + d * 22, 0.12, k.eIn); yield 0.12; k.slash(x, -26, 40, d > 0 ? PI : 0, -d, 11, 0.4, 1); yield* lands(c, A, L, S, { how: 'fly', x: x + d * 3, y: -30, dir: -d, shrug: S.shrWas === 3 ? 1 : 3 });
+    A.flip = d > 0; k.play(A, 'land', 0.1, 0, 0); A.skid = 0.1; yield 0.09; k.cut(A, 'spin', 0.12); k.go(A, x + d * 22, 0.12, k.eIn); yield 0.12; k.slash(x, -26, 40, d > 0 ? PI : 0, -d, 11, 0.4, 1); yield* lands(c, A, L, S, { how: 'fly', x: x + d * 3, y: -30, dir: -d });
   });
 
   // He cuts you in two. It was not you. He cuts you in two again. You are sitting on his shoulders
@@ -132,7 +97,7 @@
     n = A.x; k.cut(L, 'slash2', 0.08); yield 0.08; split(S, n, d); k.lune(L, 1, 46, 1); k.sfx('cut_big', 1, 1); yield 0.1; A.x = A.px = x + d * 42; A.flip = d > 0; k.pose(A, 'strike', 2); k.hole(A, blot(), 0.26); n = A.x; k.sfx('whoosh_f', 1.4, 0.7); yield 0.07; L.flip = d < 0; k.cut(L, 'spin', 0.09); yield 0.09; split(S, n, -d); k.sfx('cut_big', 0.9, 1); eye(S, 1, x, 9); yield 0.07;
     A.hidden = false; A.x = A.px = x + d * 2; A.y = -130; A.flip = d < 0; k.play(A, 'ride', 0.1, 0, 0); k.lift(A, -46, 0.13, k.eIn); A.airborne = true; A.trail = 0.2; k.sfx('whoosh_f', 0.8, 1); yield 0.13; k.halt(A); k.play(A, 'ride', 0.2, 1, 1); k.play(L, 'crouchland', 0.1, 1, 1); k.shake(4); k.kick(0, 5); k.sfx('land', 0.7, 1); broken(S, x, 26, 10); eye(S, 2, x, 14); A.y = -34; yield 0.12;      // and he looks up
     k.play(A, 'press', 0.12, 1, 2); k.lift(A, -38, 0.1); yield 0.14; k.play(A, 'ride', 0.05, 1, 1); k.lift(A, -32, 0.05, k.eIn); yield 0.05; k.line(x, -110, x, -34, 5, 0.15, 23); eye(S, 1.5, x, 9);
-    if (told() === 'dull') { c.fire(); knock(S, x, -40); k.hold(0.14); yield 0.3; k.play(L, 'stand'); L.flip = d > 0; k.lift(A, -44, 0.12); k.sfx('crack', 0.8, 1); yield 0.26; k.cut(L, 'catch', 0.07); yield 0.08; k.play(A, 'flung'); A.flip = d < 0; k.halt(A); A.trail = 0.3; k.sfx('whoosh_f', 0.7, 1); k.hop(A, x - d * 58, 20, 0.36); A.land = 'land'; k.play(L, 'hurl', 0.2, 3, 4); yield 0.4; return; }      // he gets up with you on him, and takes you off
+    if (told() === 'dull') { T.seen(S, 'hood'); c.fire(); knock(S, x, -40); k.hold(0.14); yield 0.3; k.play(L, 'stand'); L.flip = d > 0; k.lift(A, -44, 0.12); k.sfx('crack', 0.8, 1); yield 0.26; k.cut(L, 'catch', 0.07); yield 0.08; k.play(A, 'flung'); A.flip = d < 0; k.halt(A); A.trail = 0.3; k.sfx('whoosh_f', 0.7, 1); k.hop(A, x - d * 58, 20, 0.36); A.land = 'land'; k.play(L, 'hurl', 0.2, 3, 4); yield 0.4; return; }      // he gets up with you on him, and takes you off
     yield* lands(c, A, L, S, { how: 'fall', x: x, y: -36, dir: d });
   });
   // what he has cut in two: the upper half slides off the lower one
@@ -159,12 +124,12 @@
   });
   // One line each, through each other. Nobody has moved since. Then one knee gives
   add('SS', 't_cross', 'x', 'h', function* (c, A, L, d, S) {
-    var k = S.kit, x = S.mid, t = 0, xa, xl, st = S.st, C = H.look(), bg = C.b === RED ? INK : RED; eye(S, 1, x, 7); k.play(A, 'sheathe', 0.3, 0, 2); k.play(L, 'sheathe', 0.3, 0, 2); k.go(A, x - d * 56, 0.3, k.eIO); k.go(L, x + d * 56, 0.3, k.eIO); k.sfx('hunt_silence', 1, 1); yield 0.36;
+    var k = S.kit, P = S.P, V = S.V, x = S.mid, t = 0, xa, xl, st = S.st, C = H.look(), bg = C.b === RED ? INK : RED; eye(S, 1, x, 7); k.play(A, 'sheathe', 0.3, 0, 2); k.play(L, 'sheathe', 0.3, 0, 2); k.go(A, x - d * 56, 0.3, k.eIO); k.go(L, x + d * 56, 0.3, k.eIO); k.sfx('hunt_silence', 1, 1); yield 0.36;
     k.play(A, 'iai'); k.play(L, 'iai'); k.sfx('dash', 1, 1); k.sfx('cut_big', 1, 1); A.trail = L.trail = 0.3; k.go(A, x - d * 8, 0.06, k.eIn); k.go(L, x + d * 8, 0.06, k.eIn); yield 0.055;
-    st.wild = function (g, h) { var cy = M.round(h * 0.56), i; g.save(); g.imageSmoothingEnabled = false; box(g, bg, 0, 0, 180, h); box(g, INK, 0, cy, 180, h); if (bg === INK) box(g, RED, 0, cy, 180, 2); for (i = 0; i < 20; i++) scratch(g, i % 4 ? DARK : WHITE, -10, cy - 6 - i * 9 + noise(i) * 9, 190, cy - 6 - i * 9 + noise(i + 3) * 16, 1 + (i & 1) * 2, i); man(g, S, A, 90 - d * mix(52, -46, t), cy, 2, 0, d < 0, null, INK); man(g, S, L, 90 + d * mix(52, -46, t), cy, 2, 0, d > 0, bg, WHITE); bar(g, WHITE, 0, cy - 56, 180, cy - 48, 3 * (1 - t) + 1); bar(g, WHITE, 0, cy - 40, 180, cy - 60, 3 * (1 - t) + 1); g.restore(); return true; };
+    st.wild = function (g, h) { var cy = M.round(h * 0.56), i; g.save(); g.imageSmoothingEnabled = false; box(g, bg, 0, 0, 180, h); box(g, INK, 0, cy, 180, h); if (bg === INK) box(g, RED, 0, cy, 180, 2); for (i = 0; i < 20; i++) scratch(g, i % 4 ? DARK : WHITE, -10, cy - 6 - i * 9 + noise(i) * 9, 190, cy - 6 - i * 9 + noise(i + 3) * 16, 1 + (i & 1) * 2, i); H.bold(g, S, V, 90 + (A === V ? -d : d) * mix(54, -48, t), cy, 1.75, WHITE, null); H.bold(g, S, P, 90 + (A === P ? -d : d) * mix(54, -48, t), cy + 26, 1.75, WHITE, bg === INK ? RED : INK); bar(g, WHITE, 0, cy - 56, 180, cy - 48, 3 * (1 - t) + 1); bar(g, WHITE, 0, cy - 40, 180, cy - 60, 3 * (1 - t) + 1); g.restore(); return true; };
     k.hold(0.12); k.sfx('clash_s', 1.2, 1); yield* run(0.2, function (u) { t = u < 0.5 ? u * 0.2 : 0.1 + (u - 0.5) * 1.8; }); st.wild = null; xa = x + d * 34; xl = x - d * 34; A.x = A.px = xa; L.x = L.px = xl; k.halt(A); k.halt(L); A.flip = d < 0; L.flip = d > 0; k.play(A, 'iai', 0.6, 2, 2); k.play(L, 'iai', 0.6, 2, 2); k.go(A, xa + d * 7, 0.4, k.eOut); k.go(L, xl - d * 7, 0.4, k.eOut); A.skid = L.skid = 0.3; eye(S, 1, x); yield 0.5;
     if (!c.won) { A.flip = !A.flip; L.flip = !L.flip; yield* back(S, A, L, d, x); yield* both(c, A, L, d, S); return; }
-    k.sfx('string', 0.8, 0.7); if (c.won === 'p' && told() === 'dull') { c.fire(); knock(S, L.x, -32); k.play(L, 'stand'); yield 0.2; L.flip = !L.flip; A.flip = !A.flip; k.sfx('crack', 0.8, 1); k.play(A, 'land', 0.2); yield 0.24; }      // he looks round, to see who that was
+    k.sfx('string', 0.8, 0.7); if (c.won === 'p' && told() === 'dull') { A.flip = d > 0; yield* lands(c, A, L, S, { how: 'fall', x: L.x, y: -32, dir: -d }); return; }
     else { yield* lands(c, A, L, S, { how: 'fall', x: L.x, y: L === S.V ? -30 : -20, dir: -d, z: 1 }); if (c.won === 'p' && told() === 'hurt') { A.flip = d > 0; return; } }
     yield* back(S, A, L, d, x);
   });
@@ -206,7 +171,8 @@
   function grip(S, sc, q) {
     var P = S.P, V = S.V; q.o = 0; q.on = true; q.free = 0; q.shake = 0; q.ox = q.ox || 0; q.oy = q.oy || 0;
     mark(S, 9, function (g, X, Y, u, t) { if (!q.on) return; var j = q.shake ? (M.floor(t * 40) & 1 ? 1 : -1) * q.shake : 0, l = 13 + 39 * q.o, x = V.x + q.rx + q.ux * l + j * q.uy, y = V.y + q.ry + q.uy * l - j * q.ux; H.sword(g, X(x), Y(y), M.atan2(-q.uy, -q.ux), 1 - q.o, q.o * 0.9); });
-    S.st.each = function () { if (!q.hold) return; var l = 13 + 39 * q.o; P.x = P.px = V.x + q.rx + q.ux * l + q.ox; P.y = M.min(0, V.y + q.ry + q.uy * l + q.oy); };
+    S.P.free = true; S.empty = true;      // your own sword is out of your hands: there is only one that counts now
+    S.st.each = function () { H.inside(S); if (!q.hold) return; var l = 13 + 39 * q.o; P.x = P.px = V.x + q.rx + q.ux * l + q.ox; P.y = M.min(0, V.y + q.ry + q.uy * l + q.oy); };
     return q;
   }
   // one heave: it gives a little, and takes half of it back
@@ -217,9 +183,9 @@
   }
   // and out. dir: the way it flies. It goes up out of the picture and comes down where the place puts it (sc.shed); the last one of a stage stays in your hand
   function* tear(S, sc, q, left, dir) {
-    var k = S.kit, P = S.P, V = S.V, x = V.x + q.rx, y = V.y + q.ry, at, hx, hy, a0; yield* run(0.07, function (u) { q.o = mix(q.o, 1, u); }); q.hold = false; S.n++; hx = x + q.ux * 52; hy = y + q.uy * 52; a0 = M.atan2(-q.uy, -q.ux);
-    k.sfx('yank', 0.8, 1); k.sfx('draw', 0.5, 1); k.sfx('deathblow', left ? 0.8 : 0.6, 1); R.HuntMoves.buzz(left ? [50] : [60, 30, 120]); S.w = 9; V.white = 40; V.hurt = 0.2; stamp(S, P, x, y, left ? 0.2 : 0.32, 2.4, M.atan2(q.uy, q.ux)); k.shake(9); k.kick(dir * 6, 4); star(S, x, y, 60, M.atan2(q.uy, q.ux), true); k.line(x, y, x + q.ux * 130, y + q.uy * 130, 5, 0.18, 23); yield 0.045; gout(S, x, y, q.ux, q.uy, left ? 26 : 44, left ? 0.35 : 0.6, left ? 1 : 1.25);
-    q.on = false; if (!left) return; at = S.st.clock; mark(S, 0.6, function (g, X, Y, u) { var t = S.st.clock - at; H.sword(g, X(hx + dir * 46 * t), Y(hy - 420 * t + 160 * t * t), a0 + dir * t * 17, 0, 0.9); }); k.sfx('whoosh_f', 1.3, 0.8);
+    var k = S.kit, P = S.P, V = S.V, x = V.x + q.rx, y = V.y + q.ry, at, hx, hy, a0; yield* run(0.07, function (u) { q.o = mix(q.o, 1, u); }); q.hold = false; S.n++; S.st.top = 'p'; hx = x + q.ux * 52; hy = y + q.uy * 52; a0 = M.atan2(-q.uy, -q.ux);
+    k.sfx('yank', 0.8, 1); k.sfx('draw', 0.5, 1); k.sfx('deathblow', left ? 0.8 : 0.6, 1); R.HuntMoves.buzz(left ? [50] : [60, 30, 120]); S.w = 9; V.white = 40; V.hurt = 0.2; stamp(S, P, x, y, left ? 0.2 : 0.32, 2.4, M.atan2(q.uy, q.ux), function (g, X, Y, z) { var c = X(x), e = Y(y), r = 56 * z; bar(g, WHITE, c, e, c + q.ux * r, e + q.uy * r, 5 * z); g.save(); g.translate(c + q.ux * 52 * z, e + q.uy * 52 * z); g.scale(z, z); H.sword(g, 0, 0, M.atan2(-q.uy, -q.ux), 0, 0.8); g.restore(); }); k.shake(9); k.kick(dir * 6, 4); star(S, x, y, 60, M.atan2(q.uy, q.ux), true); k.line(x, y, x + q.ux * 130, y + q.uy * 130, 5, 0.18, 23); yield 0.045; gout(S, x, y, q.ux, q.uy, left ? 26 : 44, left ? 0.35 : 0.6, left ? 1 : 1.25);
+    q.on = false; S.empty = false; if (!left) return; at = S.st.clock; mark(S, 0.6, function (g, X, Y, u) { var t = S.st.clock - at; H.sword(g, X(hx + dir * 46 * t), Y(hy - 420 * t + 160 * t * t), a0 + dir * t * 17, 0, 0.9); }); k.sfx('whoosh_f', 1.3, 0.8);
   }
   // the ground under him when he goes down on his face
   function falls(S, dir, dist) { var k = S.kit, V = S.V; k.halt(V); fly(S, V, dir, dist, 12, 0.24, 'launch'); }
@@ -231,7 +197,12 @@
       var i, n = 11, a, r, j, px, py, x, y, up = k.eOut(clamp(t * 1.5, 0, 1)), w; for (i = 0; i < n; i++) { a = -PI / 2 + (i / (n - 1) - 0.5) * 1.7; r = (150 + 130 * noise(s + i)) * up; px = 6; py = -34; for (j = 1; j < 8; j++) { w = j / 7; x = 6 + M.cos(a) * r * w + (noise(s + i * 9 + j) - 0.5) * 26 * w; y = -34 + M.sin(a) * r * w + 40 * w * w * t + (noise(s + i * 5 + j) - 0.5) * 14; bar(g, red, X(px), Y(py), X(x), Y(y), M.max(0.5, (15 - j * 1.7) * z * (1 - 0.45 * t) * (0.6 + noise(i + s) * 0.6))); px = x; py = y; } for (j = 0; j < 4; j++) { w = t * 1.4 - j * 0.12; if (w > 0) box(g, red, X(px + M.cos(a) * 60 * w), Y(M.min(-1, py + 210 * w * w - 40 * w)), (3 + noise(i + j) * 4) * z, (6 + noise(i * 3 + j) * 9) * z); } }
     }, over: function (g, X, Y, z) { if (t < 0.02) return; var y = W.p.y, x = W.p.x; man(g, S, P, X(x), Y(y), z, 0, false, C.b === INK || C.s === INK ? WHITE : INK, null); H.sword(g, X(x + 8), Y(y - 26 - 6 * hand), -PI / 2 + (1 - M.min(1, t * 1.25)) * 9, 0, 0.8); } });
     W.sh = 10; k.sfx('thunder', 0.7, 0.9); yield* run(1.15, function (u, dt) { t = u; W.z = 1.7 - 0.95 * k.eOut(u); W.y = -34 - 40 * u; W.p.x = -14 - 46 * M.min(1, u * 1.35); var q = M.min(1, u * 1.35); W.p.y = -60 * (1 - q) - 120 * M.sin(q * PI) * 0.9; if (q === 1 && hand === 1) { hand = 0; W.p.y = 0; W.sh = 6; k.play(P, 'crouchland', 0.3, 1, 2); k.sfx('land', 0.6, 1); } if (hand === 0) W.p.y = 0; });
-    S.st.wild = null; V.flip = true; V.y = P.y = 0; P.x = P.px = clamp(V.x - 56, -60, 200); P.flip = false; k.play(V, 'kneel', 0.2); k.play(P, 'stand', 0.2); H.cutTo(S, 1.5, (P.x + V.x) / 2); W.at0 = P.x + 15; i = S.st.clock; S.stands = mark(S, 3.5, function (g, X, Y) { var q = M.min(1, (S.st.clock - i) / 0.34); H.sword(g, X(W.at0), Y(-62 + 10 * (1 - q) + (q === 1 ? 10 : 0)), PI / 2, 0, 0.8); });
+    yield* stands(S);
+  }
+  // it stands in the ground between you, and he is on his knees
+  function* stands(S) {
+    var k = S.kit, P = S.P, V = S.V, i, at0;
+    S.st.wild = null; V.flip = true; V.y = P.y = 0; P.x = P.px = clamp(V.x - 56, -60, 200); P.flip = false; k.play(V, 'kneel', 0.2); k.play(P, 'stand', 0.2); H.cutTo(S, 1.5, (P.x + V.x) / 2); at0 = P.x + 15; i = S.st.clock; S.stands = mark(S, 3.5, function (g, X, Y) { var q = M.min(1, (S.st.clock - i) / 0.34); H.sword(g, X(at0), Y(-62 + 10 * (1 - q) + (q === 1 ? 10 : 0)), PI / 2, 0, 0.8); });
     yield 0.34; k.shake(3); k.sfx('stone', 0.9, 1); k.sfx('clang', 0.6, 0.9); broken(S, P.x + 15, 16, 7); step(S, V, 1); k.play(V, 'crouchland', 0.4, 2, 3); yield 0.55;      // it stands in the ground between you
   }
   var PULL = {
@@ -250,26 +221,27 @@
       q = grip(S, sc, { rx: -7, ry: -33, ux: -0.93, uy: -0.36, ox: -9, oy: 40 }); k.play(P, 'catch', 0.1, 0, 1); k.go(P, V.x - 34, 0.08); yield 0.09; q.hold = true; k.sfx('clang', 0.7, 0.9); V.hurt = 0.1; k.play(P, 'graspwrist', 0.12, 1, 2); eye(S, 2, V.x - 8, 12); yield* heave(S, q, 0.12, 0.16, -1);
       k.play(V, 'stalk'); k.play(P, 'skid'); k.go(V, V.x + 44, 0.6, k.eLin); eye(S, 1.5, V.x + 10, 5); for (i = 0; i < 10; i++) { if (i % 6 === 0) step(S, V, 1); k.spark(P.x + 8, -1, 4, -0.5, 0.8, 170); k.puff(P.x + 8, -26, i & 1); k.scar(P.x - 4, 10, 1); q.o += 0.008; if (i % 4 === 0) k.sfx('clash_s', 0.5 + i * 0.03, 0.5); yield 0.055; }      // your heels draw two lines in the ground
       k.halt(V); k.play(V, 'sway', 0.2, 0, 1); k.play(P, 'bigboot', 0.12, 1, 2); q.oy = 28; q.ox = -7; k.sfx('hit', 0.8, 0.9); tap(S, V, V.x - 8, -26, 1); eye(S, 2, V.x - 14, 12); yield 0.08; yield* heave(S, q, 0.38, 0.24, -1); k.play(V, 'stagger', 0.2, 0, 1); yield 0.06; yield* heave(S, q, 0.66, 0.26, -1); q.shake = 1.5; k.play(V, 'hit', 0.1, 1, 1); yield 0.12;
-      yield* tear(S, sc, q, left, -1); if (!left) return; P.airborne = false; fly(S, P, -1, 14, 20, 0.34, 'flung', 'land'); P.flip = false; falls(S, 1, 14); eye(S, 1.5, (P.x + V.x) / 2, 7); yield 0.24; lies(S); yield 0.12;
+      yield* tear(S, sc, q, left, -1); if (!left) return; P.airborne = false; fly(S, P, -1, 14, 20, 0.34, 'flung', 'land'); P.flip = false; falls(S, 1, 14); eye(S, 1, (P.x + V.x) / 2, 14); yield 0.24; lies(S); yield 0.12;
     },
     // F: past him, and it with you. It does not want to come, so you run round him until it does
     F: function* (S, sc, left) {
       var k = S.kit, P = S.P, V = S.V, q, a = 0, x, lap = 0, from = P.x < V.x ? -1 : 1; k.play(V, 'kneel', 0.2); V.flip = from < 0; eye(S, 1.5, V.x, 9); S.st.top = 'p'; k.play(P, 'sprint'); P.flip = from > 0; P.trail = 0.3; k.sfx('dash', 1.1, 1); k.go(P, V.x - from * 12, M.min(0.26, M.abs(P.x - V.x) / 260 + 0.06), k.eIn); yield M.min(0.26, M.abs(P.x - V.x) / 260 + 0.06);
-      q = grip(S, sc, { rx: -from * 6, ry: -26, ux: -from * 0.95, uy: -0.3, ox: -from * 5, oy: 34 }); q.hold = true; k.halt(P); k.play(P, 'wristheld', 0.1, 0, 1); k.sfx('clang', 0.6, 1); k.hold(0.07); eye(S, 2, V.x - from * 12, 14); k.play(V, 'crouchland', 0.2, 0, 1); yield* heave(S, q, 0.14, 0.12, -from); yield 0.06;      // it stops you as a wall would
-      k.play(P, 'hurl', 0.24, 0, 2); k.go(V, V.x - from * 12, 0.26, k.eIO); yield* heave(S, q, 0.3, 0.24, -from); eye(S, 1.5, V.x, 8); k.play(V, 'whirl'); k.play(P, 'sprint'); x = V.x; q.oy = 40; k.halt(V);
-      yield* run(0.8, function (u) { a = u * u * PI * 5; var c = M.cos(a) * -from; q.rx = c * 6; q.ux = c * 0.96; q.uy = -0.28; q.ox = c * 5; q.o = 0.24 + 0.4 * u; q.shake = u; V.flip = c > 0; P.flip = M.sin(a) * -from > 0; S.st.top = M.sin(a) >= 0 ? 'p' : 'r'; if (M.floor(a / PI) > lap) { lap = M.floor(a / PI); k.sfx('whoosh_f', 0.6 + lap * 0.14, 0.8); k.sfx('clash_s', 0.4 + lap * 0.08, 0.6); k.puff(x - 34, -70, true); k.puff(x + 34, 70, true); k.shake(1.5 + lap); k.blood(V.x + q.rx, V.y - 26, 4, c > 0 ? 0 : PI); } });      // round, and round, and he with you
+      q = grip(S, sc, { rx: -from * 6, ry: -26, ux: -from * 0.98, uy: -0.16, ox: -from * 8, oy: 32 }); q.hold = true; k.halt(P); k.play(P, 'graspwrist', 0.1, 1, 2); k.sfx('clang', 0.6, 1); k.hold(0.07); eye(S, 2, V.x - from * 12, 14); k.play(V, 'crouchland', 0.2, 0, 1); yield* T.close(S, q, 0.34, 0.46);      // it stops you as a wall would
+      k.play(P, 'hurl', 0.24, 0, 2); k.go(V, V.x - from * 12, 0.26, k.eIO); yield* heave(S, q, 0.44, 0.2, -from); eye(S, 1.5, V.x, 8); k.play(V, 'whirl'); k.play(P, 'sprint'); x = V.x; q.oy = 40; k.halt(V);
+      yield* run(0.8, function (u) { a = u * u * PI * 5; var c = M.cos(a) * -from; q.rx = c * 6; q.ux = c * 0.96; q.uy = -0.28; q.ox = c * 5; q.o = 0.38 + 0.3 * u; q.shake = u; V.flip = c > 0; P.flip = M.sin(a) * -from > 0; if (M.floor(a / PI) > lap) { lap = M.floor(a / PI); k.sfx('whoosh_f', 0.6 + lap * 0.14, 0.8); k.sfx('clash_s', 0.4 + lap * 0.08, 0.6); k.puff(x - 34, -70, true); k.puff(x + 34, 70, true); k.shake(1.5 + lap); k.blood(V.x + q.rx, V.y - 26, 4, c > 0 ? 0 : PI); } });      // round, and round, and he with you
       q.ux = -0.96; q.rx = -6; q.ox = -5; P.flip = true; V.flip = false; S.st.top = 'p'; yield* tear(S, sc, q, left, -1); if (!left) return; P.y = 0; P.airborne = false; k.play(P, 'skid'); P.flip = false; P.skid = 0.5; P.trail = 0.2; k.go(P, V.x - 50, 0.4, k.eOut); k.play(V, 'spin', 0.2); k.go(V, V.x + 20, 0.34, k.eOut); eye(S, 1.5, x - 16, 7); yield 0.2; V.flip = true; k.play(V, 'slam', 0.3, 1, 4); lies(S); yield 0.22;
     }
   };
+  T.lands = lands; T.told = told; T.both = both; T.knock = knock; T.split = split; T.PULL = PULL; T.LAST = { tree: lastOne };
+  T.pk = { grip: grip, heave: heave, tear: tear, gout: gout, falls: falls, lies: lies, stands: stands };
   R.HuntMoves.pull = function* (S, sc, b, left) {
     var k = S.kit, P = S.P, V = S.V; R.HuntMoves.free(S); T.clean(S); S.busy = true; P.free = V.free = true; k.halt(P); k.halt(V); P.y = V.y = 0; P.airborne = V.airborne = false; P.land = V.land = ''; S.held = false; S.n = (S.n || 0) + 1; S.w = 9;
     try {
-      yield* (PULL[b] || PULL.S)(S, sc, left);
+      yield* T.pull(S, b)(S, sc, left);
       if (left) { yield 0.06; sc.shed(); k.sfx('clang', 0.8, 0.8); k.shake(2); P.y = 0; P.airborne = false; k.play(P, 'crouchland', 0.2, 2, 3); yield 0.16; k.play(V, 'getup7', 0.4, 0, 4); V.down = false; yield 0.34; }      // he is on his hands. Then he is not
-      else { sc.shed(); yield* lastOne(S, sc); }
+      else { sc.shed(); yield* T.lastOne(S)(S, sc); }
     } finally { b = left ? null : S.stands; T.clean(S); S.stands = null; if (b) mark(S, b.life, b.fn).at = b.at; k.halt(P); k.halt(V); P.y = V.y = 0; P.airborne = V.airborne = false; P.land = V.land = ''; }
     yield* R.HuntMoves.done(S, left ? undefined : false);
   };
 
-  ['h_road', 'h_city', 'h_dark'].forEach(function (n) { T.addTo(n); });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
