@@ -27,7 +27,7 @@
     });
   }
   // long scratches out of one point: the picture of a hit
-  function rays(g, c, x, y, r, n) { for (var i = 0, a, q; i < n; i++) { a = i / n * 2 * PI + noise(i) * 0.12; q = r * (0.8 + noise(i + 5) * 0.7); poly(g, c, [x + cos(a) * q, y + sin(a) * q, x + cos(a - 0.035) * 420, y + sin(a - 0.035) * 420, x + cos(a + 0.035) * 420, y + sin(a + 0.035) * 420]); } }
+  function rays(g, c, x, y, r, n) { for (var i = 0, a, q, w; i < n; i++) { a = (i + noise(i * 3) * 1.5) / n * 2 * PI; q = r * (0.7 + noise(i + 5) * 1.6); w = 0.008 + noise(i + 11) * noise(i + 2) * 0.13; poly(g, c, [x + cos(a) * q, y + sin(a) * q, x + cos(a - w) * 420, y + sin(a - w) * 420, x + cos(a + w) * 420, y + sin(a + w) * 420]); } }
   function streaks(g, c, n, off, a, len) { for (var i = 0, x, y, v; i < n; i++) { v = 0.6 + noise(i + 3); if (a) { x = noise(i + 20) * 190 - 5; y = ((noise(i) * 460 - off * v) % 460 + 460) % 460 - 50; box(g, c, x, y, v > 1.3 ? 2 : 1, len * v); } else { y = noise(i + 20) * H; x = ((noise(i) * 280 - off * v) % 280 + 280) % 280 - 50; box(g, c, x, y, len * v, v > 1.3 ? 2 : 1); } } }
   // the picture stands still: sec by the clock on the wall
   function stop(X, sec) { fl = 1; X.k.hold(sec || 0.2); }
@@ -192,7 +192,7 @@
   add('r', 5, 6, 'F', 'hang', function* (X) {
     var P = X.P, V = X.V, k = X.k, bend = 0, px = 40, py = 0, vx = 134, ph = 0, t0 = G.time(), u3 = 0; k.play(P, 'dangle', 0.2); k.play(V, 'onstring'); sfx('clang', 0.4, 1); sfx('gust', 0.5, 0.8);
     X.page(function (g, h, f) {
-      var i, y = round(h * 0.4), t = G.time() - t0, x, q; box(g, f ? RED : INK, -20, -20, 220, h + 40); disc(g, f ? WHITE : RED, 110, y + 150, 62); if (!f) for (i = 0; i < 9; i++) box(g, INK, 30, y + 110 + i * i * 2.3, 160, 2 + i); streaks(g, f ? INK : G1, 30, t * 220, 1, 30); if (f) rays(g, INK, 134, y + 20, 50, 26);
+      var i, y = round(h * 0.4), t = G.time() - t0, x, q; box(g, f ? RED : INK, -20, -20, 220, h + 40); disc(g, WHITE, 110, y + 150, 62); if (!f) for (i = 0; i < 9; i++) box(g, i % 3 ? G3 : INK, 60 + noise(i) * 60, y + 100 + noise(i + 4) * 100, 12 + noise(i + 7) * 40, 1 + i % 2); streaks(g, f ? INK : G1, 30, t * 220, 1, 30); if (f) rays(g, INK, 134, y + 20, 50, 26);
       poly(g, G1, [-20, -20, 22, -20, 14, y - 40, 24, y + 10, 10, y + 90, 18, h + 30, -20, h + 30]); for (i = 0; i < 14; i++) scratch(g, i % 3 ? G2 : PAPER, 2, i * 30, 16 + noise(i) * 6, i * 30 + 16, 2, i * 3);      // the wall it is stuck in
       function by(x) { q = clamp((x - 10) / 150, 0, 1); return y + bend * q * q; } for (i = 8; i < 168; i++) { x = i; q = i > 156 ? (168 - i) / 12 : 1; box(g, INK, x, by(x) - 6 * q - 1, 1, 12 * q + 2); box(g, WHITE, x, by(x) - 5 * q, 1, 10 * q); box(g, G2, x, by(x) + 1, 1, 4 * q); }
       if (ph < 3) body(g, V, vx, by(vx) + 92, 2, { f: 1, r: sin(t * 3) * 0.12 }); else body(g, V, vx + u3 * 10, by(vx) - 14 - 84 * sin(u3 * 2.2), 2, { f: 1, r: -u3 * 5 });
@@ -265,9 +265,9 @@
   add('p', 3, 4, 'S', 'haul', function* (X) {
     var P = X.P, V = X.V, k = X.k, off = 0, hx = -120, shut = 0, px = 84, ph = 0, j = 0, dy = 0; k.play(P, 'sprint'); sfx('dash'); sfx('hunt_breath', 1, 1);
     X.page(function (g, h, f) {
-      var y = round(h * 0.6), i, x, s, q; box(g, f ? RED : ph === 2 ? INK : PAPER, -20, -20, 220, h + 40); if (f) rays(g, WHITE, 60, y - 60, 60, 24);
-      if (ph < 2) { G.sun(g, RED, 140, y - 90, 30); streaks(g, G3, 24, off * 2, 0, 30); box(g, INK, 0, y, 180, 1); G.ground(g, y, G3, off, 18, 110); for (i = 0; i < 6; i++) { x = ((i * 44 - off * 1.2) % 264 + 264) % 264 - 40; sword(g, x, y + 20 + (i % 3) * 22, PI / 2 + (noise(i) - 0.5) * 0.5, 30, WHITE, INK, INK, 2); } body(g, P, px, y, 2.2, { l: WHITE }); }
-      else { body(g, V, 128, y + 90, 6, { f: 1, l: f ? WHITE : G2 }); body(g, P, 46, y - 6 + dy, 3, { l: PAPER, r: -0.2 }); if (f) sword(g, 30, y - 60, PI, 36, WHITE, INK, INK, 3); }
+      var y = round(h * 0.6), i, x, s, q; box(g, f ? RED : PAPER, -20, -20, 220, h + 40); if (f) rays(g, WHITE, 60, y - 60, 60, 24);
+      if (ph < 2) { G.sun(g, INK, 140, y - 90, 30); streaks(g, G3, 24, off * 2, 0, 30); box(g, INK, 0, y, 180, 1); G.ground(g, y, G3, off, 18, 110); for (i = 0; i < 6; i++) { x = ((i * 44 - off * 1.2) % 264 + 264) % 264 - 40; sword(g, x, y + 20 + (i % 3) * 22, PI / 2 + (noise(i) - 0.5) * 0.5, 30, WHITE, INK, INK, 2); } body(g, P, px, y, 2.2, { l: WHITE }); }
+      else { box(g, INK, 0, y + 34, 180, 2); G.ground(g, y + 34, G3, 0, 18, 110); body(g, V, 122, y + 34, 3.2, { f: 1, l: f ? WHITE : PAPER }); body(g, P, 44, y + 4 + dy * 0.34, 2.6, { l: f ? INK : PAPER, r: -0.2 }); if (f) sword(g, 30, y - 40, PI, 36, WHITE, INK, INK, 3); }
       if (ph < 2) {                                                                        // four fingers and a thumb, as long as you are
         x = hx; s = y - 46; poly(g, INK, [x - 160, s - 46, x + 10, s - 34, x + 30, s - 8, x + 26, s + 34, x - 6, s + 48, x - 160, s + 80]); for (i = 0; i < 5; i++) scratch(g, RED, x - 90 + i * 9, s - 42 + i, x - 104 + i * 9, s + 62, 5, i * 5);      // the wraps round it
         for (i = 0; i < 4; i++) { q = s - 30 + i * 19; bar(g, INK, x + 18, q, x + 52, q - 6 + i * 2, 15); bar(g, INK, x + 52, q - 6 + i * 2, x + 52 + 24 * (1 - shut * 1.3), q + 4 + shut * 12, 12); bar(g, G2, x + 22, q - 5, x + 50, q - 11 + i * 2, 2); box(g, WHITE, x + 48, q - 12 + i * 2, 5, 3); } bar(g, INK, x, s + 40, x + 44, s + 58 - shut * 20, 15);

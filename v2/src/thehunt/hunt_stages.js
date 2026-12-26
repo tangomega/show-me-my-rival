@@ -6,11 +6,11 @@
   R.HuntStages = [
     { id: 'road', name: 'THE ROAD', set: 'h_road', rule: { swords: 2, hp: 11 }, film: [0, 3, 1, 2], pay: { n: [2, 0, 1, 3], until: 7 }, music: 'hunt1',
       card: ['HIT BY GUARD? THEN YOUR GUARD TURNS RED.', 'ONLY RED PULLS OUT A SWORD.'] },
-    { id: 'city', name: 'THE CITY', set: 'h_city', rule: { swords: 3, hp: 13, road: 2, learn: true }, film: [3, 1, 2, 0], pay: { n: [1, 0, 3, 2], until: 8 }, music: 'hunt2',
-      card: ['RUN AND HE MISSES. BUT YOUR RED IS GONE.', 'IF YOU WAIT, HE HITS HARDER.'] },
-    { id: 'hands', name: 'BARE HANDS', set: 'h_hands', rule: { swords: 2, hp: 15, grip: true, learn: true }, bare: true, film: [4, 5], pay: { n: [4, 5], until: 15, bare: true }, music: 'hunt3',
+    { id: 'city', name: 'THE CITY', set: 'h_city', rule: { swords: 3, hp: 16, road: 2, arm: 2, learn: true }, film: [3, 1, 2, 0], pay: { n: [1, 0, 3, 2], until: 8 }, music: 'hunt2',
+      card: ['HIT HIM, AND HE GETS THAT BLOW IN RED: 2 HARDER.', 'RUN, AND HE MISSES.'] },
+    { id: 'hands', name: 'BARE HANDS', set: 'h_hands', rule: { swords: 2, hp: 18, grip: true, arm: 2, learn: true }, bare: true, film: [4, 5], pay: { n: [4, 5], until: 15, bare: true }, music: 'hunt3',
       card: ['RED THROWS HIM DOWN.', 'THEN ANY BLOW PULLS A SWORD.'] },
-    { id: 'dark', name: 'THE DARK', set: 'h_dark', rule: { swords: 2, hp: 13, road: 2, dark: true, only: true, learn: true }, film: [2, 1, 3, 0], pay: { n: [0, 3, 2, 1], until: 8 }, music: 'hunt4',
+    { id: 'dark', name: 'THE DARK', set: 'h_dark', rule: { swords: 2, hp: 16, road: 2, arm: 2, dark: true, only: true, learn: true }, film: [2, 1, 3, 0], pay: { n: [0, 3, 2, 1], until: 8 }, music: 'hunt4',
       card: ['TWO OF HIS BLOWS ARE HIDDEN.', 'ONLY THE LAST ONE THAT HIT YOU IS RED.'] },
     { id: 'turn', name: 'THE HUNT TURNS', set: 'h_turn', rule: { swords: 6, both: 6, hold: 0.5, learn: true }, film: [], pay: null, music: 'hunt5',
       card: ['RED PUTS A SWORD IN. HIS TOO.', 'WHOEVER IS HIT GETS THAT BLOW IN RED.'] }

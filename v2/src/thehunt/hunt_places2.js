@@ -206,7 +206,7 @@
     var p = PL.part % 3, l = TOWN[p], m = MARK[p], i, q, c = v.cx, y0 = v.fy + 20, x, y, u = broke(1), w = broke(2), done = false, a = v.fy, k, t;
     warm(v, 'city', houses);
     if (a > 360) box(g, INK, 0, 0, 180, a - 359); tile(g, once('air', air), -c * 0.05 - p * 120, a - 360);
-    x = 104 - c * 0.08; y = a - 58; K.disc(g, WHITE, x, y, 23, 4); K.disc(g, RED, x, y, 17, 5); for (i = 0; i < 4; i++) box(g, i & 1 ? DARK : PAPER, x - 17 + noise(i) * 14, y - 9 + i * 6, 8 + noise(i + 3) * 12, 1);
+    x = 104 - c * 0.08; y = a - 58; K.disc(g, WHITE, x, y, 23, 4); K.disc(g, INK, x, y, 17, 5); for (i = 0; i < 4; i++) box(g, i & 1 ? S2 : PAPER, x - 17 + noise(i) * 14, y - 9 + i * 6, 8 + noise(i + 3) * 12, 1);
     for (i = 0; i < l.length; i++) {
       q = l[i]; if (!done && q[0] > m[0]) { done = true; x = m[1] - c * m[0]; felled(g, [0, 0, m[2], m[3], m[4], 1], x, y0, 0.3, u, 1); if (u > 0 && u < 1) for (k = 0; k < 12; k++) box(g, k & 1 ? INK : S2, x + noise(k) * 50, y0 - m[4] * 0.66 + u * u * 120 * noise(k + 4), 4, 3); }
       if (q[0] === 0.7 && !t) { t = 1; for (k = 0; k < 2; k++) { x = [24, 168][k] + p * 13 - c * 0.3; y = md(v.now * (15 + k * 6), 256); g.save(); g.beginPath(); g.rect(-14, a - 330, 208, 330 - [96, 70][k]); g.clip(); q = once('smoke' + k, function () { return smoke(k); }); if (y > 0) put(g, q, x - 32, a - 70 - y); put(g, q, x - 32, a - 326 - y); g.restore(); } q = l[i]; tile(g, once('haze', haze), -c * 0.4 - v.now * 3, a - 100); }

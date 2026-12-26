@@ -56,7 +56,7 @@
   // ---------------------------------------------------------------- the city that runs past
   function back(g, q) {
     if (q.fl > 0) { box(g, RED, 0, 0, 180, q.H); return; }
-var y = q.H * q.low - q.y * 0.6; SH.page(g, 'noon'); SH.tile(g, 'mist', q.t * 60 + q.x * 0.05, 0); disc(g, RED, 126, q.H * q.low - 60, 21, 5);
+var y = q.H * q.low - q.y * 0.6; SH.page(g, 'noon'); SH.tile(g, 'mist', q.t * 60 + q.x * 0.05, 0); disc(g, INK, 126, q.H * q.low - 60, 21, 5);
     SH.strip(g, 'far', q.x * 0.1, y + 30 * q.z); SH.strip(g, 'town', q.x * 0.28, y + 60 * q.z); U.box(g, INK, 0, y + 60 * q.z - 1, 180, q.H);
     var i, x; for (i = 0; i < 9; i++) { x = ((noise(i + 7) * 300 + -q.x * 1.8 * (0.6 + i % 3 * 0.3)) % 300 + 300) % 300 - 60; box(g, i % 3 ? G3 : INK, x, noise(i + 21) * q.H * q.low, 24 + i % 4 * 14, 1); }      // the air itself
   }
@@ -332,7 +332,7 @@ var y = q.H * q.low - q.y * 0.6; SH.page(g, 'noon'); SH.tile(g, 'mist', q.t * 60
     if (!q) q = A.body = { w: w, v: k.actor(w, 0, true), p: k.actor(S.P.who, 0, false) }; n = (n - 1) % 3; k.pose(q.v, 'stand', 0); k.pose(q.p, n === 2 ? 'guard' : 'hit', n === 2 ? 1 : 0);
     sfx(bare ? 'whoosh_s' : 'whoosh_f', 0.45, 1); sfx('mind', 0.35, 1); sfx('hunt_silence', 1, 1); if (!bare) sfx('cut_big', 1.5, 0.7); HM.buzz([60]);
     function fig(g, a, x, y, z, line, c, turn, flip) { var i; a.flip = flip; for (i = 0; i < 5; i++) { g.save(); g.translate(M.round(x + [2, -2, 0, 0, 0][i]), M.round(y + [0, 0, 2, -2, 0][i])); g.scale(z, z); if (turn) { g.translate(0, -24); g.rotate(turn); g.translate(0, 24); } R.Art.live7(g, a, 0, 0, st.clock, i < 4 ? 1 : c === null ? 0 : 1, i < 4 ? line : c); g.restore(); } }
-    st.wild = function (g) {
+    SH = R.HuntSheets; st.wild = function (g) {
       var e = R.Engine.time, u, top = L.top + L.topH, h = L.y - top, i, y, x; t += M.max(0, e - l); l = e; if (t > 0.42 || S.busy || !sc.picking || sc.choice !== null) { st.wild = null; return false; } u = eOut(clamp(t / 0.12, 0, 1)); g.imageSmoothingEnabled = false;
       if (n === 0) {                                                       // from behind: his mask at your cheek, his steel past your ear
         box(g, INK, 0, 0, 180, 400); for (i = 0; i < 12; i++) box(g, i % 4 ? G1 : RED, noise(i) * 200 - 30, top + noise(i + 5) * h, 40 + noise(i + 2) * 60, 1 + i % 2); y = top + h * 0.6;

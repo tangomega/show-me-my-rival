@@ -25,9 +25,10 @@
       if (F.over && F.over.both) return 'BOTH FALL. HE GETS UP';
       if (r.won === 'x') return 'BOTH ' + a + (has(r, 'sword') ? has(r, 'stab') ? '. A SWORD IN EACH' : '. A SWORD IN HIM' : has(r, 'stab') ? '. A SWORD IN YOU' : '. IT IS RED FOR BOTH NOW');
       s = r.won === 'p' ? 'YOUR ' + a + ' BEATS ' + b : 'HIS ' + b + ' BEATS ' + a; if (F.over) return s;
-      return s + (r.won === 'p' ? has(r, 'sword') ? '. A SWORD IN HIM' : has(r, 'arm') ? '. HIS ' + k + ' IS RED NOW' : '. IT WAS WHITE: NO SWORD' : has(r, 'stab') ? '. A SWORD IN YOU' : has(r, 'open') ? '. YOUR ' + k + ' IS RED NOW' : '. IT WAS WHITE: NO SWORD');
+      return s + (r.won === 'p' ? has(r, 'sword') ? '. A SWORD IN HIM' : r.was && r.was.his.indexOf(r.r) >= 0 ? '. YOU STOP HIS RED BLOW' : has(r, 'arm') ? '. HIS ' + k + ' IS RED NOW' : '. IT WAS WHITE: NO SWORD' : has(r, 'stab') ? '. A SWORD IN YOU' : has(r, 'open') ? '. YOUR ' + k + ' IS RED NOW' : '. IT WAS WHITE: NO SWORD');
     }
     s = r.same ? 'BOTH ' + a + (r.won === 'p' ? ': RED WINS' : ': WHITE LOSES') : r.won === 'p' ? 'YOUR ' + a + ' BEATS ' + b : 'HIS ' + b + ' BEATS ' + a; if (F.over) return s;
+    if (r.won === 'p' && has(r, 'arm') && !has(r, 'hold')) return s + '. HIS ' + k + ' TURNS RED';
     if (r.won === 'p') return s + (has(r, 'sword') ? has(r, 'hold') ? '. SWORD OUT, AND HE STAYS DOWN' : '. A SWORD COMES OUT' : has(r, 'hold') ? '. HE IS DOWN' : r.back > 0 ? '. HIS HIT IS SMALL AGAIN' : r.heal ? '. +1 HEALTH' : '. HE FEELS NOTHING');
     return s + (has(r, 'loose') ? '. HE IS UP AGAIN' : F.only && has(r, 'forgot') ? '. ONLY ' + k + ' IS RED NOW' : has(r, 'open') ? F.p.hand[r.k] ? '. YOUR ' + k + ' IS RED NOW' : '. ' + k + ' IS RED IN YOUR NEXT HAND' : '. YOU LOSE ' + r.dmg);
   };
@@ -35,15 +36,16 @@
   U.waited = function (q) { return q.arms ? 'YOU WAITED. HIS ' + NAME[q.arms] + ' IS RED NOW' : q.dulls ? 'YOU WAITED. YOUR ' + NAME[q.dulls] + ' TURNS WHITE' : 'YOU WAITED. HE HITS HARDER'; };
   // The one sentence that matters while you choose, or none: { s, at: a kind the arrow points at }. first(id): true once in a lifetime
   U.say = function (F, first) {
-    var N = R.Hunt, y = N.knows(F), s = N.sit(F), q, k = F.both ? null : KS.filter(function (z) { return N.isOpen(F, z) && F.p.hand[z] > 0; })[0], DOES = { S: 'STRIKES', G: 'GUARDS', F: 'FEINTS' };
+    var N = R.Hunt, y = N.knows(F), s = N.sit(F), q, k = F.both ? null : KS.filter(function (z) { return N.isOpen(F, z) && F.p.hand[z] > 0; })[0], DID = { S: 'STRUCK', G: 'GUARDED', F: 'FEINTED' }, WHEN = { open: 'ON NEW BLOWS', hurt: 'ONCE HIT', hit: 'AFTER HIS HIT' };
     if (k && !F.held && first('red')) return { s: 'THIS HURTS HIM NOW', at: k };
     if (F.held) return { s: 'HE IS DOWN. LAND ANY BLOW' };
+    if (F.arm && hurts(F) && first('hisred')) return { s: 'HIS RED HITS ' + F.arm + ' HARDER', hot: true };
     if (F.both && F.mine === 1) return { s: F.swords === 1 ? 'IF BOTH FALL, HE WINS' : 'ONE MORE SWORD ENDS YOU', hot: true };
     if (F.both && F.swords === 1) return { s: 'ONE MORE SWORD ENDS HIM' };
     if (F.both && F.turn === 0) return { s: 'SIX SWORDS IN ONE BODY END IT' };
-    if (y) return { s: 'HE EXPECTS YOUR ' + NAME[y.k], hot: true };
+    if (y) return { s: 'HE EXPECTS ' + NAME[y.k] + '. OFTEN: ' + NAME[N.ANS[y.k]], hot: true };
     q = N.known(F).filter(function (z) { return z.sit === s; })[0];
-    if (q && F.r.hand[q.k]) return { s: F.shy === s ? 'HE OFTEN ' + DOES[q.k] + ' NOW. A TRAP?' : 'NOW HE OFTEN ' + DOES[q.k] + ': ' + q.n + ' OF ' + q.of };
+    if (q && F.r.hand[q.k]) return { s: WHEN[s] + ' HE ' + DID[q.k] + ' ' + q.n + ' OF ' + q.of };
     if (!F.both && F.up >= 3 && F.res === 'r' && first('row')) return { s: 'EACH HIT IN A ROW IS BIGGER' };
     return null;
   };
@@ -86,6 +88,8 @@
   }
   U.pic = pic;
 
+  // What a red blow of his takes on top, if he holds one
+  function hurts(F) { return F.arm && !F.held && KS.some(function (k) { return F.his.indexOf(k) >= 0 && R.Hunt.seen(F)[k] > 0; }) ? F.arm : 0; }
   // ------------------------------------------------------------------ above
   U.top = function (g, sc) {
     var D = R.D, S = R.Soot, L = U.layout(), F = sc.view, y = L.top, i, k, x, n, m, h = R.Hunt.seen(F), a, w, hot, wait; S.slab(g, 0, y + L.topH, false);
@@ -93,13 +97,13 @@
       S.head(g, 'p', 8, y + 10); T(g, 'YOU', 16, y + 4, BONE); for (i = 0; i < F.mineAll; i++) { a = i < F.mineAll - F.mine; sword(g, 38 + i * 7, y + 1, a ? WHITE : DEEP, a ? HOT : DEEP); }
       S.head(g, 'r', 172, y + 11); T(g, 'HIM', 164, y + 4, BONE, 'right'); for (i = 0; i < F.all; i++) { a = i < F.all - F.swords; sword(g, 139 - i * 7, y + 1, a ? WHITE : DEEP, a ? HOT : DEEP); }
     } else {
-      S.head(g, 'p', 8, y + 10); m = M.max(F.max, F.hp); w = M.min(6, M.floor(76 / m)); a = F.hp - R.Hunt.weight(F);
-      for (i = 0; i < m; i++) D.rect(g, 16 + i * w, y + 2, w - 1, 8, i >= F.hp ? i < sc.lag ? RED : DEEP : i >= a && sc.picking && on(0.7) ? RED : WHITE);
+      S.head(g, 'p', 8, y + 10); m = M.max(F.max, F.hp); w = M.min(6, M.floor(76 / m)); a = F.hp - R.Hunt.weight(F); n = a - hurts(F);
+      for (i = 0; i < m; i++) D.rect(g, 16 + i * w, y + 2, w - 1, 8, i >= F.hp ? i < sc.lag ? RED : DEEP : i >= a && sc.picking && on(0.7) ? RED : i >= n && sc.picking && on(0.7) ? ASH : WHITE);
       T(g, 'PULL OUT', 173 - F.all * 7, y + 4, GREY, 'right'); for (i = 0; i < F.all; i++) sword(g, 177 - F.all * 7 + i * 7, y + 1, i < F.swords ? WHITE : DEEP, i < F.swords ? HOT : DEEP);
     }
     y += 17; T(g, 'HE HOLDS', 3, y + 4, GREY); wait = F.both && sc.clockLeft < 1 ? KS.filter(function (q) { return F.r.hand[q] > 0 && F.his.indexOf(q) < 0; })[0] : null;
     for (i = 0; i < 3; i++) {
-      k = KS[i]; x = 60 + i * (F.dark ? 33 : 40); n = h[k]; hot = F.both && F.his.indexOf(k) >= 0 && F.r.hand[k] > 0;
+      k = KS[i]; x = 60 + i * (F.dark ? 33 : 40); n = h[k]; hot = F.his.indexOf(k) >= 0 && F.r.hand[k] > 0;
       if (hot) red(g, x - 5, y - 1, 39, 14, i); else if (wait === k) D.rect(g, x - 4, y + 12, M.round(36 * M.max(0, 1 - sc.clockLeft)), 2, RED);      // the red that comes over it while you wait
       S.sign(g, k, x, y + 1, 11, !n ? DEEP : hot ? WHITE : BONE); if (n > 2) { D.rect(g, x + 14, y + 2, 2, 8, BONE); S.cuts(g, x + 18, y + 2, 2, 8, BONE, DEEP, 2); } else S.cuts(g, x + 15, y + 2, n, 8, hot ? WHITE : BONE, DEEP, 3);
     }
@@ -122,15 +126,15 @@
     else if (F.hp < F.max + 4) { T(g, '+1', x + 5, y + 2, c); D.rect(g, x + 7, y + 11, 6, 8, c); D.rect(g, x + 8, y + 12, 4, 6, WHITE); }
   }
   function row(g, F, q, x, y, ink, card) {
-    var D = R.D, S = R.Soot, h = R.Hunt.seen(F), i, z, X, n, hot, c; T(g, q[0], x + 4, y + 2, ink ? BONE : DEEP);
+    var D = R.D, S = R.Soot, h = R.Hunt.seen(F), i, z, X, n, hot, c; T(g, q[0], x + 6, y + 2, ink ? BONE : INK);
     for (i = 0; i < q[1].length; i++) {
-      z = q[1][i]; X = x + 35 + i * 10; n = h[z]; hot = q[0] !== 'BEATS' && F.both && F.his.indexOf(z) >= 0 && F.r.hand[z] > 0; c = n || h.q ? ink ? WHITE : INK : ink ? GREY : P.bone[2];
+      z = q[1][i]; X = x + 35 + i * 10; n = h[z]; hot = q[0] !== 'BEATS' && F.his.indexOf(z) >= 0 && F.r.hand[z] > 0; c = n || h.q ? ink ? WHITE : INK : ink ? GREY : P.bone[2];
       if (hot) { D.rect(g, X, y - 1, 10, 14, RED); D.rect(g, X - 1, y, 12, 12, RED); c = WHITE; }
       S.sign(g, z, X, y, 9, c); if (n) pips(g, X + (n > 2 ? 0 : 2), y + 10, n, c, 2, 2); else if (h.q) T(g, '?', X + 3, y + 7, ink ? BONE : DEEP); else D.line(g, X - 1, y - 1, X + 9, y + 9, ink ? HOT : RED, 1);
     }
   }
   U.hand = function (g, sc) {
-    var D = R.D, S = R.Soot, L = U.layout(), F = sc.view, bs = rects(L, F), i, j, b, n, dn, hot, y, z, s, q, dy = sc.slide || 0, fg, w = R.Hunt.weight(F), x, dull, at = null, u;
+    var D = R.D, S = R.Soot, L = U.layout(), F = sc.view, bs = rects(L, F), i, j, b, n, dn, hot, y, z, s, q, dy = sc.slide || 0, fg, w = R.Hunt.weight(F), x, dull, at = null, u, e, o;
     g.save(); if (dy) g.translate(0, dy);
     S.slab(g, L.y + 1, 400, true); q = sc.strip; dull = F.both && sc.clockLeft < 1 && !KS.some(function (k) { return F.r.hand[k] > 0 && F.his.indexOf(k) < 0; }) ? KS.filter(function (k) { return F.p.hand[k] > 0 && R.Hunt.isOpen(F, k); })[0] : null;
     for (i = 0; i < 3; i++) {
@@ -152,8 +156,8 @@
     if (!F.both) {
       x = F.roadMax ? 108 : 2;
       if (F.roadMax) { i = F.road > 0 && !F.held; dn = sc.pressed === 'run' && i; S.paper(g, 1, L.more + (dn ? 1 : 0), 106, L.moreH, 50, { kind: dn ? 2 : i ? 0 : 1, deep: 1.6 }); fg = dn ? BONE : i ? INK : DUST; y = L.more + 5 + (dn ? 1 : 0); T(g, 'RUN', 7, y, fg); if (F.road) S.cuts(g, 29, y - 1, F.road, 9, fg, i ? ASH : DEEP, 3); s = F.held ? 'NOT NOW' : !F.road ? 'NO MORE' : F.open.length ? 'LOSE RED' : 'NEW BLOWS'; T(g, s, 102, y, i && F.open.length ? dn ? HOT : DARKRED : fg, 'right'); }
-      s = w >= F.hp ? 'KILLS' : ''; n = R.Font.width('HIS HIT') + 4 + (s ? R.Font.width(s) : 0); i = s ? 0 : w; j = w > 5 ? 2 : 4; n += i * (j + 1) + (sc.clockLeft < 1 && !s ? j + 1 : 0); if (F.roadMax && s) { T(g, 'HIT KILLS', 144, L.more + 5, HOT, 'center'); }
-      else { y = L.more + 5; x = M.round(x + (179 - x - n) / 2); T(g, 'HIS HIT', x, y, GREY); x += R.Font.width('HIS HIT') + 4; if (s) T(g, s, x, y, HOT); else { pips(g, x, y - 1, w, RED, j, 9); if (sc.clockLeft < 1) { x += w * (j + 1); D.rect(g, x, y - 1, j, 9, DEEP); u = M.round(9 * M.min(1, 1 - sc.clockLeft)); D.rect(g, x, y + 8 - u, j, u, HOT); } } }
+      e = hurts(F); s = w >= F.hp ? 'KILLS' : ''; if (e && !s && w + e >= F.hp) { s = 'KILLS'; o = 'RED'; } else o = 'HIT'; n = R.Font.width('HIS ' + o) + 4 + (s ? R.Font.width(s) : 0); i = s ? 0 : w + e; j = i > 5 ? 2 : 4; n += i * (j + 1) + (sc.clockLeft < 1 && !s ? j + 1 : 0); if (F.roadMax && s) { T(g, o + ' KILLS', 144, L.more + 5, HOT, 'center'); }
+      else { y = L.more + 5; x = M.round(x + (179 - x - n) / 2); T(g, 'HIS ' + o, x, y, GREY); x += R.Font.width('HIS ' + o) + 4; if (s) T(g, s, x, y, HOT); else { pips(g, x, y - 1, w, RED, j, 9); for (i = 0; i < e; i++) { D.rect(g, x + (w + i) * (j + 1), y - 1, j, 9, RED); D.rect(g, x + (w + i) * (j + 1) + 1, y, j - 2, 7, INK); } if (sc.clockLeft < 1) { x += (w + e) * (j + 1); D.rect(g, x, y - 1, j, 9, DEEP); u = M.round(9 * M.min(1, 1 - sc.clockLeft)); D.rect(g, x, y + 8 - u, j, u, HOT); } } }
     }
     g.restore();
   };
@@ -185,7 +189,7 @@
   function six(g, x, y) { var i; for (i = 0; i < 3; i++) { R.Soot.sign(g, KS[i], x + i * 26, y, 12, INK); R.Soot.cuts(g, x + 14 + i * 26, y + 1, 2, 9, INK, ASH, 2); } }
   var PIC = U.PIC = {      // each 160 x 46 around x, from y
     road: function (g, x, y) { pic(g, 'you', x - 74, y + 6, 1.6, RED); R.Soot.sign(g, 'G', x - 51, y, 14, RED); arrow(g, x - 35, y + 24, 16, INK); mini(g, 'G', x - 14, y + 11, 'r'); arrow(g, x + 13, y + 24, 16, INK); pic(g, 'out', x + 36, y + 6, 1.6, RED); },
-    city: function (g, x, y) { var i, n = M.floor(R.Engine.real * 1.6) % 5; R.Soot.you(g, x - 62, y + 18, M.floor(R.Engine.real * 8), true); arrow(g, x - 46, y + 10, 16, INK); six(g, x - 20, y + 4); T(g, 'HIS HIT', x - 50, y + 33, INK); for (i = 0; i < 5; i++) R.D.rect(g, x + i * 9, y + 31, 7, 11, i < 1 + n ? RED : ASH); },
+    city: function (g, x, y) { mini(g, 'S', x - 78, y + 10, 'w'); arrow(g, x - 53, y + 23, 12, INK); mask(g, 2, x / 2 - 18, y / 2 + 7); red(g, x - 20, y + 13, 24, 20, 9); R.Soot.sign(g, 'S', x - 15, y + 16, 14, WHITE); R.D.rect(g, x + 14, y + 4, 1, 40, ASH); R.Soot.you(g, x + 34, y + 34, M.floor(R.Engine.real * 8), true); arrow(g, x + 50, y + 26, 20, INK); },
     hands: function (g, x, y) { mini(g, 'F', x - 78, y + 10, 'r'); arrow(g, x - 53, y + 23, 11, INK); pic(g, 'down', x - 39, y + 8, 1.3, RED); arrow(g, x - 6, y + 23, 11, INK); R.Soot.sign(g, KS[M.floor(R.Engine.real * 2) % 3], x + 9, y + 16, 14, INK); arrow(g, x + 27, y + 23, 11, INK); pic(g, 'lie', x + 43, y + 8, 1.3, RED); },
     dark: function (g, x, y) { var S = R.Soot, i, k = M.floor(R.Engine.real / 0.9) % 3; T(g, 'HE HOLDS', x - 74, y + 3, INK); for (i = 0; i < 4; i++) S.sign(g, 'SGGF'[i], x - 20 + i * 15, y, 12, INK); for (i = 0; i < 2; i++) { R.D.rect(g, x + 42 + i * 15, y - 1, 12, 14, INK); T(g, '?', x + 48 + i * 15, y + 3, WHITE, 'center'); } T(g, 'YOU', x - 74, y + 30, INK); for (i = 0; i < 3; i++) mini(g, KS[i], x - 34 + i * 27, y + 19, i === k ? 'r' : 'w'); },
     turn: function (g, x, y) { mini(g, 'S', x - 78, y + 11, 'r'); arrow(g, x - 52, y + 24, 12, INK); pic(g, 'into', x - 36, y + 6, 1.5, RED); pic(g, 'you', x + 3, y + 6, 1.5, RED); R.D.rect(g, x, y + 4, 1, 40, ASH); g.save(); g.translate(x + 52, y + 24); g.scale(-1, 1); arrow(g, 0, 0, 12, INK); g.restore(); red(g, x + 56, y + 14, 22, 20, 9); R.Soot.sign(g, 'F', x + 60, y + 17, 14, WHITE); },

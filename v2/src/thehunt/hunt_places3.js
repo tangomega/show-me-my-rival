@@ -8,7 +8,7 @@
   'use strict';
   var PL = R.HuntPlace, S = R.Soot; if (!PL || !S || !PL.kit) return;
   var M = Math, PI = M.PI, K = PL.kit, U = PL.pen, HOW = PL.how, box = K.box, bar = K.bar, noise = K.noise, clamp = K.clamp, mix = K.mix, broke = K.broke, bears = K.bears, fl = S.fl, st = S.st, big = S.big1;
-  var T = S.HUES[0], H = S.HUES[1], INK = U.INK, WHITE = U.WHITE, PAPER = U.PAPER, RED = U.RED, DARK = U.DARK, G1 = U.G1, G2 = U.G2, G3 = U.G3, KEEP = {};
+  var Q7 = R.Pal.R7, T = S.HUES[0], H = S.HUES[1], INK = U.INK, WHITE = U.WHITE, PAPER = U.PAPER, RED = U.RED, DARK = U.DARK, G1 = U.G1, G2 = U.G2, G3 = U.G3, KEEP = {};
 
   // ---------------------------------------------------------------- sheets. f(x, y) -> a number of the palette, or -1
   function abgr(c) { var q = R.Pal.rgb[c]; return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }
@@ -64,7 +64,7 @@
       var x = X - n, y = Y - n, r = M.sqrt(x * x + y * y), a = M.atan2(y, x), s = st(X + 40, Y + 9), f = fl(X, Y), b = patch(X, Y, 34, 4), e = SR - 3 + (big(a * 60 + 400, 3, 7) - 0.5) * 9 + (f - 0.5) * 5, up = -y / SR;
       if (r > e) return r < e + 7 && s > 0.8 ? H[3] : -1; if (r > e - 5) return s > 0.4 ? H[3] : H[2];
       if (b > 0.74 - up * 0.3) return b > 0.84 - up * 0.3 ? (s > 0.8 ? H[2] : s > 0.3 ? H[1] : H[0]) : s > 0.6 ? H[3] : s > 0.2 ? H[2] : H[1];                   // soot has settled on it from above
-      if (s < 0.07) return H[1]; if (s < 0.2) return H[3]; return s > 0.9 && b < 0.5 ? H[5] : H[4];
+      if (s < 0.07) return H[1]; if (s < 0.2) return H[2]; return s < 0.55 - up * 1.1 + (b - 0.5) * 0.5 ? H[3] : H[4];
     });
   };
   // three broken gates, one behind the other, or the ribs of something that was once whole. What is left of them bends over the fight
@@ -100,7 +100,7 @@
     put(g, get('ribs'), 90 - v.cx * 0.35 - 210, v.fy - 12 - 288); put(g, get('haze'), 90 - v.cx * 0.7 - 240, v.fy - 12 - 33); put(g, get('floor'), 90 - v.cx - 250, v.fy - 12);
     if (bears(5)) for (i = 0; i < 15; i++) { y = v.fy - 11 + i * i * 0.6; x = 94 - v.cx + (noise(i + 3) - 0.5) * 14; box(g, INK, x - 3 - i, y, 6 + i * 2, 1.2 * i + 2); box(g, RED, x - 1, y, 2, 1.2 * i + 2); }
     for (s = 0; s < 2; s++) for (i = 0; i < n; i++) {                              // the ring: far ones small, near ones large and at the rim of the picture. Every body that lands breaks some
-      a = PI + i / n * 2 * PI; x = 90 + M.cos(a) * 118; z = M.sin(a); if ((z > 0.3) !== !!s) continue; y = v.fy + (z < 0 ? z * 10 - 1 : z * 62 + 4); if (z > 0.25 && M.abs(x - 90) < 74) continue; x -= v.cx * (1 + z * 0.12); if (x < -30 || x > 210) continue;
+      a = PI + i / n * 2 * PI; x = 90 + M.cos(a) * 118; z = M.sin(a); if ((z > 0.3) !== !!s) continue; y = v.fy + (z < 0 ? z * 10 - 1 : z * 62 + 4); if (z > 0.25 && M.abs(x - 90) < 74 || z <= 0.25 && M.abs(x - 90) < 70) continue; x -= v.cx * (1 + z * 0.12); if (x < -30 || x > 210) continue;
       out = i % 5 < v.harm ? broke(1 + i % 5) : 0; lean = (noise(i + 12) - 0.5) * 0.5; if (bears(4)) lean += x < 90 ? -1.2 : 1.2; else if (out > 0) lean = mix(lean, i & 1 ? 1.4 : -1.4, out); sword(g, x, y, (z < 0 ? 44 : 44 + z * 40) * (0.8 + noise(i + 2) * 0.45), lean, i, z > 0.3 ? 3 : 2, 0, i % 3 === 0);
     }
     if (v.harm) { x = 90 - v.cx; for (i = 0; i < 7; i++) bar(g, INK, x, v.fy + 16, x + M.cos(i * 0.9) * 50, v.fy + 16 + M.sin(i * 0.9) * 13, 1); U.poly(g, INK, [x - 24, v.fy + 16, x - 8, v.fy + 11, x + 14, v.fy + 12, x + 26, v.fy + 17, x + 9, v.fy + 22, x - 14, v.fy + 21]); for (i = 0; i < 9; i++) { a = i * 0.7; box(g, i % 3 ? INK : T[3], x + M.cos(a) * (28 + noise(i) * 14), v.fy + 16 + M.sin(a) * 9 - 2, 3 + i % 3, 3); } }      // where he was thrown down
@@ -132,8 +132,8 @@
     var k = c + '.' + m, q = ONE[k], Y, a, i, h, s; if (!q) { Y = R.Scenes.hfight.stage.kit; a = Y.actor('k8', 0, false); Y.play(a, 'stand'); s = R.Art.shed8; R.Art.shed8 = 0; q = ONE[k] = document.createElement('canvas'); q.width = 120; q.height = 90; h = q.getContext('2d'); for (i = 0; i < 9; i++) { h.clearRect(0, 0, 120, 90); R.Art.live7(h, a, 60, 88, i * 0.05, 1, c); } box(h, m, 64, 39, 5, 7); R.Art.shed8 = s; }
     g.save(); g.translate(M.round(x), M.round(y)); g.scale(flip ? -z : z, z); g.drawImage(q, -60, -88); g.restore();
   }
-  // In the dark he is made of something: dark red, a shade for every limb. On a page of its own that is lit he is as black as ever
-  var MASS = new Uint8Array(PL.mass);
+  // In the dark he is made of something: soot, a shade for every limb, and only his cloth is red. On a page of its own that is lit he is as black as ever
+  var MASS = new Uint8Array(PL.mass); MASS[INK] = Q7.steel[1]; MASS[Q7.stone[2]] = Q7.stone[3]; MASS[Q7.stone[4]] = Q7.stone[5]; MASS[DARK] = Q7.stone[2];
   function solid(st, V) { var q = Object.getOwnPropertyDescriptor(V, 'map7'), own = V.map7; V.mass9 = true; Object.defineProperty(V, 'map7', { configurable: true, get: function () { var m = q && q.get ? q.get.call(V) : own; return m === MASS && st.wild ? null : m; }, set: function (m) { if (q && q.set) q.set.call(V, m); own = m; } }); }
   // THE LIGHT KEEPS STILL: 0 none, 2 the large sheet, 3 a scrap on the one who lost. Whatever it is, it stays for HOLD seconds, the large one longer, so there are never more than three changes in one second
   var ROW = null, HOLD = 0.34, now = 0, since = -9, at = 90, who = null, count = 0, PAGE = null, LIT = null, GAP = [0, 0.7, 0.93, 0.56, 0.2, 0.36];
@@ -169,23 +169,23 @@
   MAKE.night = function () {                                                  // the sky is burnt, and the light comes through it in rays that are not whole. The horizon is at y 300, the sun 50 above it
     return paint(300, 312, function (X, Y) {
       var x = X - 150, y = Y - 250, r = M.sqrt(x * x + y * y), a = M.atan2(y, x), s = st(X, Y), f = fl(X, Y), b = big(X, Y, 28), q = big(a * 22 + 90, 3, 1.3, 5), l = big(a * 9 + 50, 7, 1, 6), far = 100 + l * 190;
-      if (r < TR + 16 + f * 12) return s > 0.7 ? H[1] : s > 0.4 ? H[0] : INK; if (q > 0.56 && r < far && b > 0.26) { q = (q - 0.56) * 4 - r / far; return s > 0.62 - q * 0.3 ? (r < 150 ? T[3] : T[2]) : s > 0.3 ? T[1] : INK; }
+      if (r < TR + 16 + f * 12) return s > 0.7 ? T[2] : s > 0.4 ? T[1] : INK; if (q > 0.56 && r < far && b > 0.26) { q = (q - 0.56) * 4 - r / far; return s > 0.62 - q * 0.3 ? (r < 150 ? T[3] : T[2]) : s > 0.3 ? T[1] : INK; }
       return s > 0.72 && b > 0.5 ? T[1] : INK;
     }, true);
   };
   MAKE.white = function () {
     return paint(N0 * 2, N0 * 2, function (X, Y) {
       var x = X - N0, y = Y - N0, r = M.sqrt(x * x + y * y), a = M.atan2(y, x), s = st(X, Y), f = fl(X, Y), b = big(X, Y, 25, 8), e = TR + (big(a * 50 + 300, 3, 6) - 0.5) * 8 + (f - 0.5) * 3, t = big(a * 40 + 200, 5, 2, 2);
-      if (r < e - 4) return s < 0.045 ? T[3] : s < 0.15 && b > 0.45 ? T[4] : s < 0.3 ? T[5] : T[6]; if (r < e + 1.5) return s > 0.12 ? H[4] : H[2]; if (r < e + 3 + t * t * 26 && t > 0.42 && s > 0.3) return s > 0.66 ? H[4] : H[3]; return -1;      // the rim is torn, and pieces of it fly
+      if (r < e - 4) return s < 0.045 ? T[3] : s < 0.15 && b > 0.45 ? T[4] : s < 0.3 ? T[5] : T[6]; if (r < e + 1.5) return s > 0.12 ? T[4] : T[2]; if (r < e + 3 + t * t * 26 && t > 0.42 && s > 0.3) return s > 0.66 ? T[4] : T[2]; return -1;      // the rim is torn, and pieces of it fly
     });
   };
   MAKE.noon = function () { var cv = document.createElement('canvas'), g; cv.width = 300; cv.height = 312; g = cv.getContext('2d', { alpha: false }); g.drawImage(get('night'), 0, 0); g.drawImage(get('white'), 150 - N0, 250 - N0); return cv; };      // one sheet, as long as the sun is whole
-  // the six pieces it breaks into: its angles, a little jagged
-  var WHOLE = [[-2.55, -0.62], [-0.62, 0.35], [0.35, 1.3], [1.3, 2.35], [2.35, 3.2], [3.2, 3.73]];
+  // the four slabs it is cut into: slanted cuts, torn, none through the middle and no two alike
+  var CUT = [-99, -36, 9, 41, 99], TILT = [-0.5, -0.36, -0.5, -0.62, -0.5], SLIDE = [[-0.9, -0.55], [0.75, -0.2], [-0.5, 0.3], [0.9, 0.7]];
   MAKE.wedges = function () {
-    var g = get('white').getContext('2d'), d = new Uint32Array(g.getImageData(0, 0, N0 * 2, N0 * 2).data.buffer); return WHOLE.map(function (l) {
-      var cv = document.createElement('canvas'), h, q, u, x, y, a, r, i, e; cv.width = cv.height = N0 * 2; h = cv.getContext('2d'); q = h.createImageData(N0 * 2, N0 * 2); u = new Uint32Array(q.data.buffer);
-      for (y = -N0; y < N0; y++) for (x = -N0; x < N0; x++) { r = M.sqrt(x * x + y * y); a = M.atan2(y, x); if (a < -2.55) a += 2 * PI; e = (big(r, 3, 7) - 0.5) * 0.2 + 1.3 / (r + 1); i = (y + N0) * N0 * 2 + x + N0; if (a > l[0] + e && a < l[1] + (big(r, 3, 7) - 0.5) * 0.2 - 1.3 / (r + 1)) { u[i] = d[i]; if (u[i] && a > l[1] + (big(r, 3, 7) - 0.5) * 0.2 - 4 / (r + 1)) u[i] = abgr(T[3]); } }
+    var g = get('white').getContext('2d'), d = new Uint32Array(g.getImageData(0, 0, N0 * 2, N0 * 2).data.buffer); return SLIDE.map(function (l, n) {
+      var cv = document.createElement('canvas'), h, q, u, x, y, i, e, a, b; cv.width = cv.height = N0 * 2; h = cv.getContext('2d'); q = h.createImageData(N0 * 2, N0 * 2); u = new Uint32Array(q.data.buffer);
+      for (y = -N0; y < N0; y++) for (x = -N0; x < N0; x++) { e = (big(x + 120, 3, 9) - 0.5) * 9 + (big(x + 90, 7, 3) - 0.5) * 3; a = y - x * TILT[n] - CUT[n] + e; b = CUT[n + 1] + x * TILT[n + 1] - y - e; i = (y + N0) * N0 * 2 + x + N0; if (a > 0 && b > 0) { u[i] = d[i]; if (u[i] && (b < 2.5 && n < 3)) u[i] = abgr(T[3]); } }
       h.putImageData(q, 0, 0); return cv;
     });
   };
@@ -205,18 +205,25 @@
   function lie(X, Y) {
     var i, q, x, y, e, s, f, d; for (i = LIE.length - 1; i >= 0; i--) {
       q = LIE[i]; x = (X - q[0]) / q[2] * q[3]; y = (q[1] - Y) / q[2]; if (x < -30 || x > 44 || y < -5 || y > 36) continue; s = st(X * 2 + i * 9, Y * 2); f = (fl(X + i * 20, Y) - 0.5) * 2;
-      if ((x - 25) * (x - 25) / 15 + (y - 4) * (y - 4) / 10 < 1) return M.abs(x - 26 + y * 0.12) < 1 && (M.abs(y - 6) < 0.8 || M.abs(y - 3) < 0.8) || x < 22 && y < 5 ? 0 : 6;
+      if ((x - 25) * (x - 25) / 15 + (y - 4) * (y - 4) / 10 < 1) return M.abs(x - 26 + y * 0.12) < 1 && (M.abs(y - 6) < 0.8 || M.abs(y - 3) < 0.8) || x < 22 && y < 5 ? 0 : 5;
       e = x < -26 || x > 26 ? 0 : (x < -20 ? 7 + (x + 20) * 0.5 : x < -9 ? 4.5 : x < 2 ? 4.5 + (x + 9) * 0.42 : x < 12 ? 10 : 10 - (x - 12) * 0.42) + f;
-      d = x + 3 + y * 0.16; if (y > e && y < 34) { if (y > 23 && y < 25.2 ? M.abs(d) < 4.6 : M.abs(d) < (y > 25 ? 0.9 : 1.1)) return y > 25 ? 4 : d < 0.4 ? 6 : 3; } if (y < e && y > -1.5) return y > e - 1.3 - 1 / q[2] ? (s > 0.1 ? 6 : 4) : x > 8 && x < 20 && y > 2 && s > 0.3 ? 4 : s > 0.62 ? 3 : s > 0.12 ? 2 : 0;
+      d = x + 3 + y * 0.16; if (y > e && y < 34) { if (y > 23 && y < 25.2 ? M.abs(d) < 4.6 : M.abs(d) < (y > 25 ? 0.9 : 1.1)) return y > 25 ? 3 : d < 0.4 ? 4 : 2; } if (y < e && y > -1.5) return y > e - 1.3 - 1 / q[2] ? (s > 0.1 ? 3 : 2) : x > 8 && x < 20 && y > 2 && s > 0.3 ? 3 : s > 0.62 ? 2 : s > 0.12 ? 1 : 0;
       e = (x - 31) * (x - 31) / 130 + (y - 2) * (y - 2) / 16; if (e < 1.3 && e > 0.72 && f > -0.7) return 3;
     } return -1;
   }
   MAKE.road = function () {
     return paint(500, 260, function (X, Y) {
       var x = X - 250, y = Y - 12, s = st(M.round(X * 0.55), Y * 5), f = fl(X, Y), g = st(X, Y), t, half = 26 + (y + 12) * 1.55 + (big(Y, 4, 7) - 0.5) * 9, d; if (Y < 1) return g > 0.2 ? WHITE : INK; if (y > -3 && (t = lie(x, y)) >= 0) return T[t]; if (y < -1) return s > 0.9 ? T[3] : s > 0.84 ? T[1] : INK;
-      d = M.abs(x) - half; if (M.abs(d) < 2.5 + y * 0.05) return f > 0.25 ? T[s > 0.4 ? 4 : 3] : INK; if (d < 0) return y > 3 && M.abs(M.abs(x) - half * 0.45) < 1.5 + y * 0.05 && f > 0.3 ? T[3] : s > 0.95 ? T[3] : s > 0.88 ? T[1] : INK;
+      d = M.abs(x) - half; if (M.abs(d) < 2.5 + y * 0.05) return f > 0.25 ? T[s > 0.4 ? 3 : 2] : INK; if (d < 0) return y > 3 && M.abs(M.abs(x) - half * 0.45) < 1.5 + y * 0.05 && f > 0.3 ? T[3] : s > 0.95 ? T[3] : s > 0.88 ? T[1] : INK;
       return s > 0.97 ? T[2] : s > 0.9 ? T[1] : INK;
     }, true);
+  };
+  // The light of the sun on the ground under the two of them, calm, so that you see them: its middle at (110, 0), their feet at y 12
+  MAKE.lit = function () {
+    return paint(220, 30, function (X, Y) {
+      var x = M.abs(X - 110), s = st(X, Y * 3), f = fl(X, Y), l = 104 - (Y > 12 ? (Y - 12) * 4.2 : 0) + (big(Y * 6, 2, 9) - 0.5) * 26, q = Y > 15 ? (Y - 15) / 16 : 0; if (x > l || f < q || s < q * 0.8) return -1; if (x > l - 9) return s > 0.5 ? T[4] : -1;
+      return s < 0.08 ? T[3] : s < 0.3 ? T[4] : s < 0.5 ? T[5] : T[6];
+    });
   };
   var BRK = [0, 0, 0, 0], WIND = 0, HAD = null;
   function clear(v, x, r) { return (v.st.p.hidden || M.abs(x - v.st.p.x + v.cx) > r) && (v.st.r.hidden || M.abs(x - v.st.r.x + v.cx) > r); }
@@ -229,20 +236,21 @@
     if (lv) for (i = 0; i < 6 + lv * 5; i++) { x = ((noise(i) * 260 - t * (3 + lv * lv * 2.4 + i % 3 * 3)) % 260 + 260) % 260 - 50; box(g, i % 4 ? T[1] : T[3], x, noise(i + 7) * (hz - 10), 8 + i % 5 * (4 + lv * 2), 1 + (i % 6 === 0 ? 1 : 0)); }
     if (BRK[1] < 0.02) {
       for (i = 0; i < M.min(4, all); i++) { a = [-0.95, -2.2, -1.5, -0.25][i]; x = sx + M.cos(a) * (r + 6); y = sy + M.sin(a) * (r + 6); for (j = 1; j < 7; j++) { u = r + 6 - j * 9; e = a + (noise(i * 7 + j) - 0.4) * 0.05 * (j + 1); X = sx + M.cos(e) * u; Y = sy + M.sin(e) * u; bar(g, INK, x, y, X, Y, j < 3 ? 4 : j < 5 ? 2 : 1); if (j === 3) bar(g, INK, X, Y, sx + M.cos(e + 0.4) * (u - 9), sy + M.sin(e + 0.4) * (u - 9), 1); x = X; y = Y; } }      // the cracks come from above: down where the two of them stand it stays white
-    } else {                                                                 // six pieces round a red heart
-      e = BRK[1]; u = BRK[2]; U.disc(g, DARK, sx, sy, 30 + 24 * u, 5); U.disc(g, RED, sx, sy, 24 + 24 * u + M.sin(t * 5) * 3 * wild, 7); for (i = 0; i < 7; i++) box(g, DARK, sx - 26 + noise(i) * 30, sy - 24 + i * 8, 10 + noise(i + 5) * 24, 1);
-      for (i = 0; i < 6; i++) { l = WHOLE[i]; a = (l[0] + l[1]) / 2; x = e * (5 + noise(i + 4) * 5) + u * (10 + noise(i + 2) * 10) + wild * (12 + 9 * M.sin(t * 1.7 + i * 2)); y = wild * 0.16 * M.sin(t * 1.1 + i * 1.7) + u * (noise(i) - 0.5) * 0.16; g.save(); g.translate(M.round(sx + M.cos(a) * x), M.round(sy + M.sin(a) * x * 0.9)); if (M.abs(y) > 0.01) g.rotate(y); g.drawImage(get('wedges')[i], -N0, -N0); g.restore(); }
-      if (u > 0.1) for (i = 0; i < 22; i++) { a = noise(i) * 6.28 + t * wild * 0.5; x = r * (0.5 + noise(i + 9) * 0.9) + u * 16; box(g, i % 3 ? WHITE : RED, sx + M.cos(a) * x, sy + M.sin(a) * x, 2 + i % 3, 2 + i % 2); }
+    } else {                                                                 // four slabs, and the dark between them
+      e = BRK[1]; u = BRK[2];
+      for (i = 0; i < 4; i++) { l = SLIDE[i]; a = e * 5 + u * 8 + wild * (7 + 5 * M.sin(t * 1.7 + i * 2)); y = wild * 0.1 * M.sin(t * 1.1 + i * 1.7) + u * (noise(i) - 0.5) * 0.1; g.save(); g.translate(M.round(sx + l[0] * a), M.round(sy + l[1] * a)); if (M.abs(y) > 0.01) g.rotate(y); g.drawImage(get('wedges')[i], -N0, -N0); g.restore(); }
+      if (u > 0.1) for (i = 0; i < 22; i++) { a = noise(i) * 6.28 + t * wild * 0.5; x = r * (0.5 + noise(i + 9) * 0.9) + u * 16; box(g, i % 3 ? WHITE : T[4], sx + M.cos(a) * x, sy + M.sin(a) * x, 2 + i % 3, 2 + i % 2); }
     }
     for (i = 0; i < 5; i++) { x = [6, 178, 34, -62, 236][i] - v.cx * 0.22; l = get('tower' + [0, 1, 2, 1, 0][i]); y = wild ? wild * (M.sin(t * 0.8 + i) * 5 - 6) : 0; if (x > -60 && x < 210) put(g, l, x - l.width / 2, hz + 4 - l.height + y); }      // the great ones; at five they, too, come loose
     l = get('road'); X = M.round(90 - v.cx - 250); if (wild < 0.05) put(g, l, X, hz); else for (i = -4; i < 46; i++) { y = M.round(4 * wild * M.sin(i * 0.35 - t * 6) - 2 * wild); j = i * 4 - X; if (j >= 0 && j < 496) { box(g, INK, i * 4, hz + y, 4, 9); g.drawImage(l, j, 0, 4, 260, i * 4, hz + y, 4, 260); } }
+    put(g, get('lit'), sx - 110, hz);
     for (row = 0; row < 4; row++) for (j = -1; j < [30, 20, 9, 6][row]; j++) {     // as far as the eye reaches. The more stand in the two of them, the fewer stand here
       if (noise(j * 7 + row * 13) < all * 0.055) continue; l = [13, 28, 52, 84][row]; x = ((j * [7, 11, 26, 38][row] + noise(j + row * 40) * 9 - v.cx * [0.25, 0.5, 1.15, 1.4][row]) % 210 + 210) % 210 - 15; y = [hz + 2, hz + 8, v.fy + 50, v.fy + 98][row] + noise(j + row * 9) * 5;
-      if (row > 1 && M.abs(x - 90) < 56 || row < 2 && all > 1 && !clear(v, x, 16 + all * 2)) continue; a = (noise(j * 5 + row * 7) - 0.5) * 0.6; if (wild > 0.02 && row < 3) { u = (t * (0.16 + noise(j + 3) * 0.2) + noise(j + row * 17)) % 1; y -= u * wild * (120 + 60 * row); a += u * wild * (noise(j + 8) - 0.5) * 9; if (y < 30) continue; a = ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; }      // at five they leave the ground
+      if (row > 1 && M.abs(x - 90) < 56 || row < 2 && M.abs(x - 90) < 74 || row < 2 && all > 1 && !clear(v, x, 16 + all * 2)) continue; a = (noise(j * 5 + row * 7) - 0.5) * 0.6; if (wild > 0.02 && row < 3) { u = (t * (0.16 + noise(j + 3) * 0.2) + noise(j + row * 17)) % 1; y -= u * wild * (120 + 60 * row); a += u * wild * (noise(j + 8) - 0.5) * 9; if (y < 30) continue; a = ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; }      // at five they leave the ground
       sword(g, x, y, l * (0.8 + noise(j * 3 + row) * 0.45), a, j + 5, row > 2 ? 4 : row > 0 ? 2 : 1, row === 0 ? 3 : row === 1 ? 2 : 0, row > 1 && j % 3 === 0);
     }
     HOW.grooves(g, v, WHITE, G2); HOW.shadow(g, v, P, WHITE, 1.5 * d, all > 5 ? 0.7 : 1.1); HOW.shadow(g, v, V, T[1], 0.8 * d, 0.4); ash(g, v, 20, T[4], T[2], lv > 3);
-    HOW.SUN.x = sx + v.cx; HOW.SUN.y = sy - v.fy; HOW.SUN.r = r; HOW.ink(function (yy, q) { if (yy > -12) { q[0] = q[1] = 0; } else HOW.round(yy, q); }, true);
+    HOW.SUN.x = sx + v.cx; HOW.SUN.y = sy - v.fy; HOW.SUN.r = r; HOW.ink(function (yy, q) { if (yy > 9) { q[0] = q[1] = 0; } else HOW.round(yy, q); }, true);
     if (mine.length && !P.hidden) for (e = P.flip ? -1 : 1, i = 0; i < mine.length; i++) {                                  // yours, while you choose
       l = mine[i]; x = P.x - v.cx + l[0] * e; y = v.fy + P.y - l[1]; a = l[2] * e; u = -l[3]; X = x + a * (l[4] + 7); j = y + u * (l[4] + 7); bar(g, INK, x, y, X, j, 3); bar(g, G3, x, y, x + a * l[4], y + u * l[4], 1); bar(g, WHITE, x + a * (l[4] + 2), y + u * (l[4] + 2), X, j, 2); x += a * l[4]; y += u * l[4]; bar(g, RED, x - u * 3, y + a * 3, x + u * 3, y - a * 3, 1);
     }
