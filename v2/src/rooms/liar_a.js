@@ -58,6 +58,7 @@
 
   function ready(S) {
     var pick = S.pick, up = S.update, set = S.set; now = S.o; cur = S; L.state(S.o); S.o.room = S.o.room || 1; S.mid = S.st.cam.foc = 90; L.go(S, S.o.room); S.P.x = S.P.px = 90 - set.near / 2; S.V.x = S.V.px = 90 + set.near / 2;
+    S.V.alpha = S.P.alpha = 1; S.V.map7 = null;                            // nothing of the last fight's scenes is left on the bodies
     if (S.liar) return; S.liar = true;
     S.pick = function (cell, sd, o) {                                      // only the moves of this room, and never the bare phrases of the first game while there is one
       var all = set.moves, m, i; set.moves = all.filter(function (q) { return !q.rooms || q.rooms.indexOf(S.o.room) >= 0; });
