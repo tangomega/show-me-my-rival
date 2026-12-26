@@ -190,7 +190,7 @@
       var so = { W: sc.rect.w, H: sc.rect.h, pal: R.Pal, place: def.place || {} };
       var lib = R.Beats && R.Beats.stage && !args.plain && !R.Game.plain && def.look;
       if (lib) so.place = def.look;
-      sc.wide = 0; sc.wideK = 0;
+      sc.wide = 0; sc.wideK = 0; sc.floors = null; if (R.Grit) R.Grit.use('');
       sc.stage = lib && def.classic && !args.flat && R.Classic && R.Classic.ready(def.classic) ? R.Classic.stage(sc, def.classic) : lib ? R.Beats.stage(so) : R.Stage0.stage(so);
       if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       if (R.Karma && R.Karma.dress && R.Game.run) R.Karma.dress(sc.stage, R.Game.run.endings);      // his body carries the kills and betrayals so far
@@ -202,7 +202,7 @@
     tapped: function () { if (sc.taps > 0) { sc.taps = 0; return true; } return false; },
     update: function (dt) {
       sc.stage.update(dt);
-      var wide = sc.hud ? sc.wide : 0; if (sc.wideK !== wide) sc.wideK = wide > sc.wideK ? Math.min(1, sc.wideK + dt * 5) : Math.max(0, sc.wideK - dt * 4);      // while the blows fall your hand slides away and the place has the whole height
+      var wide = sc.hud || sc.stage.classic ? sc.wide : 0; if (sc.wideK !== wide) sc.wideK = wide > sc.wideK ? Math.min(1, sc.wideK + dt * 5) : Math.max(0, sc.wideK - dt * 4);      // while the blows fall your hand slides away and the place has the whole height
       var l = sc.lag, v = sc.view;
       if (l.p > v.p.hp) l.p = Math.max(v.p.hp, l.p - dt * 14); else l.p = v.p.hp;
       if (l.r > v.r.hp) l.r = Math.max(v.r.hp, l.r - dt * 14); else l.r = v.r.hp;
@@ -222,7 +222,7 @@
         R.Hud.yours(g, vw, sc.lag.p, Math.min(E.H - 104 + dy, E.H - 14));
         if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY + dy, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
         if (sc.line && !sc.cardLines) { var ls = R.Font.wrap(sc.line, E.W - 8), li, ly; ly = r.y + r.h; if (sc.stage.classic) { ly = Math.min(E.H - 104 + dy, E.H - 14) - 1; for (li = 0; li < ls.length; li++) { var lw = R.Font.width(ls[li]) + 6; D.rect(g, (E.W - lw) >> 1, ly - 2 - (ls.length - li) * 10, lw, 11, 1); } } else D.rect(g, 0, r.y + r.h - 2 - ls.length * 10, E.W, ls.length * 10 + 2, 1); for (li = 0; li < ls.length; li++) R.Font.draw(g, ls[li], E.W >> 1, ly - ls.length * 10 + li * 10, 10, { align: 'center' }); }
-      } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
+      } else if (!sc.cover && !sc.stage.classic) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
       if (R.Book && R.Book.drawFight && def.bookSay !== false) R.Book.drawFight(g, sc);
       if (def.over && sc.hud) def.over(g, sc);          // drawn over the bars and buttons (the liar's cloth and the hole)
       if (R.Karma && R.Karma.draw) R.Karma.draw(g, sc);      // after the bars are blacked out: karma draws its own button there
@@ -234,7 +234,7 @@
     },
     up: function (x, y) {
       sc.held = false;
-      if (sc.def.tap && sc.def.tap(sc, x, y)) { sc.pressed = null; return; }      // a fight's own button (the hunt's RULES)
+      if (sc.def.tap && !sc.cardLines && sc.def.tap(sc, x, y)) { sc.pressed = null; return; }      // a fight's own button (the hunt's RULES)
       if (sc.picking && !sc.cardLines) {
         var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH });
         if (sc.def.tap && sc.def.tap(sc, x, y)) { sc.pressed = null; return; }      // a form's own thing to tap while you choose (the liar: call the cloth)
