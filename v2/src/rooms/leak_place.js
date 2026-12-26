@@ -170,7 +170,7 @@
   function falling(p, dt) { var i, q; for (i = BL.length - 1; i >= 0; i--) { q = BL[i]; q.v += 420 * dt; q.y += q.v * dt; if (q.y > 0) { ring(q.x, -1 - q.w * 0.14); splash(q.x, 5 + q.w | 0, 0.9, 0); if (q.w > 6) F.H.sfx('splash', 0.7, 0.5); BL.splice(i, 1); } } }
   function stonesFall(p) { var i, q, y, w, X; for (i = 0; i < BL.length; i++) { q = BL[i]; X = q.x - p.ex; for (y = 0; y < q.h * 1.6; y++) { w = q.w * (0.8 + 0.3 * G.h(y >> 1, i, p.v + 61)) * M.min(1, 0.4 + y / q.h, 2 - y / q.h); if (w < 0.6) continue; X = q.x - p.ex + (y - q.h) * (q.a - 0.5); p.K.fill(p.g, INK, X - w - 1, p.fy + q.y - y, w * 2 + 2, 1); p.K.fill(p.g, p.m[y < 2 ? 5 : y < 4 ? 3 : 1], X - w, p.fy + q.y - y, w * 2 - 2 * G.h(y, 2, i), 1); } } }
   // what runs down out of the cracks, and the fall in the last stage
-  var RUN = [[-62, 122, 4, 1], [-34, 112, 3, 1], [44, 106, 3, 1], [-104, 100, 3, 2], [-20, 160, 3, 2], [74, 330, 13, 2], [70, 124, 27, 2], [53, 96, 6, 2]];
+  var RUN = [[-62, 122, 4, 1], [-34, 112, 3, 1], [44, 106, 3, 1], [-104, 100, 3, 2], [-20, 160, 3, 2], [90, 330, 9, 2], [87, 124, 15, 2], [74, 96, 4, 2]];
   function pours(p, up, k) {
     var o = p.o, f = num(o.fill, 0), i, q, h, c, w, y, n, x, a, g = p.g, wet = 1 - o.dry; if (f < 0.3 || wet < 0.1) return;
     for (i = 0; i < RUN.length; i++) { q = RUN[i]; if (f < q[3] - 0.7) continue; h = (q[1] - low(o)) * M.min(1, (f - q[3] + 0.7) * 1.6); if (h < 4) continue; w = M.max(1, M.round(q[2] * wet)); c = p.q[up ? 'pour' : 'pourD'][p.v].get(p.hue); x = p.mx + q[0] - (w >> 1);

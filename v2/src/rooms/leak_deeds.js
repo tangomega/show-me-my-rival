@@ -133,7 +133,7 @@
       yield 0.12; s('deathblow', 0.5, 0.5); s('yank', 0.5, 0.5); for (i = 0; i < 4; i++) tw(Z.him.f, i, 0, 0.2, 'out'); tw(Z.him, 'x', 152, 0.75, 'in'); tw(Z.him, 'y', 34, 0.75, 'in'); yield 0.62; s('splash', 0.45); s('big_bell', 0.34, 0.9); k.shake(3); tw(Z, 'k', 1.1, 0.7, 'in'); yield 0.75;      // he slides out of it. The one below does not
       p = R.Leak.own(S, 'p'); g = R.Leak.own(S, 'r'); g.hidden = true; k.play(P, 'lk_held'); k.play(V, 'lk_held'); P.x = P.px = x - e * 31; k.play(p, 'lk_open'); o.sinkPT = o.sinkRT = o.sinkP = o.sinkR = 0; ST.hue = ST.DEED.betray; ST.x = x - e * 16; ST.y = -20; ST.k = 0.5; spread(1, 1); o.bubX = x + e * 10; o.bubK = 0.5; cut(S, 1.2, x - e * 19, 0.5); R.Leak.ring(x, -2.6); yield 0.75;
       lev(S, 0.33, 1); tw(S.st, 'near', 1.36, 1, 'io'); o.bubK = 0.15; s('tide', 0.45, 0.6); yield 1.1; o.bubK = 0; s('string', 0.5, 0.4); yield 0.55;       // look down: they are still hand in hand
-      p.flip = e > 0; k.play(p, 'lk_go'); p.haste = 0.6; k.go(p, P.x - e * 13, 0.8, k.eLin); yield* step(0.8, 0.55); k.play(p, 'lk_bare'); s('sheathe', 0.6, 0.3); yield 0.2; ST.set('betray', 1);      // and you go without yourself
+      p.flip = e > 0; k.play(p, 'lk_go'); p.haste = 0.6; k.go(p, P.x - e * 13, 0.8, k.eLin); yield* step(0.8, 0.55); k.play(p, 'lk_bare'); s('lock', 0.6, 0.3); yield 0.2; ST.set('betray', 1);      // and you go without yourself
     }
   });
   // the light that was under the water stands in the mouth of the tunnel now, behind the two of them. L.k 0..1

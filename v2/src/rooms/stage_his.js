@@ -152,7 +152,7 @@
     k.cut(A, 'thrust', 0.1); A.trail = 0.2; k.go(A, x - d * 44, 0.1, k.eIn); yield 0.1;
     H.land(c, S, d); sfx('stg_flat', 1, 1); boards(x, 14, d); L.flip = d > 0; k.play(L, 'flung'); k.halt(A); H.near(S, 1, x - d * 14); k.hop(L, x + d * 16, 62, 0.5, 0); L.trail = 0.3; to(w[2], 'x', x + d * 40, 0.4, k.eOut); yield 0.34;
     q.y = L.y; q.on = true; L.hidden = true; q.gone = true; to(q, 'y', PIT + 58, 0.38, k.eIn); end = L.x; k.play(A, 'thrust', 0.2, 2, 3); yield 0.36;      // over the lamps, into the dark
-    q.on = false; if (o.footOut && o.footOut.length < 5) o.footOut.push(end); sfx('slam', 0.6, 0.9); sfx('glass_storm', 1.4, 0.4); k.shake(5); k.kick(0, 6); k.spark(end, PIT, 16, -PI / 2, 1.4, 260, 23, 21); k.puff(end - 8, -50, true, PIT); k.puff(end + 8, 50, true, PIT); boards(end, 8); for (i = 0; i < 3; i++) to(w[i], 'up', 0, 0.4, k.eIn); sfx('stg_rope', 0.8, 0.5);
+    q.on = false; if (o.footOut && o.footOut.length < 5) o.footOut.push(end); sfx('resist', 0.6, 0.9); sfx('glass_storm', 1.4, 0.4); k.shake(5); k.kick(0, 6); k.spark(end, PIT, 16, -PI / 2, 1.4, 260, 23, 21); k.puff(end - 8, -50, true, PIT); k.puff(end + 8, 50, true, PIT); boards(end, 8); for (i = 0; i < 3; i++) to(w[i], 'up', 0, 0.4, k.eIn); sfx('stg_rope', 0.8, 0.5);
     k.play(A, 'sh_pose', 0); A.flip = d < 0; yield 0.36;                              // he waits. Nobody claps
     L.x = L.px = far(d, 18, L); L.y = 0; L.flip = d > 0; k.play(L, 'climb'); q.y = PIT + 44; q.on = true; to(q, 'y', PIT - 8, 0.26, k.eOut); sfx('step', 0.7, 0.8); yield 0.24; k.play(L, 'crouchland', 0.2, 2, 3); sfx('stg_board', 1.1, 0.7); to(q, 'y', 0, 0.2, k.eOut); yield 0.2; q.on = false; L.hidden = false; k.play(L, 'rise', 0.24); yield 0.22;
   });

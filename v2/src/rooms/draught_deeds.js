@@ -141,15 +141,14 @@
     if (arm) { limb([X - 26 * s, Y + 7 * s, 9 * s, (X - 26 * s + arm[0]) / 2 - 4 * s, (Y + 5 * s + arm[1]) / 2, (7.4 * s + arm[2]) / 2 + 1, (X - 26 * s + arm[0]) / 2 - 4 * s, (Y + 5 * s + arm[1]) / 2, (7.4 * s + arm[2]) / 2 + 1, arm[0], arm[1], arm[2]], BLACK, { seed: 14, k: 3, lit: 0.06, dry: 0.7 }); if (arm[3]) limb([arm[0], arm[1], arm[2] + 1, arm[0] + (arm[3] - arm[0]) * 0.3, arm[1] + (arm[4] - arm[1]) * 0.3, arm[2] + 0.4], LINEN, { seed: 15, lit: -0.2 }); }
     face(X, Y, s, look || [0, 0]);
   }
-  function face(X, Y, s, look) {
+  function face(X, Y, s, look) {                     // a mask: two slits and one crack, no nose, no mouth
     var x, y, a, b, e, v, w, A = 14.6 * s, Bb = 19.5 * s, i; if (s < 0.16) { for (y = 0; y < M.max(2, 12 * s); y++) for (x = 0; x < M.max(1, 9 * s); x++) dot(X - 1 + x, Y - 1 + y, BO[5]); return; }
     for (y = M.floor(-Bb - 2); y <= Bb + 2; y++) for (x = M.floor(-A - 3); x <= A + 3; x++) {
       b = y / Bb; a = x / (A * (b > 0 ? 1 - 0.36 * b * b : 1 - 0.1 * b * b)); e = (M.sqrt(a * a + b * b) - 1) * A + (K.fl(x + 60 + bt, y + 60) - 0.5) * 1.5; if (e > (x > 0 ? 2.6 : 1.4)) continue;
       v = along(x * 2 + y + bt + 90, y * 2 - x + 70); if (e > (x < 0 && v > 0.55 ? 0.8 : -0.6)) { dot(X + x, Y + y, INK); continue; }
       w = -a * 0.55 - b * 0.35 + (v - 0.5) * 0.8; dot(X + x, Y + y, w > -0.12 ? BO[5] : w > -0.46 ? BO[4] : w > -0.72 ? BO[3] : BO[2]);
     }
-    v = look[0] * 3 * s; w = look[1] * 3 * s; for (i = -1; i < 2; i += 2) { a = X + i * 6 * s + v; b = Y - 3 * s + w; dash(a - 3.8 * s, b - 0.6 * s * i, a + 3.8 * s, b + 0.4 * s * i, 3.6 * s, INK, 0, i + 5); dash(a, b, a, b + 3.4 * s, 2.6 * s, INK, 0, i + 6); if (s > 0.4) { dash(a - 4.4 * s, b - 4.6 * s, a + 3 * s, b - 5 * s, 1, BO[2], 0.3, i + 7); dash(a + 0.5 * s, b + 5 * s, a + 0.8 * s * i, b + 14 * s, 1, BO[1], 0.25, i + 8); } }
-    if (s > 0.4) { dash(X + v * 0.7, Y + 0 * s, X - 1 * s + v * 0.7, Y + 8 * s, 1.4 * s, BO[3], 0.2, 2); dash(X - 3.4 * s + v * 0.6, Y + 12.4 * s, X + 3 * s + v * 0.6, Y + 12.2 * s, 1, BO[1], 0.1, 4); }
+    v = look[0] * 3 * s; w = look[1] * 3 * s; for (i = -1; i < 2; i += 2) { a = X + i * 6 * s + v; b = Y - 3 * s + w; dash(a - 3.8 * s, b - 0.6 * s * i, a + 3.8 * s, b + 0.4 * s * i, 3.6 * s, INK, 0, i + 5); dash(a, b, a, b + 3.4 * s, 2.6 * s, INK, 0, i + 6); if (s > 0.4 && i > 0) dash(a + 0.5 * s, b + 5 * s, a + 0.8 * s, b + 14 * s, 1, BO[1], 0.25, i + 8); }
   }
   // your arm, out of the bottom of the picture: worn cloth, a wrist wrapped in linen. a: the way of the hand
   function sleeve(X, Y, a, HH, r) { var ex = X - M.cos(a) * 22, ey = Y - M.sin(a) * 22, bx = X + 46, by = HH + 26; r = r || 1; limb([ex + (bx - ex) * 0.02, ey + 2, 10.5 * r, bx, by, 25 * r], [INK, WO[1], WO[2], WO[3], WO[4]], { seed: 50, dry: 0.95, lit: -0.12 }); limb([X - M.cos(a) * 2, Y - M.sin(a) * 2, 6.8 * r, ex, ey, 8.6 * r], LINEN, { seed: 60, dry: 0.7, lit: 0.05 }); for (var i = 0; i < 4; i++) dash(X - M.cos(a) * (3 + i * 5) - 8 * r, Y - M.sin(a) * (3 + i * 5) + 1, X - M.cos(a) * (3 + i * 5) + 8 * r, Y - M.sin(a) * (3 + i * 5) - 3, 1, INK, 0.2, i); }
@@ -217,7 +216,7 @@
     k.play(V, 'dy_gone', 0.2); V.trail = 0.3; k.halt(V); k.go(V, n + 9, 0.22); tw(V, 'y', LEDGE + 14, 0.24, 'in'); cam(S, 1, n - 6, 9); sfx('whoosh_s', 0.5); k.line(n + 12, -20, n + 12, 40, 3, 0.2); yield 0.24;
     Q.sword = 1; Q.hum = 1; sfx('clang', 0.42); sfx('stone', 0.6); k.line(n - 58, 70, n + 46, 56, 5, 0.2); k.spark(n - 4, 62, 22, 0.2, 1.8, 240, 23, 22); H.stone(S, n - 6, 62, 14, 1); k.shake(6); k.kick(2, 7); k.hold(0.07); yield 0.07; V.trail = 0; k.play(V, 'dr_ledge'); Q.held = true; Q.slip = 12; Q.fingers = 4; each(S, Q, 0);
     // the ledge, near: nothing. Then a hand
-    E = Q.eye = { near: 1, up: 0, grip: 0, slip: 0, gale: 0, hit: 0 }; cut(S, 1, n); yield 0.1; tw(E, 'up', 1, 0.08, 'out'); yield 0.08; E.hit = 1; tw(E, 'hit', 0, 0.3, 'out'); tw(E, 'grip', 1, 0.06); sfx('hit', 0.6, 0.9); sfx('slam', 0.8, 0.6); k.shake(5); k.hold(0.05); buzz([50]); yield 0.26;
+    E = Q.eye = { near: 1, up: 0, grip: 0, slip: 0, gale: 0, hit: 0 }; cut(S, 1, n); yield 0.1; tw(E, 'up', 1, 0.08, 'out'); yield 0.08; E.hit = 1; tw(E, 'hit', 0, 0.3, 'out'); tw(E, 'grip', 1, 0.06); sfx('hit', 0.6, 0.9); sfx('resist', 0.8, 0.6); k.shake(5); k.hold(0.05); buzz([50]); yield 0.26;
     tw(E, 'slip', 12, 0.16, 'io'); sfx('stone', 1.3, 0.7); sfx('string', 0.35, 0.7); k.shake(1.5); yield 0.32;                                      // it slides, and it holds
     tw(o, 'still', 0, 0.12); o.gust = 1.6; tw(E, 'gale', 1, 0.2, 'out'); sfx('gust', 0.5); sfx('thunder', 0.8, 0.5); k.shake(3); yield 0.46;      // and here it is again
     Q.eye = null; Q.slip = 6; tw(Q, 'slip', 0, 0.4, 'io'); cut(S, 1.2, n - 8); S.crumbsAt = n; R.Draught.crumbs(S, n, 1, 6); for (i = 0; i < 3; i++) { R.Draught.snow(S, n - 90, -10 - i * 24, 8, 0, 5); yield 0.07; }
@@ -265,7 +264,7 @@
       // on your backs, the two of you
       k.play(P, 'dy_flat', 0.2); k.play(P, 'dy_flat'); P.flip = false; k.go(P, x - 58, 0.24); V.flip = true; k.play(V, 'dr_back'); V.flip = false; k.go(V, x - 24, 0.2); sfx('land', 0.7, 0.6); k.shake(1.6); cam(S, 1.3, x - 36, 4); yield 1.25; sfx('bell', 1.2, 0.3);
       // he gets up first. There is a hole in the wall: he kicks a beam out over the drop, stands a frame on it, and nails it shut plank by plank, further out each time
-      k.play(V, 'dy_rise0', 0.5); yield 0.45; S.st.top = 'r'; i = walk(S, V, x - 18, 60, 'dy_walk0'); V.flip = false; yield i; cam(S, 1, x + 14, 4); k.play(P, 'dy_sit'); k.play(V, 'dy_heave0', 0.44); sfx('door_burst', 0.5, 0.5); sfx('yank', 0.5, 0.7); yield 0.14; tw(Q, 'frame', 0.5, 0.3, 'in'); yield 0.3; sfx('slam', 0.6); sfx('land', 0.5); k.shake(3); tw(Q, 'frame', 0.99, 0.34, 'in'); yield 0.34; Q.frame = 1; sfx('slam', 0.8, 0.7); k.shake(2);
+      k.play(V, 'dy_rise0', 0.5); yield 0.45; S.st.top = 'r'; i = walk(S, V, x - 18, 60, 'dy_walk0'); V.flip = false; yield i; cam(S, 1, x + 14, 4); k.play(P, 'dy_sit'); k.play(V, 'dy_heave0', 0.44); sfx('door_burst', 0.5, 0.5); sfx('yank', 0.5, 0.7); yield 0.14; tw(Q, 'frame', 0.5, 0.3, 'in'); yield 0.3; sfx('resist', 0.6); sfx('land', 0.5); k.shake(3); tw(Q, 'frame', 0.99, 0.34, 'in'); yield 0.34; Q.frame = 1; sfx('resist', 0.8, 0.7); k.shake(2);
       for (i = 1; i <= 5; i++) { k.play(V, 'dy_walk0'); V.haste = 1.4; k.go(V, x - 14 + i * 13, 0.14, k.eLin); tw(o, 'shut', i / 5, 0.18, 'out'); yield 0.15; V.haste = 1; k.play(V, 'dr_nail', 0, 0, 2); yield 0.13; sfx('clank', 0.7 + i * 0.05); sfx('hit', 0.9, 0.5); k.shake(1.6); k.spark(V.x + 14, -46, 6, -PI / 2, 2, 90, 23, 22); tw(ST, 'k', 0.3 + i * 0.14, 0.4, 'out'); yield 0.1; }
       o.windT = 0; o.wind = 0; tw(Q, 'fall', 1, 1.2, 'out'); sfx('land', 0.4, 0.6); yield 0.3; k.play(V, 'dy_stand0'); yield 0.2; V.flip = true; k.play(V, 'dy_walk0'); k.go(V, x + 8, 0.9, k.eLin); ST.set('letup', 1); sfx('bell', 0.9, 0.35); cam(S, 1.1, x - 8, 1.5); yield 0.9; k.play(V, 'dy_stand0'); yield 0.3;
     },

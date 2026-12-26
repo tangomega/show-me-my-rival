@@ -151,7 +151,7 @@
     if (o.wob > 0) o.wob = M.max(0, o.wob - dt * 1.3); if (o.clap > 0) o.clap = M.max(0, o.clap - dt * 1.6); if (S) shade(p, S, dt); x = R.Scenes.nfight;
     if (x && x.line && /CURTAIN$/.test(x.line)) { if ((told += dt) > 1.1) x.line = null; } else told = 0;      // it has been read; the end belongs to the picture
   }
-  function bang(S) { H.sfx('thud', 0.6, 1); H.sfx('wood', 0.7, 0.9); if (S) { S.kit.shake(3.4); } }
+  function bang(S) { H.sfx('land', 0.6, 1); H.sfx('step', 0.7, 0.9); if (S) { S.kit.shake(3.4); } }
 
   // ---------------------------------------------------------------- putting it up
   // a drawing in slices, so that it can shake from the top (wob) and go down on its foot (k: its height, 1 whole)
