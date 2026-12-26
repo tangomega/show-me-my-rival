@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL 2.0 - his body in the Fever Ward ('fever'): somebody wound in strips of wet linen, and not everywhere is there somebody under them. The far arm and the far shin are only the strip, still wound round nothing.
 // One shoulder stands up as high as his mask: it hangs on the pad of a crutch, a black T, which is his weapon. The head hangs forward, low. Long ends of strips trail behind him and answer late.
 // The more he has lost (S.o.lost 0..1) the more strips have come off and the longer they are. All clips of 'rival' work; the blade of a clip is the crutch: s points from the hand to its FOOT, the pad is behind the hand. Pointing down it stops on the floor.
-//   actor.noprop true   his hands are empty (or l: 0 in a pose)
+//   actor.noprop true   his hands are empty (or l: 0 in a pose)     actor.swath true   his strips and scarf are inside a sheet that lies on him
 //   his own: fv_sill  on his belly, one arm stretched ahead into the light, loop     fv_prop  on his knees, hung on the standing crutch, loop     fv_tall  upright for the first time, both shoulders level, no crutch, loop
 // R.Fort.fever.crutch(g, x, y, a, len, hue)   the crutch by itself: x y its foot on the screen, a its way as the screen has it (-PI / 2 up), len to the pad (46)
 (function (R) {
@@ -9,7 +9,7 @@
   var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, PI = M.PI, RAD = PI / 180, NI = P7.night, BO = P7.bone, CL = P7.cloth, ST = P7.steel, V7 = G.POSE.rival, U7 = G.POSE.player, LEN = 46, FOOT = 33, now = { wear: 0, lost: 0, noprop: false, tall: 0 };
   if (!G.visage) return;
   function live(P, s, a) {
-    var o = R.Fort.rooms.fever && R.Fort.rooms.fever.o, t = s.time, c = a.clip; now.lost = o && o.lost !== undefined ? o.lost : 0; now.noprop = !!a.noprop; now.wear = 0; now.tall += ((/tall|stroll|limb$/.test(c) ? 1 : 0) - now.tall) * 0.12; now.t = t;
+    var o = R.Fort.rooms.fever && R.Fort.rooms.fever.o, t = s.time, c = a.clip; now.lost = o && o.lost !== undefined ? o.lost : 0; now.noprop = !!a.noprop; now.sw = !!a.swath; now.wear = 0; now.tall += ((/tall|stroll|limb$/.test(c) ? 1 : 0) - now.tall) * 0.12; now.t = t;
     if (c === 'idle' || c === 'walk' || c === 'stand' || c === 'stalk') { var k = M.sin(t * 1.3), q = M.sin(t * 0.57 + 1); P[2] += k * 0.9 + q * 0.8; P[3] -= M.abs(q) * 0.6 + now.lost * 0.8; P[0] += k * 0.4; }      // he sways, a little too slow
   }
 
@@ -25,7 +25,7 @@
   // the long ends: one line of cloth each. They come off one after the other
   function strip(id, len, w, at, need, ph) {
     return { id: id, chain: true, N: 10, len: len, w: w, dir: [-1.1], ph: ph, air: 2.6, mem: 0.03, solid: false, wid: function (v) { return w * (0.8 + 0.35 * M.sin(v * 7 + ph)); }, at: at,
-      col: function (U, V, T, inner) { if (now.lost < need && V > 0.5) return 0; if (V > 0.9 && M.abs(U - 0.5) < (V - 0.9) * 5) return 0; return U < 0.3 || U > 0.86 ? NI[0] : inner ? BO[2] : M.sin(V * 19 + ph) > 0.8 ? BO[2] : BO[4]; } };
+      col: function (U, V, T, inner) { if (now.sw || now.lost < need && V > 0.5) return 0; if (V > 0.9 && M.abs(U - 0.5) < (V - 0.9) * 5) return 0; return U < 0.3 || U > 0.86 ? NI[0] : inner ? BO[2] : M.sin(V * 19 + ph) > 0.8 ? BO[2] : BO[4]; } };
   }
   function atNeck(K, o) { o[0] = K.neck[0] - K.F[0] * 3; o[1] = K.neck[1] + 2; o[2] = -1; }
   function hump(K, o) { var u = 1 - now.tall; o[0] = K.neck[0] - K.F[0] * (5.6 + 1.2 * u) + K.U[0] * 2; o[1] = K.neck[1] - K.F[1] * 5.6 + K.U[1] * (5.2 * u); }
@@ -33,7 +33,7 @@
   function atHip(K, o) { o[0] = K.hip[0] - 2.6; o[1] = K.hip[1] + 1; o[2] = -2; }
   function atElbow(K, o) { o[0] = K.elF[0]; o[1] = K.elF[1]; o[2] = 4; }
   function atMid(K, o) { o[0] = K.mid[0] - 3; o[1] = K.mid[1]; o[2] = -3; }
-  function tailCol(U, V, T, inner) { return V > 0.84 && M.abs(U - 0.5) < (V - 0.84) * 3 ? 0 : inner ? CL[2] : U > 0.62 ? CL[2] : V > 0.5 && V < 0.62 ? CL[3] : CL[4]; }
+  function tailCol(U, V, T, inner) { return now.sw || V > 0.84 && M.abs(U - 0.5) < (V - 0.84) * 3 ? 0 : inner ? CL[2] : U > 0.62 ? CL[2] : V > 0.5 && V < 0.62 ? CL[3] : CL[4]; }
   // what hangs from his belt: not a coat, seven strips with nothing between them
   var RW = [0.02, 0.12, 0.17, 0.25, 0.31, 0.4, 0.47, 0.56, 0.6, 0.7, 0.75, 0.83, 0.9, 0.98], RL = [0.7, 1, 0.55, 0.9, 0.62, 1, 0.76];
   function ragCol(U, V, T, inner) { for (var i = 0; i < 7; i++) if (U >= RW[i * 2] && U <= RW[i * 2 + 1]) return V > RL[i] - 0.04 * M.sin(U * 90) ? 0 : inner ? NI[0] : i !== 2 && i !== 5 ? NI[0] : (V * 9 + i * 0.4) % 2.4 < 0.4 ? NI[0] : BO[4]; return V < 0.3 ? NI[0] : 0; }

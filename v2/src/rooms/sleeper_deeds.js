@@ -14,6 +14,8 @@
   function mix(a, b) { var r = {}, k; for (k in a) r[k] = a[k]; for (k in b) r[k] = b[k]; return r; }
   function all(o, l) { return l.map(function (q) { return mix(o, q); }); }
   function clip(n, dur, o, his, yours) { o.quiet = true; G.clip(n, dur, o); V7[n] = his || V7.stand.slice(0, 1); P7[n] = yours || P7.stand.slice(0, 1); }
+  // it is awake: nobody finishes his bow. it: a move; what comes after the blow and the fall is left out
+  T.run = function* (it, c, o, A, L, S) { var q, t = 0; function low(a) { return !a.airborne && !a.sink && !a.hidden && M.abs(a.y) < 12; } while (!(q = it.next()).done) { yield q.value; if (o.end === 'wake' && !S.finish && c.done && (t += q.value) > 0.3 && low(A) && low(L)) { it.return(); return; } } };
   // ================================================================ he, in the hide to the chest
   var C = { h: [-3, 5], f: [-12, 0], g: [-14, 0], l: 0, of: 1, a: [-9, 12] }, Y = { l: 0, in: 2, s: 205, of: 1 };
   clip('yz_c', [420, 300, 460, 300], { loop: true, fast: 0.14 }, all(C, [{ n: [1, 20.6], o: [6, 27], r: -4 }, { n: [1.8, 19.8], b: -0.6, o: [7.4, 25.6], r: -12 }, { n: [0, 21], o: [5.4, 27.6], r: 2, t: 16 }, { n: [1.4, 20], b: -0.5, o: [6.8, 26], r: -8 }]));
@@ -22,7 +24,6 @@
   clip('yz_csee', [160, 380, 240], { loop: true, loopFrom: 1, fast: 0.06 }, all(mix(C, { fg: 1 }), [{ n: [1, 21], o: [8, 20], r: 12 }, { n: [-0.4, 21.6], b: 1, o: [7, 24], r: 20 }, { n: [0, 21.4], b: 1, o: [8, 25], r: 16 }]));
   clip('yz_creach', [120, 90, 90, 90], { loop: true, loopFrom: 1, fast: 0.05 }, all(mix(C, { fg: 1 }), [{ n: [5, 20], b: -1, a: [2, 14], o: [18, 25], oe: 1, r: 10 }, { h: [-1, 5], n: [8, 19.4], b: -1.4, a: [6, 13], o: [22.6, 26], oe: 1, r: 12 }, { h: [-1, 5], n: [8.4, 19.2], b: -1.4, a: [6, 13], o: [23, 27.4], oe: 1, r: 14 }, { h: [-1, 5], n: [8, 19], b: -1.4, a: [6, 13], o: [22.8, 25], oe: 1, r: 10 }]));
   // on his back, and the breath carries him up and down
-  clip('yz_lie', [500, 500], { loop: true, fast: 0.12 }, all({ h: [0, 2.4], f: [15, 0], g: [13, 2], l: 0, of: 1, a: [-3, 1] }, [{ n: [-11, 3], b: 0.4, o: [-13, 14], r: 60 }, { n: [-11, 4], b: 0.8, o: [-13.4, 15], r: 54 }]));
   clip('yz_worm', [200, 200, 200, 200], { loop: true, fast: 0.09 }, all({ l: 0, of: 1, oe: 1, fg: 1, a: [2, 1.4] }, [{ h: [-7, 5.4], n: [4, 10.6], b: -2.6, f: [-9, 0], g: [-17, 0], o: [15.4, 1], r: 16 }, { h: [-6, 7], n: [6.6, 8.6], b: -4, f: [-13, 0], g: [-10, 0], o: [9, 1], r: -20 }, { h: [-7, 5.4], n: [4, 10.4], b: -2.6, f: [-17, 0], g: [-9, 0], o: [15.4, 1], r: 12 }, { h: [-6, 7], n: [6.4, 8.8], b: -4, f: [-10, 0], g: [-13, 0], o: [9, 1], r: -20 }]));
   // ================================================================ you
   clip('yz_poise', [380, 300, 380, 300], { loop: true, fast: 0.16 }, null, all({ f: [3, 0], g: [-4, 1.4], fg: 1, s: 172, e: 1 }, [{ h: [0, 11.6], n: [1, 20], a: [-9.6, 16], o: [8, 14], r: -14 }, { h: [0.4, 11], n: [2, 19.2], a: [-9.6, 18], o: [9, 17], r: -20 }, { h: [0, 11.7], n: [0.4, 20.2], a: [-9.4, 15], o: [8, 13], r: -10 }, { h: [-0.4, 11.2], n: [0.6, 19.6], a: [-9.4, 17], o: [8.6, 15.6], r: -18 }]));
@@ -35,20 +36,17 @@
   // ================================================================ what is seen besides the two of you
   function hang(S, x, d) {
     var st = S.st, Q = S.sl = { x: x, d: d, quill: { x: x - d * 27, h: 0, a: -d * 0.05, v: 0, b: -d }, blade: null, roll: null, flap: null, hand: null, on: true, t: 0, n: 0 };
-    function mine() { if (R.Scenes.nfight.stage === S && S.sl === Q) return true; if (st.front === Q.f) st.front = null; if (st.behind === Q.b) st.behind = null; return false; }
-    Q.b = st.behind = function (g, ox, fy) { if (!mine()) return; if (Q.flap) flap(Q, g, ox, fy, 0); };
-    Q.f = st.front = function (g, ox, fy, t) { if (!mine()) return; t = st.clock; if (Q.quill.h) T.quill(g, Q.quill, ox, fy, t); if (Q.blade) blade(Q.blade, g, ox, fy); if (Q.flap) flap(Q, g, ox, fy, 1); if (Q.roll) T.fold(g, Q.roll, ox, fy); if (Q.hand) hand(Q, g, ox, fy, t); };
+    function mine() { if (R.Scenes.nfight.stage === S && S.sl === Q) return true; if (st.front === Q.f) st.front = null; return false; }
+        Q.f = st.front = function (g, ox, fy, t) { if (!mine()) return; t = st.clock; if (Q.quill.h) T.quill(g, Q.quill, ox, fy, t); if (Q.blade) blade(Q.blade, g, ox, fy); if (Q.flap) flap(Q, g, ox, fy); if (Q.roll) T.fold(g, Q.roll, ox, fy); if (Q.hand) hand(Q, g, ox, fy, t); };
     return Q;
   }
   // his short blade, wound in cloth; the last hand's breadth of it is bare
-  function blade(b, g, ox, fy) { var m = T.hues(), x = b.x - ox, y = fy + b.y, c = M.cos(b.a), s = M.sin(b.a), i, u = R.Grit.beat(); seg(g, INK, x - c * 16, y - s * 16, x + c * 19, y + s * 19, 4.6, 3); for (i = -10; i < 8; i += 2.5) seg(g, m[(i * 2 | 0) % 3 ? 4 : 5], x + c * i + s * 1.4, y + s * i - c * 1.4, x + c * (i + 1.2) - s * 1.4, y + s * (i + 1.2) + c * 1.4, 1.4); seg(g, m[6], x + c * 9, y + s * 9, x + c * 18, y + s * 18, 1.6, 0.8); seg(g, m[2], x - c * 15, y - s * 15, x - c * 11, y - s * 11, 2.4); if (b.tail) seg(g, m[4], x - c * 6, y - s * 6, x - c * 6 + (h(u, 1, 2) - 0.5) * 3, y - s * 6 + b.tail, 1.6, 0.8, 3); }
-  // the fold, taken up on your back: it lies on the ground behind him and hangs from your shoulders. part 0 what is under it, part 1 the hide itself
-  function flap(Q, g, ox, fy, part) {
-    var f = Q.flap, m = T.hues(), d = Q.d, n = 46, i, u, x, y, x0 = Q.x + d * 42, x1 = Q.x - d * 34, b = R.Grit.beat(), K = R.Grit.kit, w, k;
-    for (i = 0; i <= n; i++) {
-      u = i / n; x = x0 + (x1 - x0) * u - ox; y = -f.h * (M.pow(u, 0.62) * 0.96 + 0.1 * M.sin(u * PI)) - 18 * M.sin(u * PI) * (1 - f.k); w = 13 - 6 * u + (K.big(i + 9, 2, 5) - 0.5) * 5;
-      if (!part) { if (f.k > 0.2 && u > 0.12) { fill(g, m[2], x - 1, fy + y, 2.4, -y); k = u + (h(i, b, 4) - 0.5) * 0.3; w = -y * M.min(1, k * 1.1) * (0.75 + 0.25 * h(i, 1, 6)); if (k > 0.3) fill(g, m[4], x - 1, fy - w, 2.4, w); if (k > 0.66) fill(g, m[5], x - 1, fy - w * 0.8, 2.4, w * (0.45 + 0.35 * h(i, b, 8))); } continue; }      // light from under it
-      fill(g, m[0], x - 1.2, fy + y - w * 0.5, 2.6, w + (u > 0.94 ? 5 * h(i, b, 2) : 0)); if (h(i, b, 3) > 0.18) fill(g, m[5], x - 1, fy + y - w * 0.5 - 0.5, 2, 1.5); for (k = 1; k < 3; k++) if (h(i >> 1, b, k * 9) > 0.55) fill(g, m[k + 1], x - 1, fy + y - w * 0.5 + k * 3.4, 2, 1.5);
+  function blade(b, g, ox, fy) { var m = T.hues(), x = b.x - ox, y = fy + b.y, c = M.cos(b.a), s = M.sin(b.a), i, u = R.Grit.beat(); seg(g, INK, x - c * 16, y - s * 16, x + c * 19, y + s * 19, 4.6, 3); seg(g, m[5], x - c * 9, y - s * 9, x + c * 8, y + s * 8, 2.6, 2.2); for (i = -6; i < 8; i += 5) seg(g, INK, x + c * i + s * 1.4, y + s * i - c * 1.4, x + c * i - s * 1.4, y + s * i + c * 1.4, 0.8); seg(g, m[6], x + c * 9, y + s * 9, x + c * 18, y + s * 18, 1.6, 0.8); seg(g, m[2], x - c * 15, y - s * 15, x - c * 11, y - s * 11, 2.4); if (b.tail) seg(g, m[4], x - c * 6, y - s * 6, x - c * 6 + (h(u, 1, 2) - 0.5) * 3, y - s * 6 + b.tail, 1.6, 0.8, 3); }
+  // the fold, taken up on your back: a heavy torn rag of hide. It sags from the ground behind him up to your neck, and hangs down behind you
+  function flap(Q, g, ox, fy) {
+    var f = Q.flap, d = Q.d, i, u, x, y, w, k, b = R.Grit.beat(), K = R.Grit.kit, m, z, x0 = Q.x + d * 46; for (z = 0; z < 2; z++) for (i = 0; i <= 104; i++) {
+      u = i / 78; x = x0 - d * i; m = T.hues(x); y = -(i <= 78 ? f.h * (M.pow(M.sin(u * PI / 2), 2.2) + 0.12 * M.sin(u * 9) * u * (1 - u)) : f.h * (1 - 0.86 * M.pow((i - 78) / 26, 1.7))) - 3; w = 9 + 7 * M.sin(M.min(1, u) * PI) + K.big(i + 9, 2, 6) * 7 + (h(i >> 2, 1, 5) > 0.72 ? 9 * h(i >> 1, b, 6) : 0); x = M.round(x - ox); if (-y < w) w = -y;
+      if (!z) { fill(g, m[0], x - 1, fy + y - 1, 3, w + 1); continue; } if (h(i >> 1, b, 3) > 0.16) fill(g, m[h(i >> 2, 2, 3) > 0.3 ? 6 : 4], x, fy + y - 0.5, 1, 1.5 + h(i, 2, 4)); k = K.big(i + 30, 3, 11); if (k > 0.52 && w > 7) fill(g, m[k > 0.72 ? 4 : 3], x, fy + y + 4 + 3 * k, 1, 2); else if (w > 8) fill(g, m[1], x, fy + y + 5, 1, w - 7);
     }
   }
   // what is left of him: a sleeve, a hand, one finger that still says it
@@ -63,28 +61,26 @@
 
   F.on('sleeper', {
     kneel: function* (S) {
-      function lies(a) { return a.down || /tumble|slam|death|kneel|launch|flung|sit|drop|under|crouch/.test(a.clip); } var k = S.kit, P = S.P, V = S.V, o = S.o, d = V.x >= P.x ? 1 : -1, Q, t, x, low = lies(P), hit = lies(V); P.y = V.y = 0; P.airborne = V.airborne = false; P.haste = V.haste = 1; o.foldM = 0; ST.set('', 0);
-      if (o.end === 'wake' && !o.woke) {                            // his own blow was the one too many. He is pleased with it, for as long as it takes
-        P.flip = d < 0; V.flip = d > 0; if (low) k.play(P, 'rise', 0.5); else k.play(P, 'yz_freeze'); k.play(V, hit ? 'rise' : 'yz_shush', hit ? 0.45 : undefined); cam(S, 1.2, (P.x + V.x) / 2); sfx('silence', 1, 1); yield 0.5; k.play(V, 'yz_freeze'); k.play(P, 'yz_poke', 0.6); yield 0.5; k.play(V, 'yz_no'); k.play(P, 'yz_freeze'); T.shiver(1); cam(S, 1, V.x - d * 10); yield 0.3; k.play(V, 'yz_freeze');
-        if (F.sleeper && F.sleeper.wake) yield* F.sleeper.wake(S, 'r');
-      }
-      V.hidden = false; V.y = 0; k.halt(V); k.halt(P); x = V.x = M.max(20, M.min(340, V.x)); d = V.x >= P.x ? 1 : -1; Q = hang(S, x, d); V.flip = d > 0; P.hidden = false; P.flip = d < 0; o.coverX = x;
-      if (!o.woke) {                                                // blows did it. The hide draws a fold over him, as over a child
-        k.play(V, 'yz_lie'); cam(S, 1.25, x - d * 8); sfx('curtain', 0.5, 0.4); o.coverX = x + d * 50; tw(o, 'coverX', x, 0.8, 'io'); tw(o, 'cover', 0.7, 0.7, 'io'); t = walk(S, P, X(Q, 50), M.max(60, M.abs(P.x - X(Q, 50)) / 1), 'yz_toe'); yield* pads(M.min(t, 0.9)); if (t > 0.9) yield t - 0.9; tw(o, 'cover', 1, 0.3); k.play(V, 'yz_csee', 0.4, 0, 1); k.shake(1); sfx('land', 0.5, 0.4); yield 0.3;
-      } else { o.cover = 1; o.coverX = x; k.play(V, 'yz_csee', 0.5, 0, 1); cam(S, 1.25, x - d * 14); t = walk(S, P, X(Q, 50), M.max(60, M.abs(P.x - X(Q, 50)) / 1), 'yz_toe'); yield* pads(t); }
-      P.haste = 1; P.flip = d < 0; k.play(P, 'yz_poise'); Q.blade = { x: X(Q, 36), y: -2, a: d > 0 ? 0.05 : PI - 0.05, tail: 0 }; tw(Q.quill, 'h', 40, 0.24, 'out'); Q.quill.v = 0.7; tw(Q.quill, 'v', 0, 0.8); T.quillnote(6, 0.4); k.play(V, 'yz_c'); cam(S, 1.4, x - d * 20, 4); yield 0.4;
+      function lies(a) { return a.down || /tumble|slam|death|kneel|launch|flung|sit|drop|under|crouch|doze|plank|yz_back/.test(a.clip); } var k = S.kit, P = S.P, V = S.V, o = S.o, d = V.x >= P.x ? 1 : -1, Q, t, x, low = lies(P), hit = lies(V), f = V.flip ? -1 : 1; P.y = V.y = 0; P.airborne = V.airborne = false; P.haste = V.haste = 1; o.foldM = 0; ST.set('', 0); S.st.top = 'p';
+      function up() { P.flip = d < 0; if (low) k.play(P, 'rise', 0.3); else k.play(P, 'yz_freeze'); }
+      if (o.stir) { up(); if (!hit) k.play(V, 'yz_freeze'); cam(S, 1, (P.x + V.x * 2) / 3); yield* F.sleeper.stir(S); }      // for a moment you both think that it is awake
+      if (o.end === 'wake' && !o.woke) { up(); if (hit) { V.flip = d > 0; k.play(V, 'rise', 0.3); } else k.play(V, 'yz_freeze'); yield 0.12; yield* F.sleeper.wake(S, 'r'); }      // his own blow was the one too many
+      V.hidden = P.hidden = false; V.y = 0; k.halt(V); k.halt(P); x = V.x = M.max(20, M.min(340, V.x));
+      if (!o.woke) {                                                // blows did it. He stays as he fell, and the hide draws a fold over him, as over a child. Only then a mask looks out of it
+        x += /plank|yz_back/.test(V.clip) ? f * 20 : 0; cam(S, 1.25, x - d * 14); sfx('curtain', 0.5, 0.5); sfx('stone', 0.45, 0.3); if (!hit) { k.play(V, 'yz_ears', 0.2, 0, 1); V.sink = true; tw(V, 'y', 44, 0.55, 'in'); } o.coverX = x + d * 60; tw(o, 'coverX', x, 0.6, 'io'); tw(o, 'cover', 1, 0.55, 'io');
+        Q = hang(S, x, d); t = walk(S, P, X(Q, 50), M.max(60, M.abs(P.x - X(Q, 50)) / 0.9)); yield 0.62; k.halt(V); V.x = V.px = x; V.flip = d > 0; V.sink = true; V.y = 26; k.play(V, 'yz_csee', 0.4, 0, 1); tw(V, 'y', 0, 0.26, 'out'); k.shake(1); sfx('land', 0.5, 0.4); yield 0.3; V.y = 0; V.sink = false; if (t > 0.92) yield t - 0.92;
+      } else { Q = hang(S, x, d); V.flip = d > 0; o.cover = 1; o.coverX = x; k.play(V, 'yz_csee', 0.5, 0, 1); cam(S, 1.25, x - d * 14); t = walk(S, P, X(Q, 50), M.max(60, M.abs(P.x - X(Q, 50)) / 0.7)); yield* pads(t); }
+      P.haste = 1; P.flip = d < 0; k.halt(P); k.play(P, 'yz_poise'); Q.blade = { x: X(Q, 36), y: -2, a: d > 0 ? 0.05 : PI - 0.05, tail: 0 }; tw(Q.quill, 'h', 40, 0.24, 'out'); Q.quill.v = 0.7; tw(Q.quill, 'v', 0, 0.8); T.quillnote(6, 0.4); k.play(V, 'yz_c'); cam(S, 1.5, x - d * 24, 5);
     },
-    // He lies as in a bed that is too heavy, and the two of you may not make a sound: something small goes wrong every second
+    // One thing goes wrong, again and again: the fold slips off him, and he has only his chin to hold it
     wait: function (S, dt) {
-      var Q = S.sl, k = S.kit, V = S.V, P = S.P, o = S.o, q; if (!Q || !Q.on) return; Q.t += dt; o.cover = 1 + M.sin(Q.t * 1.6) * 0.05 + (Q.sag || 0); if (Q.t < (Q.at || 0.7)) return; Q.at = Q.t + 0.85; q = Q.quill;
-      switch (Q.n++ % 7) {
-        case 0: q.v = 0.6; tw(q, 'v', 0, 0.7); T.quillnote(5, 0.25); k.play(V, 'yz_csee', 0.6, 0, 2); break;
-        case 1: k.play(V, 'yz_c'); k.play(P, 'yz_freeze'); T.shiver(0.25); break;
-        case 2: k.play(P, 'yz_poise'); Q.sag = 0.12; tw(Q, 'sag', 0, 0.8); k.play(V, 'yz_ctrust', 0.6, 0, 2); sfx('curtain', 0.5, 0.25); k.puff(X(Q, 24), -Q.d * 20, false); break;
-        case 3: k.play(V, 'yz_cno'); sfx('gust', 1.8, 0.1); break;
-        case 4: k.play(V, 'yz_c'); k.play(P, 'yz_shush'); break;
-        case 5: tw(Q.blade, 'a', Q.blade.a + 0.3, 0.12); Q.at -= 0.5; sfx('tick', 1.6, 0.3); break;
-        default: tw(Q.blade, 'a', Q.d > 0 ? 0.05 : PI - 0.05, 0.3); k.play(P, 'yz_poise'); k.play(V, 'yz_c');
+      var Q = S.sl, k = S.kit, V = S.V, P = S.P, o = S.o, sc = R.Scenes.nfight; if (!Q || !Q.on) return; Q.t += dt; if (sc.line && !sc.choosing && (Q.said = (Q.said || 0) + dt) > 1.3) { sc.taps = 1; Q.said = -99; }      // one word needs no three seconds
+      o.cover = 1 + M.sin(Q.t * 1.6) * 0.05 - (Q.sag || 0); if (Q.t < (Q.at || 0.25)) return;
+      switch (Q.n++ % 4) {
+        case 0: tw(Q, 'sag', 0.62, 0.2, 'in'); k.play(V, 'yz_csee', 0.3, 0, 1); k.play(P, 'yz_freeze'); T.shiver(0.4); T.quillnote(5, 0.3); sfx('curtain', 0.5, 0.4); k.puff(X(Q, 26), -Q.d * 20, false); Q.at = Q.t + 0.3; break;
+        case 1: tw(Q, 'sag', 0, 0.9, 'io'); k.play(V, 'yz_ctrust', 0.9, 1, 4); Q.at = Q.t + 1.3; break;
+        case 2: k.play(V, 'yz_c'); k.play(P, 'yz_shush'); sfx('gust', 1.8, 0.1); Q.at = Q.t + 1.5; break;
+        default: k.play(V, 'yz_cno'); k.play(P, 'yz_poise'); Q.at = Q.t + 0.8;
       }
     },
 
@@ -103,8 +99,8 @@
       S.st.top = 'r'; k.play(P, 'yz_heft', 0.7, 0, 1); f = Q.flap = { h: 13, k: 0 }; tw(o, 'cover', 0, 0.2); k.play(V, 'yz_worm'); V.haste = 0.3; sfx('curtain', 0.6, 0.4); yield 0.6; T.call('inhale', S); sfx('gust', 0.7, 0.4); yield 0.3;      // it breathes in
       k.play(P, 'yz_heft'); tw(f, 'k', 1, 0.9, 'io'); tw(f, 'h', 40, 0.9, 'io'); pour('letup', X(Q, 4), -4, 2.4); sfx('stone', 0.5, 0.4); sfx('bell', 1, 0.35); yield 0.5; V.haste = 1; cam(S, 1.3, X(Q, 32), 3); t = 1.5; V.flip = d > 0; k.go(V, X(Q, 74), t, k.eLin); for (i = 0; i < 5; i++) { sfx('curtain', 1.1 + (i & 1) * 0.1, 0.22); if (i === 2) { P.y = 0; k.shake(1); tw(f, 'h', 35, 0.12); } if (i === 3) tw(f, 'h', 41, 0.3, 'io'); yield t / 5; }
       k.play(V, 'rise', 0.5); V.flip = d < 0; k.play(P, 'yz_heft', 0.7, 2, 0); tw(f, 'h', 4, 0.9, 'in'); tw(f, 'k', 0.2, 0.9); yield 0.45; k.play(V, 'yz_no'); yield 0.4; Q.flap = null; Q.roll = { x: X(Q, -4), w: 40, h: 12, lean: 0 }; tw(Q.roll, 'h', 4, 0.5); k.play(P, 'yz_freeze'); sfx('land', 1.2, 0.2); T.shiver(0.3); k.puff(X(Q, 34), -d * 20, false); yield 0.35;      // was that something?
-      k.play(V, 'yz_shush'); k.play(P, 'yz_nod', 0.7, 0, 2); yield 0.55; tw(o, 'noise', 0, 1.8, 'lin'); cam(S, 1.12, X(Q, 86), 2); walk(S, V, X(Q, 156), 34, 'yz_go'); walk(S, P, X(Q, 114), 34, 'yz_go'); P.t = V.t = 0; P.haste = V.haste = 0.8; k.go(P, X(Q, 116), V.md, k.eLin); yield* pads(1.3); cam(S, 1.12, X(Q, 128), 2); yield* pads(0.95);
-      k.halt(P); k.halt(V); k.play(P, 'yz_freeze'); k.play(V, 'yz_freeze'); T.quillnote(3, 0.3); yield 0.45; walk(S, V, X(Q, 186), 34, 'yz_go'); walk(S, P, X(Q, 146), 34, 'yz_go'); P.haste = V.haste = 0.8; cam(S, 1.05, X(Q, 150), 1); yield* pads(1.1);      // one of them made a sound. No
+      k.play(V, 'yz_shush'); k.play(P, 'yz_nod', 0.7, 0, 2); yield 0.55; tw(o, 'noise', 0, 1.8, 'lin'); cam(S, 1.12, X(Q, 86), 2); walk(S, V, X(Q, 156), 34, 'yz_go'); walk(S, P, X(Q, 114), 34, 'yz_go'); P.t = V.t = 0; P.haste = V.haste = 0.8; k.go(P, X(Q, 116), V.md, k.eLin); yield* pads(1.3);       k.halt(P); k.halt(V); k.play(P, 'yz_freeze'); k.play(V, 'yz_freeze'); T.quillnote(3, 0.3); yield 0.45;      // one of them made a sound. No
+      f = { up: 0.16, p: { x: 56, pose: 1 }, r: { x: 82, pose: 1 } }; tw(f.p, 'x', 140, 9, 'lin'); tw(f.r, 'x', 166, 9, 'lin'); T.call('exhale', S); yield* F.sleeper.wide(S, f, 0.1, true); yield* pads(1.8);      // how far it is, over a whole back
     },
 
     betray: function* (S) {

@@ -81,7 +81,7 @@
   clip('sl_stuck', [110, 110], { loop: true, fast: 0.04 }, null, [0, 1].map(function (e) { return { h: [-3 - e, 7.4], n: [-1.6 - e, 16], b: 0.6, f: [7, 0], g: [-8, 0], a: [6.4, 19], s: 46, o: [4, 17.4], of: 1, r: 14 + e * 6 }; }));  // it does not come out of his hands
   clip('sl_gag', [150, 150], { loop: true, fast: 0.05 }, null, [0, 1].map(function (e) { return { h: [1.4, 9.4], n: [-2, 17.6], b: 1.4, f: [5, 0], g: [-4, 1 + e], a: [6 + e, 18 - e], l: 0, o: [6, 20 + e], of: 1, fg: 1, r: 20 - e * 5 }; }));  // a hand on your mouth, both of yours on it
   clip('sl_scruffed', [130, 130, 130, 130], { loop: true, even: 1, fast: 0.05, rise: 1 }, null, [[6, -1], [2, 2], [-4, 2], [1, -1]].map(function (f, i, a) { var g = a[(i + 2) % 4]; return { h: [1, 8.4], n: [0, 17], b: 0.4, f: [f[0], f[1] + 1], g: [g[0], g[1] + 1], a: [9, 14], s: 78, o: [8, 12], of: 1, r: -4 }; }));  // you still walk. There is only nothing under your feet
-  clip('sl_belly', [140, 140], { loop: true, fast: 0.03 }, null, [0, 1].map(function (e) { return { h: [-4, 11], n: [3.6, 8.6 - e], b: -3, f: [-9, 2 + e], g: [-7, 0], a: [6, 1 + e], l: 0, o: [4, 0 + e], of: 1, r: -56 }; }));  // over a knee, like washing
+  clip('sl_belly', [140, 140], { loop: true, fast: 0.03 }, null, [0, 1].map(function (e) { return { h: [-3, 11], n: [6, 7.4 - e], b: -4, f: [-11, 0.6 + e], g: [-9, -1], a: [9, -1 + e], l: 0, o: [7, -2 + e], of: 1, r: -62 }; }));  // over a knee, like washing
   clip('sl_sag', [160, 500, 500], { loop: true, loopFrom: 1, fast: 0.12 }, null, [_('h2,9n-6,14b1.8f6,0g1,0a2,9l0o-9,8r30'), _('h2,5.4n-7,9.4b1.8f9,0g5,0a0,3l0o-10,3r50'), _('h2,3.4n-7.4,5.4b1f10,0g6,0a-1,1.4l0o-11,1.6r66')]);  // let down
 
   // == things drawn here
@@ -91,14 +91,9 @@
   function at(a, x, y) { var h = a === S.V, B = G7.BODY[a.who], c = B ? B.scale : h ? [1.42, 1.58] : [1.32, 1.42]; return [a.x + (a.flip ? -1 : 1) * x * c[0], a.y - y * c[1]]; }
   // your sword without you. x, y the middle of its grip, a where the point is (0 right, -PI/2 up)
   function sword(g, x, y, a) { var c = M.cos(a), s = M.sin(a), i, e; for (e = 0; e < 2; e++) { for (i = -5; i < BL; i++) fill(g, e ? i < 1 ? WOOD[2] : i & 7 ? BONE[5] || BONE[4] : BONE[3] : INK, x + c * i - (e ? 1 : 2), y + s * i - (e ? 1 : 2), e ? 2 : 4, e ? 2 : 4); for (i = -4; i <= 4; i++) fill(g, e ? BONE[2] : INK, x + c * 2 - s * i - (e ? 0.5 : 1), y + s * 2 + c * i - (e ? 0.5 : 1), e ? 1 : 2, e ? 1 : 2); } }
-  // a hump of the hide before somebody: w wide, h high about x.
-  var SK = null, SW = 128, SH = 72;
-  function lip(g, x, fy, w, h, lean) {
-    var K = R.Grit.kit, i, u, y, y1 = 0, t, c = M.round(x); if (!SK) SK = K.sheets(SW, SH, function (x, y, v) {
-      var u = x - SW / 2, c = (u * (1 + y * 0.006) + y * 0.45 + 400) / 21, f = c - M.floor(c), n = K.big(c * 21 + v * 1.6, y / 6, 2.6) * 0.75 + K.fl(x + v * 31, y + v * 9) * 0.3, e = (f < 0.6 ? M.sin(f / 0.6 * PI / 2) : 1 - (f - 0.6) * 2.9) + (n - 0.5) * 0.7 - y * 0.004;
-      if (y < 2) return n > 0.24 ? 6 : 4; if (y < 3) return 1; if (K.md(y + 5 * M.cos(c * PI * 2), 17) < 1.3 && n > 0.3) return e > 0.5 ? 1 : 0; return e > 0.98 ? 4 : e > 0.72 ? 3 : e > 0.42 ? 2 : e > 0.2 ? 1 : 0; });
-    t = SK[(st.clock * 6 | 0) % 3].get(0); w = M.round(w); for (i = -w; i <= w; i++) { u = i / w; y = M.round(h * M.pow(M.max(0, 1 - M.pow(M.abs(u), 2.4)), 0.55) * (1 + (lean || 0) * u + 0.07 * M.sin(u * 5 + w))); if (y < 1) { y1 = 0; continue; } fill(g, INK, c + i, fy - y - 1, 1, 1); g.drawImage(t, (SW / 2 + i + SW) % SW, 0, 1, M.min(SH, y + 1), c + i, fy - y, 1, y + 1); if (M.abs(y - y1) > 1) fill(g, MT[5], c + i, fy - M.max(y, y1), 1, M.abs(y - y1)); y1 = y; }
-  }
+  // a hump of the hide before somebody: w wide, h high about x (sleeper_yours.js)
+  function lip(g, x, fy, w, h, lean) { R.Sleep7.fold(g, { x: x, w: w, h: h, lean: lean || 0 }, 0, fy); }
+  function seg(g, c, x0, y0, x1, y1, w, w1, dry) { R.Sleep7.seg(g, c, x0, y0, x1, y1, w, w1, dry); }
   // cloth round you from the feet up: n of 9 turns
   function bands(g, x, fy, y, n, fallen, dir) {
     var i, j, w, z, u, c, b; for (z = 0; z < 2; z++) for (i = 0; i < n; i++) { w = [10, 11, 13, 14, 13, 14, 12, 11, 10][i] + hs(i, 4) * 2; b = (i & 1 ? 1 : -1) * (0.5 + hs(i, 8) * 0.8); for (j = 0; j < w; j++) { u = j / w - 0.5; if (z && hs(i * 9 + (j >> 1), 7) < 0.13) continue; c = z ? hs(j >> 2, i) > 0.62 ? MT[4] : j < 2 || j > w - 3 ? MT[3] : i % 3 ? MT[5] : MT[6] : INK;
@@ -111,7 +106,7 @@
     F.add(ID, cell, id, 'r', flags, function* (c, A, L, d, s) {
       lend(s); var tick = st.tick;
       st.tick = function (dt) { if (tick) tick(dt); T += dt * R.Engine.timeScale; A.drift = L.drift = 0; };
-      try { yield* fn(c, A, L, d); } finally { st.tick = tick; A.airborne = L.airborne = false; A.land = L.land = ''; o.hush = 0; delete o.cloudT; }
+      try { yield* R.Sleep7.run(fn(c, A, L, d), c, o, A, L, s); } finally { st.tick = tick; A.airborne = L.airborne = false; A.land = L.land = ''; o.hush = 0; delete o.cloudT; }
     });
   }
   function off(a) { k.halt(a); a.land = ''; a.airborne = false; a.sink = false; if (a.y !== 0) a.y = 0; }
@@ -163,7 +158,7 @@
     for (i = 0; i < 2; i++) { k.go(L, L.x + d * 4, 0.1, k.eOut); L.hurt = 0.04; yield 0.11; k.go(L, L.x - d * 4, 0.08); yield 0.09; }  // it does not come out
     q.on = true; q.a = d > 0 ? 0 : PI; k.play(L, 'sl0_caught', 0.12, 0, 0); k.play(A, 'sl_cradle'); near(1.3); k.go(A, A.x - d * 4, 0.3, k.eIO); k.play(L, 'sl_ups0'); sfx('string', 1.6, 0.2); yield 0.34;
     k.play(A, 'sl_lay'); yield 0.3; q.held = false; q.y = -1; soft(q.x, 0.4); near(1.45, A.x + d * 24); k.play(L, 'sl0_walk'); k.go(L, A.x + d * 38, 0.3, k.eIO); yield 0.42; hole(); yield 0.16;  // he strokes it once. You come nearer to look
-    k.cut(A, 'sl_overknee', 0.06); k.go(A, L.x - d * 25, 0.06, k.eIn); yield 0.06; o.hush = 0; H.land(c, S, d); L.y = -8; L.airborne = true; k.play(L, 'sl_belly'); sfx('shove', 0.6, 0.8); st.top = 'r'; near(1.4, A.x + d * 16); x = A.x; st.each = (function (e) { return function (dt) { if (e) e(dt); if (q.k) { L.x = L.px = A.x + d * 21; L.y = -9 + M.sin(T * 9) * 1.4; L.airborne = true; } }; })(st.each); q.k = 1; yield 0.44;
+    k.cut(A, 'sl_overknee', 0.06); k.go(A, L.x - d * 25, 0.06, k.eIn); yield 0.06; o.hush = 0; H.land(c, S, d); L.y = -8; L.airborne = true; k.play(L, 'sl_belly'); sfx('shove', 0.6, 0.8); st.top = 'r'; near(1.4, A.x + d * 16); x = A.x; st.each = (function (e) { return function (dt) { if (e) e(dt); if (q.k) { L.x = L.px = A.x + d * 29; L.y = -13 + M.sin(T * 9) * 1.4; L.airborne = true; } }; })(st.each); q.k = 1; yield 0.44;
     q.k = 0; loose(1.05); k.play(A, 'sl_foot', 0.4, 2, 3); k.play(L, 'sl0_slam', 0.3, 0, 3); k.hop(L, S.mid + d * 26, 12, 0.3); L.trail = 0.1; yield 0.3; off(L); soft(L.x, 0.9); yield 0.06;
     x = q.x; k.play(A, 'sl_please', 0.3, 0, 1); for (i = 1; i <= 6; i++) { q.x = x + (L.x - d * 4 - x) * i / 6; yield 0.03; } sfx('step', 1.5, 0.3); q.on = false; home(A, d, 0.4); yield* up(L, d, 0.36);  // and you get it back, along the floor
   });
@@ -207,9 +202,14 @@
   add('F', 'inthefolds', 'h', function* (c, A, L, d) {
     var x = L.x, a = A.x, B = x + d * 22, q = { h: 0, x: a, w: 31, b: 0, m: 0, mw: 15, mx: a, arm: 0 }, i, u;
     S.fx.front.push(function (g, ox, fy) {
-      var i, y, n; if (q.h > 1) lip(g, q.x - ox, fy, q.w, q.h, 0.1 * d); if (q.m > 1) lip(g, q.mx - ox, fy, q.mw, q.m);
-      if (q.b > 1) { lip(g, B - ox, fy, 32, q.b, -0.22 * d); for (i = 0; i < 3; i++) { y = q.k ? M.max(0, M.sin(T * 23 + i * 2.2)) * 15 : 0; if (y > 2) lip(g, B + (i - 1) * 15 + M.sin(T * 17 + i) * 5 - ox, fy - q.b * 0.42 - (i === 1 ? 10 : 0), 9, y); } }
-      if (q.arm > 0) { n = 34 * q.arm; for (var e = 0; e < 2; e++) { for (i = 0; i < n; i++) { y = fy - 31 - M.sin(i / 34 * PI) * 5; if (e) { fill(g, MT[i % 6 < 4 ? 5 : 1], B - d * i - ox, y - 2.5, 1, 2.5); fill(g, MT[i % 6 < 4 ? 3 : 1], B - d * i - ox, y, 1, 2); } else fill(g, INK, B - d * i - ox - 1.5, y - 3.5, 3, 7); } y = B - d * n - ox; fill(g, e ? MT[5] : INK, y - (e ? 2.5 : 3.5), fy - (e ? 34 : 35), e ? 5 : 7, e ? 5 : 7); fill(g, e ? MT[6] : INK, y - d * 2 - (e ? 1 : 2), fy - (e ? 42 : 43), e ? 2 : 4, e ? 10 : 12); } }
+      var i, y, n, u; if (q.h > 1) lip(g, q.x - ox, fy, q.w, q.h, 0.1 * d); if (q.m > 1) lip(g, q.mx - ox, fy, q.mw, q.m);
+      if (q.b > 1) {      // what goes on in there: one lump that runs up and down in it, and now and then a foot or an end of red sticks out
+        lip(g, B - ox, fy, 44, q.b, -0.3 * d); if (q.k) { i = M.floor(T * 11); y = [0.1, 0.55, 0.3, 0.75, 0.2][i % 5]; n = B + d * [16, -9, 20, 2, -18][i % 5] - ox; lip(g, n, fy - q.b * y, 11, 11, 0.3 * d); u = B + d * (30 - (i % 3) * 7) - ox; if (i % 4 === 1) { seg(g, INK, u, fy - 26, u + d * 11, fy - 33, 6, 6); seg(g, Q.wood[4], u, fy - 26, u + d * 9, fy - 32, 3, 3); seg(g, INK, u + d * 11, fy - 35, u + d * 12, fy - 29, 4, 4); } if (i % 4 === 3) { u = B - d * 26 - ox; seg(g, INK, u, fy - 24, u - d * 14, fy - 29, 6, 4); seg(g, Q.cloth[4], u, fy - 24, u - d * 13, fy - 29, 3.4, 2, 3); } }
+      }
+      if (q.arm > 0) {      // his arm, bent, in torn cloth, and one long finger
+        var s0 = B - d * 14 - ox, s1 = s0 - d * 15 * q.arm, s2 = s0 - d * 30 * q.arm, y1 = fy - 20 - 26 * q.arm, y2 = fy - 26 - 5 * q.arm; seg(g, INK, s0, fy - 16, s1, y1, 8, 6.4); seg(g, INK, s1, y1, s2, y2, 6.4, 5); for (i = 1; i < 4; i++) { u = i / 4; n = s1 + (s2 - s1) * u; y = y1 + (y2 - y1) * u; seg(g, MT[i & 1 ? 4 : 3], n - 1, y - 3, n + d * 1.6, y + 3, 1.6, 1.4, i); } seg(g, MT[3], s0 - d * 6, fy - 26, s0 - d * 3, fy - 20, 1.4, 1.4, 5); seg(g, MT[4], s1, y1 + 2, s1 + d * 2, y1 + 11, 1.6, 0.8, 7);
+        seg(g, INK, s2, y2 - 1, s2 - d * 2, y2 + 2, 7, 6); seg(g, INK, s2 - d, y2 - 2, s2 - d * 2, y2 - 15, 4.4, 3.6); seg(g, MT[6], s2 - d, y2 - 2, s2 - d * 2, y2 - 14, 2, 1.4); seg(g, MT[4], s2 - d * 1, y2, s2 - d * 3, y2 + 1, 2.4, 2);
+      }
     });
     near(1.15); k.play(L, 'guard', 0.3, 0, 2); k.play(A, 'sl_hush'); yield 0.24; k.play(A, 'sl_please', 0.4); sfx('curtain', 0.5, 0.6); for (i = 1; i <= 9; i++) { q.h = 62 * i / 9; yield 0.036; }
     A.hidden = true; k.play(L, 'sl_sneak'); k.go(L, x - d * 10, 0.4, k.eIO); for (i = 1; i <= 8; i++) { q.h = 62 * (1 - i / 8); yield 0.026; } q.h = 0; k.play(L, 'guard', 0.2, 1, 2);
@@ -235,8 +235,9 @@
     st.front = function (g, ox, fy, h) { var i, y, e; if (q.h > 0.5) { lip(g, X - ox, fy, 40, q.h); for (i = -25; i < 26; i++) { y = fy - q.h * 0.62 + M.sin(i * 0.2) * 1.6; fill(g, MT[6], X + i - ox, y, 1, 1.5); if (i % 7 === 0) fill(g, MT[5], X + i - ox, y - 3, 1, 7); } } if (q.e > 0) for (y = 0; y < 420; y += 3) { e = q.e + (hs(y / 3, 9) + hs(y / 12, 3) * 3) * 9 - 24; if (q.e < 185) fill(g, INK, 0, y, e, 3); else fill(g, INK, 0, y, 180, 3); } if (b0) b0(g, ox, fy, h); };
     st.tick = function (dt) { if (tick) tick(dt); T += dt * R.Engine.timeScale; P.drift = V.drift = 0; };
     try {
-      P.free = V.free = true; P.hidden = V.hidden = true; put(P, s.mid - 92, 0); P.flip = false; put(V, X, 0); V.flip = true; k.play(V, 'sl_scar'); jump(1, s.mid - 10); sfx('hunt_breath', 0.35, 1); yield 0.5;
+      P.free = V.free = true; P.hidden = V.hidden = true; put(P, s.mid - 92, 0); P.flip = false; put(V, X, 0); V.flip = true; k.play(V, 'sl_scar'); jump(1, s.mid - 10); sfx('hunt_breath', 0.35, 1); yield 0.2;
       o.cloudT = 1; Z('exhale', s); yield 0.3; for (i = 0; i <= 20; i++) { q.e = 190 - i * 9.6; yield 0.04; } q.e = 0;  // its breath comes in along the ground, and brings the light
+      { var w = { p: { x: 34, pose: 1 }, high: 4 }; R.Engine.tween(w.p, 'x', 52, 1.1); R.Engine.tween(w, 'high', 10, 1.1, 'io'); yield* F.sleeper.wide(s, w, 1.1); }  // so big it is, and one very small comes over it
       delete o.cloudT; sfx('hunt_breath', 0.3, 0.8);
       P.hidden = false; k.play(P, 'walk'); k.go(P, s.mid - 58, 0.85, k.eLin); yield 0.42; sfx('step', 0.9, 0.6); yield 0.4; sfx('step', 0.6, 1); sfx('stone', 0.8, 0.8); k.shake(2.5); Z('ring', s, P.x, 0.5); Z('shiver', 0.8); sfx('glass_clink', 0.8, 0.6); k.play(P, 'sl_ups'); yield 0.6;  // one step too many
       jump(1.7, X - 14); sfx('silence', 1, 0.6); yield 0.3; V.hidden = false; k.play(V, 'sl_scar'); yield 0.05; k.play(V, 'sl_wake', 0.4, 0, 0); sfx('curtain', 1.5, 0.3); yield 0.7; k.play(V, 'sl_wake', 1.0, 1, 4); near(1.35, X - 10); for (i = 1; i <= 20; i++) { q.h = 9 * (1 - i / 20); yield 0.05; } q.h = 0; k.play(V, 'sl_hush'); yield 0.3;  // it was no scar
@@ -252,7 +253,7 @@
     lend(s); var P = s.P, V = s.V, tick = st.tick, f0 = st.front, b0 = st.behind, q = { h: 0, sw: 0, x: 0 }, i, n, x;
     st.tick = function (dt) { if (tick) tick(dt); T += dt * R.Engine.timeScale; P.drift = V.drift = 0; };
     function gone() { return R.Scenes.nfight && R.Scenes.nfight.stage !== s; }
-    st.front = function (g, ox, fy, h) { if (gone()) { st.front = f0 || null; st.behind = b0 || null; return; } if (q.h > 0.5) lip(g, q.x - ox, fy, 30, q.h, 0.25); if (q.sw) { sword(g, q.sx - ox, fy + q.sy, q.sa); lip(g, q.sx - ox + 2, fy, 9, 4); } if (f0) f0(g, ox, fy, h); };
+    st.front = function (g, ox, fy, h) { if (gone()) { st.front = f0 || null; st.behind = b0 || null; return; } if (q.h > 0.5) if (P.hidden) for (var j = 0; j < 2; j++) R.Sleep7.fold(g, { x: q.x + n * (j ? -9 : 9), w: j ? 17 : 26, h: q.h * (j ? 1.05 : 0.6), e: 0.55 }, ox, fy + 1); else R.Sleep7.fold(g, { x: q.x, w: 30, h: q.h, e: 0.7 }, ox, fy + 1); if (q.sw) { g.save(); g.beginPath(); g.rect(0, 0, 180, fy); g.clip(); sword(g, q.sx - ox, fy + q.sy, q.sa); g.restore(); lip(g, q.sx - ox + 2, fy, 9, 4); } if (f0) f0(g, ox, fy, h); };
     if (R.Art.hit7) R.Art.hit7.clear(); if (R.Scenes.nfight) { R.Scenes.nfight.hud = false; R.Scenes.nfight.line = null; }
     P.free = V.free = true; off(P); off(V); P.hidden = V.hidden = false; st.top = 'r'; P.flip = V.x < P.x; V.flip = V.x > P.x; n = V.x > P.x ? 1 : -1;  // n: the way from you to him
     if (o.end === 'wake' || o.end !== 'dead' && o.noise >= 12) yield* taken(P, V, n, q); else yield* tucked(P, V, n, q);
@@ -261,19 +262,20 @@
   // It wakes. He points at you: him. Then there is no you, and he stands on the smooth place and waits until the last quill lies down.
   function* taken(P, V, n, q) {
     var x, i, N = 12;
-    k.play(P, 'sl_ups'); k.play(V, 'sl_hush'); near(1.05, (P.x + V.x) / 2); hole(); yield 0.4; k.play(V, 'sl_you'); k.go(V, P.x + n * 58, 0.4, k.eIO); yield 0.6; k.play(P, 'sl_sole'); k.play(V, 'sl_tip'); V.flip = n < 0; k.go(V, P.x + n * 82, 0.5, k.eIO); yield 0.3;
+    k.play(P, 'sl_ups'); k.play(V, 'sl_hush'); near(1.05, (P.x + V.x) / 2); hole(); yield 0.2; k.play(V, 'sl_you'); k.go(V, P.x + n * 58, 0.3, k.eIO); yield 0.4; k.play(P, 'sl_sole'); k.play(V, 'sl_tip'); V.flip = n < 0; k.go(V, P.x + n * 82, 0.4, k.eIO); yield 0.16;
     x = P.x; if (!o.woke) { var w = Z('wake', S, 'p'); if (w && w.next) yield* w; else { for (i = 1; i <= 20; i++) { q.x = x; q.h = 70 * i / 20; yield 0.05; } P.hidden = true; for (i = 20; i >= 0; i--) { q.h = 70 * i / 20; yield 0.04; } } }
     P.hidden = true; o.hush = 0; q.sw = 1; q.sx = x - n * 14; q.sy = 26; q.sa = -PI / 2 - n * 0.3; for (i = 0; i <= 8; i++) { q.sy = 26 - 37 * i / 8; yield 0.03; } sfx('stone', 1.2, 0.4);  // one more old blade in the hide
     near(1.05, x + n * 24); V.flip = n > 0; V.airborne = false; V.y = 0; k.play(V, 'sl_tip'); k.go(V, x + n * 8, 0.8, k.eIO); yield 0.8; near(1.15, x + n * 6); k.play(V, 'sl_crane'); N = M.max(1, M.round(o.noise || 12));
     for (i = N; i > 1; i--) { o.noise = i - 1; sfx('glass_clink', 0.5 + i * 0.07, 0.35); yield 0.13; } yield 0.5;
-    k.play(V, 'sl_please', 0.5, 0, 1); near(1.3, x); yield 0.5; o.noise = 0; sfx('glass_clink', 0.4, 0.3); yield 0.3; k.play(V, 'sl_hush'); cam.fast = 1.5; near(1, x); cam.fast = 1.5; yield 1.5;
+    k.play(V, 'sl_please', 0.5, 0, 1); near(1.3, x); yield 0.5; o.noise = 0; sfx('glass_clink', 0.4, 0.3); yield 0.3; k.play(V, 'sl_hush'); near(1, x); cam.fast = 1.5; Z('exhale', S); yield 0.8; yield* F.sleeper.wide(S, { r: { x: 96, pose: 2, flip: n > 0 }, high: 6 }, 1.2, true);  // and alone
   }
   // You fall. He is there before the floor is, lets you down without a sound, and pulls the hide up over you like a blanket.
   function* tucked(P, V, n, q) {
-    var x = P.x, i;
-    near(1.3, x); k.play(P, 'sl0_undone', 0.9, 0, 1); hole(); k.play(V, 'sl_tip'); V.flip = n > 0; k.go(V, x + n * 27, 0.36, k.eIn); sfx('curtain', 0.8, 0.5); yield 0.36; k.play(V, 'sl_hold'); k.play(P, 'sl_sag'); near(1.6, x + n * 8); sfx('shove', 1.6, 0.25); yield 1.3; soft(x, 0.5); o.hush = 0;
-    q.sw = 1; q.sx = x - n * 17; q.sa = -PI / 2 - n * 0.3; q.sy = -6; sfx('hunt_breath', 0.4, 0.7); k.play(V, 'sl_tuck'); q.x = x - n * 2; for (i = 1; i <= 22; i++) { q.h = 17 * i / 22; if (i % 8 === 1) sfx('curtain', 0.6 + i * 0.02, 0.3); yield 0.05; } P.hidden = true; yield 0.5;
-    k.play(V, 'sl_wake', 0.7, 2, 4); near(1.25, x); yield 0.7; k.play(V, 'sl_hush'); yield 0.8; near(1, x); cam.fast = 1.5; V.flip = n < 0; k.play(V, 'sl_tip'); k.go(V, x + n * 52, 1.6, k.eLin); near(1.1, x + n * 20); cam.fast = 1.5; for (i = 0; i < 16; i++) { q.h = 14 - i * 0.3 + M.sin(i * 0.7) * 1.2; yield 0.1; } V.flip = n > 0; k.play(V, 'sl_crane'); for (i = 0; i < 14; i++) { q.h = 9.4 + M.sin(i * 0.5) * 1.6; yield 0.1; }
+    var x = P.x, i, a0 = st.tick;
+    st.tick = function (dt) { a0(dt); if (q.b) q.h = 15 + M.sin(T * 2.4) * 1.5; };
+    near(1.3, x + n * 10); k.play(P, 'sl0_undone', 0.9, 0, 1); hole(); k.play(V, 'sl_tip'); V.flip = n > 0; k.go(V, x + n * 27, 0.28, k.eIn); sfx('curtain', 0.8, 0.5); yield 0.28; k.play(V, 'sl_hold'); k.play(P, 'sl_sag'); near(1.8, x + n * 13); sfx('shove', 1.6, 0.25); yield 0.75; soft(x, 0.5); o.hush = 0;
+    q.sw = 1; q.sx = x - n * 17; q.sa = -PI / 2 - n * 0.3; q.sy = -6; sfx('hunt_breath', 0.4, 0.7); k.play(V, 'sl_tuck'); q.x = x - n * 2; for (i = 1; i <= 20; i++) { q.h = 15 * i / 20; if (i % 8 === 1) sfx('curtain', 0.6 + i * 0.02, 0.3); yield 0.04; } q.b = 1; T = 0; P.hidden = true; yield 0.25;
+    k.play(V, 'sl_wake', 0.5, 2, 4); near(1.3, x + n * 14); yield 0.45; k.play(V, 'sl_tip'); V.flip = n < 0; k.go(V, x + n * 46, 0.7, k.eLin); near(1.15, x + n * 28); yield 0.7; V.flip = n > 0; k.play(V, 'sl_hush'); near(1.9, x + n * 34); cam.fast = 3; yield 0.3; Z('exhale', S); yield 2;  // a finger on the mask, and its breath goes out behind him
   }
   F.on(ID, { enter: enter, lost: lost });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
