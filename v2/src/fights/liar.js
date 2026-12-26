@@ -37,6 +37,12 @@
     bang(); E.shake(5, 0.18); if (E.hitStop) E.hitStop(0.12); if (E.buzz) E.buzz([60]);
   }
   function lock(sc) { if (sc.stage.lock) sc.stage.lock({ size: 'wide', gap: GAP[sc.L.n - 1] || 0 }); }      // the camera never moves in this form
+  // His great moments: in soot and bone (src/rooms/liar_*.js) on the detailed stage, else in the flat look.
+  function has(sc, name) { return !!(sc.stage && sc.stage.classic && R.Liar7 && R.Liar7.acts[name]); }
+  function* act(sc, name, o, stay) {
+    if (has(sc, name)) { sc.wide = 1; yield* R.Liar7.act(sc.stage, name, o, stay); if (!stay) sc.wide = 0; }
+    else if (sc.stage.show) yield* R.LiarStage[name](sc, o); else { yield 0.5; if (o.fire) o.fire(); if (o.tear) o.tear(); yield 0.8; }
+  }
   function* shot(sc) {
     var E = R.Engine, F = sc.F, m = mem(), L = sc.L;
     if (sc.stage.pose) sc.stage.pose('he', 'kneel');           // he bows
@@ -51,7 +57,7 @@
     var k = sc.choice; sc.choice = null; sc.picking = false; sc.pressed = null;
     m.hole = k; m.met = (m.met || 0) + 1; R.Save.commit();
     if (sc.stage.lock) sc.stage.lock(null);
-    yield* R.LiarStage.shotAtYou(sc, { fire: function (at) {
+    yield* act(sc, 'shotAtYou', { fire: function (at) {
       crack(sc, k, at); L.gun = 'hand';
       R.Rule.hurt(F, 'p', SHOT, null); sc.view = R.Liar.view(F);
       sc.say('SHOT THROUGH YOUR ' + R.NAME[k] + ': ' + SHOT);
@@ -84,6 +90,7 @@
   // shoulder without turning round. Drawn with the move library's bodies, twelve drawings a second, one camera.
   function* theHand(sc) {
     var E = R.Engine, st = sc.stage, seen = R.Save.data.seen, again = !!seen.liarHand;
+    if (has(sc, 'hand')) { sc.hud = false; glass(false); try { R.Audio.music(null, 1.5); } catch (e) { /* silent */ } yield* act(sc, 'hand', { again: again, bang: bang, taps: function () { return sc.taps; } }, true); seen.liarHand = true; R.Save.commit(); return; }
     if (!st.render) { sc.say('HE HELPS YOU UP. HE DOES NOT CUT.'); yield 2.5; return; }
     var X = { t: 0, text: null, flash: 0, black: 0, canvas: null, img: null, hole: false }, tookIt = null;
     sc.hud = false; glass(false); if (st.lock) st.lock(null); try { R.Audio.music(null, 1.5); } catch (e) { /* silent */ }
@@ -178,7 +185,7 @@
         if (!lie) return { wrap: rng.int(6) };
         return R.Liar.arm(st, lie).opts.room;
       },
-      place: PLAIN, look: ARENA,      // look: the painted sky on a cloth, from the places of fight 7, when the move library is in the build
+      place: PLAIN, look: ARENA, classic: 'f_liar',      // look: the painted sky on a cloth, from the places of fight 7, when the move library is in the build
       enter: function (sc) {
         var run = R.Game.run;
         gun(sc, !!mem().hole);
@@ -186,6 +193,7 @@
         sc.L = { hold: 0, gun: (mem().hole && sc.F.room.gun < 1) ? 'floor' : null, flash: 0, shot: !!(run && run.liar && run.liar.shot), said: 0, n: n, callOn: sc.F.turn > 0 };
         if (sc.F.room.gun === 2 && sc.stage.wound) sc.stage.wound({ at: 'chest', k: 'hole', size: 6, c: 'ink' });      // your shot stays in him
         R.LiarStage.begin(n, n - 1); R.LiarStage.fx(null);                      // every stage of his is another room
+        if (sc.stage.classic) { R.Grit.use('liar'); if (R.Grit.stain) R.Grit.stain.set('', 0); R.Fort.make(sc.stage, 'f_liar'); sc.stage.o.S = R.LiarStage.S; R.Liar7.go(sc.stage, n); }
         if (sc.stage.setFar) sc.stage.setFar(far(n));
         if (sc.stage.dress) sc.stage.dress('he', WHITE);
 lock(sc);
@@ -203,7 +211,8 @@ lock(sc);
         var rm = sc.F.room, C = R.Liar.CALL;
         sc.L.shot = true;                                     // in fight 7 only his first stage has the shot
         var rd = R.LiarStage.room(n), lie2 = lieNow();
-        if (rd && rd.enter && lie2 && sc.stage.show && !((lie2.entered | 0) >= n)) { lie2.entered = n; if (sc.stage.lock) sc.stage.lock(null); yield* rd.enter(sc, R.LiarStage.S, api(sc, null)); R.LiarStage.done(sc); lock(sc); }      // once a fight: not again after a fall
+        if (sc.stage.classic) { if (R.Liar7.rooms[n] && R.Liar7.rooms[n].enter && lie2 && !((lie2.entered | 0) >= n)) { lie2.entered = n; if (n > 1) R.Liar7.go(sc.stage, n - 1); yield* R.Liar7.play(sc.stage, R.Liar7.rooms[n].enter); R.Liar7.go(sc.stage, n); } }
+        else if (rd && rd.enter && lie2 && sc.stage.show && !((lie2.entered | 0) >= n)) { lie2.entered = n; if (sc.stage.lock) sc.stage.lock(null); yield* rd.enter(sc, R.LiarStage.S, api(sc, null)); R.LiarStage.done(sc); lock(sc); }      // once a fight: not again after a fall
         if (rm.cloth && !seen.cloth) {                        // taught before either can cost anything
           seen.cloth = true;
           yield* tapCard(sc, ['THE CLOTH', 'ONE OF HIS SIX MARKS ABOVE IS WRAPPED IN WHITE. IN ONE OF HIS STAGES THAT BLOW IS NOT WHAT IT SHOWS.', 'THROWN, IT IS SEEN FOR WHAT IT WAS.']);
@@ -245,12 +254,12 @@ lock(sc);
           else { D.rect(g, i.x - 1, 2, 5, 11, 23); D.rect(g, i.x - 1, 5, 5, 1, 1); D.rect(g, i.x - 1, 9, 5, 1, 1); D.rect(g, i.x + 2, 13, 2, 2, 23); }
         }
         if (m.hole) {                                                   // the hole in your button, for good
-          var hx = BX[m.hole] + 13, hy = sc.handY + 24;
+          var slide = sc.stage.classic ? Math.round(sc.wideK * sc.wideK * (3 - 2 * sc.wideK) * 108) : 0, hx = BX[m.hole] + 13, hy = sc.handY + 24 + slide;
           D.disc(g, hx, hy, 6, 5); D.disc(g, hx, hy, 5, 1);
           D.line(g, hx + 3, hy - 3, hx + 9, hy - 8, 5, 1); D.line(g, hx - 4, hy + 2, hx - 10, hy + 5, 5, 1); D.line(g, hx + 1, hy + 4, hx + 3, hy + 10, 5, 1);
         }
         var rc = sc.rect, f = sc.L.fire, L = sc.L, B = L.big, KS = ['S', 'G', 'F'];
-        if (m.hole && r.gun === 1 && !(B && B.gun)) {                    // the gun, pushed up through the hole, grip first
+        if (m.hole && r.gun === 1 && !(B && B.gun) && !slide) {                    // the gun, pushed up through the hole, grip first
           var gx = BX[m.hole] + 9, gy = sc.handY + 10, hot = sc.F.room.gunNow, can = R.Rule.left(sc.F, 'p', m.hole) > 0, dn = sc.pressed === m.hole;
           D.rect(g, gx - 1, gy - 1, 10, 15, 10); D.rect(g, gx, gy, 8, 13, 1); D.rect(g, gx + 2, gy + 2, 4, 9, 7);      // the grip
           D.rect(g, gx + 7, gy + 9, 8, 6, 10); D.rect(g, gx + 8, gy + 10, 6, 4, 1); D.rect(g, gx + 10, gy + 11, 2, 2, 10);      // the guard
@@ -293,14 +302,14 @@ lock(sc);
         R.Game.saveFight(sc.F, sc.sealed);
         glass(false); if (sc.stage.lock) sc.stage.lock(null);
         if (c.right) {
-          yield* R.LiarStage.caught(sc, { tear: function () {
+          yield* act(sc, 'caught', { tear: function () {
             sfx('guard_break', { vol: 1 }); sfx('whoosh_f', { vol: 0.8, pitch: 1.6 }); R.Engine.shake(4, 0.2); if (R.Engine.hitStop) R.Engine.hitStop(0.16); if (R.Engine.buzz) R.Engine.buzz([40]);
             L.big = { from: c.shows, to: c.truth, t: 0 };
             sc.view = R.Liar.view(sc.F); sc.say('YOU CAUGHT HIS ONE LIE: ' + c.dmg);
           } });
         } else {
           sc.say(N[c.shows] + ' IS ' + N[c.shows] + '.'); gun(sc, false); L.gun = null;
-          yield* R.LiarStage.shotAtYou(sc, { wait: 0.8, fire: function (at) { crack(sc, h, at); sc.view = R.Liar.view(sc.F); sc.say('THAT WASN\'T IT: ' + c.dmg); } });
+          yield* act(sc, 'shotAtYou', { wait: 0.8, fire: function (at) { crack(sc, h, at); sc.view = R.Liar.view(sc.F); sc.say('THAT WASN\'T IT: ' + c.dmg); } });
         }
         lock(sc); gun(sc, sc.F.room.gun < 1); L.gun = null;
         if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
@@ -310,13 +319,14 @@ lock(sc);
       // Your shot is no sword blow: it is played as what it is.
       played: function (sc, res) {
         var rd = R.LiarStage.room(n), F0 = sc.F;
-        if (!res.gun && rd && rd.wrapped && res.won && sc.stage.show && res.ev.some(function (e) { return e.what === 'cloth'; })) return (function* () {
+        var soot = sc.stage.classic && R.Liar7.rooms[n] && R.Liar7.rooms[n].wrapped;
+        if (!res.gun && res.won && (soot || (rd && rd.wrapped && sc.stage.show)) && res.ev.some(function (e) { return e.what === 'cloth'; })) return (function* () {
           var a = api(sc, res), v = sc.view, q;
           if (res.let && res.let.p) for (q = 0; q < v.p.slots.length; q++) v.p.slots[q].spent = false;
           v.p.slots[res.p.slot].spent = true; sc.line = null; if (F0.over) { try { R.Audio.music(null); } catch (e) { /* silent */ } }
           if (sc.stage.lock) sc.stage.lock(null);
-          yield* rd.wrapped(sc, res, R.LiarStage.S, a); if (!a.did) a.hit();
-          R.LiarStage.done(sc); lock(sc);
+          if (soot) { sc.wide = 1; yield* R.Liar7.play(sc.stage, function (Q) { return soot(Q, res, a); }, !!F0.over); sc.wide = 0; if (!a.did) a.hit(); }
+          else { yield* rd.wrapped(sc, res, R.LiarStage.S, a); if (!a.did) a.hit(); R.LiarStage.done(sc); lock(sc); }
           if (res.torn) { sc.say((res.torn.side === 'p' ? 'YOUR ' : 'HIS ') + R.NAME[res.torn.k] + ' IS TORN: IT HITS 1 LESS'); sfx('guard_break'); yield 0.9; }
         })();
         if (!res.gun) return null;
@@ -324,7 +334,7 @@ lock(sc);
           var F = sc.F, v = sc.view, h = mem().hole || res.gun.shows;
           v.p.slots[res.p.slot].spent = true; v.r.slots[res.r.slot].spent = true; sc.line = null; v.room.gun = 2;
           if (sc.stage.lock) sc.stage.lock(null);
-          yield* R.LiarStage.shotAtHim(sc, { fire: function (at) { crack(sc, h, at); v.p.hp = F.p.hp; v.r.hp = F.r.hp; v.pot = F.pot; sc.say('SHOT THROUGH HIS ' + R.NAME[res.gun.through] + ': ' + res.dmg); } });
+          yield* act(sc, 'shotAtHim', { fire: function (at) { crack(sc, h, at); v.p.hp = F.p.hp; v.r.hp = F.r.hp; v.pot = F.pot; sc.say('SHOT THROUGH HIS ' + R.NAME[res.gun.through] + ': ' + res.dmg); } });
           lock(sc);
           if (res.torn) { sc.say('HIS ' + R.NAME[res.torn.k] + ' IS TORN: IT HITS 1 LESS'); sfx('guard_break'); yield 0.9; }
         })();
@@ -395,6 +405,7 @@ lock(sc);
         glass(false); if (sc.stage.lock) sc.stage.lock(null);
         if (run && run.liar) R.Liar.told(run.liar, sc.F);
         // After the blow that ends the whole fight the mask comes off. ('seven' calls this outro in its last stage only.)
+        if (run && run.seven && has(sc, 'unmask')) { sc.hud = false; yield* act(sc, 'unmask', {}, true); return; }
         if (R.Unmask && run && R.LiarStage.unmask && run.seven && sc.stage.show) { if (sc.stage.lock) sc.stage.lock(null); yield* R.LiarStage.unmask(sc, api(sc, null)); }      // the seven rooms fall over like cards
         if (R.Unmask && run && (run.seven || run.fight >= run.order.length - 1)) yield* R.Unmask.play(sc, { open: edgeOn, pose: 'kneel' });
         else yield 0;
@@ -404,5 +415,5 @@ lock(sc);
     });
   }
   for (var n = 1; n <= 7; n++) make(n);
-  var form = R.Seven && R.Seven.form && R.Seven.form('liar'); if (form) form.won = R.LiarStage.won;      // what a won stage pays (FIGHT7.md)
+  var form = R.Seven && R.Seven.form && R.Seven.form('liar'); if (form) form.won = function* (sc, over, won) { if (sc.stage && sc.stage.classic) { if (has(sc, 'won')) yield* act(sc, 'won', { n: over && over.stage, size: won && won.size, blow: won && won.blow }, true); } else yield* R.LiarStage.won(sc, over, won); };      // what a won stage pays (FIGHT7.md)
 })(globalThis.RIVAL = globalThis.RIVAL || {});
