@@ -223,7 +223,7 @@
   });
   // the upper row: ten sheets on a line, those that are down leave a peg; under them the light of the door falls to the one who would leave now
   if (R.NightRooms && R.NightRooms.add) R.NightRooms.add('fever', { top: function (g, F0, y, sc, U) {
-    var S = R.Soot, D = R.D, i, x, d = F0.r.hp - F0.p.hp, n = M.max(0, F0.bell), l = d ? 6 + M.min(18, M.abs(d) * 3) : 0, s = d > 0 ? -1 : 1; R.NightRooms.row(g, F0, y, sc, U);
+    var S = R.Soot, D = R.D, i, x, d = F0.r.hp - F0.p.hp, n = M.max(0, F0.bell), l = d ? 6 + M.min(18, M.abs(d) * 3) : 0, s = d > 0 ? -1 : 1; R.NightRooms.row(g, F0, y, sc, U); y += 2;      // off the edge of the screen
     D.rect(g, 66, y, 50, 1, S.DUST); for (i = 0; i < 10; i++) { x = 67 + i * 5; if (i < n) { D.rect(g, x, y + 1, 4, 6 - (i % 3 === 1 ? 1 : 0), S.WHITE); D.rect(g, x + 1 + (i & 1), y + 3, 1, 4, S.ASH); } else D.rect(g, x + 1, y + 1, 1, 1, S.ASH); }
     D.rect(g, 90, y + 8, 2, 6, S.WHITE); if (d) D.poly(g, [91, y + 9, 91 + s * l, y + 9 + 2, 91 + s * l, y + 14, 91, y + 14], S.WHITE); else { D.rect(g, 86, y + 12, 10, 2, S.WHITE); }
   } });

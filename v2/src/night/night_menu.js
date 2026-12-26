@@ -51,7 +51,7 @@
   function draw(g) {
     var c = corner(), l, i, q; if (!M.open) { S.paper(g, c.x + 1, c.y, W + 4, H, 77, { kind: held === 'corner' ? 2 : 3 }); for (i = 0; i < 3; i++) R.D.rect(g, c.x + 7, c.y + 5 + i * 3, 8, 1, S.BONE); return; }
     if (pages) { q = pages[at]; g.globalAlpha = 0.75; R.D.rect(g, 0, 0, 180, E.H, S.INK); g.globalAlpha = 1; R.NightUI.card(g, q.l, { pic: q.p }); T(g, (at + 1) + ' OF ' + pages.length, 90, E.H - 16 - (E.safe.bottom || 0), S.BONE, 'center'); return; }
-    g.globalAlpha = 0.75; R.D.rect(g, 0, 0, 180, E.H, S.INK); g.globalAlpha = 1; l = rows(); S.big(g, 'STAND STILL', 90, l[0].y - 27, 16, S.WHITE, { align: 'center' }); for (i = 0; i < l.length; i++) R.NightMap.button(g, l[i], held === l[i].id);
+    g.globalAlpha = 0.92; R.D.rect(g, 0, 0, 180, E.H, S.INK); g.globalAlpha = 1; l = rows(); S.big(g, 'STAND STILL', 90, l[0].y - 27, 16, S.WHITE, { align: 'center' }); for (i = 0; i < l.length; i++) R.NightMap.button(g, l[i], held === l[i].id);
     if (msg) T(g, msg, 90, l[4].y + 34, S.BONE, 'center');
   }
   function quiet(sc) { return E.trans || E.fading; }
