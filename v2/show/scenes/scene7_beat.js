@@ -86,7 +86,7 @@
     }
     // and how it ends: you come down where you began, on the other side of him, and it is quiet. from: where you come from, 'side' or 'top'
     function* back(from, q, near, ok) {
-      var x = d > 0 ? 34 : 146, e = d > 0 ? 1 : -1, i;      // from the right you come in at the left: it is a round world
+      var x = d > 0 ? 34 : 146, e = d > 0 ? 1 : -1, i; if (st.marks) { yield* home(from, q, ok); return; }      // from the right you come in at the left: it is a round world
       gone(); K.reset(); cam.hold = 90; cam.zf = 1; cam.fast = 30; cam.foc = 90; V.x = V.px = x + e * (near || 112); V.y = 0; V.hidden = false; K.play(V, 'stand'); V.flip = e > 0; P.hidden = false; st.top = 'p';
       if (ok) {                                // braced: on your feet, and the ground takes the rest of it
         P.x = P.px = x + e * 60; P.y = -44; P.flip = e < 0; K.pose(P, 'guard', 1); K.go(P, x + e * 34, 0.14, K.eLin); K.lift(P, 0, 0.14, K.eIn); sfx('whoosh_s', 0.8, 0.8); yield 0.14; P.y = 0; K.play(P, 'crouchland', 0.5); K.go(P, x, 0.45, K.eOut); P.skid = 0.45;
@@ -101,6 +101,21 @@
       }
       K.shake(8); K.kick(e * 6, 10, 0); K.hold(0.12); sfx('land', 0.4, 1); K.blood(P.x, -8, 12, -PI / 2); K.puff(P.x, 40, true); K.puff(P.x, -40, true); if (K.hit.dust) K.hit.dust(P.x, 0, 1.4); yield q ? 0.35 : 0.75;
       cam.hold = null; cam.zf = 0; cam.fast = 6;
+    }
+    // 2.0, the Hunt's own stages (st.marks = { p, r: where each of them stands, mid, land() }): you come down in the place you were taken from, and it bears what has just happened. Both end on their marks
+    function* home(from, q, ok) {
+      var m = st.marks, e = m.r > m.p ? 1 : -1, x = m.p, i; gone(); K.reset(); cam.hold = null; cam.zf = 1; cam.fast = 30; cam.foc = m.mid; m.done = true; m.land(); P.hidden = V.hidden = false; V.x = V.px = m.r; V.y = P.y = 0; K.play(V, 'stand'); V.flip = e > 0; P.flip = e < 0; st.top = 'p';
+      if (ok) { P.x = P.px = x + e * 26; K.pose(P, 'crouchland', 1); K.go(P, x, 0.45, K.eOut); P.skid = 0.45; yield 0.6; }
+      else if (from === 'drop') { P.x = P.px = x; K.pose(P, 'slam', 4); K.shake(3); sfx('hunt_step', 1, 1, { near: 2 }); yield q ? 0.3 : 0.55; }
+      else {
+        if (from === 'top') { P.x = P.px = x; P.y = -250; K.play(P, 'undone'); K.lift(P, 0, 0.2, K.eIn); V.y = -330; V.airborne = true; K.play(V, 'fall'); K.lift(V, 0, 0.42, K.eIn); }
+        else { P.x = P.px = V.x + e * 80; P.y = -74; K.play(P, 'flung'); K.go(P, x + e * 22, 0.2, K.eLin); K.lift(P, 0, 0.2, K.eIn); }      // once round the earth: from behind him, over his head. He does not turn
+        P.trail = 0.4; sfx('whoosh_f', 0.5, 1); yield 0.2; P.y = 0; K.play(P, 'slam', 0.6, 1, 4); if (from !== 'top') { K.go(P, x, 0.45, K.eOut); P.skid = 0.45; if (K.hit.gash) K.hit.gash(P.x, -e, 40); } else for (i = 0; i < 2; i++) if (K.hit.slabs) K.hit.slabs(P.x, i ? 1 : -1, 1.6);
+        K.shake(8); K.kick(-e * 6, 10, 0); K.hold(0.12); sfx('land', 0.4, 1); K.blood(P.x, -8, 12, -PI / 2); K.puff(P.x, 40, true); K.puff(P.x, -40, true); if (K.hit.dust) K.hit.dust(P.x, 0, 1.4);
+        if (from === 'top') { yield 0.24; V.airborne = false; V.y = 0; K.play(V, 'land', 0.4); K.shake(6); sfx('land', 0.5, 1); K.puff(V.x, 60, true); K.puff(V.x, -60, true); yield 0.3; K.play(V, 'stand', 0.2); }
+        yield q ? 0.3 : 0.6;
+      }
+      cam.zf = 0; cam.fast = 6;
     }
     function* rises(dead, q) { if (dead) { yield q ? 0.4 : 0.7; return; } K.play(P, 'getup7', q ? 0.6 : 1.3); sfx('hunt_breath', 1, 1, { left: 0.1 }); yield q ? 0.55 : 1.2; K.play(P, 'idle'); P.y = 0; }
 
@@ -209,6 +224,7 @@
       K.play(V, 'leap', 0.2, 1, 2); K.lift(V, -150, 0.24, K.eOut); K.go(V, P.x, 0.24); sfx('whoosh_f', 0.6, 1); yield s ? 0.22 : 0.42; K.play(V, 'aerial', 0.1, 2, 3); K.lift(V, -10, 0.09, K.eIn); V.trail = 0.3; yield 0.09;
       sfx('final_blow', 0.7, 1); sfx('land', 0.4, 1); sfx('glass_storm', 0.5, 1); K.play(P, 'undone'); K.play(V, 'ride');
       function floorY(k) { return k * DEEP; }
+      function plate(g, t, x, y, u) { y += u * u * 260; box(g, INK, x - 2, y - 2, 50, 34); box(g, PAPER, x, y, 46, 30); box(g, RED, x, y, 46, 4); box(g, RED, x, y + 26, 46, 4); for (var i = 0; i < 4; i++) box(g, G2, x + (i & 1 ? 42 : 2), y + (i > 1 ? 21 : 6), 2, 2); R.Font.draw(g, t, x + 24, y + 7, 1, { align: 'center', scale: 2 }); }
       paint(function (g) {
         var k, q, y0, x, i, j, cy = H * 0.5, u;
         box(g, INK, 0, 0, 180, H);
@@ -219,9 +235,9 @@
           u = broke[k + 1];
           if (u === undefined) box(g, k < 0 ? INK : q[2], 0, y0, 180, 8); else { j = 26 + M.min(20, u * 90); box(g, k < 0 ? INK : q[2], 0, y0, 90 - j, 8); box(g, k < 0 ? INK : q[2], 90 + j, y0, 90 - j, 8); for (i = 0; i < 12; i++) box(g, i % 3 ? q[2] : INK, 90 + (noise(i + k * 5) - 0.5) * (50 + u * 260), y0 + (noise(i + 9) - 0.6) * 150 * u + 320 * u * u, 4 + noise(i) * 10, 4 + noise(i + 3) * 7); }
         }
+        for (k = 0; k < 6; k++) { y0 = cy + floorY(k) - eye; if (y0 > 40 && y0 - DEEP < H) plate(g, 'B' + (k + 1), k & 1 ? 128 : 6, y0 - 92, broke[k + 1] === undefined ? 0 : broke[k + 1]); }      // which floor this is, stencilled on its wall
         k = cy + y - eye; bar(g, WHITE, 90 - 16, k - 200 * light, 90 - 16, k - 20, 1.5); bar(g, WHITE, 90 + 18, k - 160 * light, 90 + 18, k - 30, 1); bar(g, RED, 90, k - 240 * light, 90, k - 30, 2);
         cut(g, P, 90, k, z, null, INK, turn, d > 0); cut(g, V, 90 - d * 4, k + (vy + 20) * z * 0.66, z, null, INK, 0, d < 0); fx(g);
-        if (fl) big(g, '-' + fl, 40, 34, 23, 5);
       });
       broke[0] = 0; sh = 12; K.hold(s ? 0.08 : 0.2); spill(90, H * 0.5, 20, INK, -PI / 2, 220, 400); yield* run(0.14);
       for (i = 0; i < 6; i++) {
@@ -234,7 +250,17 @@
       // Under the sixth there is no seventh. It is white, and you fall into it from above
       sfx('hunt_silence', 1, 1); K.play(P, 'float'); K.play(V, 'stand'); fl = 0; y0 = y;
       paint(function (g) { box(g, WHITE, 0, 0, 180, H); sun(g, 90, H * 0.44, 30 + light * 26, INK); fig(g, P, 90, H * 0.44 + 30 * (1 - light), 1.4 - light * 1.12, light > 0.4 ? WHITE : null, light * 2.4, d > 0); });
-      light = 0; yield* run(s ? 0.4 : 1.25, function (u) { light = u; });
+      light = 0; yield* run(s ? 0.4 : 0.8, function (u) { light = u; });
+      // and what is under it is where you came from: the same ground, from high above it, and in it the hole you went in by
+      if (st.marks) {
+        K.play(P, 'undone'); K.play(V, 'ride'); light = 0; sfx('whoosh_s', 0.5, 1);
+        paint(function (g) {
+          var i, k, gy = mix(H * 1.15, H * 0.72, light * light), x; box(g, WHITE, 0, 0, 180, H); for (i = 0; i < 16; i++) { x = ((noise(i) * H * 1.5 - light * (500 + noise(i + 5) * 500)) % (H * 1.5) + H * 1.5) % (H * 1.5) - 40; box(g, i % 3 ? G3 : INK, noise(i + 20) * 200 - 40, x, 30 + noise(i + 9) * 50, i % 3 ? 5 : 2); }
+          box(g, INK, 0, gy, 180, H); box(g, RED, 0, gy, 180, 2); for (i = 0; i < 6; i++) { k = 25 + noise(i + 3) * 9; box(g, i & 1 ? G1 : DARK, 90 - k, gy - 1 + i * 26, k * 2, 27); box(g, PAPER, 90 - k, gy + 24 + i * 26, 9, 3); box(g, PAPER, 81 + k, gy + 24 + i * 26, 9, 3); plate(g, 'B' + (i + 1), 8, gy + 10 + i * 40, 0); }
+          k = mix(H * 0.16, H * 0.46, light); bar(g, RED, 90, -10, 90, k - 20, 4); cut(g, P, 90, k, 1.3, null, INK, 0, d > 0); cut(g, V, 90 - d * 4, k - 34, 1.3, null, INK, 0, d < 0);
+        });
+        yield* run(s ? 0.4 : 0.75, function (u) { light = u; });
+      }
       yield* back('top', s);
     }
 
@@ -274,7 +300,7 @@
       if (yield* brace(c)) { yield* ring(90, H * 0.5); yield* back('top', s, 0, 1); return; }
       crack(90, H * 0.45, 190); crack(50, H * 0.7, 130); sh = 18; sfx('final_blow', 0.5, 1); sfx('glass_storm', 0.5, 1); K.hold(0.3); yield* run(0.06); var SH = [], j; for (j = 0; j < 30; j++) SH.push([noise(j) * 180, noise(j + 40) * H, 14 + noise(j + 80) * 34, (noise(j + 5) - 0.5) * 160, -60 + noise(j + 6) * 120]);
       paint(function (g) { box(g, INK, 0, 0, 180, H); for (var i = 0, q, k; i < SH.length; i++) { q = SH[i]; for (k = 0; k < q[2]; k += 1) box(g, i % 5 ? WHITE : RED, q[0] + q[3] * w + k * 0.3, q[1] + q[4] * w + 420 * w * w + k, (q[2] - k) * 0.8, 1); } });
-      yield* run(s ? 0.4 : 0.8, function (u) { w = u * 0.9; }); sfx('hunt_silence', 1, 1); yield* run(s ? 0.08 : 0.5); yield* back('top', s);
+      yield* run(s ? 0.4 : 0.8, function (u) { w = u * (st.marks ? 0.72 : 0.9); }); sfx('hunt_silence', 1, 1); if (!st.marks) yield* run(s ? 0.08 : 0.5); yield* back('top', s);
     }
 
     // ================================================================ 3: SKYLINE
@@ -444,11 +470,12 @@
       quake: function (n) { sh = n; }, wipe: function () { pops.length = bits.length = 0; }, dir: function () { return d; }, now: function () { return clock; }, hand: function (b) { BLOW = b ? FIST : STEEL; } }, k0;
     var STEEL = BLOW, FIST = { S: ['straight', 45, 'hit'], G: ['knee', 28, 'gutted'], F: ['uppercut', 26, 'stagger'] };      // with his sword, and without
     for (k0 in R.Beat7.more) LIST[k0] = R.Beat7.more[k0](st, pen);      // beatings from other files (scene7_hands.js): more[n] = function (st, pen) -> function* (c). They end themselves: c.pin true leaves you on your back at his feet
-    function* play(n, c) { if (n < 4) yield* begin(c); yield* LIST[n](c); if (!(n > 3 && c.pin) && !(c.B && c.B.ok)) yield* rises(c.dead, c.short); }
-    return function (n, c) {                   // whatever happens in there, the picture is given back
+    function* play(n, c) { if (n < 4) yield* begin(c); yield* LIST[n](c); if (st.marks && !st.marks.done && !c.pin) yield* home('drop', c.short); if (!(n > 3 && c.pin) && !(c.B && c.B.ok)) yield* rises(c.dead, c.short); }
+    play7.pen = pen; return play7;
+    function play7(n, c) {                     // whatever happens in there, the picture is given back
       var D = R.Hunt7 && R.Hunt7.demo, k = {}, i, it, r, t = 0, done = !!D, b = c.brace, B; for (i in c) k[i] = c[i]; if (b && !c.pin && !c.dead) k.B = B = { t: 0, tap: -9, n: 0 }; if (D) { if (D.beat >= 0) n = D.beat; k.short = !!D.short; } n = LIST[n | 0] ? n | 0 : 0; it = play(n, k);
       return (function* () { try { while (!(r = it.next()).done) { yield r.value; t += r.value; if (b && !b.free && b.asked() && B && !B.past) { B.n++; B.tap = t; } if (B) B.t = t; if (!done && !st.skip && t >= 3) { done = true; mark(n); } } } finally { it.return(); gone(); if (b) b.done(!!(B && B.ok)); P.hidden = V.hidden = false; P.y = V.y = 0; K.ts(1); cam.hold = null; cam.zf = 0; cam.fast = 6; } })();
-    };
+    }
   }
   // Which of them have been there for longer than three seconds, in any fight
   function told() { var m = R.Game && R.Game.meta; if (!m) return null; if (!m.told || typeof m.told !== 'object') m.told = {}; return m.told; }
