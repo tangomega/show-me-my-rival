@@ -124,12 +124,20 @@
   G.title = function () { E.go('title', { goon: S.played > 0 || !!S.F, rooms: S.rooms, done: function (k) { if (k === 'new') { S = fresh(); S.habits = N.draw(R.Game.rng, 3); R.Save.data.seen.nhand = R.Save.data.seen.nfile = R.Save.data.seen.nglow = R.Save.data.seen.nbet = R.Save.data.seen.nheavy = false; save(); } step(); } }, 0.3); };
   G.step = step; G.fresh = function (o) { S = fresh(); S.habits = N.draw(R.Game.rng, 3); for (var k in (o || {})) S[k] = o[k]; save(); };
 
+  // The whole fortress to walk through (?whole): every room that has been built stands open. What you did in one stays on its window
+  function open9() { return ['bell', 'draught', 'moon', 'nave', 'feast', 'stage', 'wake', 'kiln', 'leak'].filter(function (id) { return id === 'nave' || id === 'kiln' || R.Fort.rooms[id]; }); }
+  G.whole = function (say) {
+    var w = G.W || (G.W = { rooms: {}, from: 'out' }), n = open9(), q = n.filter(function (id) { return !w.rooms[id] || w.rooms[id] === 'new'; }).length; n.forEach(function (id) { w.rooms[id] = w.rooms[id] || 'new'; });
+    E.go('nmap', { whole: true, rooms: w.rooms, open: n, from: w.from, go: [], file: [], line: say || (q ? 'TOUCH A ROOM TO GO IN. HE IS IN ALL OF THEM.' : n.length < 9 ? 'THE OTHER DOORS ARE STILL NAILED SHUT.' : 'HE HAS KNELT IN EVERY ROOM. THIS IS WHAT YOU DID TO HIM.'), done: function (id) {
+      if (id === 'out') { G.title(); return; } w.from = id; G.room(id, { back: function (r) { if (r.won && r.deed) w.rooms[id] = MARK[r.deed]; G.whole(r.won ? null : 'HE PUT YOU OUT. THE DOOR IS STILL OPEN.'); } });
+    } }, 0.35);
+  };
   // One room of the fortress by itself (?room=<id>, films): its own place and moves on the plain rule, health only, until its goal is built.
   G.room = function (id, o) {
-    var q = R.Fort.rooms[id], t = q.text || {}, F; o = o || {}; if (!S) S = fresh(); S.habits = S.habits || N.draw(R.Game.rng, 3); S.log = []; G.keep = function () { /* a room by itself is not kept */ };
+    var q = R.Fort.rooms[id] || {}, t = q.text || {}, F, old = !R.Fort.rooms[id]; o = o || {}; if (!S) S = fresh(); S.habits = S.habits || N.draw(R.Game.rng, 3); S.log = []; G.keep = function () { /* a room by itself is not kept */ };
     function deed(n, name, d) { d = d || {}; return { name: name, act: d.act || '', price: n === 'letup' ? 'YOU GET NOTHING FOR IT.' : n === 'break' ? 'YOU GET 5 HEALTH NEXT ROOM, BUT CANNOT READ HIM THERE.' : 'HE COMES BACK HURT, BUT YOUR FILE ON HIM LIES.', after: d.after || [] }; }
-    F = N.start({ room: 'room', hp: q.hp || 20, hpMax: q.hp || 20, hpR: q.hpR || 20, hpRMax: q.hpR || 20, habits: N.clone(S.habits), hold: 0.6, bet: false });
-    E.go('nfight', { room: id, set: 'f_' + id, F: F, music: q.music || 'nave', cards: [], intro: o.intro || 'long', mine: false, known: [], beats: 0, say: null, kneel: { look: t.look, says: t.says, break: deed('break', 'BREAK HIM', t.break), letup: deed('letup', 'LET HIM UP', t.letup), betray: deed('betray', 'BETRAY HIM', t.betray) }, done: function (r) { if (r.won) G.title(); else G.room(id, { intro: 'none' }); } }, 0.35);
+    F = N.start({ room: old ? id : 'room', steps: { p: 4, r: 3 }, hp: q.hp || 20, hpMax: q.hp || 20, hpR: q.hpR || 20, hpRMax: q.hpR || 20, habits: N.clone(S.habits), hold: 0.6, bet: false });
+    E.go('nfight', { room: id, set: old ? { nave: 'n_nave', kiln: 'kiln' }[id] : 'f_' + id, F: F, music: q.music || (old ? id : 'nave'), cards: [], intro: o.intro || 'long', mine: false, known: [], beats: 0, say: null, kneel: old ? kneel(id) : { look: t.look, says: t.says, break: deed('break', 'BREAK HIM', t.break), letup: deed('letup', 'LET HIM UP', t.letup), betray: deed('betray', 'BETRAY HIM', t.betray) }, done: function (r) { if (o.back) o.back(r); else if (r.won) G.title(); else G.room(id, { intro: 'none' }); } }, 0.35);
   };
 
   function boot() {
@@ -139,7 +147,7 @@
     m = /[?&]seed=(\d+)/.exec(q); R.Game.rng = R.RNG.create(m ? +m[1] : ((Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0x100000000)) >>> 0);
     E.init(document.getElementById('game')); for (name in R.Scenes) if (/^n|^title$/.test(name)) E.scene(name, R.Scenes[name]);
     G.mute(); S = R.Save.data.night; if (!S || S.v !== 1) { S = fresh(); S.habits = N.draw(R.Game.rng, 3); }
-    R.NightMap.load(); m = /[?&]room=(\w+)/.exec(q); if (m && R.Fort.rooms[m[1]]) G.room(m[1]); else G.title(); E.start();
+    R.NightMap.load(); m = /[?&]room=(\w+)/.exec(q); if (m && R.Fort.rooms[m[1]]) G.room(m[1]); else if (/[?&]whole\b/.test(q)) G.whole(); else G.title(); E.start();
     if (/[?&]fps\b/.test(q)) E.debug = true;                          // ?fps: frames a second and the work of one, on the screen
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') save(); });
   }

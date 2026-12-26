@@ -5,6 +5,7 @@
 //       ink: a hand of your own (R.Grit.INKS), default 'ash'; span: [70, 290] how far S.go may lead them. Makes the set 'f_<id>'. S.o are the options of this fight, fresh each time. who: the Rival's body, pwho: yours ('ash7')
 //   R.Fort.on(id, { enter, lost, kneel, wait, break, letup, betray })     coroutines on the stage S; each file may add its own
 //   R.Fort.add(id, cell, move, who, flags, fn)                            a move, as R.Classic.add. fn*(c, A, L, d, S). Whatever a move changes on the bodies, the camera and the lists below is put back when it ends
+//       turn(S, F, r) runs after each exchange that does not end the fight: a plain function, or a coroutine for a scene between two blows
 //       S.fx.back / S.fx.front: lists of f(g, ox, fy, t), drawn behind and before the bodies while the move runs (world x minus ox, fy is the floor's row); S.fx.hook = f(dt)
 //       flag z: only as the last blow of the fight, chosen before all others
 //   R.Fort.H: small tools for moves (below).   S.go(x): from now on the two of them stand around x
