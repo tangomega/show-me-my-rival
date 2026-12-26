@@ -123,7 +123,7 @@
     var o = sc.o, F = sc.F, S = sc.stage, won = F.over.winner === 'p';
     sc.strip = null; sc.more = []; sc.picking = false;
     if (!won) {
-      sfx('you_died'); yield 0.8; if (F.room === 'hunt' && R.HuntShow && R.HuntShow.ready()) yield* R.HuntShow.fall(sc, r.r, {}); else if (S.church) yield* thrown(); else if (S.fort && S.fort.lost) yield* S.fort.lost(S); else yield 1.6;
+      sfx('you_died'); yield 0.8; if (F.room === 'hunt' && R.HuntShow && R.HuntShow.ready()) yield* R.HuntShow.fall(sc, r.r, {}); else if (S.church) yield* thrown(); else if (S.fort && S.fort.lost) { sc.line = null; sc.hud = false; yield* S.fort.lost(S); } else yield 1.6;
       o.done({ won: false, F: F }); return;
     }
     if (F.room === 'hunt') { sc.line = null; yield* R.NightSets.kneel(S); yield* choice(o.kneel); o.done({ won: true, F: F, deed: sc.deed }); return; }
