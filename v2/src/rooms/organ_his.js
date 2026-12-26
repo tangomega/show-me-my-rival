@@ -68,11 +68,11 @@
     F.add('organ', cell, id, 'r', flags, function* (c, A, L, d, s) {
       lend(s); s.fx.hook = tick; s.fatal = !!c.fatal; var sh = st.shape;
       c.note = !!room('sounds', cell);                       // is this the note that is next? Then the great pipe answers
-      try { yield* fn(c, A, L, d); } finally { tws.length = 0; o.hush = 0; o.up = {}; st.shape = sh || null; }
+      try { yield* fn(c, A, L, d); } finally { tws.length = 0; o.hush = 0; o.dim = 0; o.up = {}; st.shape = sh || null; }
     });
   }
   // the blow, and with it the pipe or only a dry chord
-  function land(c, d, cell) { H.land(c, S, d); o.hush = 0; if (c.note) { k.shake(7); k.punch(0.1); sfx('oh_pedal', cell === 'S' ? 0.8 : cell === 'G' ? 1 : 1.5, 1); } else room('chord', cell, 0.6); }
+  function land(c, d, cell) { to(o, 'dim', 0, 0.12); H.land(c, S, d); o.hush = 0; if (c.note) { k.shake(7); k.punch(0.1); sfx('oh_pedal', cell === 'S' ? 0.8 : cell === 'G' ? 1 : 1.5, 1); } else room('chord', cell, 0.6); }
   function over(f) { st.shape = f ? { draw: function () { /* only what lies over all */ }, update: function () { /* nothing of its own */ }, over: f } : null; }
   function live(g, a, ox, fy, mode, c) { R.Art.live7(g, a, a.x - ox, fy + a.y, st.clock, mode || 0, c || 0); }
   function v3() { return M.floor(R.Engine.real * 6) % 3; }
@@ -112,7 +112,7 @@
         x = x0 + d * j; u = (x - X) / 26; w = i === on ? q.sag * M.exp(-u * u) : 0; y = LN[i] + w + M.sin(j * 0.05 - st.clock * 9 + i) * 1.2 * (1 + q.sag * 0.1); if (cut) { u = d * (x - X); if (M.abs(u) < 5) continue; y += q.fall * q.fall * (46 + 22 * i) + (u > 0 ? 1 : -1) * q.fall * u * 0.2; if (y > 2) continue; } if (rag(j, i) < 0.06 + q.fall * 0.5) continue;
         if (n) K.fill(g, BONE[5], x - ox - 2, fy + y - 1, 4, rag(j >> 3, i + 9) > 0.3 ? 2 : 1); else K.fill(g, INK, x - ox - 3, fy + y - 3, 5, 6); } }
     });
-    S.fx.front.push(function (g, ox, fy) { if (q.bar > 0) { brush(g, X - ox - 6 * d, fy - 96, X - ox - 6 * d, fy - 96 + 98 * q.bar, 2.4, BONE[5], 60); brush(g, X - ox, fy - 104, X - ox, fy - 104 + 108 * q.bar, 7, BONE[5], 70); } });
+    S.fx.back.push(function (g, ox, fy) { var x = X + d * 20 - ox; if (q.bar > 0) { brush(g, x, fy - 124, x, fy - 124 + 124 * q.bar, 14, INK, 75); brush(g, x - 7 * d, fy - 112, x - 7 * d, fy - 112 + 112 * q.bar, 2.4, BONE[5], 60); brush(g, x, fy - 120, x, fy - 120 + 120 * q.bar, 8, BONE[5], 70); } });      // it comes down at your back, and he drives you against it
     H.near(S, 1.05); k.play(L, 'tell_F', 0.3, 0, 2); k.go(L, L.x + d * 4, 0.2); k.cut(A, 'oh_rake', 0.18); yield 0.14; to(q, 'r', 1, 0.26, k.eOut); sfx('whoosh_s', 1.4, 0.8); for (i = 0; i < 5; i++) sfx('oh_pip', sm(i * 3 - 12), 0.4); k.play(L, 'leap', 0.1); yield 0.1;
     k.hop(L, X, 26, 0.24, -20); L.trail = 0.2; k.play(L, 'spincut', 0.24, 0, 2); sfx('leap', 1.1, 0.6); yield 0.22;
     // caught
@@ -120,7 +120,7 @@
     for (i = 1; i < 4; i++) { k.cut(A, 'oh_flick', 0.05); yield 0.05; on = walk[i]; q.sag = i === 2 ? 9 : -9; to(q, 'sag', 4, 0.16, k.eOut); k.lift(L, LN[on] + 8, 0.08, k.eOut); L.airborne = true; L.trail = 0.1; L.hurt = 0.06; sfx('oh_tone', sm([0, 3, -1, 7][i]), 1); sfx('string', 0.9 + i * 0.15, 0.5); k.shake(1.6); yield i === 3 ? 0.2 : 0.17; }
     // the bar line
     rest(); k.play(A, 'oh_up'); k.go(A, X - d * 46, 0.3, k.eIO); H.near(S, 1.35, X - d * 18); yield 0.38; k.cut(A, 'oh_down', 0.07); to(q, 'bar', 1, 0.07, k.eIn); yield 0.07;
-    cut = 1; on = -1; to(q, 'fall', 1, 0.5, k.eLin); H.near(S, 1); land(c, d, 'S'); sfx('cut_big', 0.8, 1); sfx('string', 0.4, 1); end = far(d, 22, L); L.flip = d > 0; k.play(L, 'slam', 0.1, 0, 0); L.airborne = true; L.trail = 0.2; k.go(L, X + d * 12, 0.12, k.eLin); k.lift(L, 0, 0.12, k.eIn); yield 0.12;
+    cut = 1; on = -1; to(q, 'fall', 1, 0.5, k.eLin); H.near(S, 1); land(c, d, 'S'); sfx('cut_big', 0.8, 1); sfx('string', 0.4, 1); end = far(d, 22, L); L.flip = d > 0; k.play(L, 'launch', 0.2, 0, 1); L.airborne = true; k.go(L, X + d * 9, 0.05, k.eOut); yield 0.09; k.kick(d * 5, 0); k.spark(X + d * 16, L.y - 14, 8, d > 0 ? PI : 0, 2, 160, 23, 21); k.lift(L, 0, 0.18, k.eIn); yield 0.18;
     L.sink = false; k.play(L, 'slam', 0.05, 1, 1); thud(L, 1, 0.5); to(q, 'bar', 0, 0.2); yield 0.08; k.play(L, 'tumble', 0.4, 1, 4); L.skid = 0.4; k.go(L, end, 0.42, k.eOut); for (i = 0; i < 4; i++) { key(L.x + d * 6, sm(-3 - i * 4)); yield 0.1; } k.play(A, 'oh_page', 0.4); yield* up(L, d);
   });
 
@@ -129,8 +129,8 @@
   add('G', 'beatsfour', '', function* (c, A, L, d) {
     var X = A.x, hx = X + d * 34, pts = [[2, -96], [4, -10], [-20, -44], [26, -50], [4, -104]], q = { n: 0 }, i, end, seg = 0, cl4 = ['strike', 'spin', 'slash2', 'uppercut'];
     // what the point of his baton has drawn: the figure every conductor beats
-    S.fx.back.push(function (g, ox, fy) { var i, a, b, u, m, n, x, y, w; for (n = 0; n < 2; n++) for (i = 0; i < 4 && i < q.n; i++) { a = pts[i]; b = pts[i + 1]; u = M.min(1, q.n - i); for (m = 0; m < u; m += 0.022) { x = a[0] + (b[0] - a[0]) * m; y = a[1] + (b[1] - a[1]) * m + M.sin(m * PI) * (i === 1 || i === 2 ? 13 : 0); w = 2 + 3 * M.sin(m * PI) * (0.7 + 0.6 * rag(m * 12 | 0, i)); if (rag(i * 9 + (m * 24 | 0), 8) < 0.08) continue; K.fill(g, n ? BONE[5] : INK, hx + d * x - ox - w / 2 - (n ? 0 : 2), fy + y - w / 2 - (n ? 0 : 2), n ? w : w + 4, n ? w : w + 4); } } });
-    H.near(S, 1.35); k.play(A, 'oh_up', 0.2, 0, 1); k.cut(L, 'strike', 0.22); L.trail = 0.2; k.go(L, X + d * 60, 0.22, k.eIn); yield 0.2; k.tink(c, 8, 0, -44);
+    S.fx.back.push(function (g, ox, fy) { var i, a, b, u, m, n, x, y, w; for (n = 0; n < 2; n++) for (i = 0; i < 4 && i < q.n; i++) { a = pts[i]; b = pts[i + 1]; u = M.min(1, q.n - i); for (m = 0; m < u; m += 0.022) { x = a[0] + (b[0] - a[0]) * m; y = a[1] + (b[1] - a[1]) * m + M.sin(m * PI) * (i === 1 || i === 2 ? 13 : 0); w = 2 + 3 * M.sin(m * PI) * (0.7 + 0.6 * rag(m * 12 | 0, i)); if (rag(i * 9 + (m * 24 | 0), 8) < 0.08) continue; K.fill(g, n ? BONE[5] : INK, hx + d * x - ox - w / 2 - (n ? 0 : 2), fy + y - w / 2 - (n ? 0 : 2), n ? w : w + 5, n ? w : w + 5); } } });
+    H.near(S, 1.35); to(o, 'dim', 1, 0.22); k.play(A, 'oh_up', 0.2, 0, 1); k.cut(L, 'strike', 0.22); L.trail = 0.2; k.go(L, X + d * 60, 0.22, k.eIn); yield 0.2; k.tink(c, 8, 0, -44);
     for (i = 0; i < 4; i++) {
       to(q, 'n', i + 1, 0.12, k.eOut); k.play(A, ['oh_point', 'oh_flick', 'oh_point', 'oh_up'][i], 0.12, 0, 1); A.flip = d < 0; k.cut(L, cl4[i], 0.12); L.trail = 0.12; k.go(L, X + d * [58, 70, 56, 60][i], 0.14, k.eIO); if (i === 3) { L.airborne = true; k.lift(L, -9, 0.14, k.eOut); }
       yield 0.12; sfx('clash_s', 1.2 + [0, 0.15, 0.25, 0.5][i], 0.5); sfx('oh_tone', sm([-12, -5, -8, 0][i]), 0.9); k.spark(hx + d * pts[i + 1][0], pts[i + 1][1], 5, -PI / 2, 3, 150, 23, 21); if (i < 3) key(L.x); k.shake(1.2); L.hurt = 0.04; yield i === 3 ? 0.06 : 0.1;
@@ -182,6 +182,10 @@
       k.cut(A, i & 1 ? 'oh_point' : 'oh_flick', 0.05); yield 0.05; n = M.floor(X / W); ku[n] = 12; to(ku, n, 34 + i * 10, 0.07, k.eOut); L.x = L.px = X; L.y = -14; tap(L, L.y - 6, d); sfx('oh_tone', sm([0, 4, 9][i]), 1); sfx('stone', 1.3 + i * 0.2, 0.7); k.sfx('hit', 1 + i * 0.1, 0.6, undefined, 'p'); k.kick(0, -4); k.puff(X - W / 2, -40, true); k.puff(X + W / 2, 40, true); H.near(S, 1, X - d * 24 + d * 10);
       L.sink = true; k.play(L, ['launch', 'flung', 'whirl'][i], i ? 0 : 0.24); L.flip = i === 1 ? d < 0 : d > 0; X += d * (i === 2 ? 16 : i ? -40 : 26); X = mid(cl(X, 40, 320)); L.trail = 0.3; k.hop(L, X, hts[i], t[i], 0); yield 0.12; to(ku, n, 0, 0.22, k.eIn); yield t[i] - 0.19; if (i < 2) { k.play(A, i ? 'oh_flick' : 'oh_point', 0.07, 0, 0); } yield 0.02;
     }
+    if (!c.note) {                                                   // dry: the last key does not throw you, it catches you: up there you lie as on a stand. Then it is pulled away, and for a moment you stay
+      k.halt(L); n = M.floor(X / W); X = mid(X); to(ku, n, 44, 0.08, k.eOut); H.near(S, 1.1, X - d * 34); yield 0.05; L.x = L.px = X; end = far(d, 16, L); land(c, d, 'F'); L.y = -45; L.airborne = true; L.sink = true; L.flip = d > 0; k.play(L, 'slam', 0.05, 1, 1); sfx('land', 1.2, 0.8); k.shake(2.4); k.puff(X, 40, true); k.play(A, 'oh_fist', 0.4, 0, 1); yield 0.42;
+      ku[n] = 0; to(ku, n, 0, 0); k.play(A, 'oh_fist', 0.2, 2, 3); sfx('oh_stop', 1.2, 0.8); k.play(L, 'undone', 0.2, 0, 1); L.y = -46; yield 0.14; H.near(S, 1); k.lift(L, 0, 0.14, k.eIn); yield 0.14; L.sink = false; k.play(L, 'crouchland', 0.24, 1, 2); thud(L, 0.6, 0.6); k.go(L, end, 0.3, k.eOut); L.skid = 0.3; yield 0.24; k.play(A, 'idle', 0.3); yield* up(L, d, 'land'); return;
+    }
     // no key
     k.halt(L); L.y = -8; L.airborne = true; hole.x = X; hole.k = 1; k.play(A, 'oh_page', 0.4); rest(); k.play(L, 'undone', 0.3, 0, 2); k.lift(L, 21, 0.16, k.eIn); yield 0.16; L.x = L.px = X;
     H.near(S, 1.1); end = far(d, 16, L); land(c, d, 'F'); k.halt(L); L.y = 21; L.airborne = true; L.sink = true; k.play(L, 'slam', 0.05, 1, 1); sfx('stone', 0.5, 1); sfx('oh_tone', 0.4, 1); k.shake(6); k.kick(0, 9); k.hit.dust(X, 0, 1); k.puff(X - 9, -60, true); k.puff(X + 9, 60, true); yield 0.34;
@@ -223,16 +227,17 @@
     sfx('oh_stop', 0.6, 0.6); to(hd, 'y', -70, 0.2, k.eIO); to(hd, 'sq', 0, 0.2); for (i = 0; i < 4; i++) to(tip[i], 'u', i === (d > 0 ? 1 : 2) ? 0.96 : 0.35, 0.18); L.y = 0; L.sink = false; to(hd, 'x', hd.x - d * 16, 0.2); yield 0.22; k.play(L, 'tumble', 0.3, 1, 4); k.go(L, end, 0.32, k.eOut); to(hd, 'x', hd.x + d * 22, 0.12, k.eOut); sfx('shove', 1.4, 0.7); sfx('oh_pip', 2, 0.6); yield 0.12; to(hd, 'y', -210, 0.36, k.eIn); k.play(A, 'idle', 0.3); yield 0.16; yield* up(L, d);
   });
 
-  // Hold: you brace. Hold: you brace. And the accent does not come. You lower your guard to look, and there it is, half a beat late.
+  // Hold: you brace. Hold: you brace. And between two beats, when nothing is due, the key under you is simply not there any more. You go down to the hips, your blade goes up, and he taps you on it. Then the key comes back.
   add('F', 'offbeat', 'l', function* (c, A, L, d) {
-    var i, X = L.x, end;
-    H.near(S, 1.3); k.play(L, 'guard', 0.16, 0, 1); yield 0.06;
-    for (i = 0; i < 2; i++) { k.cut(A, i ? 'oh_flick' : 'oh_rap', 0.1); yield 0.1; sfx('oh_rap', 1 + i * 0.2, 1); room('chord', 'F', 0.25); k.play(L, 'deflect', 0.2, 0, 1); k.go(L, X + d * (3 + i * 3), 0.1); key(L.x); L.hurt = 0; k.shake(1); yield 0.3; }
-    k.play(A, 'oh_up'); H.near(S, 1.5); rest(); k.play(L, 'guard', 0.14, 0, 2); yield B + 0.1;                   // now. Now?
-    k.play(L, 'land', 0.24, 1, 2); yield 0.14; k.play(L, 'stand'); yield 0.16; A.trail = 0.2; k.cut(A, 'oh_point', 0.07); k.go(A, L.x - d * 52, 0.07, k.eIn); yield 0.07;
-    k.halt(A); H.near(S, 1); k.line(L.x - d * 40, -30, L.x + d * 30, -31, 3, 0.2, BONE[5], BONE[5]); end = far(d, 12, L); land(c, d, 'F'); sfx('oh_pip', 3, 1); sfx('cut_big', 1.6, 0.4); k.play(A, 'oh_point', 0.4, 2, 2);
-    // stiff as a board, on your back, over three keys
-    L.flip = d > 0; k.play(L, 'undone', 0.26, 0, 1); k.hop(L, end - d * 8, 8, 0.28); yield 0.28; k.play(L, 'slam', 0.1, 1, 2); thud(L, 0.5); for (i = 0; i < 3; i++) { key(end + d * (i * 12 - 14), sm(4 - i * 4)); } k.play(A, 'oh_fist', 0.3, 0, 3); yield 0.12; k.play(L, 'slam', 0.2, 3, 4); k.go(L, end, 0.14); yield 0.2; k.play(A, 'idle', 0.3); yield* up(L, d);
+    var i, X = (M.floor(L.x / 24) + 0.5) * 24, end, n = M.floor(X / 24), e = { h: 0 }, f = null;
+    S.fx.hook = function (dt) { tick(dt); if (e.on) { o.up[n] = e.h; L.y = -e.h; } };
+    H.near(S, 1.3); k.play(L, 'guard', 0.16, 0, 1); k.go(L, X, 0.1); yield 0.1; L.x = L.px = X; L.sink = true; e.on = 1;
+    for (i = 0; i < 2; i++) { k.cut(A, i ? 'oh_flick' : 'oh_rap', 0.1); yield 0.1; sfx('oh_rap', 1 + i * 0.2, 1); room('chord', 'F', 0.25); k.play(L, 'deflect', 0.2, 0, 1); to(e, 'h', -3 - i * 2, 0.05); key(X); k.shake(1); yield 0.1; to(e, 'h', 0, 0.1); yield 0.2; }
+    k.play(A, 'oh_up'); H.near(S, 1.5, X - d * 24); rest(); k.play(L, 'guard', 0.14, 0, 2); yield B * 0.5;                   // now. Now?
+    to(e, 'h', -17, 0.07, k.eIn); sfx('oh_stop', 1.4, 0.9); k.shake(2.4); k.play(L, 'undone', 0.3, 0, 1); yield 0.08; k.kick(0, 5); k.puff(X - 12, -40, true); k.puff(X + 12, 40, true); sfx('stone', 0.8, 0.8); L.flip = d > 0; k.play(A, 'oh_point', 0.14, 0, 0); yield 0.2;
+    A.trail = 0.2; k.cut(A, 'oh_point', 0.06); k.go(A, X - d * 58, 0.06, k.eIn); yield 0.06; k.halt(A); H.near(S, 1.15); f = L.y; k.line(X - d * 44, -14, X + d * 34, -15, 3, 0.2, BONE[5], BONE[5]); end = far(d, 12, L); land(c, d, 'F'); L.y = f; sfx('oh_pip', 3, 1); sfx('cut_big', 1.6, 0.4); k.play(A, 'oh_point', 0.4, 2, 2); k.play(L, 'gutted', 0.2, 0, 1); yield 0.16;
+    // up with the key, over, on your back
+    e.on = 0; L.sink = false; L.y = 0; to(o.up, n, 30, 0.07, k.eOut); sfx('oh_tone', sm(9), 1); k.play(L, 'launch', 0.3, 0, 1); k.hop(L, end - d * 6, 38, 0.36); L.trail = 0.2; yield 0.14; to(o.up, n, 0, 0.2, k.eIn); yield 0.22; k.play(L, 'slam', 0.1, 1, 2); thud(L, 0.5); for (i = 0; i < 3; i++) key(end + d * (i * 12 - 14), sm(4 - i * 4)); k.play(A, 'oh_fist', 0.3, 0, 3); yield 0.12; k.play(L, 'slam', 0.2, 3, 4); k.go(L, end, 0.14); yield 0.16; k.play(A, 'idle', 0.3); yield* up(L, d);
   });
 
   // ================================================================ coming in, and how you lose
@@ -270,13 +275,15 @@
   function* lost(s) {
     yield* scene(s, function* (P, V, z) {
       var x, i, d, q = { top: 0, gap: 0, jump: 0 }, n, sc = [0, 3, 7, 5, 8, 12, 15, 19];
-      k.halt(P); k.halt(V); H.ground(P, k); V.y = 0; V.airborne = false; x = cl(P.x, 74, 286); st.top = 'r'; d = V.x < x ? 1 : -1; if (P.clip !== 'death') k.play(P, 'slam', 0.3, 3, 4); if (!o.lit) o.lit = [0, 0, 0, 0]; H.near(s, 1, x - d * 38); k.go(P, x, 0.4, k.eOut);
+      R.Scenes.nfight.line = null; k.halt(P); k.halt(V); H.ground(P, k); V.y = 0; V.airborne = false; x = cl(P.x, 74, 286); st.top = 'r'; d = V.x < x ? 1 : -1; if (P.clip !== 'death') k.play(P, 'slam', 0.3, 3, 4); if (!o.lit) o.lit = [0, 0, 0, 0]; H.near(s, 1, x - d * 38); k.go(P, x, 0.4, k.eOut);
       over(function (g, ox, fy) {
-        var j, y, i;
-        if (q.top >= 1) {                                                 // on top of it
-          K.fill(g, INK, 0, 0, 180, 420); y = fy - M.round(q.jump); for (i = 0; i < 180; i += 5) if (rag(i, 61) > 0.12) K.fill(g, i % 3 ? BONE[3] : BONE[4], i, y, 5, 1); for (j = 0; j < 7; j++) K.fill(g, Q.steel[1], rag(j, 62) * 170, y + 5 + j * 4, 16 + rag(j, 63) * 40, 1);
-          if (q.gap > 0) for (i = 0; i < 180; i += 3) { j = M.round(q.gap * (2 + 4 * rag(i, 64))); K.fill(g, BONE[5], i, y + 21 - (j >> 1), 3, j); }
-          live(g, V, ox, y);
+        var j, y, i, u;
+        if (q.top >= 1) {                                                 // on top of it: the lid is a black shelf, its edge towards us, and under the edge the light wants out
+          K.fill(g, INK, 0, 0, 180, 420); y = fy - M.round(q.jump); for (j = 0; j < 14; j++) K.fill(g, Q.steel[j % 3 ? 0 : 1], rag(j, 62) * 190 - 20, y + 3 + j, 20 + rag(j, 63) * 60, 1); K.fill(g, BONE[2], 0, y, 180, 1); for (i = 0; i < 180; i += 4) if (rag(i, 61) > 0.14) K.fill(g, i % 3 ? BONE[4] : BONE[5], i, y, 4, rag(i, 66) > 0.7 ? 2 : 1);
+          y += 18; for (i = 0; i < 180; i += 3) { K.fill(g, INK, i, y, 3, 5); if (rag(i, 65) > 0.2) K.fill(g, BONE[3], i, y, 3, 1); }
+          if (q.gap > 0) for (i = -17; i <= 17; i++) { u = rag(i + 60, 64); n = q.gap * (14 + 66 * u) * (1 - i * i / 330); for (j = 0; j < n; j += 3) K.fill(g, BONE[5], P.x - ox + i * (5 + j * 0.07) + rag(i + 60, 67) * 3, y + 4 + j, M.max(1, (3.6 - 3 * j / n) * (0.6 + u * 0.7)), 3); }      // knocked from below: it leaks out over the edge, in threads
+          if (q.gap > 0) K.fill(g, BONE[5], 0, y + 3, 180, 1 + q.gap * 2);
+          live(g, V, ox, fy - M.round(q.jump));
         }
       });
       function lamp(i) { o.note = i + 1; o.by[i] = 'p'; o.lit[i] = 0.02; }                 // this time it is you who plays them
@@ -297,12 +304,12 @@
       to(o, 'lid', 0.42, 0.14, k.eOut); sfx('oh_stop', 0.5, 1); k.shake(2); yield B; to(o, 'lid', 0.74, 0.14, k.eOut); sfx('oh_stop', 0.42, 1); k.shake(3); k.play(P, 'oh_keys', 0.2, 4, 4); yield B * 1.5; to(o, 'lid', 1, 0.07, k.eIn); yield 0.07;
       o.lid = 1; o.hush = 0; P.white = 0; sfx('oh_lid', 1, 1.3); sfx('door_burst', 0.6, 0.8); k.shake(9); k.kick(0, 14); dim(0); yield 0.85;
       // on top
-      P.hidden = true; V.hidden = true; V.flip = d < 0; V.x = V.px = x - d * 10; k.play(V, 'stand'); H.near(s, 1.2, x); q.top = 1; yield 0.5; k.play(V, 'oh_curtsy', 0.4, 0, 2); yield 0.6;
-      sfx('oh_under', 1, 1); q.jump = 2; to(q, 'jump', 0, 0.16); q.gap = 1; to(q, 'gap', 0, 0.5, k.eIn); yield 0.34; k.play(V, 'land', 0.2, 2, 2); yield 0.4;            // one more
-      sfx('oh_under', 1.19, 0.8); q.jump = 1.4; to(q, 'jump', 0, 0.16); q.gap = 0.7; to(q, 'gap', 0, 0.4, k.eIn); k.play(V, 'oh_rap', 0.1, 0, 0); yield 0.44;
-      for (i = 0; i < 2; i++) { k.cut(V, 'oh_rap', 0.06); yield 0.06; sfx('oh_rap', 0.8, 1.2); q.jump = 1; to(q, 'jump', 0, 0.08); yield 0.17; } k.play(V, 'oh_fist', 0.4, 0, 3); sfx('hunt_silence', 1, 0.6); yield 0.8;
+      P.hidden = true; V.hidden = true; V.flip = d < 0; V.x = V.px = x - d * 6; k.play(V, 'stand'); H.jump(s, 1.55, x); P.free = V.free = true; q.top = 1; yield 0.4; k.play(V, 'oh_curtsy', 0.34, 0, 2); yield 0.3;
+      function knock(v, p) { sfx('oh_under', p, 1); sfx('oh_tone', p * 2, 0.4 * v); q.jump = 4 * v; to(q, 'jump', 0, 0.18); q.gap = v; to(q, 'gap', 0, 0.55, k.eIn); k.shake(3 * v); k.kick(0, -4 * v); }
+      knock(1, 1); yield 0.16; k.play(V, 'land', 0.2, 2, 2); yield 0.34; knock(0.7, 1.19); k.play(V, 'oh_rap', 0.1, 0, 0); yield 0.4;                  // you are still playing
+      for (i = 0; i < 2; i++) { k.cut(V, 'oh_rap', 0.06); yield 0.06; sfx('oh_rap', 0.8, 1.2); q.jump = 1; to(q, 'jump', 0, 0.08); yield 0.15; } k.play(V, 'oh_fist', 0.3, 0, 3); sfx('hunt_silence', 1, 0.6); yield 0.5; o.night = 1;
     });
-    s.P.hidden = s.V.hidden = true;
+    s.P.hidden = s.V.hidden = true; s.P.free = s.V.free = false; cam.hold = null; cam.zf = 0; cam.fast = 6; o.lid = o.page = o.hush = o.dim = o.sound = 0; o.press.length = 0;      // the picture stays black (o.night) until the next fight has its new options
   }
   F.on('organ', { enter: enter, lost: lost });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -1,4 +1,4 @@
-// The Auction: the blows YOU land on him. Whoever lands one must take the lot, so each blow uses the lot, its cloth, its chain or the crowd's paddles, and each ends in one of two ways (prize):
+// The Auction: the blows YOU land on him. Whoever lands one must take the lot; so each has two ends (prize):
 //   a good lot: you are proud of it and the crowd sees it.   a cursed one: its chain shuts round your ankle, and the winner is the one who falls
 //   S  paddles (over the raised paddles, down on him with the lot under your boots)   chaincut (h, the lot falls on his hammer; you run up the handle)
 //   G  going (going once, going twice; the third knock he gets back)   comesback (h, he hits the lot at you; you duck; it comes back, you duck; he does not)
@@ -60,15 +60,16 @@
       box(g, A, l, y - i, r - l, 1); box(g, C, l + 1, y - i, 1 + (r - l) * 0.12, 1); for (u = 0; u < 4; u++) if (h(i >> 2, u + v * 5, 93) > 0.24) box(g, u & 1 ? C : B, l + (r - l) * (0.24 + u * 0.19 + 0.05 * M.sin(i * 0.2 + u + t * 3)), y - i, 1 + (u & 1), 1); if (i < 3 && !dark) box(g, INK, l + h(i, 3, 94) * (r - l), y - i, 3, 1); }
   }
   function bump(S, v) { if (AU().bump) R.Auction.bump(S, v); else S.o.stir = v; }
-  function knock(S, n, p) { sfx('stone', 1.8 - n * 0.12, 0.9); sfx('tick_low', 0.7 - n * 0.05, 1); sfx('guard_up', 0.6, 0.4); bump(S, 0.4 + n * 0.2); if (p) S.kit.ring(p[0], p[1], 16 + n * 5, 1, 0.16, 23, 3); }  // wood on wood
-  function flutter(S, v) { bump(S, v || 0.7); for (var i = 0; i < 6; i++) sfx('tick', 1.3 + h(i, 2, 7) * 0.8, (v || 0.6) * 0.4); sfx('gust', 1.7, 0.25); }  // a hundred paddles
-  function bare(S, d) { if (S.o.cloth > 0.2) return; S.o.clothD = d; tw(S.o, 'cloth', 1, 0.34, 'out'); sfx('curtain', 1.3, 0.9); }  // the blow takes the cloth off
+  function knock(S, n, p) { sfx('stone', 1.8 - n * 0.12, 0.9); sfx('tick_low', 0.7 - n * 0.05, 1); sfx('guard_up', 0.6, 0.4); bump(S, 0.4 + n * 0.2); if (p) S.kit.ring(p[0], p[1], 16 + n * 5, 1, 0.16, 23, 3); }
+  function flutter(S, v) { bump(S, v || 0.7); for (var i = 0; i < 6; i++) sfx('tick', 1.3 + h(i, 2, 7) * 0.8, (v || 0.6) * 0.4); sfx('gust', 1.7, 0.25); }
+  function bare(S, d) { if (S.o.cloth > 0.2) return; S.o.clothD = d; tw(S.o, 'cloth', 1, 0.34, 'out'); sfx('curtain', 1.3, 0.9); }
   function thud(S, x, v) { var k = S.kit; k.ring(x, 0, 30 + 34 * v, 0.2, 0.3, 11, 4); k.shake(2 + 3 * v); k.kick(0, 3 + 5 * v); k.puff(x - 10, -70, true); k.puff(x + 10, 70, true); sfx('land', 0.6, 0.9); }
   function lotat(S, x, y, s, e) { tw(S.o, 'lotX', x, s, e || 'lin'); tw(S.o, 'lotY', y, s, e || 'lin'); }
 
   // ------------------------------------------------------------------ what the blow is worth. n: which of the ways to be proud, and to be caught
   function* react(S, A, d, bad, n) {
-    var k = S.kit, x; for (x = 0; !S.o.taken && x < 40; x++) yield 0.025; yield bad ? 0.2 : 0.28;  // when it has arrived
+    var k = S.kit, x; for (x = 0; !S.o.taken && x < 40; x++) yield 0.025; yield bad ? 0.2 : S.aSmall ? 0.12 : 0.28;
+    if (S.aSmall) { while (A.y < 0) yield 0.02; k.halt(A); k.play(A, A === S.V ? 'au_knock' : 'ay_up', 0.24); sfx('tick', 1.6, 0.7); yield 0.2; return; }
     if (!bad) { while (A.y < 0) yield 0.02; k.halt(A); if (n === 1) { k.play(A, A === S.V ? 'au_doff' : 'ay_bow'); sfx('bow', 1.1, 0.5); yield 0.62; } else { k.play(A, A === S.V ? 'au_proud' : 'ay_up'); if (n === 2) { for (x = 0; x < 2; x++) { k.hop(A, A.x, 7, 0.17); yield 0.19; } } flutter(S, 0.7); yield 0.4; } return; }
     while (A.y < 0) yield 0.02; k.halt(A); sfx('lock', 0.8, 1); sfx('clank', 0.7, 0.8); k.spark(A.x - d * 6, -3, 8, -PI / 2, 2.6, 150, 23, 9); A.hurt = 0.08;
     if (n === 1) { k.play(A, 'ay_shake'); for (x = 0; x < 4; x++) { k.go(A, A.x - d * 3.4, 0.12); sfx('clank', 1.1 + x * 0.12, 0.45); yield 0.14; } k.play(A, 'land', 0.14); yield 0.1; return; }
@@ -89,7 +90,7 @@
   function add(cell, id, who, flags, fn) {
     F.add('auction', cell, id, who, flags, function* (c, A, L, d, S) {
       var o = S.o, q = AU(), h0; h0 = [o.lotX, o.lotY, o.up];
-      S.aBad = q.cursed ? !!q.cursed(S) : !!(o.lots && o.lots[o.lot] < 0); A.trail = L.trail = 0;
+      S.aSmall = !!q.small && q.small(S); S.aBad = q.cursed ? !!q.cursed(S) : !!(o.lots && o.lots[o.lot] < 0); A.trail = L.trail = 0;
       o.lotHold = false; yield* fn(c, A, L, d, S, S.kit, o, S.aBad); o.up = h0[2]; if (o.taken) return;
       o.lotHold = o.noChain = o.lotHide = false; tw(o, 'lotX', h0[0], 0.4); tw(o, 'lotY', h0[1], 0.4); tw(o, 'cloth', 0, 0.3); yield 0.2;
     });
@@ -100,7 +101,7 @@
   // His lie goes in under you. The crowd holds its paddles up, and they are a stair; the last step is the lot itself, and you ride it down on to his hat
   add('S', 'paddles', 'p', '', function* (c, A, L, d, S, k, o, bad) {
     var q = [], i, x0 = A.x, top = o.lotY + 22, n = 6, x, y, p;
-    S.fx.front.push(function (g, ox, fy) { var j, z; for (j = 0; j < q.length; j++) { z = q[j]; if (z.fly) { z.vy += 9; z.x += z.vx * 0.016; z.y -= z.vy * 0.016; z.a += 0.2; if (z.y < -20) continue; paddle(g, z.x - ox, fy - z.y, z.a, 6); } else paddle(g, z.x - ox, fy - (z.y + 5) * z.u + 6 * z.dip, 0.1 * (j % 3 - 1), z.y, 1.2); } });
+    S.fx.back.push(function (g, ox, fy) { var j, z; for (j = 0; j < q.length; j++) { z = q[j]; if (z.fly) { z.vy += 9; z.x += z.vx * 0.016; z.y -= z.vy * 0.016; z.a += 0.2; if (z.y < -20) continue; paddle(g, z.x - ox, fy - z.y, z.a, 6); } else paddle(g, z.x - ox, fy - (z.y + 5) * z.u + 6 * z.dip, 0.1 * (j % 3 - 1), z.y, 1.2); } });
     near(S, 1.05); k.play(A, 'tell_S', 0.12, 0, 2); k.play(L, 'tell_F', 0.14, 0, 3); sfx('tick', 0.8); yield 0.13; k.cut(L, 'thrust', 0.12); k.go(L, A.x + d * 56, 0.14, k.eIn); k.play(A, 'leap', 0.08); sfx('whoosh_f', 0.8); flutter(S);
     x = L.mx1; for (i = 0; i < n; i++) q.push({ x: x0 + d * (6 + (i + 0.4) * ((x + d * 34 - x0) * d) / n), y: 14 + (top - 26) * M.min(1, i / (n - 2)), u: 0, dip: 0, a: 0 });
     A.trail = 0.9; for (i = 0; i < n; i++) {
@@ -159,12 +160,12 @@
   add('F', 'emptycloth', 'p', '', function* (c, A, L, d, S, k, o, bad) {
     var w = { on: false, x: 0, n: 0, w: 13, l: 0 }, y0 = o.lotY, i;
     S.fx.front.push(function (g, ox, fy, t) { if (w.on) shroud(g, w.x - ox, fy + 1, w.n, w.w, w.l, bad, t, beat(S)); });
-    near(S, 1.15); k.play(L, 'guard', 0.2, 0, 2); k.play(A, 'leap', 0.1); k.hop(A, o.lotX - d * 14, 26, 0.24); sfx('leap', 1.2); yield 0.14; k.play(A, 'catch', 0.1, 0, 1); sfx('steal', 0.8); sfx('curtain', 1.4, 0.7); tw(o, 'cloth', 1, 0.1); o.lotSway = d * 0.3; yield 0.1;  // you pull it off the lot and over you
+    near(S, 1.15); k.play(L, 'guard', 0.2, 0, 2); k.play(A, 'leap', 0.1); k.hop(A, o.lotX - d * 28, 26, 0.24); sfx('leap', 1.2); yield 0.14; k.play(A, 'catch', 0.1, 0, 1); sfx('steal', 0.8); sfx('curtain', 1.4, 0.7); tw(o, 'cloth', 1, 0.1); o.lotSway = d * 0.3; yield 0.1;  // you pull it off the lot and over you
     H.ground(A, k); w.on = true; w.x = A.x; w.n = 60; tw(w, 'n', 44, 0.12); A.hidden = true; k.puff(A.x, 0, true); sfx('gust', 1.4, 0.5); yield 0.13; k.play(L, 'tell_G', 0.3, 0, 3);
-    for (i = 0; i < 3; i++) { tw(w, 'x', w.x + d * 7, 0.1); w.l = (i & 1 ? -5 : 5); tw(w, 'l', 0, 0.12); tw(w, 'n', 49, 0.05); sfx('step', 1.1, 0.4); yield 0.06; tw(w, 'n', 42, 0.07); yield 0.06; }
+    for (i = 0; i < 3; i++) { tw(w, 'x', w.x + d * 5, 0.1); w.l = (i & 1 ? -5 : 5); tw(w, 'l', 0, 0.12); tw(w, 'n', 49, 0.05); sfx('step', 1.1, 0.4); yield 0.06; tw(w, 'n', 42, 0.07); yield 0.06; }
     lotat(S, L.x - d * 10, y0 + 8, 0.5); A.x = A.px = L.x - d * 10; A.y = -y0 - 30; near(S, 1.35, L.x - d * 22); sfx('silence', 1, 0.6); yield 0.16; k.play(L, 'feint', 0.3, 0, 3); sfx('tick', 1); yield 0.2; sfx('tick', 1.2);  // who is there?
     tw(w, 'n', 5, 0.16, 'in'); tw(w, 'w', 20, 0.16, 'in'); sfx('curtain_fall', 1.5, 0.6); near(S, 1.05); yield 0.2; k.play(L, 'kneel', 0.3, 0, 1); sfx('tick', 0.7); A.hidden = false; A.flip = d < 0; k.play(A, 'ay_hang'); S.fx.hook = function () { A.x = o.lotX - d * 3; A.y = -o.lotY + 34; if (A.y > -46) A.y = -46; }; yield 0.2;  // nobody
-    S.fx.hook = null; k.pose(A, 'tell_S', 3); yield 0.05; k.cut(A, 'aerial', 0.09); k.go(A, L.x - d * 30, 0.09, k.eIn); k.lift(A, -12, 0.09, k.eIn); A.airborne = false; sfx('whoosh_f', 0.8); yield 0.09; k.slash(L.x - d * 10, -34, 34, H.rad(d, 0.9), d, 8, 1, 1); H.land(c, S, d); thud(S, L.x, 0.5); H.ground(A, k); k.play(A, 'crouchland', 0.24, 1, 2); k.play(L, 'slam', 0.24, 0, 2); yield 0.12;
+    S.fx.hook = null; k.pose(A, 'tell_S', 3); yield 0.05; k.cut(A, 'aerial', 0.09); k.go(A, L.x - d * 40, 0.09, k.eIn); k.lift(A, -12, 0.09, k.eIn); A.airborne = false; sfx('whoosh_f', 0.8); yield 0.09; k.slash(L.x - d * 10, -34, 34, H.rad(d, 0.9), d, 8, 1, 1); H.land(c, S, d); thud(S, L.x, 0.5); H.ground(A, k); k.play(A, 'crouchland', 0.24, 1, 2); k.play(L, 'slam', 0.24, 0, 2); yield 0.12;
     tw(w, 'n', 0, 0.3); k.play(A, 'land', 0.2); yield* prize(S, A, L, d, 1, fall(S, L, L.x + d * 26, 'roll')); w.on = false;
   });
 
@@ -176,8 +177,8 @@
     near(S, 1.1); k.play(L, 'guard', 0.2, 0, 2); k.play(A, 'tell_F', 0.1, 0, 2); x0 = L.x; yield 0.14; q.me = 1; k.play(A, 'ay_up'); sfx('whoosh_f', 1.6, 0.6); sfx('tick', 1.4); yield 0.13; k.play(L, 'au_point'); knock(S, 1); yield 0.2;
     k.play(A, 'land', 0.12); q.hx = x0 + d * 40; tw(q, 'him', 1, 0.08, 'out'); sfx('tick', 1.7); yield 0.09; L.flip = d < 0; k.play(L, 'au_point'); knock(S, 2); k.go(L, x0 + d * 5, 0.1); yield 0.2; k.play(A, 'ay_up'); tw(q, 'him', 0, 0.1); sfx('tick', 1.9); yield 0.08; L.flip = d > 0; k.play(L, 'au_point'); knock(S, 3); k.go(L, x0, 0.1); yield 0.15;  // you, him, you
     k.play(A, 'dash'); A.trail = 0.3; k.go(A, L.x - d * 27, 0.12, k.eIn); sfx('dash', 1.1); yield 0.11; k.cut(A, 'uppercut', 0.07); yield 0.07; q.me = 0; H.land(c, S, d); x = pt(L, 2); for (i = 0; i < 3; i++) k.burst('shard', x.x - d * 4, x.y - 6, 8, H.rad(d, -1.2), 2, 1.8); sfx('crack', 1, 1); sfx('shove', 1); k.kick(0, -8); k.ring(x.x, x.y, 26, 1, 0.18, 23, 4); near(S, 1);
-    k.play(L, 'launch', 0.4, 0, 4); L.trail = 0.6; k.hop(L, x0 + d * 52, 44, 0.4, -34); for (i = 0; i < 3; i++) b.push({ x: x0 + d * (54 - i * 15), y: [44, 40, 34][i], u: 0, a: d * [0.3, 0.2, 0.1][i] }); yield 0.28; tw(b[0], 'u', 1, 0.1, 'out'); yield 0.12;  // out over the seats
-    for (i = 0; i < 3; i++) { b[i].y += 6; tw(b[i], 'y', b[i].y - 14, 0.16, 'io'); sfx('tick', 0.9 + i * 0.2, 1); sfx('shove', 1.4 + i * 0.1, 0.5); k.spark(L.x, L.y, 6, -PI / 2, 2, 140, 23, 9); k.shake(1.6); L.white = 10; k.play(L, 'flung', 0, i * 2 % 6); if (i < 2) tw(b[i + 1], 'u', 1, 0.1, 'out'); k.hop(L, x0 + d * (i < 2 ? 54 - (i + 1) * 15 : 16), 22 - i * 4, 0.2, i < 2 ? -26 : 0); L.land = ''; yield 0.2; tw(b[i], 'u', 0, 0.2, 'in'); }
+    k.play(L, 'launch', 0.4, 0, 4); L.trail = 0.6; k.hop(L, x0 + d * 52, 44, 0.4, -34); for (i = 0; i < 3; i++) b.push({ x: x0 + d * (54 - i * 15), y: [44, 40, 34][i], u: 0, a: d * [0.3, 0.2, 0.1][i] }); yield 0.28; tw(b[0], 'u', 1, 0.1, 'out'); yield 0.12;
+    for (i = 0; i < 3; i++) { b[i].y += 6; tw(b[i], 'y', b[i].y - 14, 0.16, 'io'); sfx('tick', 0.9 + i * 0.2, 1); sfx('shove', 1.4 + i * 0.1, 0.5); k.spark(L.x, L.y, 6, -PI / 2, 2, 140, 23, 9); k.shake(1.6); L.white = 10; k.play(L, 'flung', 0, i * 2 % 6); if (i < 2) tw(b[i + 1], 'u', 1, 0.1, 'out'); k.hop(L, x0 + d * (i < 2 ? 54 - (i + 1) * 15 : 38), 22 - i * 4, 0.2, i < 2 ? -26 : 0); L.land = ''; yield 0.2; tw(b[i], 'u', 0, 0.2, 'in'); }
     H.ground(L, k); k.play(L, 'slam', 0.3, 1, 3); thud(S, L.x, 0.7); yield* prize(S, A, L, d, 2, fall(S, L, L.x + d * 8, 'crouch'));
   });
 
@@ -185,14 +186,14 @@
 
   // Both jump for the same lot. It swings out over the heads with the two of them on it, and there is room for one
   add('SS', 'ride', 'x', '', function* (c, A, L, d, S, k, o, bad) {
-    var m = o.lotX, y0 = o.lotY, w = { a: 0, on: true }, i, s = -d, x;
-    function hang(a, e) { var z = AU().where(S), v = z.y - AU().SIZE[AU().value(S)][1] * 0.6; a.x = z.x + e * 14; a.y = M.min(-3, v + (a === S.V ? 47 : 40)); }
-    near(S, 1.05); k.play(A, 'sprint'); k.play(L, 'sprint'); k.go(A, m - d * 26, 0.16, k.eIn); k.go(L, m + d * 26, 0.16, k.eIn); tw(o, 'lotY', 54, 0.2); yield 0.15; H.clang(S, m, -30, 0.7); sfx('clash_s', 0.8); yield 0.05; k.play(A, 'leap', 0.1); k.play(L, 'leap', 0.1); k.hop(A, m - d * 13, 6, 0.14, -36); k.hop(L, m + d * 14, 6, 0.14, -36); yield 0.14;
+    var m = o.lotX, y0 = o.lotY, w = { a: 0, on: true, A: 0, L: 0 }, s = -d, x;
+    function hang(a, e) { var z = AU().where(S), v = z.y - AU().SIZE[AU().value(S)][1] * 0.6; a.x = z.x + e * 25 + (a === A ? w.A : w.L); a.y = M.min(-3, v + (a === S.V ? 47 : 40)); }
+    near(S, 1.05); k.play(A, 'sprint'); k.play(L, 'sprint'); k.go(A, m - d * 30, 0.16, k.eIn); k.go(L, m + d * 30, 0.16, k.eIn); tw(o, 'lotY', 50, 0.2); yield 0.15; H.clang(S, m, -30, 0.7); sfx('clash_s', 0.8); yield 0.05; k.play(A, 'leap', 0.1); k.play(L, 'leap', 0.1); k.hop(A, m - d * 25, 6, 0.14, -36); k.hop(L, m + d * 25, 6, 0.14, -36); yield 0.14;
     sfx('clank', 0.6); sfx('string', 0.5); k.halt(A); k.halt(L); k.play(A, 'ay_hang'); k.play(L, 'ay_hang'); near(S, 1); o.lotHold = true; S.fx.hook = function () { if (!w.on) return; o.lotSway = w.a; hang(A, -d); if (!w.off) hang(L, d); };
-    tw(w, 'a', s * 0.8, 0.36, 'out'); sfx('whoosh_s', 0.7); flutter(S); yield 0.2; k.cut(L, 'ay_hangkick', 0.06); yield 0.07; sfx('hit', 1.4, 0.5); A.hurt = 0.1; k.play(A, 'caught', 0.2, 1, 2); k.shake(1.4); yield 0.1;
-    tw(w, 'a', -s * 0.9, 0.46); sfx('whoosh_s', 0.55); k.play(A, 'ay_hang'); yield 0.18; k.cut(A, 'ay_hangkick', 0.06); yield 0.07; sfx('hit', 1.2, 0.6); L.hurt = 0.1; k.play(L, 'caught', 0.2, 1, 2); k.shake(1.6); flutter(S); yield 0.17; k.play(L, 'ay_hang');  // a boot, and a boot back
+    tw(w, 'a', s * 0.55, 0.36, 'out'); sfx('whoosh_s', 0.7); flutter(S); yield 0.16; tw(w, 'L', -d * 12, 0.08); k.cut(L, 'ay_hangkick', 0.06); yield 0.07; S.st.top = L === S.P ? 'p' : 'r'; k.ring((A.x + L.x) / 2, A.y - 22, 14, 1, 0.12, 23, 3); k.hold(0.05); tw(w, 'A', -d * 13, 0.1); tw(w, 'L', 0, 0.3); sfx('hit', 1.4, 0.5); A.hurt = 0.1; k.play(A, 'caught', 0.2, 1, 2); k.shake(1.4); yield 0.14; tw(w, 'A', 0, 0.2);
+    tw(w, 'a', -s * 0.62, 0.46); sfx('whoosh_s', 0.55); k.play(A, 'ay_hang'); yield 0.22; tw(w, 'A', d * 12, 0.08); k.cut(A, 'ay_hangkick', 0.06); yield 0.07; S.st.top = A === S.P ? 'p' : 'r'; k.ring((A.x + L.x) / 2, L.y - 22, 14, 1, 0.12, 23, 3); k.hold(0.05); tw(w, 'L', d * 13, 0.1); tw(w, 'A', 0, 0.3); sfx('hit', 1.2, 0.6); L.hurt = 0.1; k.play(L, 'caught', 0.2, 1, 2); k.shake(1.6); flutter(S); yield 0.17; tw(w, 'L', 0, 0.16); k.play(L, 'ay_hang'); yield 0.1;  // a boot, and a boot back
     if (!c.won) { tw(w, 'a', 0, 0.3); yield 0.24; w.on = false; S.fx.hook = null; c.fire(); sfx('clank', 1.1); k.play(A, 'flip', 0.34, 1, 5); k.play(L, 'flip', 0.34, 1, 5); k.hop(A, m - d * 38, 12, 0.34); k.hop(L, m + d * 38, 12, 0.34); A.land = L.land = 'land'; yield 0.36; return; }
-    k.pose(A, 'ay_hangkick', 0); k.ts(0.4); yield 0.05; k.ts(1); k.cut(A, 'ay_hangkick', 0.05); yield 0.05; w.off = 1; H.land(c, S, d); sfx('shove', 0.8); k.ring(L.x - d * 6, L.y - 24, 28, 1, 0.18, 23, 4); k.play(L, 'flung'); L.trail = 0.4; k.hop(L, H.cl(L.x + d * 16, m - 74, m + 74), 16, 0.36); L.land = 'slam'; tw(w, 'a', -d * 0.3, 0.36);
+    k.pose(A, 'ay_hangkick', 0); tw(w, 'A', -d * 8, 0.1); k.ts(0.4); yield 0.06; k.ts(1); tw(w, 'A', d * 13, 0.06); k.cut(A, 'ay_hangkick', 0.05); yield 0.06; w.off = 1; k.halt(L); H.land(c, S, d); k.play(L, 'caught', 0.3, 1, 1); L.airborne = true; k.hold(0.08); yield 0.03; tw(w, 'A', 0, 0.3); sfx('shove', 0.8); k.ring(L.x - d * 6, L.y - 24, 28, 1, 0.18, 23, 4); k.play(L, 'flung'); L.trail = 0.4; k.hop(L, H.cl(L.x + d * 26, m - 78, m + 78), 20, 0.36); L.land = 'slam'; tw(w, 'a', -d * 0.3, 0.36);
     yield 0.34; thud(S, L.x, 0.6); w.on = false; S.fx.hook = null; o.lotHold = false; k.play(A, 'flip', 0.3, 1, 5); x = L.x - d * 76; k.hop(A, x, 14, 0.32); A.land = 'crouchland'; yield 0.2; yield* prize(S, A, L, d, 2, fall(S, L, L.x + d * 4, 'crouch'));
   });
 
@@ -200,11 +201,11 @@
   add('GG', 'bidding', 'x', '', function* (c, A, L, d, S, k, o, bad) {
     var q = [0, 0], i, a, m = (A.x + L.x) / 2, who = [A, L], y0 = o.lotY;
     S.fx.front.push(function (g, ox, fy) { for (var j = 0; j < 2; j++) if (q[j]) { var p = pt(who[j], 16), e = who[j].flip ? -1 : 1; paddle(g, p.x - ox + e * 2, fy + p.y - 13, who[j].clip === 'ay_up' ? 0.06 * e : 1.2 * e, 2, 1.6); } });
-    near(S, 1.1); k.play(A, 'guard', 0.2, 0, 1); k.play(L, 'guard', 0.2, 0, 1); yield 0.26; q[0] = q[1] = 1; o.stir = 0;
-    for (i = 0; i < 7; i++) { a = who[i & 1]; k.play(a, 'ay_up'); k.play(who[1 - (i & 1)], 'land', 0.1); sfx('tick', 0.9 + i * 0.14, 1); sfx('whoosh_f', 1.4 + i * 0.08, 0.4); k.shake(0.3 + i * 0.25); k.go(a, a.x + (a === A ? d : -d) * 3, 0.08); bump(S, i / 6); near(S, 1.1 + i * 0.05, m); yield M.max(0.07, 0.26 - i * 0.035); }
+    near(S, 1.1); k.play(A, 'guard', 0.2, 0, 1); k.play(L, 'guard', 0.2, 0, 1); k.go(A, m - d * 40, 0.24); k.go(L, m + d * 40, 0.24); yield 0.26; q[0] = q[1] = 1; o.stir = 0;
+    for (i = 0; i < 7; i++) { a = who[i & 1]; k.play(a, 'ay_up'); k.play(who[1 - (i & 1)], 'land', 0.1); sfx('tick', 0.9 + i * 0.14, 1); sfx('whoosh_f', 1.4 + i * 0.08, 0.4); k.shake(0.3 + i * 0.25); k.go(a, a.x + (a === A ? d : -d) * 1.4, 0.08); bump(S, i / 6); near(S, 1.1 + i * 0.05, m); yield M.max(0.07, 0.26 - i * 0.035); }
     k.play(A, 'ay_up'); k.play(L, 'ay_up'); sfx('gust', 1.2, 0.6); yield 0.2; o.stir = 0; o.up = o.upNow = 0; sfx('silence', 1, 0.7); yield 0.3; q[0] = q[1] = 0;  // two arms up, and nobody breathes
     if (!c.won) { o.up = 1; knock(S, 1); c.fire(); k.play(A, 'land', 0.24); k.play(L, 'land', 0.24); near(S, 1.05); yield 0.3; return; }
-    o.lotHold = true; o.lotSway = 0; lotat(S, m, 16, 0.12, 'in'); yield 0.12; o.up = o.upNow = 1; knock(S, 3); thud(S, m, 0.5); sfx('clank', 0.6); k.play(L, 'tell_G', 0.2, 0, 1); near(S, 1.05); yield 0.05; k.cut(A, 'kick', 0.1); k.go(A, m - d * (A === S.P ? 26 : 40), 0.1, k.eIn); yield 0.1; tw(o, 'lotX', L.x - d * 12, 0.06, 'lin'); tw(o, 'lotSway', d * 0.2, 0.06); yield 0.06;  // who is quicker sends it over
+    o.lotHold = true; o.lotSway = 0; lotat(S, m, 16, 0.12, 'in'); yield 0.12; o.up = o.upNow = 1; knock(S, 3); thud(S, m, 0.5); sfx('clank', 0.6); k.play(L, 'tell_G', 0.2, 0, 1); near(S, 1.05); yield 0.05; k.cut(A, 'kick', 0.1); k.go(A, m - d * (A === S.P ? 26 : 40), 0.1, k.eIn); yield 0.1; tw(o, 'lotX', L.x - d * 12, 0.06, 'lin'); tw(o, 'lotSway', d * 0.2, 0.06); yield 0.06;
     H.land(c, S, d); bare(S, d); sfx('stone', 0.9); sfx('shove', 0.7); k.ring(L.x - d * 8, -26, 30, 1, 0.18, 23, 4); flutter(S, 1); k.play(L, 'launch', 0.3, 0, 2); k.hop(L, L.x + d * 18, 9, 0.24); L.land = ''; yield 0.22; yield* prize(S, A, L, d, 0, fall(S, L, L.x + d * 12, 'skid'));
   });
 
@@ -214,9 +215,10 @@
     S.fx.front.push(function (g, ox, fy, t) {  // one cloth on the floor, two who move under it
       if (!w.on) return; var i, X, u, y, v = beat(S), Q = [[m - d * M.cos(w.a) * w.r * 1.15, w.ha], [m + d * M.cos(w.a) * w.r, w.hl]], T = bad ? [INK, PR.stone[3], BO[4], INK] : [BO[5], BO[2], BO[4], INK], z;
       for (X = -w.w; X <= w.w; X++) { u = X / w.w; y = 3 + w.n * (1 - u * u) + M.sin(X * 0.5 + t * 6) * 0.8; for (i = 0; i < 2; i++) { z = (m + X - Q[i][0]) / 13; y = M.max(y, Q[i][1] * M.exp(-z * z * z * z)); } y *= M.min(1, (1 - M.abs(u)) * 7); z = m + X - ox; box(g, T[3], z, fy - y - 1, 1, y + 5); box(g, T[0], z, fy - y, 1, y + 3 + h(X + 90, v, 96) * 2); if (h((X + 90) >> 1, v, 95) > 0.45) box(g, T[1], z, fy - y * h((X + 90) >> 1, 2, 95), 1, 2 + y * 0.25); if (X % 2) box(g, T[2], z, fy - y, 1, 1 + y * 0.12); }
+      for (i = 0; i < 2; i++) { if (Q[i][1] < 16 || w.w < 20) continue; z = (i ? L : A) === S.V; u = (i ? 1 : -1) * M.cos(w.a) * d > 0 ? -1 : 1; X = Q[i][0] - ox; y = fy - Q[i][1]; if (z && AU().hat) { AU().hat(g, X, y + 1, 0.12 * M.sin(t * 9)); box(g, 19, X - u * 13, y + 9, 12, 3); box(g, 19, X - u * 19, y + 11 + M.sin(t * 12) * 2, 8, 2); } else if (!z) { seg(g, INK, X + u * 6, y + 9, X + u * 28, y - 2, 4); seg(g, BO[5], X + u * 6, y + 9, X + u * 27, y - 1, 2); box(g, PR.wood[2], X - 5, y - 2, 10, 4); } }  // his hat and his scarf; your blade and your hood
     });
     near(S, 1.1); k.play(A, 'tell_F', 0.12, 0, 2); k.play(L, 'tell_F', 0.12, 0, 2); yield 0.12; k.play(A, 'slide'); k.play(L, 'slide'); k.go(A, m - d * 15, 0.16, k.eLin); k.go(L, m + d * 17, 0.16, k.eLin); sfx('dash', 1.2); tw(o, 'lotX', m, 0.15); yield 0.13; tw(o, 'cloth', 1, 0.08); sfx('curtain_fall', 1.2, 0.8); w.on = true; w.w = 8; w.n = 60; tw(w, 'w', 48, 0.16, 'out'); tw(w, 'n', 6, 0.18, 'in'); yield 0.12; A.hidden = L.hidden = true; H.ground(A, k); H.ground(L, k); w.ha = 26; w.hl = 30; near(S, 1.25, m); sfx('gust', 1.5, 0.4); yield 0.14;
-    tw(w, 'a', PI * 2, 1, 'io'); for (i = 0; i < 6; i++) { sfx('step', 1.2 + (i & 1) * 0.3, 0.5); tw(w, i & 1 ? 'ha' : 'hl', 33, 0.06); yield 0.08; tw(w, i & 1 ? 'ha' : 'hl', 24, 0.08); yield 0.087; } sfx('silence', 1, 0.3); w.ha = w.hl = 20; yield 0.14; tw(w, 'r', 7, 0.1, 'in'); yield 0.1;  // round, and round, and
+    tw(w, 'a', PI * 2, 0.72, 'io'); for (i = 0; i < 4; i++) { sfx('step', 1.2 + (i & 1) * 0.3, 0.5); tw(w, i & 1 ? 'ha' : 'hl', 33, 0.06); yield 0.08; tw(w, i & 1 ? 'ha' : 'hl', 24, 0.08); yield 0.087; } sfx('silence', 1, 0.3); w.ha = w.hl = 20; yield 0.14; tw(w, 'r', 7, 0.1, 'in'); yield 0.1;  // round, and round, and
     k.sfx('hit', 1.3, 0.6); sfx('shove', 1.4); k.shake(3); k.ring(m, -20, 30, 1, 0.18, 23, 4); k.hold(0.06); w.ha = w.hl = 38; tw(w, 'r', 22, 0.12, 'out');
     if (!c.won) { yield 0.14; c.fire(); A.x = A.px = m - d * 24; L.x = L.px = m + d * 24; A.hidden = L.hidden = false; k.play(A, 'flip', 0.36, 1, 5); k.play(L, 'flip', 0.36, 1, 5); k.hop(A, m - d * 44, 14, 0.36); k.hop(L, m + d * 44, 14, 0.36); A.land = L.land = 'land'; near(S, 1.05); tw(w, 'ha', 0, 0.2); tw(w, 'hl', 0, 0.2); tw(w, 'w', 4, 0.36, 'in'); yield 0.38; w.on = false; return; }
     yield 0.1; L.x = L.px = m + d * 20; L.hidden = false; H.land(c, S, d); near(S, 1.02); k.play(L, 'flung'); L.trail = 0.3; k.hop(L, m + d * 58, 34, 0.4); L.land = 'slam'; tw(w, 'hl', 0, 0.1); yield 0.2; tw(w, 'ha', 44, 0.1, 'out'); yield 0.1; A.x = A.px = m - d * 18; A.y = 0; A.hidden = false; S.st.top = A === S.P ? 'p' : 'r'; k.play(A, 'ay_up'); sfx('curtain', 1.5, 0.6); tw(w, 'ha', 0, 0.16, 'in'); tw(w, 'n', 0, 0.2); yield 0.12; thud(S, L.x, 0.6);  // one comes out by the hem, the other through the air
@@ -262,12 +264,12 @@
     var w = { on: false, x: 0, y: 0, a: 0, cl: 0, top: -300 }, x = H.cl(L.x, 150, 215), fly = [], i;
     S.fx.back.push(function (g, ox, fy) { if (w.on && AU().chain) AU().chain(g, w.x - ox + w.a * 60, fy + w.top, L.x - ox, fy + L.y - 52, 0); }); S.fx.front.push(flying(S, fly, d));
     S.fx.front.push(function (g, ox, fy, t) { if (w.cl > 0.02 && AU().cloth) AU().cloth(g, L.x - ox, fy + L.y - 74 - 90 * (1 - w.cl), 40, 74, false, w.a * 0.5, t); });
-    near(S, 1.1); o.lotHold = true; k.play(L, 'guard', 0.2, 0, 2); k.play(A, 'leap', 0.1); k.hop(A, o.lotX - d * 10, 30, 0.26, -o.lotY + 20); sfx('leap', 1.1); yield 0.26; k.play(A, 'ay_hang'); k.halt(A); sfx('clank', 0.8); tw(o, 'lotSway', d * 0.35, 0.22, 'out'); k.go(A, x - d * 30, 0.2); k.lift(A, 0, 0.2, k.eIn); yield 0.2;  // down past his guard on the lot's own chain
+    near(S, 1.1); o.lotHold = true; k.play(L, 'guard', 0.2, 0, 2); k.play(A, 'leap', 0.1); k.hop(A, o.lotX - d * 10, 30, 0.26, -o.lotY + 20); sfx('leap', 1.1); yield 0.26; k.play(A, 'ay_hang'); k.halt(A); sfx('clank', 0.8); tw(o, 'lotSway', d * 0.35, 0.22, 'out'); k.go(A, x - d * 30, 0.2); k.lift(A, 0, 0.2, k.eIn); yield 0.2;
     H.ground(A, k); S.st.top = 'p'; k.play(A, 'catch', 0.14, 0, 1); k.go(A, x - d * 24, 0.1); k.go(L, x, 0.1); yield 0.1; w.on = true; w.x = x; sfx('lock', 0.8); sfx('yank', 0.8); k.hold(0.07); k.play(L, 'caught', 0.14, 0, 1); L.hurt = 0.05; near(S, 1.35, x - d * 6); S.aBad = false; R.Engine.co(function* () { if (AU().take) yield* AU().take(S, 'p'); }); yield 0.3; sfx('tick', 0.7);
     near(S, 1); sfx('clank', 0.6); sfx('string', 0.5); k.play(L, 'dangle'); k.lift(L, -76, 0.5, k.eIO); L.airborne = false; k.play(A, 'land', 0.2); k.go(A, x - d * 40, 0.3); for (i = 0; i < 5; i++) { sfx('clank', 0.8 + i * 0.1, 0.5); yield 0.1; }  // up, up, up
     fly.push({ x: L.x - 6, y: L.y - 20, vx: -20, vy: -30, a: 1, va: 5, len: 30, how: 0 }); o.gavel = 2; S.fx.hook = function () { w.a = M.sin(S.st.clock * 5) * 0.16; L.x = x + w.a * 60; }; k.play(A, 'ay_up'); knock(S, 1); o.up = 1; bump(S, 1); yield 0.3; tw(w, 'cl', 1, 0.2, 'in'); sfx('curtain_fall', 1, 0.9); stump(S, x - d * 16); fly.length = 0; sfx('stone', 1); yield 0.24;  // and a cloth over it: lot ten
     k.play(A, 'tell_S', 0.24, 0, 3); sfx('tick', 1); bump(S, 1); near(S, 1.05); yield 0.22; k.play(A, 'leap', 0.1); k.hop(A, x - d * 26, 60, 0.22, -96); sfx('leap', 0.8); yield 0.22; k.cut(A, 'spincut', 0.06); yield 0.06; k.slash(x, -140, 34, H.rad(d, -0.2), d, 8, 1, 1); sfx('clang', 1.3); sfx('screen_cut', 0.8); k.spark(x, -138, 18, -PI / 2, 3, 240, 23, 22); k.hold(0.1); o.up = o.upNow = 0;
-    S.fx.hook = null; w.top = -300; tw(w, 'top', -900, 0.3, 'in'); k.lift(L, 0, 0.2, k.eIn); L.airborne = false; sfx('whoosh_s', 0.6); k.play(A, 'fall'); k.lift(A, 0, 0.26, k.eIn); A.land = 'crouchland'; yield 0.2; w.on = false; H.ground(L, k); H.land(c, S, d); knock(S, 3, [x, -4]); thud(S, x, 1.4); sfx('slam', 0.5); sfx('big_bell', 0.6, 0.7); k.hold(0.12); k.play(L, 'slam', 0.4, 1, 4); o.up = o.upNow = 1; o.crowdT = -1; bump(S, 1); yield 0.3;
+    S.fx.hook = null; w.top = -300; tw(w, 'top', -900, 0.3, 'in'); k.lift(L, 0, 0.2, k.eIn); L.airborne = false; sfx('whoosh_s', 0.6); k.play(A, 'fall'); k.go(A, x - d * 50, 0.26); k.lift(A, 0, 0.26, k.eIn); A.land = 'crouchland'; yield 0.2; w.on = false; H.ground(L, k); H.land(c, S, d); knock(S, 3, [x, -4]); thud(S, x, 1.4); sfx('slam', 0.5); sfx('big_bell', 0.6, 0.7); k.hold(0.12); k.play(L, 'slam', 0.4, 1, 4); o.up = o.upNow = 1; o.crowdT = -1; bump(S, 1); yield 0.3;
     tw(w, 'cl', 0, 0.4); yield 0.3; k.play(L, 'kneel', 0.4); k.play(A, 'land', 0.2); yield 0.3;
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

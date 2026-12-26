@@ -39,23 +39,27 @@
   function panX(o, s) { return X + dir(o, s) * ARM * (1 - 0.1 * M.abs(lean(o))) + num(o['sw' + up(s)], 0); }
 
   // ================================================================ the kit
+  // iron on iron never sounds twice the same: every 'clank' takes the next of these
+  var IRON = [['clank', 1, 1], ['lock', 0.8, 0.8], ['clang', 1.5, 0.35], ['stone', 1.2, 0.7], ['clank', 0.62, 0.9], ['string', 0.9, 0.7], ['yank', 1.4, 0.45], ['glass_clink', 0.5, 0.55], ['clang', 0.8, 0.45], ['guard_up', 0.7, 0.6], ['tick_low', 0.8, 1]], turnI = 0;
+  B.sfx = function (n, p, v) { if (n === 'clank') { var q = IRON[turnI++ % IRON.length]; n = q[0]; p = (p || 1) * q[1]; v = (v === undefined ? 1 : v) * q[2]; } H.sfx(n, p, v); };
   var RIDE = [], AIR = [];
   B.pan = function (S, s) { var o = S.o; return { x: panX(o, s), y: -panY(o, s), d: dir(o, s) < 0 ? -1 : 1 }; };
   B.end = function (S, s) { var o = S.o; return { x: X + dir(o, s) * ARM * (1 - 0.1 * M.abs(lean(o))), y: -endY(o, s) }; };
   B.on = function (S, u) { var o = S.o; return { x: X + u * ARM, y: -(num(o.beamY, 104) - u * dir(o, 'r') * lean(o) * SW + 5) }; };
   B.ride = function (S, a, s, dx) { var q = { S: S, a: a, s: s, dx: dx || 0 }; RIDE = RIDE.filter(function (z) { return z.a !== a; }); RIDE.push(q); S.kit.halt(a); a.airborne = false; place1(q); return function () { RIDE = RIDE.filter(function (z) { return z !== q; }); }; };
   function place1(q) { var p = B.pan(q.S, q.s), a = q.a; a.x = a.px = p.x + q.dx; a.y = p.y; a.vx = 0; }
-  B.swing = function (S, v) { S.o.sv = num(S.o.sv, 0) + v; if (M.abs(v) > 0.8) H.sfx('clank', 0.6, cl(M.abs(v) * 0.3, 0.2, 0.8)); };
+  B.real = function (S, t) { tw(S.o, 'tilt', want(S.o.panP, S.o.panR), t || 0.4); };      // the beam as the weights are
+  B.swing = function (S, v) { S.o.sv = num(S.o.sv, 0) + v; if (M.abs(v) > 0.8) B.sfx('clank', 0.6, cl(M.abs(v) * 0.3, 0.2, 0.8)); };
   B.to = function* (S, v, sec) { S.o.sw = 0; S.o.sv = 0; tw(S.o, 'tilt', v, sec || 0.4); yield sec || 0.4; };
   B.strike = function (S) { S.o.bell = 0; H.sfx('big_bell', 0.62, 1); H.sfx('toll', 0.8, 0.7); S.kit.shake(5); };
   B.crash = function (S, x, n, d) { var i; for (i = 0; i < n; i++) AIR.push({ x: x + (i - n / 2) * 5, y: -18 - i * 5, vx: (d || 0) * (30 + i * 13 % 50) + (i % 3 - 1) * 24, vy: -30 - i * 17 % 60, w: 1 + i % 3, a: 0, va: 3 + i % 4, n: 0 }); };
   // where the pieces lie in a pan: rows of at most 40, the next row on top
   function rows(l) { var out = [], x = 0, y = 0, h = 0, i, r = [], z; function shut() { r.forEach(function (q) { q.x -= x / 2; }); r = []; } for (i = 0; i < l.length; i++) { z = SZ[l[i]] || SZ[1]; if (x + z[0] > 41) { shut(); y += h; x = h = 0; } r.push({ x: x + z[0] / 2, y: y, w: l[i] }); out.push(r[r.length - 1]); x += z[0] + 0.6; h = M.max(h, z[1]); } shut(); return out; }
-  B.drop = function* (S, s, w, x, y, t) {
+  B.drop = function* (S, s, w, x, y, t, k0) {
     var o = S.o, U = up(s), l = o['list' + U], b = s === 'p' ? S.V : S.P, q, n = 0, f, z, all, dt = 0.02; w = SZ[w] ? w : 1; o.due = null; o.mine = true; o.work = (o.work || 0) + 1; t = t || 0.3; if (x === undefined) x = b.x; if (y === undefined) y = b.y - 52;
-    q = rows(l.concat(w)).pop(); f = { x: x, y: y, w: w, a: 0 }; o.falls.push(f);
+    q = rows(l.concat(w)).pop(); f = { x: x, y: y, w: w, a: 0, k: k0 || 1 }; o.falls.push(f);
     try {
-      while (n < t) { yield dt; n += dt; z = M.min(1, n / t); all = B.pan(S, s); f.x = x + (all.x + q.x - x) * z; f.y = y + (all.y - q.y - y) * z * z - M.sin(z * PI) * 26; f.a = z < 0.9 ? M.floor(z * 5) : 0; }
+      while (n < t) { yield dt; n += dt; z = M.min(1, n / t); all = B.pan(S, s); f.x = x + (all.x + q.x - x) * z; f.y = y + (all.y - q.y - y) * z * z - M.sin(z * PI) * 26; f.a = z < 0.9 ? M.floor(z * 5) : 0; if (k0) f.k = k0 + (1 - k0) * z; }
       if (o !== S.o || o.gone) return; l = o['list' + U]; l.push(w); o['pan' + U] = sum(l); z = s === 'p' ? -1 : 1; all = B.pan(S, s);
       H.sfx('clang', 0.95 - w * 0.17, 0.5 + w * 0.12); H.sfx('land', 0.75 - w * 0.12, 0.6); S.kit.shake(w * 0.9); S.kit.spark(all.x, all.y - 4, 3 + w * 2, -PI / 2, 2.4, 120, 23, 22);
     } finally { o.falls.splice(o.falls.indexOf(f), 1); o.work--; }
@@ -63,30 +67,30 @@
     n = num(o.tilt, 0) + num(o.sw, 0); o.tilt = want(o.panP, o.panR); o.sw = cl(n - o.tilt, -1.6, 1.6); o.sv = num(o.sv, 0) + z * w * 0.9;
     if (all === 7) { o.sw = 0; o.sv = 0; o.tilt = n; tw(o, 'tilt', z, 0.2, 'in'); yield 0.21; H.sfx('slam', 0.5, 1); H.stone(S, B.pan(S, s).x, -2, 10, 1); B.strike(S); }
   };
-  B.send = function (S, s, w, x, y, t) { S.o.due = null; S.o.mine = true; R.Engine.co(function* () { yield* B.drop(S, s, w, x, y, t); }); };
+  B.send = function (S, s, w, x, y, t, k0) { S.o.due = null; S.o.mine = true; R.Engine.co(function* () { yield* B.drop(S, s, w, x, y, t, k0); }); };
   B.tip = function* (S, s) {
     var o = S.o, U = up(s), l = o['list' + U], p = B.pan(S, s), d = p.d, r = rows(l); o.due = null; o.mine = true; o.work = (o.work || 0) + 1;
     try {
       H.sfx('guard_break', 0.55, 0.9); H.sfx('yank', 0.6, 0.8); tw(o, 'tip' + U, 1, 0.22, 'in'); yield 0.12;
-      r.forEach(function (q, i) { AIR.push({ x: p.x + q.x, y: p.y - q.y - 4, vx: -d * (26 + i * 21 + q.y * 3), vy: -50 - (i * 37 % 70), w: q.w, a: 0, va: 4 + i % 4, n: 0 }); }); o['list' + U] = []; o['pan' + U] = 0; S.kit.shake(5); H.sfx('clank', 0.45, 1); if (o.crack < 0.5) crack(S, 0.5); else crack(S, 1);
-      n0(); yield 0.6; tw(o, 'tip' + U, 0, 0.3); H.sfx('clank', 0.9, 0.4); yield 0.3;
+      r.forEach(function (q, i) { AIR.push({ x: p.x + q.x, y: p.y - q.y - 4, vx: -d * (26 + i * 21 + q.y * 3), vy: -50 - (i * 37 % 70), w: q.w, a: 0, va: 4 + i % 4, n: 0 }); }); o['list' + U] = []; o['pan' + U] = 0; S.kit.shake(5); B.sfx('clank', 0.45, 1); if (o.crack < 0.5) crack(S, 0.5); else crack(S, 1);
+      n0(); yield 0.6; tw(o, 'tip' + U, 0, 0.3); B.sfx('clank', 0.9, 0.4); yield 0.3;
     } finally { o.work--; }
     function n0() { var n = lean(o); o.tilt = want(o.panP, o.panR); o.sw = cl(n - o.tilt, -1.6, 1.6); o.sv = 0; }
   };
   function crack(S, v) { var o = S.o; if (v <= num(o.crack, 0)) return; o.crack = v; H.sfx('crack', v > 0.6 ? 0.6 : 0.8, 0.9); H.stone(S, X + 20, -110, 8 + v * 10, 1); if (v > 0.6) H.stone(S, X + 44, -90, 14, 1); }
   B.crack = crack;
 
-  var WIDE = 1.05;      // while you think, the whole balance is in the picture
+  var WIDE = 1;      // while you think, the whole balance is in the picture
   // what goes on by itself; dt in seconds
   function step(o, dt) {
     var i, q, f, n; if (!o.listP) return; dt = cl(dt, 0, 0.05); o.bell = num(o.bell, 99) + dt; o.jolt = M.max(0, num(o.jolt, 0) - dt * 3);
     if (dt > 0) { o.sv = num(o.sv, 0) + (-26 * num(o.sw, 0) - 2.1 * num(o.sv, 0)) * dt; o.sw = num(o.sw, 0) + o.sv * dt; }
-    f = o.bell < 1.2 ? (o.panR === 7 ? 1 : o.panP === 7 ? -1 : 0) * num(o.side, 1) * 1.75 : cl((num(o.panR, 0) - num(o.panP, 0)) * 0.19, -1.25, 1.25) * num(o.side, 1); if (o.bell >= 1.2 && (o.panP === 7 || o.panR === 7)) f = (o.panR === 7 ? 1 : -1) * num(o.side, 1) * 1.6;
+    f = (o.panP === 7 ? -1 : o.panR === 7 ? 1 : cl((num(o.panR, 0) - num(o.panP, 0)) * 0.13, -0.8, 0.8)) * num(o.side, 1);
     o.pv = num(o.pv, 0) + ((f - o.point) * 60 - o.pv * 5) * dt; o.point += o.pv * dt; o.yP = panY(o, 'p'); o.yR = panY(o, 'r');
     if (o.due && (o.due.t -= dt) <= 0 && B.now && B.now.o === o) { q = o.due; o.due = null; B.send(B.now, q.side, q.w); }
-    for (i = AIR.length - 1; i >= 0; i--) { q = AIR[i]; q.vy += 520 * dt; q.x += q.vx * dt; q.y += q.vy * dt; n = M.floor(q.a); q.a += q.va * dt; if (q.y > 0) { q.y = 0; if (q.n++ < 2 && q.vy > 60) { q.vy *= -0.32; q.vx *= 0.6; q.va *= 0.6; H.sfx(q.w > 1 ? 'clank' : 'clang', 1.1 - q.w * 0.2, 0.45); if (B.now) B.now.kit.shake(q.w * 0.8); } else { AIR.splice(i, 1); q.a = M.round(q.a) & 3; q.r = i; o.heap.push(q); if (o.heap.length > 16) o.heap.shift(); o.rubble = o.heap.length; } } }
+    for (i = AIR.length - 1; i >= 0; i--) { q = AIR[i]; q.vy += 520 * dt; q.x += q.vx * dt; q.y += q.vy * dt; n = M.floor(q.a); q.a += q.va * dt; if (q.y > 0) { q.y = 0; if (q.n++ < 2 && q.vy > 60) { q.vy *= -0.32; q.vx *= 0.6; q.va *= 0.6; B.sfx(q.w > 1 ? 'clank' : 'clang', 1.1 - q.w * 0.2, 0.45); if (B.now) B.now.kit.shake(q.w * 0.8); } else { AIR.splice(i, 1); q.a = M.round(q.a) & 3; q.r = i; o.heap.push(q); if (o.heap.length > 16) o.heap.shift(); o.rubble = o.heap.length; } } }
     for (i = 0; i < RIDE.length; i++) if (RIDE[i].S.o === o) place1(RIDE[i]);
-    if (B.now && B.now.o === o && !B.now.busy && !B.now.st.busy && !B.now.kneeling && !B.now.over) B.now.kit.cam.zf = WIDE;
+    if (B.now && B.now.o === o && !B.now.busy && !B.now.st.busy && !B.now.kneeling && !B.now.over || B.now && B.now.o === o && !B.now.kit.cam.zf) { i = B.now.kit.cam; i.zf = WIDE; i.hold = X; }
   }
 
   // ================================================================ painting: all of it stands where the bodies are at any nearness of the eye. Z.k: pixels a unit
@@ -115,7 +119,7 @@
       return s > 0.95 ? 2 : s < 0.1 ? 1 : 0;
     });
     function face(a, b, c, d) { return K.sheets(256, 256, function (x, y, v) { var s = K.st(x + v * 19, y + v * 31), f = K.fl(x + v * 23, y), n = K.big(x, y, 34); return s > 0.9 - n * 0.14 ? a : s < 0.05 + n * 0.12 ? c : f < 0.012 ? d : b; }); }
-    q.face = face(6, 5, 4, 3); q.band = face(5, 4, 3, 2); q.rim = face(2, 0, 0, 1);
+    q.face = face(6, 5, 4, 3); q.band = face(5, 4, 3, 2);
     // plates of iron, bolted; what the dial throws on them is swept towards you
     q.floor = K.sheets(360, 110, function (x, y, v) {
       var s = K.st(M.round(x * 0.6) + v * 31, y * 5 + v * 13), f = K.fl(x + v * 9, y), u = x - 180, z = 1 + y / 46, e = K.md(u / z + 22, 44), r = y < 26 ? 0 : 1, l = M.abs(u) < 74 * z;
@@ -126,28 +130,48 @@
     });
     return q;
   }
-  function band(p, sheet, cx, cy, r, amp, top) {                     // a disc laid row by row, so that it has every size without a smeared pixel
-    var f = sheet[p.v].get(p.hue), y, h, w, x0, x1, n = 0; for (y = M.max(0, M.ceil((cy - r) / 2) * 2); y < p.fy; y += 2) {
-      h = (y - cy) / r; if (h >= 1) break; if (top !== undefined && h < top + (p.K.h(y >> 1, p.v, 6) - 0.5) * 0.12) continue; w = M.sqrt(1 - h * h) * r; x0 = M.max(0, M.round(cx - w + (p.K.h(y >> 1, p.v, 4) - 0.5) * amp)); x1 = M.min(180, M.round(cx + w + (p.K.h(y >> 1, p.v, 5) - 0.5) * amp)); if (x1 > x0) p.g.drawImage(f, x0, y & 254, x1 - x0, 2, x0, y, x1 - x0, 2);
-    }
-  }
   function spoke(p, c, cx, cy, a, r0, r1, w0, w1) { var i, n = M.ceil((r1 - r0) / 1.5), s = M.sin(a), k = M.cos(a), w; for (i = 0; i <= n; i++) { w = w0 + (w1 - w0) * i / n + (p.K.h(i, p.v, 8) - 0.5) * 0.9; rect(p.g, c, cx + s * (r0 + (r1 - r0) * i / n) - w / 2, cy - k * (r0 + (r1 - r0) * i / n) - w / 2, w, w); } }      // a: 0 up, + to the right
-  var SPLIT = [[0, 0], [9, 17], [4, 30], [17, 44], [12, 60], [22, 74]], SPLIT2 = [[0, 0], [-14, -5], [-24, 6], [-42, 2], [-54, 14], [-72, 12]], GAP = [[13, 25], [30, 32], [36, 24], [52, 22], [70, 8], [82, 30], [60, 66], [26, 80], [12, 62], [17, 44]];
+  // THE DIAL: only the upper rim of one so large that its middle lies far under the floor. It runs out of the picture on the left, on the right and below, at any nearness
+  var RR = 400, RX = X + 62, RY = 246;
+  function rim(x, r) { x -= RX; r = r || RR; return M.sqrt(M.max(0, r * r - x * x)) - RY; } B.rim = rim;      // its height over the floor at x
+  function lean2(x) { return M.asin(cl((x - RX) / RR, -1, 1)); }
+  function mark(sd, i) { return X + sd * (20 + i * 10.6); }           // where the i-th of the seven stands: from the middle outwards, yours to your side, his to his
+  var SPLIT = [[-4, 144], [3, 128], [-7, 112], [6, 88], [-2, 70]], SPLIT2 = [[3, 128], [18, 120], [27, 128], [44, 112], [60, 116], [78, 98]], GAP = [[45, 190], [49, 147], [60, 137], [57, 125], [74, 119], [79, 107], [97, 101], [124, 90], [124, 190], [104, 190], [84, 190], [64, 190]];
+  function gone(o, x, h) { if (num(o.crack, 0) <= 0.6) return false; x -= X; return x > 47 && h > (x < 58 ? 143 : x < 77 ? 122 : 104); }      // in the hole
   function dial(p) {
-    var k = Z.k, o = p.o, m = p.m, g = p.g, cx = mx(p, X), cy = my(p, DY), r = DR * k, i, j, a, w, n, on, lit = num(o.lit, 1), top = lit >= 1 ? undefined : 1 - lit * 2.2, sd = num(o.side, 1) < 0 ? -1 : 1, cr = num(o.crack, 0), jl = o.bell < 0.5 ? (0.5 - o.bell) * 8 * M.sin(o.bell * 90) : 0; cx += M.round(jl);
-    band(p, p.q.rim, cx, cy, r + 7 * k, 3); for (i = 0; i < 46; i++) { a = -1.95 + i / 45 * 3.9; if (p.K.h(i, p.v, 12) > 0.24) rect(g, m[4], cx + M.sin(a) * (r + 6 * k), cy - M.cos(a) * (r + 6 * k), 2, 2); }
-    if (lit > 0.02) { band(p, p.q.band, cx, cy, r, 2, top); band(p, p.q.face, cx, cy, r * 0.79, 3, top); }
-    for (i = -26; i <= 26; i++) { a = i * 0.075; if (i % 2 === 0 || M.abs(i) < 27) spoke(p, m[lit > 0.3 ? 0 : 2], cx, cy, a, r * 0.8, r * (i % 4 ? 0.83 : 0.87), 1, 1); }      // the fine scale
-    if (cr > 0) { split(SPLIT, cr); if (cr > 0.3) split(SPLIT2, cr); if (cr > 0.6) { g.fillStyle = R.Pal.hex[m[0]]; g.beginPath(); GAP.forEach(function (q, i) { g.lineTo(M.round(cx + q[0] * k + (p.K.h(i, p.v, 14) - 0.5) * 2), M.round(cy - q[1] * k)); }); g.fill(); for (i = 0; i < 4; i++) rect(g, m[3], cx + GAP[i][0] * k, cy - GAP[i][1] * k + 1, 5 * k, 1); } }
-    function split(l, c) { var i, j, n = l.length - 1, u, x, y; for (i = 0; i < n * M.min(1, c * 1.4); i++) for (j = 0; j < 9; j++) { u = j / 9; x = l[i][0] + (l[i + 1][0] - l[i][0]) * u; y = l[i][1] + (l[i + 1][1] - l[i][1]) * u; rect(g, m[0], cx + x * k, cy - y * k, (1 + i * 0.5) * k, 2 * k); } }
-    // seven thick marks from the foot of each side to the top: yours climb on your side, his on his. Filled they are black blocks, open they are only an edge
-    for (j = 0; j < 2; j++) for (i = 0; i < 7; i++) {
-      a = (j ? 1 : -1) * sd * (1.9 - i * 0.275); n = j ? o.panR : o.panP; on = i < n; w = r * 0.9; if (cr > 0.6 && a > 0.15 && a < 1.0 && !on) continue; var tx = cx + M.sin(a) * w, ty = cy - M.cos(a) * w; if (ty > p.fy - 2) continue;
-      if (on) { spoke(p, m[4], cx, cy, a, r * 0.82, r * 1.02, 9 * k, 11 * k); spoke(p, m[0], cx, cy, a, r * 0.85, r * 1.0, 6.6 * k, 8.4 * k); } else spoke(p, m[lit > 0.3 ? 0 : 3], cx, cy, a, r * 0.86, r * 0.96, 2, 2);
+    var k = Z.k, o = p.o, m = p.m, g = p.g, i, j, n, on, x, w, h, y, u, q, lit = num(o.lit, 1), sd = num(o.side, 1) < 0 ? -1 : 1, cr = num(o.crack, 0), jl = o.bell < 0.5 ? M.round((0.5 - o.bell) * 8 * M.sin(o.bell * 90)) : 0, face = p.q.face[p.v].get(p.hue), bnd = p.q.band[p.v].get(p.hue), H0 = p.K.h, s, wx = p.cx + Z.x, dim = lit < 0.3;
+    function px(q) { return mx(p, q) + jl; } function col(f, x, h0, h1) { var a = M.max(0, M.round(my(p, h1))), b = M.min(p.fy, M.round(my(p, h0))), s = (x + M.round(wx * 0.5)) & 254; if (b <= a) return; while (a < b) { var c = M.min(b, (a & ~255) + 256); g.drawImage(f, s, a & 255, 2, c - a, x, a, 2, c - a); a = c; } }
+    function lay(x, a, b, w, h) { if (a < w) col(face, x, a, M.min(b, w)); if (b > w) col(bnd, x, M.max(a, w), M.min(b, h)); }
+    for (x = 0; x < 180; x += 2) {
+      u = wx + x / k; h = rim(u) + (H0(x, p.v, 4) - 0.5) * 2.4; w = rim(u, RR - 31) + (H0(x, p.v, 5) - 0.5) * 3; y = 0;
+      rect(g, m[0], x, my(p, h + 7), 2, 8 * k); if (H0(x >> 1, p.v, 12) > 0.3 && !gone(o, u, h)) rect(g, m[(x >> 1) % 5 ? 3 : 5], x, my(p, h + 5 + (H0(x, 1, 13) - 0.5)), 2, 1);
+      if (lit < 1) {                                                  // the light leaves it from above, aslant, stroke by stroke; scraps stay behind
+        q = M.min(1, (1 - lit) * 4); y = (lit * 1.5 - 0.2) * h + (u - X) * 0.4 * q; if (lit <= 0.02) continue; i = M.max(0, M.floor((y - 48 * q) / 2) * 2); if (i > h) i = h; lay(x, 0, i, w, h); n = -1;
+        for (; i <= h + 2; i += 2) { s = M.floor((x - my(p, i) * -0.62 + 900) / 2); on = i < h && (i < y + ((H0(s >> 3, 2, 31) - 0.5) * 50 + (H0(s >> 1, 1, 32) - 0.5) * 34 + (H0(s, p.v, 33) - 0.5) * 8) * q || i < y + 60 * q && H0(s >> 1, M.floor(i / 11 + H0(s >> 1, 3, 34)), 35) > 0.84); if (on && n < 0) n = i; if (!on && n >= 0) { lay(x, n, i, w, h); n = -1; } }
+        continue;
+      }
+      col(face, x, 0, w); col(bnd, x, w, h);
     }
-    a = num(o.point, 0); spoke(p, m[0], cx, cy, a, -15 * k, 0, 7 * k, 3 * k); spoke(p, m[0], cx, cy, a, 0, 42 * k, 4 * k, 2.6 * k); spoke(p, m[0], cx, cy, a, 42 * k, 57 * k, 12 * k, 1.5 * k); spoke(p, m[lit > 0.3 ? 3 : 5], cx - 1, cy, a, 4 * k, 44 * k, 1, 1); rect(g, m[0], cx - 6 * k, cy - 6 * k, 12 * k, 12 * k); rect(g, m[5], cx - 2 * k, cy - 2 * k, 4 * k, 4 * k);
-    if (o.bell < 0.7) for (j = 0; j < 3; j++) { w = (30 + (o.bell - j * 0.1) * 300) * k; if (o.bell < j * 0.1) continue; for (i = 0; i < 54; i++) if (p.K.h(i, j + p.v, 15) > 0.3 + o.bell * 0.7) { a = i / 54 * PI * 2; n = cy + M.sin(a) * w; if (n < p.fy) rect(g, m[M.abs(w) < r ? 0 : 6], cx + M.cos(a) * w, n, 2 + M.abs(M.sin(a)) * 6, 1 + M.abs(M.cos(a)) * 6); } }
+    // engraved by hand: a line under the marks, one more low down, and the fine scale
+    [[RR - 31, 0], [RR - 34, 2], [RR - 84, 4]].forEach(function (q, z) { for (x = 0; x < 180; x += 2) if (H0((x + M.round(wx)) >> 2, z, 9) > (z ? 0.45 : 0.12)) { u = wx + x / k; h = rim(u, q[0]); if (!gone(o, u, h)) rect(g, m[dim ? 2 : q[1]], x, my(p, h), 2, 1); } });
+    for (i = -20; i <= 20; i++) { u = X + i * 5.3; h = rim(u); if (!gone(o, u, h - 4)) rect(g, m[dim ? 2 : 0], px(u), my(p, h - 1), 1, (i & 1 ? 4 : 7) * k); }
+    if (cr > 0) { split(SPLIT, cr); if (cr > 0.3) split(SPLIT2, cr); if (cr > 0.6) { g.fillStyle = R.Pal.hex[m[0]]; g.beginPath(); GAP.forEach(function (q, i) { g.lineTo(M.round(px(X + q[0]) + (H0(i, p.v, 14) - 0.5) * 2), M.round(my(p, M.min(q[1], rim(X + q[0]) + 1)))); }); g.fill(); for (i = 1; i < 7; i++) for (j = 0; j < 5; j++) if (H0(i, j, 15) > 0.25) rect(g, m[dim ? 2 : 3], px(X + GAP[i][0] + (GAP[i + 1][0] - GAP[i][0]) * j / 5) + 1, my(p, GAP[i][1] + (GAP[i + 1][1] - GAP[i][1]) * j / 5), 3, 2); } }
+    function split(l, c) { var i, j, n = l.length - 1, u; for (i = 0; i < n * M.min(1, c * 1.4); i++) for (j = 0; j < 9; j++) { u = j / 9; rect(g, m[0], px(X + l[i][0] + (l[i + 1][0] - l[i][0]) * u), my(p, l[i][1] + (l[i + 1][1] - l[i][1]) * u), (2.4 - i * 0.4) * k, 2 * k); } }
+    // the seven, thick and black, longer and longer towards the edge of the picture. Open they are only a thin outline
+    for (j = 0; j < 2; j++) for (i = 0; i < 7; i++) {
+      u = mark(j ? sd : -sd, i); h = rim(u); n = j ? o.panR : o.panP; on = i < n; q = gone(o, u, h - 8) || dim; w = 12 + i * 1.9; x = px(u); y = lean2(u); var L = M.ceil(w * k), s, f = 3.5 * k + (i > 5 ? 0.8 * k : 0);
+      for (s = 0; s < L; s++) { var Y = my(p, h + 1) + s, C = x - M.tan(y) * s, r = (H0(s >> 1, i + p.v, 8) - 0.5) * 1.2; if (on) { rect(g, m[q ? 5 : 0], C - f - r, Y, 2 * f + r, 1); } else { if (s === 0 || s >= L - 1) rect(g, m[q ? 3 : 0], C - f, Y, 2 * f, 1); else if (H0(s >> 1, i, 11) > 0.12) { rect(g, m[q ? 3 : 0], C - f, Y, 1, 1); rect(g, m[q ? 3 : 0], C + f - 1, Y, 1, 1); } } }
+    }
+    // the bell's note: torn arcs that go out from the hub, and end where the dial ends
+    if (o.bell < 0.8) for (j = 0; j < 3; j++) { q = o.bell - j * 0.11; if (q < 0) continue; w = 24 + q * 250; for (i = 0; i < 180; i++) if (H0(i >> 4, j + p.v * 3, 15) > 0.3 + q * 0.6) { n = i / 180 * PI * 2; u = X + M.cos(n) * w; h = 104 + M.sin(n) * w; if (h > 2 && h < rim(u) - 3 && !gone(o, u, h)) rect(g, m[0], px(u) - 1, my(p, h), 3.4 - q * 2, 3.4 - q * 2); } }
   }
+  // the pointer sits on the hub of the beam: its arrow up among the marks, its tail with a ring hangs under it. B.tail(o) -> {x, y} of the ring
+  var TAIL = 46; B.TAIL = TAIL; B.tail = function (S) { var a = num(S.o.point, 0); return { x: X - M.sin(a) * TAIL, y: -(num(S.o.beamY, 104) - M.cos(a) * TAIL) }; };
+  function needle(p) {
+    var o = p.o, k = Z.k, g = p.g, m = p.m, a = num(o.point, 0), cx = mx(p, X), cy = my(p, num(o.beamY, 104)), i, q, t; if (num(o.snap, 0) > 0.2) return; spoke(p, m[0], cx, cy, a, 0, 34 * k, 4.4 * k, 3 * k); spoke(p, m[0], cx, cy, a, 32 * k, 50 * k, 13 * k, 1.6 * k); if (dark(o)) { spoke(p, m[5], cx - 1, cy, a, 10 * k, 46 * k, 1, 1); }
+    spoke(p, m[0], cx, cy, a + PI, 0, (TAIL - 4) * k, 3 * k, 2 * k); t = B.tail({ o: o }); q = p.fy + t.y * k; t = mx(p, t.x); for (i = 0; i < 22; i++) { rect(g, m[0], t + M.cos(i / 22 * PI * 2) * 4.4 * k - 1.2 * k, q + M.sin(i / 22 * PI * 2) * 4.4 * k - 1.2 * k, 2.6 * k, 2.6 * k); }
+  }
+  function dark(o) { return num(o.lit, 1) < 0.75; }
   function chain(p, x0, y0, x1, y1, w) {                             // link by link, one lying, one standing
     var k = Z.k, d = M.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)), n = M.max(1, M.round(d / (4.4 * k))), i, x, y, g = p.g, h = d / n; w = (w || 3) * k;
     for (i = 0; i < n; i++) { x = x0 + (x1 - x0) * (i + 0.5) / n; y = y0 + (y1 - y0) * (i + 0.5) / n; if (i & 1) { rect(g, p.m[0], x - w / 2 - 0.5, y - h / 2 - 1, w + 1, h + 2); rect(g, p.m[4], x - w / 2 + 0.5, y - h / 2 + 1, 1, h - 1); } else { rect(g, p.m[0], x - 1.2 * k, y - h / 2 - 1, 2.4 * k, h + 2); rect(g, p.m[3], x, y - h / 2, 1, h); } }
@@ -161,11 +185,12 @@
   }
   function turned(o, s) { var d = dir(o, s) < 0 ? -1 : 1; return d * (num(o['tip' + up(s)], 0) * 1.75 + num(o['cut' + up(s)], 0) * 1.05); }
   function beam(p) {
-    var o = p.o, k = Z.k, g = p.g, m = p.m, bx = mx(p, X), n = ARM * 1.13 * k, x, u, y, t, a = dir(o, 'r') * lean(o) * SW, by = num(o.beamY, 104), sn = num(o.snap, 0), h, w = M.abs(num(o.side, 1)) < 0.15 ? 0.15 : 1, q;
-    if (sn < 0.5) { y = my(p, by + 11); for (q = -1; q < 2; q += 2) { chain(p, bx + q * 5 * k, y - 14 * k, bx + q * 5 * k, y - 190 * k, 4); } rect(g, m[0], bx - 10 * k, y - 17 * k, 20 * k, 5 * k); rect(g, m[4], bx - 10 * k, y - 17 * k, 20 * k, 1); rect(g, m[0], bx - 9 * k, y - 14 * k, 4 * k, 15 * k); rect(g, m[0], bx + 5 * k, y - 14 * k, 4 * k, 15 * k); }      // the fork it hangs in
+    if (num(p.o.snap, 0) > 0.2) [-1, 1].forEach(function (q) { var a = M.sin(p.t * 2.1 + q * 0.5) * 0.2, x = mx(p, X + q * 6), y = my(p, 270), i, n = 9, x1, y1; for (i = 0; i < n; i++) { x1 = x + M.sin(a * (0.5 + i * 0.12)) * 19 * Z.k; y1 = y + (q > 0 ? 17 : 21) * Z.k; chain(p, x, y, x1, y1, 4); x = x1; y = y1; } });
+    var o = p.o, k = Z.k, g = p.g, m = p.m, bx = mx(p, X), n = ARM * 1.13 * k, x, u, y, t, a = dir(o, 'r') * lean(o) * SW, by = num(o.beamY, 104), sn = num(o.snap, 0), h, w = 0, q, n0, out;
+    if (sn <= 0.2) { y = my(p, by + 11); for (q = -1; q < 2; q += 2) { chain(p, bx + q * 5 * k, y - 14 * k, bx + q * 5 * k, y - 190 * k, 4); } rect(g, m[0], bx - 10 * k, y - 17 * k, 20 * k, 5 * k); rect(g, m[4], bx - 10 * k, y - 17 * k, 20 * k, 1); rect(g, m[0], bx - 9 * k, y - 14 * k, 4 * k, 15 * k); rect(g, m[0], bx + 5 * k, y - 14 * k, 4 * k, 15 * k); }      // the fork it hangs in
     for (x = -n; x <= n; x++) {
       u = x / (ARM * k); q = M.abs(u); if (sn > 0 && q < 0.04 + p.K.h(M.round(x), p.v, 18) * 0.05) continue; y = by - u * a * (1 - sn) - q * 40 * sn; t = 3.2 + 6.4 * M.pow(M.max(0, 1 - q), 1.4) + (q > 1.05 ? 1.6 : q > 0.97 ? 2.6 : 0); h = (p.K.h(M.round(x), p.v, 19) - 0.5) * 0.7;
-      if (p.K.md(q * 5, 1) < 0.13 && q < 0.95) t += 1.3; w = my(p, y + t * 0.75 + h); rect(g, m[0], bx + x, w, 1, t * 1.7 * k); if (p.K.h(M.round(x) >> 1, p.v, 20) > 0.1) rect(g, m[5], bx + x, w, 1, 1); if (q < 0.7 && p.K.h(M.round(x) >> 2, p.v, 21) > 0.4) rect(g, m[2], bx + x, w + t * 0.9 * k, 1, 1.4);
+      if (p.K.md(q * 5, 1) < 0.13 && q < 0.95) t += 1.3; w = my(p, y + t * 0.75 + h); rect(g, m[0], bx + x, w, 1, t * 1.7 * k); n0 = X + x / k; out = dark(o) || y + t > rim(n0) - 2 || gone(o, n0, y); if (out) { rect(g, m[2], bx + x, w + 2, 1, t * 1.7 * k - 3); if (p.K.h(M.round(x) >> 2, p.v, 20) > 0.12) rect(g, m[5], bx + x, w - 1, 1, 2 + (p.K.h(M.round(x) >> 1, p.v, 22) > 0.4 ? 1 : 0)); } else if (p.K.h(M.round(x) >> 1, p.v, 20) > 0.1) rect(g, m[5], bx + x, w, 1, 1); if (q < 0.7 && p.K.h(M.round(x) >> 2, p.v, 21) > 0.4) rect(g, m[2], bx + x, w + t * 0.9 * k, 1, 1.4);
     }
     if (sn < 0.5) { y = my(p, by); t = 9 * k; for (x = -t; x <= t; x++) { h = M.sqrt(t * t - x * x); rect(g, m[0], bx + x, y - h, 1, 2 * h); if (M.abs(x) < t * 0.62) { h = M.sqrt(t * t * 0.4 - x * x); rect(g, m[4], bx + x, y - h, 1, 1.4); rect(g, m[4], bx + x, y + h, 1, 1); } } rect(g, m[5], bx - 1.5 * k, y - 1.5 * k, 3 * k, 3 * k); }
   }
@@ -177,8 +202,8 @@
     rows(o['list' + U]).forEach(function (q) { B.weight(g, x + (q.x * c + q.y * n) * k, y + (q.x * n - q.y * c) * k, q.w, k, 0, m); }); plate(g, m, x, y, k, th, false, p.v);
   }
   function balance(p) {
-    var o = p.o, k = Z.k, g = p.g, m = p.m; hung(p, 'p'); hung(p, 'r'); beam(p);
-    o.falls.concat(AIR).concat(o.fly ? [o.fly] : []).forEach(function (q) { B.weight(g, mx(p, q.x), p.fy + q.y * k, q.w, k, M.floor(q.a || 0), m); });
+    var o = p.o, k = Z.k, g = p.g, m = p.m; needle(p); hung(p, 'p'); hung(p, 'r'); beam(p);
+    o.falls.concat(AIR).concat(o.fly ? [o.fly] : []).forEach(function (q) { B.weight(g, mx(p, q.x), p.fy + q.y * k, q.w, k * (q.k || 1), M.floor(q.a || 0), m); });
   }
   function under(p) {                                                // what lies on the plates: rings where the pans come down, the weights that crashed, the piece of the dial
     var o = p.o, k = Z.k, g = p.g, m = p.m, cr = num(o.crack, 0), i, x; [-1, 1].forEach(function (d) { x = mx(p, X + d * ARM * 0.92); for (i = 0; i < 26; i++) { var a = i / 26 * PI * 2; if (p.K.h(i, p.v, 23) > 0.2) rect(g, m[i % 3 ? 0 : 3], x + M.cos(a) * 25 * k, p.fy + 6 * k + M.sin(a) * 4 * k, 3 * k, 1.4 * k); } });
@@ -200,7 +225,8 @@
   F.room('scales', { phrases: false, name: 'THE WEIGH HOUSE', arena: arena, who: R.Rig7.BODY && R.Rig7.BODY.scales ? 'scales' : 'r1', span: [178, 182], mid: X, near: 56, far: 72, walkSpeed: 26, music: 'nave',
     options: function () { RIDE = []; AIR = []; return { panP: 0, panR: 0, listP: [], listR: [], tilt: 0, sw: 0, sv: 0, beamY: 104, yP: 34, yR: 34, tipP: 0, tipR: 0, swP: 0, swR: 0, cutP: 0, cutR: 0, offP: 0, offR: 0, rubble: 0, point: 0, pv: 0, bell: 99, side: 1, crack: 0, lit: 1, snap: 0, fly: null, falls: [], heap: [], due: null, mine: false, work: 0 }; },
     text: {
-      look: 'HE KNEELS UNDER THE BEAM. HE IS STILL COUNTING.', says: '"IT IS EXACT."',
+      look: 'HE COUNTS WHAT LIES IN YOUR PAN.', says: '"IT IS EXACT."',
+      look2: 'HE LOOKS INTO YOUR PAN. IT IS NOT SEVEN.', says2: '"IT DOES NOT ADD UP."',
       break: { act: 'YOU CUT THE BEAM DOWN ON HIM.', after: ['EVERYTHING HE EVER WEIGHED LIES ON HIM.', 'NOBODY COUNTS IT.'] },
       letup: { act: 'YOU STEP INTO THE OTHER PAN.', after: ['THE TWO PANS HANG LEVEL.', 'IT IS THE FIRST TIME.'] },
       betray: { act: 'YOU ASK FOR HIS HAND ACROSS THE BEAM. THEN YOU STEP OFF.', after: ['HE GAVE YOU HIS HAND.', 'YOUR PAN WENT UP WITHOUT YOU.'] }
@@ -215,12 +241,12 @@
   } });
   F.on('scales', {
     start: function (S, f) { B.now = S; sync(S, f); S.o.tilt = want(S.o.panP, S.o.panR); S.o.side = S.P.x <= S.V.x ? 1 : -1; S.kit.cam.zf = WIDE; },
-    before: function (S, f, r) { S.o.mine = false; S.o.due = null; S.kit.cam.zf = 1.2; },
+    before: function (S, f, r) { S.o.mine = false; S.o.due = null; S.kit.cam.zf = 1.2; S.kit.cam.hold = null; },
     hit: function (S, f, r) { var k = r.won === 'p' ? r.p : r.r; B.now = S; if (r.won && f && f.pan && r.ev && r.ev.indexOf('weight') >= 0 && !S.o.mine) S.o.due = { side: r.won, w: HV[k], t: 0.1 }; },
     turn: function* (S, f, r) {
       var o = S.o, n = 0, q; RIDE = []; if (o.due) { q = o.due; o.due = null; B.send(S, q.side, q.w); } while (o.work > 0 && n < 1.6) { yield 0.05; n += 0.05; }
       o.mine = false; o.fly = null; o.swP = o.swR = o.cutP = o.cutR = o.offP = o.offR = o.tipP = o.tipR = o.snap = 0; o.lit = 1; sync(S, f); q = o.tilt; o.tilt = want(o.panP, o.panR); if (M.abs(q - o.tilt) > 0.01) o.sw = cl(o.sw + q - o.tilt, -1.6, 1.6); if (o.beamY !== 104) tw(o, 'beamY', 104, 0.3);
-      S.kit.cam.zf = WIDE; if (f && f.p && M.min(f.p.hp / f.p.max, f.r.hp / f.r.max) <= 0.34) crack(S, 1); n = S.P.x <= S.V.x ? 1 : -1; if (n !== o.side) { H.sfx('clank', 0.6, 0.7); tw(o, 'side', n, 0.5); yield 0.5; }
+      S.kit.cam.zf = WIDE; if (f && f.p && M.min(f.p.hp / f.p.max, f.r.hp / f.r.max) <= 0.34) crack(S, 1); n = S.P.x <= S.V.x ? 1 : -1; if (n !== o.side) { B.sfx('clank', 0.6, 0.7); tw(o, 'side', n, 0.5); yield 0.5; }
     }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -6,6 +6,8 @@
 //   up    { key number: px }  keys that stand up out of the row (rise() moves one). A body on it: set its y yourself, to minus the same px
 //   cut   [4] 0, or how far from the corner the blade of light is cut through (px; about 40..200): beyond it there is dark, with a torn edge
 //   fall  [4] 0..1 the pipe tips over to the right, round the corner, and is gone at 1.   wind 1..0 the breath of the bellows: at 0 all light is dead
+//   dim   0..1 the light goes back into the great pipes, down to their mouths (put it back to 0).   thin 1..0 how far the small pipes shine along once the tune is whole.   on  [key numbers] keys that shine.   calm 0..1 the breath that lies behind the two of them
+//   night 0..1 at 1 there is nothing to see but black (after the lid)
 //   hush  0..1 a silence: every light of the pipes goes out but the thin breath of the next one (put it back to 0)
 //   lid   0..1 the lid of the keys comes down before everything (1: closed over them).   page 0..0.5 one huge page with the four signs turns over the picture, from lying flat before it (just over 0) to gone at the left (0.5)
 // R.Organ
@@ -45,9 +47,9 @@
   O.sounds = function (S, k) { var o = S.o; return o.now ? o.now === k : !!o.tune && o.tune[o.note] === k; };
   O.play = function (S, side) {
     var o = S.o, i = o.note, k; if (!o.tune || i >= o.tune.length || o.due !== null && o.due !== undefined && i >= o.due) return false;
-    k = o.tune[i]; o.note = i + 1; o.by[i] = side || o.keys || 'p'; o.keys = o.by[i]; o.lit[i] = 0.02; o.sound = 1; H.sfx(o.note >= 4 ? 'organ_full' : 'organ_' + k, 1, 1); if (o.burst) o.burst[k] = 1; S.kit.shake(o.note >= 4 ? 4 : 2.6); return true;
+    k = o.tune[i]; o.note = i + 1; o.by[i] = side || null; o.keys = o.by[i]; o.lit[i] = 0.02; o.sound = 1; H.sfx(o.note >= 4 ? 'organ_full' : 'organ_' + k, 1, 1); if (o.burst) o.burst[k] = 1; S.kit.shake(o.note >= 4 ? 4 : 2.6); return true;
   };
-  function sync(S, Q) { var o = S.o, i; o.now = null; o.due = null; if (!Q || !Q.tune) return; o.tune = Q.tune.slice(); o.note = Q.note || 0; o.keys = Q.keys || null; for (i = 0; i < 4; i++) { if (i >= o.note) { o.lit[i] = 0; o.by[i] = null; } else if (!o.by[i]) o.by[i] = o.keys || 'p'; if (i < o.note && !(o.lit[i] > 0)) o.lit[i] = 1; } o.by.length = 4; }
+  function sync(S, Q) { var o = S.o, i; o.now = null; o.due = null; if (!Q || !Q.tune) return; o.tune = Q.tune.slice(); o.note = Q.note || 0; for (i = 0; i < 4; i++) { if (i >= o.note) { o.lit[i] = 0; o.by[i] = null; } else if (!o.by[i]) o.by[i] = Q.by && Q.by[i] || null; if (i < o.note && !(o.lit[i] > 0)) o.lit[i] = 1; } o.by.length = 4; o.keys = o.note ? o.by[o.note - 1] : null; Q.by = o.by.slice(); }      // who played which note is not in the rule: the room keeps the book itself, and with it a saved fight has it too
 
   // ---------------------------------------------------------------- once for each picture: what runs by itself
   function run(p) {
@@ -120,14 +122,26 @@
     for (e = 0; e < 2; e++) { L = e ? 15 : 30; px = X; py = Y; for (n = 0; n < L; n++) { h = p.t * (3 + p.o.sound * 14) - n * 0.32 + e * 2 + i; px += (e ? 0.35 : -0.25) + M.sin(h) * (0.25 + p.o.sound * 0.6) * n / L * 2; py += 1; u = n > L - 5 ? (n & 1 ? 1 : 3) : 2 + n / L * 2.6 + (p.K.h(n, e + p.v * 2, 49) > 0.7 ? 1 : 0); p.K.fill(g, p.m[0], px - 1, py, u + 2, 1); p.K.fill(g, n % 7 < 2 ? c[1] : c[2], px, py, u, 1); } }
   }
 
+  // The breath of the bellows lies behind the two of them, one even grey with a torn upper edge, as high as a man where a man stands: black, bone and brown can all be read on it
+  var BX = [0, 0], BK = [0, 0], bt = 0;
+  function fog(K, c) { return K.sheets(240, 130, function (x, y, v) { var q = x + y * 0.7, s = K.st(q * 0.8 + v * 31 | 0, y * 2.2 - x * 1.1 + v * 17 + 300 | 0), f = K.fl(x + v * 40, y), e = y / 17; if (y < 17 && (s * 0.6 + f * 0.5 > e + 0.12)) return -1; if (y < 17 && s > e * 0.9 + 0.1) return c + 1; q = K.big(q * 0.5 + v * 9, y * 2 - x, 7); return s > 0.8 && q > 0.66 ? c + 1 : s < 0.24 && q < 0.36 ? c - 1 : c; }); }
+  function breath(p) {
+    var S = ST, g = p.g, o = p.o, x, h, j, u, X, dt = p.t - bt, q = p.q.fog[o.note >= 3 ? 1 : 0][p.v].get(p.hue); if (!S) return; bt = p.t; if (!(dt >= 0 && dt < 0.3)) dt = 1;
+    [S.P, S.V].forEach(function (b, j) { if (!b.hidden && M.abs(b.x - BX[j]) > 90) BX[j] = b.x; BX[j] += (b.x - BX[j]) * M.min(1, dt * 14); BK[j] += ((b.hidden ? 0 : M.max(0, 1 + M.min(0, b.y || 0) / 90)) - BK[j]) * M.min(1, dt * 9); });
+    for (x = 0; x < 180; x += 2) {
+      X = x + p.cx; h = 30; for (j = 0; j < 2; j++) { u = (X - BX[j]) / (j ? 52 : 44); h = M.max(h, BK[j] * (j ? 80 : 56) / (1 + u * u * u * u * 2.6)); }
+      h = M.round((h + (p.K.big(X - p.t * 16, 3, 15) - 0.5) * 30 + (p.K.h(X >> 1, p.v, 46) - 0.5) * 7) * o.calm); if (h > 2) g.drawImage(q, p.K.md(X, 240), 0, 2, h, x, p.fy - h, 2, h);
+    }
+  }
+
   function drawBack(p) {
     var g = p.g, m = p.m, o = p.o, q = p.q, i, k, x = corner(p.cx), y = p.fy + CY, sx = x - C0, sy = p.fy - UP, a, r, j, w, n, u, b, on; run(p); g.imageSmoothingEnabled = false;
     j = o.sound > 0.15 && !(o.hush > 0.5) ? (M.floor(p.t * 30) & 1 ? 1 : -1) : 0; p.K.fill(g, m[0], 0, p.fy - 440, 180, 446); g.drawImage(q.thin[p.v].get(p.hue), sx, sy);
     on = !(o.hush > 0.5) && o.wind > 0.02;
-    if (on) for (k in o.burst) if (o.burst[k] > 0.04 || o.note >= 4) { b = M.min(1, M.max(o.burst[k] * 1.7, o.note >= 4 ? o.lit[3] * o.wind : 0)); g.save(); ring(p, x, y, b * 420); g.clip(); g.drawImage(q.ray[k][p.v].get(p.hue), sx, sy); g.restore(); }
+    if (on) for (k in o.burst) if (o.burst[k] > 0.04 || o.note >= 4) { b = M.min(1, M.max(o.burst[k] * 1.7, o.note >= 4 ? o.lit[3] * o.wind * o.thin * (1 - o.dim) : 0)); g.save(); ring(p, x, y, b * 420); g.clip(); g.drawImage(q.ray[k][p.v].get(p.hue), sx, sy); g.restore(); }
     for (i = 0; i < 4; i++) {
       if (o.fall[i] >= 1) continue; g.save(); if (o.fall[i] > 0) { g.translate(x, y); g.rotate(o.fall[i] * o.fall[i] * (ANG[i] + 14) * RAD); g.translate(-x, -y); }
-      g.drawImage(q.dark[i][p.v].get(p.hue), sx + (o.lit[i] > 0 || i === o.note ? j : 0), sy); a = ANG[i] * RAD; r = on ? o.lit[i] * o.wind * 430 : 0; if (o.cut[i] > 0) r = M.min(r, o.cut[i]);
+      g.drawImage(q.dark[i][p.v].get(p.hue), sx + (o.lit[i] > 0 || i === o.note ? j : 0), sy); a = ANG[i] * RAD; r = on ? o.lit[i] * o.wind * (430 - 340 * o.dim) : 0; if (o.cut[i] > 0) r = M.min(r, o.cut[i]);
       if (r > 24) { g.save(); ring(p, x, y, r); g.clip(); g.drawImage(q.lit[i][p.v].get(p.hue), sx + j, sy); g.restore(); }
       if (i === o.note) {                                              // the next one breathes: its lips part, a thread of light, once in four beats deep
         u = (0.5 - 0.5 * M.cos(o.beat * M.PI / 2)) * o.wind; w = girth(i, RM[i] - 20) - 3; for (n = -w; n <= w; n++) { b = M.round(1 + (1 - n * n / w / w) * (1 + u * 5)); p.K.fill(g, m[6], x + M.cos(a) * (RM[i] - 20) - M.sin(a) * n, y - M.sin(a) * (RM[i] - 20) - M.cos(a) * n - (b >> 1), 1, b); }
@@ -136,6 +150,7 @@
       if (o.tune && o.tune[i]) R.Soot.sign(g, o.tune[i], x + M.cos(a) * RM[i] - 11 + j, y - M.sin(a) * RM[i] - 11, 22, r > RM[i] + 12 ? m[0] : i === o.note ? m[6] : m[i < o.note ? 5 : 3]);
       if (i < o.note && o.by[i]) tie(p, x, y, i, o.by[i]); g.restore();
     }
+    if (o.calm > 0) breath(p);
   }
   var LITK = [0, 2, 1, 3];
   function drawFloor(p) {
@@ -143,7 +158,7 @@
     x = -f(M.round(p.cx * 1.25), 210); for (; x < 180; x += 210) g.drawImage(q.manual[p.v].get(p.hue), x, y + KT + KF + 3);
     if (y + KT + KF + 77 < 420) for (x = -f(M.round(p.cx * 1.5) + 40, 210); x < 180; x += 210) g.drawImage(q.low[p.v].get(p.hue), x, y + KT + KF + 69);
     for (i = O.at(p.cx) - 1; i <= O.at(p.cx + 180) + 1; i++) {
-      x = i * KW - p.cx; d = M.round(dp(i) * 5); u = M.round(o.up[i] || 0); n = f(i, 4) * KW; s = !dark && (LITK[f(i, 4)] < o.note || p.K.h(i, 5, 45) < b || d > 2); s = (s ? q.keyL : q.keyD)[p.v].get(p.hue);
+      x = i * KW - p.cx; d = M.round(dp(i) * 5); u = M.round(o.up[i] || 0); n = f(i, 4) * KW; s = !dark && (LITK[f(i, 4)] < o.note || p.K.h(i, 5, 45) < b || d > 2 || o.on.indexOf(i) >= 0); s = (s ? q.keyL : q.keyD)[p.v].get(p.hue);
       if (u > 0) { p.K.fill(g, m[0], x - 1, y - u, KW + 2, u + 2); }
       g.drawImage(s, n, 0, KW, KT, x, y - u, KW, KT + d); g.drawImage(s, n, KT, KW, KF, x, y - u + KT + d, KW, KF + u - d + 1); if (d > 1) { p.K.fill(g, m[0], x - 1, y + 3, 2, KT + d); p.K.fill(g, m[0], x + KW - 1, y + 3, 2, KT + d); p.K.fill(g, m[0], x, y + KT + KF, KW, 1); }
     }
@@ -157,14 +172,15 @@
       for (i = 0; i < 4; i++) { z = 0.12 + i * 0.22; g.save(); g.translate(M.round(z * n), M.round(y + 98 + [10, 0, 16, 4][i] - M.sin(z * M.PI * 0.8) * s * 40)); g.scale(M.max(0.1, c), 1); R.Soot.sign(g, (o.tune || [])[i] || 'S', 0, 0, 34, m[0]); g.restore(); }
     }
     if (o.lid > 0.01) { y = p.fy + 40 - M.round((1 - o.lid) * (p.fy + 60)); if (y > 260) p.K.fill(g, m[0], 0, 0, 180, y - 259); g.drawImage(p.q.board[p.v].get(p.hue), 0, y - 260); }
+    if (o.night > 0.5) p.K.fill(g, m[0], 0, 0, 180, 440);
   }
   var place = R.Grit.place({
     id: 'organ', bounds: [0, 360], flakes: 8, wind: 0,
-    build: function (K) { K.want = new Uint8Array(60); return { thin: thin(K), ray: { S: needles(K, 'S'), G: needles(K, 'G'), F: needles(K, 'F') }, dark: [0, 1, 2, 3].map(function (i) { return wedge(K, i, 0); }), lit: [0, 1, 2, 3].map(function (i) { return wedge(K, i, 1); }), keyD: keys(K, 0), keyL: keys(K, 1), black: blacks(K), manual: manual(K), low: manual(K, 1), board: board(K), page: sheetOf(K) }; },
+    build: function (K) { K.want = new Uint8Array(60); return { thin: thin(K), ray: { S: needles(K, 'S'), G: needles(K, 'G'), F: needles(K, 'F') }, dark: [0, 1, 2, 3].map(function (i) { return wedge(K, i, 0); }), lit: [0, 1, 2, 3].map(function (i) { return wedge(K, i, 1); }), keyD: keys(K, 0), keyL: keys(K, 1), black: blacks(K), manual: manual(K), low: manual(K, 1), board: board(K), fog: [fog(K, 2), fog(K, 3)], page: sheetOf(K) }; },
     back: drawBack, floor: drawFloor, front: drawFront
   });
   F.room('organ', { phrases: false, name: 'THE ORGAN', arena: place, who: R.Rig7.BODY.organist ? 'organist' : 'r1', walk: R.Rig7.BODY.organist ? 'or_step' : undefined, walkSpeed: 60, music: 'room_vespers',
-    options: function () { return { tune: ['S', 'G', 'F', 'S'], note: 0, by: [null, null, null, null], keys: null, lit: [0, 0, 0, 0], sound: 0, beat: 0, press: [], burst: { S: 0, G: 0, F: 0 }, up: {}, cut: [0, 0, 0, 0], fall: [0, 0, 0, 0], wind: 1, hush: 0, lid: 0, page: 0, due: null, now: null }; },
+    options: function () { return { tune: ['S', 'G', 'F', 'S'], note: 0, by: [null, null, null, null], keys: null, lit: [0, 0, 0, 0], sound: 0, beat: 0, press: [], burst: { S: 0, G: 0, F: 0 }, up: {}, cut: [0, 0, 0, 0], fall: [0, 0, 0, 0], wind: 1, hush: 0, lid: 0, page: 0, dim: 0, thin: 1, on: [], calm: 1, night: 0, due: null, now: null }; },
     text: {
       says: '"PLAY IT AGAIN."',
       break: { act: 'YOU CUT THE BREATH OUT OF THE ORGAN.', after: ['THE LAST TONE SINKS.', 'NOBODY IS LEFT TO HEAR IT STOP.'] },
@@ -173,13 +189,13 @@
   // the upper row: the tune. A played note is a block in the colour of who played it, the next one white and lifted, the rest dust
   R.NightRooms.add('organ', { top: function (g, Q, y, sc, U) {
     var S = R.Soot, i, x, c; R.NightRooms.row(g, Q, y, sc, U); if (!Q.tune) return;
-    for (i = 0; i < Q.tune.length; i++) { x = 64 + i * 14; c = sc.stage && sc.stage.o && sc.stage.o.by && sc.stage.o.by[i]; if (i < Q.note) { R.D.rect(g, x, y, 13, 13, c === 'r' ? S.HIS : S.WHITE); S.sign(g, Q.tune[i], x + 1, y + 1, 11, S.INK); } else { S.sign(g, Q.tune[i], x + 1, y + (i === Q.note ? 0 : 1), 11, i === Q.note ? S.WHITE : S.DUST); if (i === Q.note) R.D.rect(g, x + 1, y + 12, 11, 2, S.WHITE); } }
+    for (i = 0; i < Q.tune.length; i++) { x = 64 + i * 14; c = sc.stage && sc.stage.o && sc.stage.o.by && sc.stage.o.by[i]; if (i < Q.note) { R.D.rect(g, x, y, 13, 13, c === 'r' ? S.HIS : c === 'p' ? S.WHITE : S.DUST); S.sign(g, Q.tune[i], x + 1, y + 1, 11, S.INK); } else { S.sign(g, Q.tune[i], x + 1, y + (i === Q.note ? 0 : 1), 11, i === Q.note ? S.WHITE : S.DUST); if (i === Q.note) R.D.rect(g, x + 1, y + 12, 11, 2, S.WHITE); } }
   } });
   F.on('organ', {
     ready: function (S) { ST = S; dip.fill(0); pulse.fill(0); lastKey = {}; },
     start: function (S, Q) { sync(S, Q); },
     before: function (S, Q, r) { var o = S.o; o.due = Q && Q.tune ? Q.note : null; o.now = r && r.ev && r.ev.indexOf('note') >= 0 && Q.tune ? Q.tune[Q.note - 1] : Q && Q.tune ? '-' : null; },
-    hit: function (S, Q, r) { if (r && r.ev && r.ev.indexOf('note') >= 0) O.play(S, Q.keys); },
+    hit: function (S, Q, r) { if (r && r.ev && r.ev.indexOf('note') >= 0) O.play(S, r.won); },
     turn: function (S, Q, r) { sync(S, Q); }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

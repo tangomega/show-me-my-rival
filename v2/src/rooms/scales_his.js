@@ -4,7 +4,7 @@
 (function (R) {
   'use strict';
   if (!R.Fort || !R.Rig7 || !R.Scales) return;
-  var M = Math, PI = M.PI, F = R.Fort, H = F.H, B = R.Scales, G = R.Rig7, V7 = G.POSE.rival, P7 = G.POSE.player, Q = R.Pal.R7, INK = Q.night[0], RED = Q.cloth, ID = 'scales', sfx = H.sfx, rect = H.rect;
+  var M = Math, PI = M.PI, F = R.Fort, H = F.H, B = R.Scales, G = R.Rig7, V7 = G.POSE.rival, P7 = G.POSE.player, Q = R.Pal.R7, INK = Q.night[0], RED = Q.cloth, ID = 'scales', sfx = function (n, p, v) { B.sfx(n, p, v); }, rect = H.rect;
   var S, k, st, cam, o, riseT = 0, riseV = 5;
 
   // ================================================================ his own movements. Letters as in v2/show/art/poses7.js
@@ -96,19 +96,17 @@
     R.Engine.tween(o, 'swP', 0, 0.4); thud(L, 0.5); k.play(L, 'tumble', 0.3); k.go(L, px - d * 12, 0.34); eye(1.2, 180, 4); yield 0.18; k.play(A, 'overback', 0.3); yield 0.2; k.play(L, 'crouchland', 0.3, 2, 4); yield 0.3;
   });
 
-  // He hangs himself on the beam by his hook, like the clapper in a bell. You duck; he comes back.
+  // He hangs himself on the beam by his hook, like the clapper in a bell. The first swing falls short, you step in after him, and the clapper comes back.
   add('S', 'clapper', 'h', function* (c, A, L, d, px, rx) {
-    var hx = 180, len = 62, a = 0, x0, q = { on: false }; function at(v) { a = v; A.x = A.px = hx + M.sin(a) * len; A.y = -(104 - M.cos(a) * len) + 43; if (A.y > 0) A.y = 0; A.airborne = true; k.pose(A, 'sh_swing', H.cl(2 + M.round(a * (A.flip ? -1 : 1) * 2.4), 0, 4)); }
+    var hx = 180, len = 58, a = 0, q = { on: false }, x1; function at(v, f) { a = v; A.x = A.px = hx + M.sin(a) * len; A.y = -(104 - M.cos(a) * len) + 43; if (A.y > 0) A.y = 0; A.airborne = true; k.pose(A, 'sh_swing', f !== undefined ? f : H.cl(2 + M.round(a * (A.flip ? -1 : 1) * 2.4), 0, 4)); }
     S.fx.back.push(function (g, ox, fy) { if (!q.on) return; var x0 = hx - ox, y0 = fy + B.on(S, 0).y + 6, x1 = A.x + (A.flip ? -3 : 3) - ox, y1 = fy + A.y - 48, i, n = 40, u; for (i = 0; i <= n; i++) { u = i / n; rect(g, INK, x0 + (x1 - x0) * u - 2, y0 + (y1 - y0) * u - 1, 5, 3); } for (i = 0; i <= n; i++) { u = i / n; rect(g, Q.steel[i % 4 ? 3 : 5], x0 + (x1 - x0) * u - 1, y0 + (y1 - y0) * u, i % 4 ? 2 : 3, 1); } rect(g, INK, x0 - 5, y0 - 4, 11, 4); rect(g, Q.bone[4], x0 - 4, y0 - 3, 9, 1); });
-    k.play(L, 'tell_F', 0.3); k.go(L, 180 + d * 40, 0.3); k.play(A, 'sprint'); tread(0.5); k.go(A, 180 - d * 34, 0.16, k.eIn); eye(1.15, 180); yield 0.16; tread(0.55); k.play(A, 'leap', 0.1); k.lift(A, -16, 0.14, k.eOut); yield 0.12; sfx('lock', 0.6, 0.9); sfx('clank', 0.7, 0.9); k.shake(2); B.swing(S, 0.6);
-    x0 = A.x; k.halt(A); q.on = true; A.trail = 0.5; sfx('whoosh_s', 0.45, 0.9); k.play(L, 'guard', 0.1, 0, 1); yield* over(0.18, function (u) { at(-d * -0.9 * (1 - u * u)); });
-    k.play(L, 'crouchland', 0.2, 1, 2); k.go(L, 180 + d * 18, 0.16); A.trail = 0.3; yield* over(0.24, function (u) { at(d * 1.15 * M.sin(u * PI / 2)); });      // over your head
-    sfx('string', 0.5, 0.7); eye(1.02, 180, 5); k.play(L, 'rise', 0.16); L.flip = d < 0; yield 0.12; A.flip = !A.flip; at(d * 1.15); k.play(L, 'guard', 0.2, 0, 1); yield 0.08; sfx('whoosh_s', 0.35, 1); A.trail = 0.4;
-    x0 = L.x; yield* over(0.2, function (u) { at(d * (1.15 - 1.0 * u * u)); if (u > 0.6) L.flip = d > 0; });
-    tap(L, -26, -d, 1); sfx('big_bell', 0.8, 0.8); k.halt(L); k.play(L, 'gutted', 0.2); L.airborne = true; yield* over(0.2, function (u) { at(d * (0.15 - 1.2 * u)); L.x = L.px = A.x - d * 20; L.y = A.y - 8; });      // you go with him, on his feet
-    A.flip = !A.flip; yield 0.05; sfx('whoosh_s', 0.55, 1); k.play(L, 'undone', 0.3); yield* over(0.17, function (u) { at(-d * (1.05 - 1.25 * u * u)); L.x = L.px = A.x + d * (20 + 6 * u); L.y = A.y - 8; });
-    strike(c, L, d); sfx('deathblow', 0.8, 0.7); eye(1.1); L.airborne = true; k.play(L, 'flung'); L.flip = d > 0; L.trail = 0.3; k.hop(L, px - d * 8, 30, 0.34); yield* over(0.24, function (u) { at(d * (0.2 + 0.4 * M.sin(u * PI / 2))); });
-    q.on = false; sfx('lock', 1.2, 0.6); k.play(A, 'crouchland', 0.4, 0, 3); k.halt(A); k.hop(A, 180 - d * 26, 10, 0.24); yield 0.1; thud(L, 0.7); k.play(L, 'tumble', 0.3); k.go(L, px + d * 4, 0.24); yield 0.16; A.y = 0; A.airborne = false; tread(0.35); k.shake(3); put(3); yield 0.2; k.play(L, 'getup7', 0.5, 1, 4); k.play(A, 'idle', 0.3); yield 0.34;
+    k.play(L, 'tell_F', 0.3); k.go(L, 180 + d * 30, 0.3); k.play(A, 'sprint'); tread(0.5); k.go(A, 180 - d * 34, 0.16, k.eIn); eye(1.05, 180); yield 0.16; tread(0.55); k.play(A, 'leap', 0.1); k.lift(A, -16, 0.14, k.eOut); yield 0.12; sfx('lock', 0.6, 0.9); sfx('string', 0.7, 0.9); k.shake(2); B.swing(S, 0.6);
+    k.halt(A); q.on = true; A.trail = 0.3; sfx('whoosh_s', 0.45, 0.9); k.play(L, 'skid', 0.3); L.skid = 0.2; k.go(L, 180 + d * 62, 0.18, k.eOut); yield* over(0.24, function (u) { at(-d * (0.8 - 1.0 * M.sin(u * PI / 2))); });      // short by an arm
+    k.play(L, 'stand'); yield* over(0.34, function (u) { at(-d * (-0.2 + 1.3 * (u * u * (3 - 2 * u)))); }); sfx('string', 0.5, 0.7); k.play(L, 'dash', 0.1); k.go(L, 180 + d * 53, 0.18, k.eIO); eye(1.15, 180 + d * 14, 8); yield 0.08; k.play(L, 'tell_S', 0.24, 0, 3); sfx('whoosh_s', 0.35, 1); A.trail = 0.3;
+    yield* over(0.2, function (u) { at(-d * (1.1 - 1.12 * u * u), u > 0.55 ? 4 : undefined); }); k.halt(L); L.x = L.px = A.x + d * 53;      // the whole of him, feet first
+    strike(c, L, d); sfx('big_bell', 0.8, 0.8); sfx('hit', 0.5, 1); k.play(L, 'hit', 0.2, 0, 1); gong(L.x - d * 10, -26, 34, 74, 0.36, 3); k.hold(0.1); yield 0.05; x1 = px + d * 6;
+    k.play(L, 'flung'); L.trail = 0.3; L.airborne = true; k.go(L, x1, 0.2, k.eOut); k.lift(L, -26, 0.18, k.eOut); eye(1, 180, 8); yield* over(0.2, function (u) { at(d * (0.02 + 0.2 * M.sin(u * PI / 2)), 4); }); R.Engine.tween(o, 'swP', (d < 0 ? -1 : 1) * 14, 0.12, 'out'); sfx('clang', 0.7, 0.8); k.shake(3); k.play(L, 'star'); k.lift(L, 0, 0.24, k.eIn);      // your own pan rings with it
+    yield* over(0.24, function (u) { at(d * (0.22 - 0.6 * u * u)); }); thud(L, 0.6); R.Engine.tween(o, 'swP', 0, 0.6, 'io'); k.play(L, 'kneel', 0.2, 0, 2); q.on = false; sfx('lock', 1.2, 0.6); k.play(A, 'sc_drop'); k.halt(A); k.hop(A, 180 - d * 34, 8, 0.24); put(3); yield 0.24; A.y = 0; A.airborne = false; tread(0.35); k.shake(3); k.play(A, 'crouchland', 0.3, 1, 3); yield 0.2; k.play(L, 'rise', 0.3); k.play(A, 'idle', 0.3); yield 0.26;
   });
 
   // ================================================================ G: his Guard beats your Strike. Two strokes
@@ -120,7 +118,7 @@
     k.halt(L); yield* over(0.16, function (u) { q.h = 15 * u; });
     S.fx.front.push(function (g, ox, fy) { if (!q.on) return; var i, x, u; for (i = 8; i < 44; i++) { x = ax - d * i - ox; u = fy - 29 + i * 0.1; rect(g, INK, x, u - 1, 1, 4); rect(g, i % 5 ? Q.bone[4] : Q.steel[3], x, u, 1, 2); } x = ax - d * q.u - ox; u = fy - 29 + q.u * 0.1; rect(g, INK, x - 1, u, 3, 5); B.weight(g, x, u + 16, 2); }); q.on = true;      // the weight walks along the tail of the pole, notch by notch
     for (i = 0; i < 6; i++) { q.u = 14 + i * 5; q.h = 11 + i * 2.2; L.hurt = 0.03; sfx('tick', 1.3 - i * 0.12, 0.8); sfx('clank', 1.9 - i * 0.1, 0.12); if (i === 3) k.play(L, 'caught', 0.3, 3, 4); yield 0.085 + i * 0.012; }
-    sfx('silence', 1, 0.3); yield 0.26; q.on = false; hold = false; sfx('string', 0.6, 0.7); k.play(A, 'hurl', 0.2, 1, 2); eye(1.04, 178, 11); k.lift(L, -44, 0.11, k.eOut); k.go(L, ax + d * 30, 0.11); yield 0.12;      // no
+    eye(1.62, ax + d * 22, 9); sfx('silence', 1, 0.3); for (i = 0; i < 5; i++) { k.pose(A, 'sh_weigh', [2, 3, 2, 1, 1][i]); q.u = 39 - (i > 2 ? (i - 2) * 9 : 0); q.h = 22 + (i > 2 ? (i - 2) * 4 : 0); if (i > 2) sfx('tick', 0.7, 0.7); yield 0.075; } q.on = false; hold = false; sfx('string', 0.6, 0.7); k.play(A, 'hurl', 0.2, 1, 2); eye(1.04, 178, 11); k.lift(L, -44, 0.11, k.eOut); k.go(L, ax + d * 30, 0.11); yield 0.12;      // no
     k.play(L, 'slam', 0.1, 0, 0); k.play(A, 'heave', 0.12, 0, 1); k.go(L, ax + d * 50, 0.09); k.lift(L, 0, 0.09, k.eIn); sfx('whoosh_s', 0.7, 0.8); yield 0.09; strike(c, L, d); thud(L, 1); k.scar(L.x - 12, 24, d); k.play(L, 'slam', 0.05, 1, 1); yield 0.06; k.play(L, 'slam', 0.24, 2, 2); k.hop(L, L.x + d * 14, 12, 0.24);
     k.play(A, 'sc_pluck', 0.24, 1, 3); yield 0.24; thud(L, 0.2); k.play(L, 'sh_sit'); L.flip = d < 0; put(2, A.x + d * 14, -26, 0.36); A.flip = d > 0; k.play(A, 'walk'); k.go(A, A.x - d * 8, 0.2); tread(); yield 0.5; A.flip = d < 0; k.play(L, 'rise', 0.26); yield 0.24;      // he has turned his back on you before you sit up
   });
@@ -142,10 +140,10 @@
 
   // His belly sends you into the chains of your own pan; they send you back; he holds the pole out and waits.
   add('G', 'ropes', '', function* (c, A, L, d, px, rx) {
-    var sw = d < 0 ? -1 : 1, i, x = px + d * 14;
+    var sw = d < 0 ? -1 : 1, i, x = px + d * 2;
     eye(1.42, 188); k.play(A, 'press', 0.2, 0, 0); for (i = 0; i < 3; i++) { k.cut(L, ['strike', 'slash2', 'strike'][i], 0.11); k.go(L, A.x + d * (50 - i * 2), 0.11, k.eIn); L.trail = 0.1; yield 0.11; sfx('clang', 0.6 + i * 0.08, 0.7); sfx('bell', 0.35 + i * 0.03, 0.4); k.spark(A.x + d * 17, -20 - i * 5, 7, d > 0 ? -0.5 : PI + 0.5, 1.4, 170, 23, 22); A.hurt = 0.05; yield 0.05; }      // iron, iron, iron
-    k.play(A, 'low', 0.1); k.go(A, A.x - d * 5, 0.1); yield 0.11; k.play(A, 'squeeze', 0.2, 0, 1); k.go(A, L.x - d * 27, 0.07, k.eIn); yield 0.07; tap(L, -20, d, 0.7); sfx('shove', 0.5); sfx('bell', 0.3, 0.7); eye(1.02, 170, 13); k.play(L, 'gutted'); L.airborne = true; L.trail = 0.3; k.go(L, x, 0.24, k.eOut); k.lift(L, -30, 0.24, k.eOut); yield 0.13;
-    R.Engine.tween(o, 'swP', sw * 22, 0.16, 'out'); sfx('string', 0.5, 0.9); sfx('clank', 1, 0.8); k.shake(2); k.play(L, 'star'); k.go(L, px + d * 19, 0.15, k.eOut); k.play(A, 'sh_bar'); k.go(A, 180 - d * 26, 0.3, k.eIO); yield 0.17;
+    k.play(A, 'low', 0.1); k.go(A, A.x - d * 5, 0.1); yield 0.11; k.play(A, 'squeeze', 0.2, 0, 1); k.go(A, L.x - d * 27, 0.07, k.eIn); yield 0.07; tap(L, -20, d, 0.7); sfx('shove', 0.5); sfx('bell', 0.3, 0.7); eye(1, 180 + d * 8, 13); k.play(L, 'gutted'); L.airborne = true; L.trail = 0.3; k.go(L, x, 0.24, k.eOut); k.lift(L, -30, 0.24, k.eOut); yield 0.13;
+    R.Engine.tween(o, 'swP', sw * 13, 0.16, 'out'); sfx('string', 0.5, 0.9); sfx('clank', 1, 0.8); k.shake(2); k.play(L, 'star'); k.go(L, px + d * 8, 0.15, k.eOut); k.play(A, 'sh_bar'); k.go(A, 180 - d * 26, 0.3, k.eIO); yield 0.17;
     R.Engine.tween(o, 'swP', -sw * 12, 0.18, 'in'); L.flip = d > 0 ? true : false; k.play(L, 'flung'); sfx('yank', 0.6, 0.9); L.trail = 0.3; k.go(L, A.x + d * 42, 0.2, k.eIn); k.lift(L, -8, 0.2, k.eIn); eye(1.34, 178, 9); yield 0.2;
     strike(c, L, d); R.Engine.tween(o, 'swP', 0, 0.5); sfx('clank', 0.5, 1); L.airborne = true; L.y = -7; k.play(L, 'gutted'); k.go(A, A.x - d * 4, 0.2); k.hold(0.05); yield 0.3;      // folded over the end of it
     k.play(A, 'heave', 0.3, 0, 2); k.play(L, 'fall', 0.2); k.go(L, L.x + d * 12, 0.2); k.lift(L, 0, 0.16, k.eIn); yield 0.16; thud(L, 0.4); k.play(L, 'kneel', 0.1); put(2); yield 0.26; k.play(A, 'idle', 0.3); k.play(L, 'kneel', 0.3, 1, 2); k.go(L, L.x + d * 8, 0.24); yield 0.26; k.play(L, 'rise', 0.3); k.go(L, L.x + d * 6, 0.24); yield 0.26;
@@ -157,7 +155,7 @@
     var p = B.pan(S, 'p'), offA, x;
     k.play(A, 'tell_S', 0.3, 0, 3); k.go(A, A.x + d * 10, 0.2, k.eIO); tread(); eye(1.1); k.play(L, 'flip', 0.36); k.hop(L, px, 26, 0.38, p.y); sfx('leap', 1.2, 0.6); yield 0.37; seat(L, 'p'); L.flip = d > 0; k.play(L, 'guard', 0.2, 0, 2); sfx('guard_up', 0.9, 0.7); B.swing(S, -0.8); yield 0.16;
     k.play(A, 'walk'); A.flip = d > 0; k.go(A, rx + d * 14, 0.22, k.eLin); yield 0.16; tread(); k.play(A, 'leap', 0.12); k.hop(A, rx, 12, 0.22, B.pan(S, 'r').y); yield 0.22; offA = seat(A, 'r'); A.flip = d < 0; k.play(A, 'stand'); sfx('clank', 0.6, 0.9); tilt(1, 0.4, 'io'); up(14, 4); yield 0.24; sfx('string', 0.6, 0.5); yield 0.16; sfx('land', 0.6, 0.6); sfx('tick', 0.6, 0.6); k.shake(1.5);
-    eye(1.02, 180, 3); k.play(A, 'overback', 0.3, 0, 0); yield 0.24; sfx('silence', 1, 0.3); k.play(A, 'stand'); yield 0.26;      // up there you hold your guard against nobody
+    eye(1.6, rx + d * 6, 12); up(0, 9); k.play(A, 'sy_up', 0.2); yield 0.24; sfx('silence', 1, 0.3); k.play(A, 'sc_count'); A.haste = 2.4; sfx('tick', 0.7, 0.8); yield 0.14; sfx('tick', 0.8, 0.8); yield 0.16; eye(1, 180, 14);      // up there you hold your guard against nobody
     offA(); k.play(A, 'walk'); k.go(A, rx + d * 26, 0.2, k.eLin); x = L.x; sfx('step', 0.7, 0.8); yield 0.1; tilt(-1, 0.17, 'in'); up(-4, 12); sfx('clank', 0.8, 0.8); leave(); L.airborne = true; L.y = -68; k.play(L, 'star'); k.lift(L, -76, 0.1, k.eOut); yield 0.1; sfx('whoosh_s', 0.5, 0.8); k.lift(L, 0, 0.13, k.eIn); yield 0.12;
     strike(c, L, d); thud(L, 1); sfx('slam', 0.7, 0.9); sfx('clang', 0.4, 0.8); L.y = -3; k.play(L, 'slam', 0.05, 1, 1); k.go(A, 180 - d * 34, 0.4, k.eLin); yield 0.1;
     tilt(0.3, 0.3, 'out'); k.play(L, 'slam', 0.2, 2, 3); k.halt(L); k.hop(L, px - d * 22, 26, 0.32); sfx('string', 0.9, 0.5); yield 0.3; put(1, A.x + d * 12, -26, 0.3); thud(L, 0.3); k.play(A, 'idle', 0.3); k.play(L, 'tumble', 0.3); k.go(L, L.x - d * 6, 0.2); yield 0.3; k.play(L, 'land', 0.24); yield 0.2;      // and the pan tips you out behind it
@@ -165,12 +163,12 @@
 
   // He tosses a small weight like a coin. You look up; he takes your foot. Then the coin comes down.
   add('F', 'coin', 'l', function* (c, A, L, d, px, rx) {
-    var w = { x: A.x + d * 16, y: -28, w: 1, a: 0 }, x0, x;
-    k.play(A, 'sc_pluck', 0.26, 0, 2); k.play(L, 'guard', 0.3, 0, 2); sfx('guard_up', 1, 0.6); eye(1.35, 182); yield 0.24; o.fly = w; sfx('tick', 1.6, 0.9); yield 0.12; sfx('glass_clink', 0.7, 0.6); sfx('whoosh_f', 1.5, 0.5); k.play(A, 'uppercut', 0.12, 1, 2); x0 = w.x; x = L.x; eye(1.1, 180, 6); up(40, 5);
-    yield* over(0.42, function (u) { w.x = x0 + (x - x0) * u * 0.6; w.y = -28 - 142 * (1 - (1 - u) * (1 - u)); w.a = u * 14; if (u > 0.4 && L.clip === 'guard') k.play(L, 'lookhands7', 0.2, 1, 1); });
-    k.play(A, 'low', 0.1); k.go(A, L.x - d * 46, 0.16, k.eIO); up(0, 9); yield 0.16; k.cut(A, 'slash2', 0.08); yield 0.08; tap(L, -4, -d, 0.4); sfx('yank', 0.9, 0.9); sfx('lock', 1.1, 0.7); k.play(L, 'slam', 0.12, 0, 0); L.airborne = true; k.lift(L, -12, 0.1, k.eOut); k.go(L, L.x - d * 10, 0.2); yield 0.12; k.lift(L, 0, 0.1, k.eIn); yield 0.1; thud(L, 0.5); k.play(L, 'slam', 0.2, 1, 3); x = L.x + d * 13;
-    k.play(A, 'stand'); k.go(A, A.x - d * 6, 0.2); eye(1.4, L.x - d * 16, 5); sfx('silence', 1, 0.2); yield 0.3; x0 = w.x; yield* over(0.16, function (u) { w.x = x; w.y = -150 + 145 * u * u; w.a = u * 6; });      // he does not even look
-    strike(c, L, d); sfx('tick', 0.8, 1); sfx('glass_clink', 0.5, 0.8); sfx('clang', 1.4, 0.7); gong(x, -8, 5, 28, 0.3, 3); k.shake(2); L.airborne = false; L.y = 0; k.play(L, 'slam', 0.16, 2, 4); o.fly = null; put(1, x, -8, 0.5); eye(1.05, 180, 6); yield 0.4; A.flip = d > 0; k.play(A, 'stand'); yield 0.12; k.play(L, 'getup7', 0.5, 0, 3); yield 0.3; A.flip = d < 0; k.play(L, 'rise', 0.2); yield 0.16;
+    var w = { x: A.x + d * 16, y: -28, w: 1, a: 0, k: 2.3 }, x0, x;
+    k.play(A, 'sc_pluck', 0.26, 0, 2); k.play(L, 'guard', 0.3, 0, 2); sfx('guard_up', 1, 0.6); eye(1.35, 182); yield 0.24; o.fly = w; sfx('tick', 1.6, 0.9); yield 0.12; sfx('glass_clink', 0.7, 0.6); sfx('whoosh_f', 1.5, 0.5); k.play(A, 'uppercut', 0.12, 1, 2); x0 = w.x; x = L.x; eye(1.05, 180, 6); up(12, 5);
+    yield* over(0.42, function (u) { w.x = x0 + (x - x0) * u * 0.6; w.y = -28 - 88 * (1 - (1 - u) * (1 - u)); w.a = u * 14; if (u > 0.4 && L.clip === 'guard') k.play(L, 'lookhands7', 0.2, 1, 1); });
+    k.play(A, 'low', 0.1); k.go(A, L.x - d * 46, 0.16, k.eIO); up(0, 9); R.Engine.tween(w, 'y', -230, 0.4, 'out'); yield 0.16; k.cut(A, 'slash2', 0.08); yield 0.08; tap(L, -4, -d, 0.4); sfx('yank', 0.9, 0.9); sfx('lock', 1.1, 0.7); k.play(L, 'slam', 0.12, 0, 0); L.airborne = true; k.lift(L, -12, 0.1, k.eOut); k.go(L, L.x - d * 10, 0.2); yield 0.12; k.lift(L, 0, 0.1, k.eIn); yield 0.1; thud(L, 0.5); k.play(L, 'slam', 0.2, 1, 3); x = L.x + d * 13;
+    k.play(A, 'stand'); k.go(A, A.x - d * 6, 0.2); eye(1.5, L.x - d * 14, 9); sfx('silence', 1, 0.2); w.y = -190; yield 0.2; yield* over(0.24, function (u) { w.x = x; w.y = -150 + 144 * u * u; w.a = u * 6; });      // he does not even look
+    strike(c, L, d); sfx('tick', 0.8, 1); sfx('glass_clink', 0.5, 0.8); sfx('clang', 1.4, 0.7); gong(x, -8, 5, 40, 0.3, 4); k.shake(4); H.stone(S, x, -4, 12, d); k.hold(0.06); L.airborne = false; L.y = 0; k.play(L, 'slam', 0.16, 2, 4); yield 0.06; o.fly = null; mine(); B.send(S, 'r', 1, x, -8, 0.4, 2.3); eye(1.05, 180, 6); yield 0.22; A.flip = d > 0; k.play(A, 'stand'); yield 0.06; k.play(L, 'kickoff', 0.12, 0, 1); k.hop(L, px - d * 4, 14, 0.24); sfx('leap', 1.2, 0.5); yield 0.24; A.flip = d < 0; k.play(L, 'land', 0.2); yield 0.14;
   });
 
   // ================================================================ he comes in, and you go down
@@ -193,7 +191,7 @@
     },
     // He pours his whole pan out for you, and you sink: you weigh something. Then he tears a scrap off his scarf and lays that in it.
     lost: function* (s) {
-      lend(s); var P = s.P, V = s.V, e0 = st.each, f0 = st.front, d = P.x < V.x ? -1 : 1, i, p, r = { on: false, x: 0, y: 0, l: 15 }, px = B.pan(s, 'p').x, rx = B.pan(s, 'r').x, t;
+      if (R.Scenes.nfight) R.Scenes.nfight.line = null; lend(s); var P = s.P, V = s.V, e0 = st.each, f0 = st.front, d = P.x < V.x ? -1 : 1, i, p, r = { on: false, x: 0, y: 0, l: 15 }, px = B.pan(s, 'p').x, rx = B.pan(s, 'r').x, t;
       // the last picture stays until the next fight has fresh options; then all of this takes itself away
       function each(dt) { if (!o.scrap) { if (st.front === front) st.front = f0; if (st.each === each) st.each = e0; st.rise = 0; cam.zf = 0; cam.hold = null; cam.fast = 6; P.free = V.free = false; if (e0) e0(dt); return; } if (e0) e0(dt); hook(dt); if (r.pan) { var q = B.pan(S, 'r'); r.x = q.x; r.y = q.y - r.l; } }
       function front(g, ox, fy, z) { if (f0) f0(g, ox, fy, z); if (r.on && o.scrap) rag(g, r.x - ox, fy + r.y, r.pan ? 0 : st.clock, r.l); }

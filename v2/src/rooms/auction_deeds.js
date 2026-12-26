@@ -76,14 +76,15 @@
   function* kneel(S) {
     var k = S.kit, P = S.P, V = S.V, o = S.o, d = V.x > P.x ? 1 : -1, x = KT.cl(V.x, d > 0 ? 180 : 146, d > 0 ? 214 : 180), Q, i; AU = R.Auction; S.st.behind = S.st.front = S.st.each = null; S.ad = null; Q = hang(S); Q.d = d; Q.hx = x - d * 74; ST.set('', 0); ST.k = 0;
     o.gavel = 2; o.lotHide = o.lotHold = o.noChain = true; o.crowdT = 0; if (!o.stump) o.stump = { x: x, y: -5, a: 0.16 }; tw(o.stump, 'x', x - d * 27, 0.5, 'out'); sfx('clank', 0.7, 0.4); near(S, 1, x - d * 20); P.flip = d < 0; V.flip = d > 0;
-    k.play(P, 'stand'); k.play(V, 'stagger', 0.5); k.go(V, x, 0.5); k.go(P, x - d * 48, 0.5); Q.hook.a = 0.34; tw(Q.hook, 'y', -86, 0.7, 'out'); sfx('string', 0.6, 0.4); yield 0.55;
+    k.play(P, 'stand'); k.play(V, 'stagger', 0.5); k.go(V, x, 0.5); k.go(P, x - d * 48, 0.5); Q.hook.a = 0.34; tw(Q.hook, 'y', -66, 0.7, 'out'); sfx('string', 0.6, 0.4); yield 0.4;
     // once more he sells, and what he has left is himself
-    V.flip = d < 0; k.play(V, 'au_proud'); AU.bump(S, 0.6); sfx('clank', 1, 0.3); yield 0.62; V.flip = d > 0; k.play(V, 'au_up'); o.up = 0.5; sfx('tick', 0.8, 0.8); yield 0.42; near(S, 1.12, x - d * 18); o.up = 0.24; for (i = 0; i < 5; i++) { sfx('tick', 1.2 - i * 0.16, 0.5); yield 0.1; }
-    k.play(V, 'ad_look'); o.noHat = true; Q.hat = { x: V.x + d * 3, y: -58, a: d * 0.3 }; tw(Q.hat, 'x', x + d * 26, 0.5, 'out'); tw(Q.hat, 'a', d * 1.6, 0.5); tw(Q.hat, 'y', -6, 0.42, 'in'); sfx('gust', 1.4, 0.3); yield 0.42; sfx('stone', 1.8, 0.4); k.puff(x + d * 24, d * 30, true); yield 0.25;
-    k.play(V, 'kneel', 0.4); sfx('land', 0.7, 0.8); k.shake(2); k.puff(x, d * 40, true); yield 0.42; near(S, 1.3, x - d * 20); k.play(V, 'au_reach'); yield 0.45;
+    V.flip = d < 0; k.play(V, 'au_proud'); AU.bump(S, 0.6); sfx('clank', 1, 0.3); yield 0.42; V.flip = d > 0; k.play(V, 'au_up'); o.up = 0.5; sfx('tick', 0.8, 0.8); yield 0.32; near(S, 1.2, x - d * 18); o.up = 0.24; for (i = 0; i < 3; i++) { sfx('tick', 1.2 - i * 0.16, 0.5); yield 0.1; }
+    k.play(V, 'ad_look'); o.noHat = true; Q.hat = { x: V.x + d * 3, y: -58, a: d * 0.3 }; tw(Q.hat, 'x', x + d * 26, 0.5, 'out'); tw(Q.hat, 'a', d * 1.6, 0.5); tw(Q.hat, 'y', -6, 0.42, 'in'); sfx('gust', 1.4, 0.3); yield 0.42; sfx('stone', 1.8, 0.4); k.puff(x + d * 24, d * 30, true); yield 0.12;
+    k.play(V, 'kneel', 0.4); sfx('land', 0.7, 0.8); k.shake(2); k.puff(x, d * 40, true); yield 0.34; near(S, 1.6, x - d * 21); k.play(V, 'au_reach'); yield 0.3;
   }
-  // the chain swings, one paddle thinks about it
-  function wait(S, dt) { var Q = S.ad, z; if (!Q || !Q.hook) return; Q.w = (Q.w || 0) + dt; z = Q.ones[0] || (Q.ones[0] = { x: S.V.x + Q.d * 34, y: 58, s: 1.5, k: 0 }); if (Q.w > 1.4) { Q.w = -1.4; tw(z, 'k', 0.8, 0.4, 'out'); sfx('tick', 1.5, 0.5); } else if (Q.w > -0.7 && Q.w < 0 && !Q.no) { Q.no = true; tw(z, 'k', 0, 0.4, 'in'); sfx('tick', 0.8, 0.4); } else if (Q.w > 0) Q.no = false; if (M.abs(Q.hook.a) < 0.2) Q.hook.v += (Q.hook.v < 0 ? -1 : 1) * dt * 0.2; }
+  // the chain swings
+  // the whole hall thinks about it: up go some, and down again. Until you may choose, the floor lies lower: the buttons are not there yet
+  function wait(S, dt) { var Q = S.ad, c = R.Scenes.nfight; if (!Q || !Q.hook) return; Q.w = (Q.w || 0) + dt; S.o.up = 0.12 + 0.17 * M.max(0, M.sin(Q.w * 1.9)); if (!c.choosing) c.floors[0] = c.floors[1] = R.Engine.H - 76; if (M.abs(Q.hook.a) < 0.24) Q.hook.v += (Q.hook.v < 0 ? -1 : 1) * dt * 0.3; if (Q.w > (Q.n || 1.1)) { Q.n = Q.w + 1.6; sfx('tick', 1.3 + 0.2 * M.sin(Q.n * 9), 0.4); S.kit.play(S.V, S.V.clip === 'au_reach' ? 'ad_mine' : 'au_reach'); } }
   function begin(S) { var Q = hang(S), k = S.kit; S.busy = true; S.P.free = S.V.free = true; k.halt(S.P); Q.ones.forEach(function (z) { tw(z, 'k', 0, 0.2); }); return Q; }
 
   // ================================================================ the three
