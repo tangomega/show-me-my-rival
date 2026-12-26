@@ -2,9 +2,15 @@
 // The look and how to build a fight in it: v2/LOOK.md
 //
 //   R.Fort.room(id, { name, arena: o => arena (R.Grit.place), options: () => ({...}), who, pwho, near, far, mid, walk, walkSpeed, music, ghost, text, hp, hpR, ink, span })
+//       phrases: false: only the room's own moves, never the general ones (for a room whose ground has an edge or whose moves carry the rule)
+//       lineTop: row of his words while you choose what to do with him (default just above the three deeds)
 //       ink: a hand of your own (R.Grit.INKS), default 'ash'; span: [70, 290] how far S.go may lead them. Makes the set 'f_<id>'. S.o are the options of this fight, fresh each time. who: the Rival's body, pwho: yours ('ash7')
 //   R.Fort.on(id, { enter, lost, kneel, wait, break, letup, betray })     coroutines on the stage S; each file may add its own
+//       and plain functions: start(S, F) before the first picture, before(S, F, r) when a blow is settled but its move has not begun, hit(S, F, r) in the moment a blow lands, turn(S, F, r) after it is over, wait(S, dt) while he kneels,
+//       floors(L, H) -> [row, row]: where the ground lies while you choose and while a blow runs (L: U.layout(), H: the height of the screen)
+//   The room's own goal is not here but in <id>.rule.js (R.NightRooms.add, src/night/night.rule.js); without one the room is plain health
 //   R.Fort.add(id, cell, move, who, flags, fn)                            a move, as R.Classic.add. fn*(c, A, L, d, S). Whatever a move changes on the bodies, the camera and the lists below is put back when it ends
+//       turn(S, F, r) runs after each exchange that does not end the fight: a plain function, or a coroutine for a scene between two blows
 //       S.fx.back / S.fx.front: lists of f(g, ox, fy, t), drawn behind and before the bodies while the move runs (world x minus ox, fy is the floor's row); S.fx.hook = f(dt)
 //       flag z: only as the last blow of the fight, chosen before all others
 //   R.Fort.H: small tools for moves (below).   S.go(x): from now on the two of them stand around x
@@ -14,12 +20,12 @@
   function def(id) { return F.rooms[id] || (F.rooms[id] = { id: id }); }
   F.room = function (id, q) {
     var r = def(id), k, on = {}; for (k in q) r[k] = q[k]; r.o = on;
-    R.Classic.set('f_' + id, { own: true, brisk: true, ghost: q.ghost || [96, 95], arena: (function (a) { return function () { return a; }; })(q.arena(on)), who: q.who || 'r1', pwho: q.pwho || 'ash7', near: q.near || 66, far: q.far || 84, walk: q.walk, walkSpeed: q.walkSpeed || 30, mid: q.mid === undefined ? 180 : q.mid, o: on, lamp: q.lamp || [1, 0.9, 0.75] });
+    R.Classic.set('f_' + id, { own: true, brisk: true, phrases: q.phrases === undefined ? false : q.phrases, ghost: q.ghost || [96, 95], arena: (function (a) { return function () { return a; }; })(q.arena(on)), who: q.who || 'r1', pwho: q.pwho || 'ash7', near: q.near || 66, far: q.far || 84, walk: q.walk, walkSpeed: q.walkSpeed || 30, mid: q.mid === undefined ? 180 : q.mid, o: on, lamp: q.lamp || [1, 0.9, 0.75] });
   };
   F.on = function (id, q) { var r = def(id), k; for (k in q) r[k] = q[k]; };
   F.of = function (set) { return set && set.slice(0, 2) === 'f_' ? F.rooms[set.slice(2)] : null; };
   // a new fight on the stage: options as new, nothing left over
-  F.make = function (S, name) { var r = F.of(name), z, q; S.fort = r; S.o = r.o; for (q in r.o) delete r.o[q]; z = r.options ? r.options() : {}; for (q in z) r.o[q] = z[q]; S.moved = true; S.go = function (x) { var b = r.span || [70, 290]; S.mid = Math.max(b[0], Math.min(b[1], x)); }; if (r.ready) r.ready(S); return S; };
+  F.make = function (S, name) { var r = F.of(name), z, q; S.fort = r; if (S.st) S.st.fort = true; S.o = r.o; for (q in r.o) delete r.o[q]; z = r.options ? r.options() : {}; for (q in z) r.o[q] = z[q]; S.moved = true; S.go = function (x) { var b = r.span || [70, 290]; S.mid = Math.max(b[0], Math.min(b[1], x)); }; if (r.ready) r.ready(S); return S; };
 
   F.add = function (id, cell, move, who, flags, fn) {
     R.Classic.add('f_' + id, cell, move, who, flags, function* (c, A, L, d, S) {

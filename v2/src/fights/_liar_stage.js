@@ -2,6 +2,17 @@
 // and the call. Loaded before liar.js. The rooms are painted scenery that is taken away stage by stage, until you
 // see the seats behind you, and then your own button from the front.
 //   R.LiarStage.step(n)                      which of his rooms stands (1..7); the arena of R.Places7 draws it
+//   R.LiarStage.room(n, def)                 a room of his own file (_liar_stage_a.js ..): all fields optional
+//     pal: { name: '#rrggbb' }   colours of its own (give them a prefix; they are merged into the arena's palette)
+//     back(d, S)                 the whole ground behind the two, floor included
+//     over(D, o, S)              drawn over the two bodies; o.he / o.you hold their anchors (head, hand, tip, chest ..), o.cam
+//     pose(dr, S)                -> a changed drawing { you, he, .. }: how he (or you) stands wrong here, in every drawing
+//     still: true                nothing in it moves by itself (default: it is drawn anew twelve times a second)
+//     *enter(sc, S, api)         how this room comes to be out of the one before (S.from), 2 to 4 seconds
+//     *wrapped(sc, res, S, api)  the exchange in which he throws the wrapped blow, played your way; call api.hit() once
+//   S, the state a room may react to: { n, from, t (seconds in the room), k (0..1 its own free scratch), turn, thrown (his
+//     blows gone from this hand, 0..6), hp: { p, r } (shares 0..1), hit: { who: 'p'|'r' (hurt), n, t } or null, hits: { p, r },
+//     pick ('S'|'G'|'F' while your thumb is on a button), pickT (S.t when it went down), got (room.got), cloth, out (the lie is out), hole, mem: {} }
 //   yield* R.LiarStage.shotAtYou(sc, o)      he draws and fires.   o: { fire: function () at the flash }
 //   yield* R.LiarStage.shotAtHim(sc, o)      you draw and fire into his blow. o: { kind, fire }
 //   yield* R.LiarStage.caught(sc, o)         you take his wrist and tear the cloth off. o: { tear }
@@ -21,6 +32,11 @@
     btn: '#cfc6ae', btn2: '#9c937c', btn3: '#b9b098'       // VI   your own button, from the front, with the hole in it
   };
   function holed() { var d = R.Save && R.Save.data && R.Save.data.liar; return (d && d.hole) || 'F'; }
+  var S = null, ROOMS = {};
+  LS.room = function (n, def) { if (def) { ROOMS[n] = def; if (A && def.pal) for (var q in def.pal) A.pal[q] = def.pal[q]; } return ROOMS[n] || null; };
+  LS.begin = function (n, from) { STEP = n; S = LS.S = { n: n, from: from || 0, t: 0, k: 0, turn: 0, thrown: 0, hp: { p: 1, r: 1 }, hit: null, hits: { p: 0, r: 0 }, pick: null, pickT: 0, got: null, cloth: true, out: false, hole: holed(), mem: {} }; return S; };
+  LS.tick = function (dt) { if (!S) return false; var a = M.floor(S.t * 12); S.t += dt; var r = ROOMS[STEP]; return !!r && !r.still && M.floor(S.t * 12) !== a; };
+  LS.pose = function (dr) { var r = ROOMS[STEP]; return r && r.pose && S && !dr.asis ? r.pose(dr, S) : dr; };
   var ROOM = [null, null,
     function (d) {                                          // II
       var i; d.fill('eve3');
@@ -62,12 +78,12 @@
   if (A) {
     var first = A.back;
     for (k in PAL) A.pal[k] = PAL[k];
-    A.back = function (d, cam, n, place) { var f = ROOM[M.min(6, STEP)]; if (f) f(d); else first(d, cam, n, place); };
+    A.back = function (d, cam, n, place) { var r = ROOMS[STEP]; if (r && r.back) { r.back(d, S || LS.begin(STEP)); if (FX && FX.tear) tear(d, FX.tear); return; } var f = ROOM[M.min(6, STEP)]; if (f) f(d); else first(d, cam, n, place); };
   }
 
   // ---------------------------------------------------------------- what is drawn over the two bodies: dark metal, cloth, the shot
   LS.over = function (D, o) {
-    var f = FX, h, c, s, t, i, x, y; if (!f) return;
+    var f = FX, h, c, s, t, i, x, y, r = ROOMS[STEP]; if (r && r.over && S) r.over(D, o, S); if (!f) return;
     function gun(b, m, ang) {                               // m 1 points right. Always dark with a pale edge: it has to be seen on him and on you
       h = b.hand; c = M.cos(ang || 0) * m; s = M.sin(ang || 0);
       function q(u, v) { return [h[0] + c * u - s * v * m, h[1] + s * u + M.abs(c) * v]; }
@@ -93,6 +109,23 @@
       D.poly(P.concat(Q), 'mask');
     }
   };
+
+  // a won stage: the blow that beat him goes on into the picture behind him, and there is another picture under it
+  var UNDER = [null, null, ['eve', 'eve2'], ['nig', 'nig3'], ['raw', 'raw2'], ['hou', 'hou3'], ['btn', 'ink'], ['mask', 'red']];
+  function tear(d, o) {                                     // o: { u: how far open 0..1, k: the blow, size, n: the room under it }
+    var c = UNDER[M.min(7, o.n)] || UNDER[7], w = 16 + o.size * 34, j, a, r, p, q, g, W = [1, 0.7, 1.25, 0.8, 1.1, 0.75, 1.2, 0.85, 1.05, 0.7, 1.15, 0.9];
+    for (g = 1; g >= 0; g--) {                              // first its edge, then what lies under
+      p = []; q = [];
+      if (o.k === 'G') { r = (26 + o.size * 74) * o.u + g * 4; for (j = 0; j < 12; j++) { a = j * M.PI / 6; p.push(6 + M.cos(a) * r * W[j], 112 + M.sin(a) * r * W[j]); } }      // a guard bursts it
+      else for (j = 0; j <= 8; j++) {                       // a strike cuts it from corner to corner, a feint goes round
+        a = j / 8; if (a > o.u * 1.02) break;
+        var x = o.k === 'F' ? 6 - M.cos(a * 3.3) * 78 : -118 + a * 236, y = o.k === 'F' ? 92 + M.sin(a * 3.3) * 92 : 44 + a * 158, h = (M.sin(a * M.PI) * w * o.u + (j % 2 ? 2 : 0)) * 0.5 + g * 3;
+        p.push(x, y + h); q.unshift(x, y - h);
+      }
+      p = p.concat(q); if (p.length > 5) d.poly(p, g ? 'edge' : c[0]);
+    }
+    if (o.u >= 1) { if (o.k === 'G') d.disc(6, 112, 7 + o.size * 16, c[1]); else if (o.k === 'S') d.disc(6, 124, 4 + o.size * 9, c[1]); }
+  }
 
   // ---------------------------------------------------------------- the pictures
   function P(o, x, f) { var q = {}, j; for (j in B) q[j] = B[j]; for (j in o) q[j] = o[j]; q.x = x; q.f = f; return q; }
@@ -122,6 +155,25 @@
   function has(sc) { return !!(sc.stage && sc.stage.show && sc.stage.lock); }
   function* pic(sc, you, he, sec, cam, fx, front) { sc.stage.show({ you: you, he: he, raw: true, cam: cam || CAM, fx: fx || {}, front: front || 'he' }); yield sec; }
   function done(sc) { FX = null; sc.stage.show(null); }
+  LS.HE = HE; LS.YOU = YOU; LS.CAM = CAM; LS.NEAR = NEAR; LS.pic = pic; LS.P = P; LS.done = done;
+
+  // he is beaten, plainly, for as long as it takes to believe it. Then the picture turns out to be one. won: see the end of FIGHT7.md
+  var LIE = { y: 13, t: 14, h: -8, af: [-10, -4], ab: [-150, -160], b: 4, lf: [-26, 3], lb: [-34, 0], c: 178, cl: 0.6 };
+  LS.won = function* (sc, over, won) {
+    if (!has(sc) || !S) return;
+    var z = won.size || 0, k = won.blow || 'S', T = { u: 0, k: k, size: z, n: M.min(7, S.n + 1) }, i, A2 = { x: 0, y: 56 + z * 12, z: 0.86 - z * 0.24 };
+    function snd(n, o) { try { R.Audio.sfx(n, o || {}); } catch (e) { /* silent */ } }
+    sc.stage.lock(null); if (sc.stage.setHand) sc.line = null;
+    yield* pic(sc, P(YOU.dash, 26, 1), P(HE.shot, 4, -1), 0.12, NEAR);
+    yield* pic(sc, P(YOU.dash, 38, 1), P(HE.knee, 0, -1), 0.55, NEAR);
+    snd('step', { pitch: 0.6 }); yield* pic(sc, P(YOU.ready, 42, 1), P(LIE, 0, -1), 0.09, NEAR);
+    yield* pic(sc, P(YOU.ready, 42, 1), P(LIE, 0, -1), 0.9 + z * 0.5, CAM);                       // he is down. Nothing else
+    FX = { tear: T }; snd('swing', { pitch: 0.7 }); 
+    for (i = 1; i <= 4; i++) { T.u = [0, 0.3, 0.62, 0.94, 1][i]; yield* pic(sc, P(YOU.ready, 42, 1), P(LIE, 0, -1), i === 4 ? 0.1 : 0.06, A2, i === 4 ? { shake: [3, 2] } : {}); }
+    snd('guard_break', { vol: 0.6 + z * 0.4, pitch: 1.1 - z * 0.4 }); R.Engine.shake(2 + M.round(z * 4), 0.3);
+    yield* pic(sc, P(YOU.ready, 42, -1), P(LIE, 0, -1), 1.3 + z * 0.8, A2);                       // you turn round and see it
+    FX = null;
+  };
 
   LS.shotAtYou = function* (sc, o) {
     if (!has(sc)) { o.fire(); yield 1.2; return; }

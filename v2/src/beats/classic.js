@@ -68,7 +68,7 @@
         w = Math.random() + Math.min(3, (tick - m.used) * 0.5); if (m.last) w += 9; if (m.heavy !== !!o.heavy) w -= m.heavy ? 2.5 : 1.2; if (m.light && o.heavy) w -= 4; if (o.id || S.want) w += m.id === (o.id || S.want) ? 99 : 0;
         if (w > bw) { bw = w; best = m; }
       }
-      if (set.own && best && !best.last && !(o.id || S.want) && Math.random() < 0.3) return null;      // a room with phrases of its own on its stage still plays them now and then
+      if (set.own && set.phrases !== false && best && !best.last && !(o.id || S.want) && Math.random() < 0.3) return null;      // a room with phrases of its own on its stage still plays them now and then (phrases: false, never)
       if (S.want && best && best.id !== S.want) best = null;
       if (best) best.used = ++tick; return best;
     };

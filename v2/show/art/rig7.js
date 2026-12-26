@@ -445,7 +445,7 @@
           if (++c === C) c = 0;
         }
         if (q.solid !== false && j === it - 1) push(X, Y, Z, p, n, ax, ay, dir);
-        for (o = p; o < n; o++) if (Y[o] < 0.4) { Y[o] = 0.4; OX[o] += (X[o] - OX[o]) * 0.45; }
+        for (o = p; o < n; o++) if (ay > -3 && Y[o] < 0.4) { Y[o] = 0.4; OX[o] += (X[o] - OX[o]) * 0.45; }
       }
       for (o = p; o < n; o++) { a0 = o - C; dx = X[o] - X[a0]; dy = Y[o] - Y[a0]; dz = Z[o] - Z[a0]; l = M.sqrt(dx * dx + dy * dy + dz * dz); a1 = LEN[o] * 1.06; if (l > a1) { w = a1 / l; X[o] = X[a0] + dx * w; Y[o] = Y[a0] + dy * w; Z[o] = Z[a0] + dz * w; } }
     }
@@ -477,7 +477,7 @@
   function lie(s, st, ax, ay, dir, t, amp) {                    // the drawing of a piece at rest: where it came to lie, its hem a pixel this way, that way, or not
     var C = s.C, N = s.N, g = s.g, o, i, w, f = st.beat * 2.094 + (s.q.ph || 0), dx = PT[0] - s.px, dy = PT[1] - s.py, x = s.x, y = s.y;
     if (s.q.chain) { band(s, s.lx - dir * dx, s.ly - dy, dir, s.tw + st.beat * 0.4); C = 2; } else for (o = 0; o < C * N; o++) { g.x[o] = dir * (x[o] - s.lx) + dx; g.y[o] = y[o] - s.ly + dy; g.z[o] = s.z[o]; }
-    if (amp > 0) for (o = C; o < C * N; o++) { i = (o / C) | 0; w = i / (N - 1); w *= w * amp; g.x[o] += w * wave(f + i * 0.7 + (s.q.chain ? 0 : (o % C) * 0.45)); g.y[o] += w * 0.5 * wave(f + 1.7 + i * 0.7 + (s.q.chain ? 0 : (o % C) * 0.45)); if (g.y[o] + ay < 0.4) g.y[o] = 0.4 - ay; }
+    if (amp > 0) for (o = C; o < C * N; o++) { i = (o / C) | 0; w = i / (N - 1); w *= w * amp; g.x[o] += w * wave(f + i * 0.7 + (s.q.chain ? 0 : (o % C) * 0.45)); g.y[o] += w * 0.5 * wave(f + 1.7 + i * 0.7 + (s.q.chain ? 0 : (o % C) * 0.45)); if (ay > -3 && g.y[o] + ay < 0.4) g.y[o] = 0.4 - ay; }
     whole(s, 0.5);
   }
   function whole(s, w) {
