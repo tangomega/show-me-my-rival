@@ -93,8 +93,8 @@ function mulberry(seed) {
 // ---------------------------------------------------------------------------------------------- sources
 const ORDER_A = ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/pal7.js', 'art/pix.js', 'art/font.js'];
 // art/ghost.js is the real one: it draws the ghost of fight 4 over the fake fighters, so its canvases count too.
-const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'audio/fight.js', 'audio/impact.js', 'audio/hunt.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js', 'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js', 'core/engine.js']);
+const ORDER_B = (FLOW_SHA ? [] : ['art/ghost.js']).concat(['art/fx.js', 'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'audio/fight.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js', 'ai/brain.js',
+  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js', 'core/engine.js']);
 const SCENE_FILES = (FLOW_SHA ? gitText(['ls-tree', '--name-only', FLOW_SHA + ':src/scenes']).split('\n').map(f => f.trim()) : fs.readdirSync(path.join(SRC, 'scenes')))
   .filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
 const scripts = {};
@@ -118,7 +118,7 @@ const SPRITES = new Set(('icon_S icon_G icon_F icon_S_big icon_G_big icon_F_big 
   'act_glimpse act_honesty act_coin tag_RIP tag_TEN tag_BLD tag_TRK tag_GMB tag_INF tag_CHA tag_EXE tag_relic rar_common rar_uncommon rar_rare ' +
   'title_mask logo bonfire_player bonfire_rival lock mask_porcelain mask_mourner mask_jester mask_kintsugi mask_blank').split(' '));
 const SFX = new Set('whoosh_s whoosh_f guard_up hit clang clash_s clash_g clash_f guard_break seal crack tick select back heal boon rival_draft deathblow final_blow you_died phase2 bell type unlock step ember silence'.split(' '));     // silence: no sound, it holds all others back
-if (!FLOW_SHA) for (const f of ['audio.js', 'rooms.js', 'rooms2.js', 'fight.js', 'impact.js', 'hunt.js']) for (const m of fs.readFileSync(path.join(SRC, 'audio', f), 'utf8').matchAll(/^\s*def\('(\w+)'/gm)) SFX.add(m[1]);
+if (!FLOW_SHA) for (const f of ['audio.js', 'rooms.js', 'rooms2.js', 'fight.js']) for (const m of fs.readFileSync(path.join(SRC, 'audio', f), 'utf8').matchAll(/^\s*def\('(\w+)'/gm)) SFX.add(m[1]);
 if (!FLOW_SHA && /if \(name === 'silence'\)/.test(fs.readFileSync(path.join(SRC, 'audio', 'audio.js'), 'utf8'))) SFX.add('silence');   // not a sound: it hushes the others
 const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits', 'altar1', 'altar2', 'altar3', 'altar4', 'altar5', 'altar6', 'altar7', 'room_nave', 'room_vespers', 'room_leak', 'room_draught', 'room_wake', 'room_moon', 'room_kiln', 'room_feast', 'room_stage']);
 const BGS = new Set(['cathedral', 'bonfire', 'title']);
@@ -477,7 +477,7 @@ function makePage(store, view, opt) {
 // Pure-module oracle (never touched by a page): used to predict what one beginTurn does to a saved duel.
 const oracle = (function () {
   const ctx = vm.createContext({});
-  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js']) script(f).runInContext(ctx);
+  for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js']) script(f).runInContext(ctx);
   const R = vm.runInContext('RIVAL', ctx);
   return { R, json: vm.runInContext('(function (s) { return JSON.parse(s); })', ctx) };
 })();
@@ -1713,8 +1713,7 @@ function drive(cfg, hk) {
     }
     const pk = sc === 'duel' ? R.Scenes.duel.peek() : null;
     if (pk && (pk.finish || (pk.input && pk.choosing))) {              // how he is ended: the open blows in turn, so all of them are used
-      const can = pk.finish ? cfg.memory7 && d.n === 1 ? [cfg.memory7] : ['S', 'G', 'F'] : ['S', 'G', 'F'].filter(m => pk.legal[m]),    // the first ending decides how the seventh fight begins
-        q = key + ':' + d.n + '.' + d.phase;
+      const can = pk.finish ? ['S', 'G', 'F'] : ['S', 'G', 'F'].filter(m => pk.legal[m]), q = key + ':' + d.n + '.' + d.phase;
       if (q !== lastEnd) { lastEnd = q; ends++; }
       const b = findBtn(page, MOVE_LABEL[can[ends % can.length]]);
       if (b && !b.disabled && frames % 5 === 0) tapB(b);
@@ -1874,7 +1873,7 @@ function blindTests() {
         const wk = x.run.seed + ':' + x.run.runNo + ':' + d.n + ':' + d.phase, here = x.page.store.raw();
         const prev = lastWin && lastWin.key === wk && lastWin.turn === d.turn - 1 ? lastWin.raw : null;   // this fight's previous window
         lastWin = { key: wk, turn: d.turn, raw: here };
-        if (x.pk.only || d.stance === 'none' || s.honest !== false || x.pend.seen_glimpse) return;
+        if (x.pk.only || d.stance === 'none' || s.honest !== false || s.two || x.pend.seen_glimpse) return;
         const lies = R.MOVES.filter(m => m !== s.tell), lr = R.Combat.legal(d, 'r');
         if (!lies.every(m => lr.indexOf(m) >= 0)) return;
         const cats = blindCats(R, x.run, d, x.pend.called);
@@ -2002,8 +2001,8 @@ function blindLive(raw, swap, debug, want) {
     if (!out.target && !q.force && !q.noTell && s.honest === false) {
       const lies = ['S', 'G', 'F'].filter(m => m !== s.tell);
       const d = G.run.duel, cats = blindCats(page.R, G.run, d, d.intel && d.intel.called);
-      const pair = d.n === 7 && d.altar && d.altar.five === 'F' && d.altar.turned && !d.mimic;     // two bodies from here on, and one of them is the truth: another move is another pair, openly. That neither says which is compared in the resumed windows
-      if (!pair && lies.every(m => q.legalR.indexOf(m) >= 0) && (!want || want(cats))) {
+      const twins = d.altar && page.R.Altar.five(d.altar) === 'F';     // two stances, one of them the move: there another move has to look different
+      if (!twins && lies.every(m => q.legalR.indexOf(m) >= 0) && (!want || want(cats))) {
         out.target = { n: d.n, phase: d.phase, turn: d.turn, tell: s.tell, move: s.move, cats };
         rec.on = true;
         if (swap) { out.swapped = true; return Object.assign({}, s, { move: lies.filter(m => m !== s.move)[0] }); }

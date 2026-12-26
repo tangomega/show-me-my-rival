@@ -148,6 +148,7 @@
     };
     // blows: what ended each of fights 1 to 6, in that order. i: who stands before you (6: nobody is left). past: how each one
     // went: 'f' felled, 'c' it cut you and was gone.
+    if (so === 'F' && o.lie && R.Lie7) { a.lie = R.Lie7.start(R.RNG.create((int(o.seed, 1) ^ 0x1e7a11) >>> 0)); a.feign = 0; a.fake = null; a.guess = null; }      // the one lie (lie7.js): none of the rest is in it
     var st = R.Weigh7.start(act); a.tilt = st.tilt; a.ink = st.ink; a.pick = null;
     if (act === SIX) a.six = { blows: w ? w.spokes : ['S', 'G', 'F', 'S', 'G', 'F'], i: 0, past: [null, null, null, null, null, null] };
     return a;
@@ -194,7 +195,7 @@
   function turnsNow(duel) { var a = duel.altar; return !!a && !!a.five && !a.turned && !a.play && !a.places && !duel.over && !(a.six && a.five !== 'S') && !a.str && duel.r.hp * 2 <= duel.r.maxHp; }
   function halfNow(duel) {
     var a = duel.altar, p = duel.p.hp, r = duel.r.hp;
-    if (!a || !a.soul || a.half || duel.over || a.red) return false;
+    if (!a || !a.soul || a.lie || a.half || duel.over || a.red) return false;
     if (a.soul === 'G') return a.trust * 2 >= a.need;
     return a.soul === 'S' && a.stage === R.Karma.TUNE.SHARED ? Math.min(p, r) * 3 <= p + r : r <= duel.r.maxHp * R.Karma.TUNE[a.soul === 'S' && a.stage === 3 ? 'TURN_3' : 'TURN'];
   }
@@ -241,6 +242,7 @@
     if (!a || !a.soul) return null;
     if (a.soul === 'S') return { k: 'S', hunt: R.Hunt7 ? R.Hunt7.view(duel) : null, rage: a.rage, fury: a.fury, breath: a.breath, breaths: breaths(a), half: a.half, hunts: hunts(a), shared: a.stage === R.Karma.TUNE.SHARED, fast: fast(a), pull: pull(a, duel), parts: ['hunt', 'row', 'wont', 'pull'].filter(function (x, i) { return has5(a, i); }), wont: wonts(a) ? { n: a.deeds.wn | 0, hit: [0, 1, 2, 3].map(function (i) { return a.deeds['w' + i] | 0; }), now: a.wt } : null, again: a.stage === 1 && !a.half ? again(duel) : null };
     if (a.soul === 'G') return { k: 'G', word: a.word, trust: a.trust, need: a.need, belief: copy(a.bel), said: a.stage > 1 && a.said || null, half: a.half, tempt: a.tempt, bleeds: a.stage === R.Karma.TUNE.BLEEDS };
+    if (a.lie) return { k: 'F', lie: R.Lie7.view(duel), half: 0, odds: null, all: [], signs: null, out: [] };
     if (a.guess) return { k: 'B', half: a.half, word: a.word, guess: copy(a.guess) };
     if (counts(a)) return { k: 'F', half: 0, odds: honest(a), all: [], signs: null, out: [], count: a.cnt ? a.cnt.seen.slice() : [] };
     if (echoes(a)) return { k: 'F', half: 1, odds: honest(a), all: [], signs: null, out: [], echo: duel.p.results[duel.p.results.length - 1] || 'C' };
@@ -609,6 +611,7 @@
     if (a.press && !(R.Press7 && R.Press7.sane(a))) return false;
     if (a.red && !(R.Red7 && R.Red7.sane(a))) return false;
     if (a.hunt && !(R.Hunt7 && R.Hunt7.sane(a.hunt))) return false;
+    if (a.lie && !(a.soul === 'F' && R.Lie7 && R.Lie7.sane(a.lie))) return false;
     if (a.echo && !(R.Echo7 && R.Echo7.sane(a))) return false;
     if (a.heave && !(R.Heave7 && R.Heave7.sane(a))) return false;
     if (a.shape && !(R.Shape7 && R.Shape7.sane(a))) return false;
@@ -721,6 +724,7 @@
     if (a && a.play) return recite(duel, brain, q);
     if (a && a.soul === 'G' && a.word) return answer(duel, brain, q);
     if (a && a.hunt) return R.Hunt7.seal(duel, brain, q);
+    if (a && a.lie) return R.Lie7.seal(duel, brain, q);
     if (a && a.guess && a.word) return guesses(duel, q);
     if (a && a.soul === 'F') return pretend(duel, brain, q);
     if (a && !a.str && stringDue(duel)) sealString(duel, brain, q);

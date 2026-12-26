@@ -51,6 +51,8 @@
       for (j = 0; j < s.length; j++) if (s[j].k === k) { D.rect(g, b.x + dy + ((b.w - 2) >> 1) - tot * 4 + shown * 8 + 1, b.y + dy + (s[j].spent ? 49 : 44), 5, s[j].spent ? 2 : 7, s[j].spent ? soft : s[j].from ? RED : fg); shown++; }   // tallies: standing = held, a low dash = thrown, red = one of his
       if (live) {
         var w = (rule.weightOf ? rule.weightOf(view, 'p', k) : rule.weight(view, 'p', rule.slotOf(view, 'p', k))) + view.pot;
+        var sn = rule.sentenceOf && rule.sentenceOf(view), fc = sn && sn.face ? sn.face(view, { k: k, w: w }) : null;      // a sentence may turn a blow into something that is not a hit: { n, word }
+        if (fc) { w = fc.n; R.Font.draw(g, fc.word, b.x + dy + b.w - 8, b.y + dy + 23, fg, { align: 'right' }); }
         R.Font.draw(g, String(w), b.x + dy + b.w - 8, b.y + dy + 8, fg, { align: 'right', scale: 2 });
         if (lg) R.Font.draw(g, 'LET GO', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, soft, { align: 'center' });
         else if (rule.left(view, 'r', k) > 0 && st.h >= 70) {
