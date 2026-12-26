@@ -25,6 +25,10 @@
   function box(g, c, x, y, w, h) { if (w <= 0 || h <= 0) return; if (x === 0 && w === 180) { x = -14; w = 208; if (h > 30) h += 14; if (y === 0) { y = -14; h += 14; } } g.fillStyle = hex[c]; g.fillRect(M.round(x), M.round(y), M.max(1, M.round(w)), M.max(1, M.round(h))); }
   // a disc with a rim that was cut by hand: every few rows a notch
   function disc(g, c, x, y, r, rough) { var i, w, n = M.ceil(r); g.fillStyle = hex[c]; x = M.round(x); y = M.round(y); for (i = -n; i < n; i++) { w = M.round(M.sqrt(M.max(0, r * r - (i + 0.5) * (i + 0.5)))); if (rough) w -= noise(M.floor(i / 3) + rough) > 0.72 ? 1 : 0; g.fillRect(x - w, y + i, w * 2, 1); } }
+  // a disc cut in two along a line through it (angle a) and the halves drifted apart: gap across the line, slip along it. No bite is ever taken out of it: a round thing with a wedge missing is a face from another game
+  function halves(g, x, y, r, a, gap, slip, fn) {
+    var i, s, c = M.cos(a), n = M.sin(a), R0 = r * 3; for (i = -1; i < 2; i += 2) { s = [x - n * gap / 2 * i + c * slip / 2 * i, y + c * gap / 2 * i + n * slip / 2 * i]; g.save(); g.beginPath(); g.moveTo(s[0] - c * R0, s[1] - n * R0); g.lineTo(s[0] + c * R0, s[1] + n * R0); g.lineTo(s[0] + c * R0 - n * R0 * i, s[1] + n * R0 + c * R0 * i); g.lineTo(s[0] - c * R0 - n * R0 * i, s[1] - n * R0 + c * R0 * i); g.closePath(); g.clip(); fn(s[0], s[1], i); g.restore(); }
+  }
   function poly(g, c, q) { var i; g.fillStyle = hex[c]; g.beginPath(); g.moveTo(q[0], q[1]); for (i = 2; i < q.length; i += 2) g.lineTo(q[i], q[i + 1]); g.closePath(); g.fill(); }
   function bar(g, c, x0, y0, x1, y1, t) { var n = M.min(500, M.ceil(M.max(M.abs(x1 - x0), M.abs(y1 - y0)))) || 1, i; g.fillStyle = hex[c]; t = t || 1; for (i = 0; i <= n; i++) g.fillRect(M.round(x0 + (x1 - x0) * i / n - t / 2), M.round(y0 + (y1 - y0) * i / n - t / 2), t, t); }
   function sheet(w, h, fn) { var cv = document.createElement('canvas'), g; cv.width = w; cv.height = h; g = cv.getContext('2d'); g.imageSmoothingEnabled = false; fn(g); return cv; }
@@ -107,12 +111,13 @@
     var V = v.st.r, i, x, y, a, b, hz = v.fy - 10, r = 62, sx, sy = v.fy - 52, d = V.x > v.st.p.x ? 1 : -1; lagX += (V.x + d * 6 - lagX) * M.min(1, v.dt * 5); sx = lagX - v.cx;
     box(g, PAPER, 0, 0, 180, v.fy + v.bot);
     for (i = 0; i < 16; i++) { x = ((noise(i) * 260 + v.now * (3 + i % 4) - v.cx * 0.05) % 260) - 50; y = v.fy - 190 + i * 11; if (y > hz - 4) break; box(g, G3, x, y, 14 + noise(i + 9) * 46, 1); if (i % 3 === 0) box(g, G3, x + 9, y + 2, 18, 1); }      // a sky of scratches
-    disc(g, RED, sx, sy, r + 4, 3); disc(g, INK, sx, sy, r, 9); for (i = 0; i < 16; i++) box(g, G1, sx - 40 + noise(i + 3) * 60, sy - 46 + i * 6, 6 + noise(i + 5) * 22, 1);
+    function whole(X, Y) { disc(g, RED, X, Y, r + 4, 3); disc(g, INK, X, Y, r, 9); for (i = 0; i < 16; i++) box(g, G1, X - 40 + noise(i + 3) * 60, Y - 46 + i * 6, 6 + noise(i + 5) * 22, 1); }
+    b = broke(2); if (b > 0) halves(g, sx, sy - 32, r, 0.22, 7 * b, 26 * b, function (X, Y) { whole(X, Y + 32); }); else whole(sx, sy);      // the second sword: the two halves of it slide apart
     if (bears(0)) torn(g, 40 - v.cx * 0.1, v.fy - 128, hz);
     if (bears(3)) { for (i = 0; i < 13; i++) { x = -16 + i * 17 - v.cx * 0.25; y = 9 + noise(i + 4) * (i % 4 ? 20 : 44); poly(g, i % 3 ? G2 : G3, [x, hz, x + 1, hz - y, x + 5, hz - y * 0.6, x + 9, hz - y * 0.86, x + 13, hz]); } split(g, 34 - v.cx * 0.25, hz, 11, 96, INK, PAPER); for (i = 0; i < 9; i++) box(g, G3, 6 + noise(i) * 60 - v.cx * 0.25, hz - 100 - noise(i + 4) * 50, 12 + noise(i + 7) * 20, 4); }      // there was a city there. Nobody had seen it until he threw you through
-    a = broke(1); if (a > 0) { x = a * 8; g.save(); g.beginPath(); g.rect(0, 0, 180, hz); g.clip(); bar(g, PAPER, sx - r - 8, sy - 34, mix(sx - r - 8, sx + r + 8, M.min(1, a * 1.6)), mix(sy - 34, sy + 14, M.min(1, a * 1.6)), 4); bar(g, RED, sx - r - 6, sy - 31, mix(sx - r - 6, sx + r + 4, a), mix(sy - 31, sy + 17, a), 1); g.restore(); }      // cut through
-    b = broke(2); if (b > 0) { poly(g, PAPER, [sx + 6, sy - 24, sx + 6 + 22 * b, sy - 46, sx + 6 + 62 * b, sy - 70 * b, sx + 6 + 70 * b, sy - 20, sx + 6 + 40 * b, sy - 12, sx + 6 + 30 * b, sy - 2]); for (i = 0; i < 7; i++) { x = sx + 30 + i * 9 * b; box(g, i & 1 ? INK : RED, x, sy - 40 + (i * 37) % 30 + b * 20, 2 + i % 3 * 2, 2 + i % 2 * 3); } }      // a piece of it is gone
-    b = broke(3); if (b > 0) for (i = 0; i < 3; i++) bar(g, PAPER, sx - 20, sy + 4, sx - 20 + [-40, -10, 30][i] * b, sy + 4 + [30, 44, 40][i] * b, 2);
+    a = broke(1); if (a > 0 && b <= 0) { x = a * 8; g.save(); g.beginPath(); g.rect(0, 0, 180, hz); g.clip(); bar(g, PAPER, sx - 68, sy - 47, mix(sx - 68, sx + 68, M.min(1, a * 1.6)), mix(sy - 47, sy - 17, M.min(1, a * 1.6)), 4); bar(g, RED, sx - 66, sy - 44, mix(sx - 66, sx + 66, a), mix(sy - 44, sy - 15, a), 1); g.restore(); }      // cut through
+    if (b > 0) for (i = 0; i < 7; i++) box(g, i & 1 ? INK : RED, sx + 52 + i * 5 * b, sy - 34 + (i * 37) % 26 + b * 8, 2 + i % 3 * 2, 1 + i % 2);
+    b = broke(3); if (b > 0) for (i = 0; i < 3; i++) { x = sx + [-46, -14, 30][i]; y = sy + [-38, -31, -20][i]; bar(g, PAPER, x, y, x + [9, -7, 10][i] * b, y + [22, 26, 20][i] * b, 2); bar(g, PAPER, x + [9, -7, 10][i] * b, y + [22, 26, 20][i] * b, x + [2, 5, 3][i] * b, y + [60, 74, 66][i] * b, 1); }
     box(g, PAPER, 0, hz, 180, v.bot + 10); box(g, INK, 0, hz, 180, 1); for (i = 0; i < 12; i++) box(g, INK, ((i * 37 - v.cx * 0.3) % 190 + 190) % 190 - 5, hz - 1, 3 + i % 4 * 3, 1);
     for (i = 0; i < 9; i++) { y = v.fy + 6 + i * i * 1.6; if (y > v.fy + v.bot) break; x = ((noise(i + 30) * 240 - v.cx * (1 + i * 0.05)) % 240 + 240) % 240 - 40; box(g, G3, x, y, 24 + noise(i) * 60, 1); box(g, G3, x + 8, y + 2, 12, 1); }
     grass(g, v, G2, 34, -7, M.min(60, v.bot), 1);
@@ -168,10 +173,11 @@
   // ---------------------------------------------------------------- 3 BARE HANDS. A ring of swords; the sun has come down. Every body that lands breaks some of them
   function hands(g, v) {
     var i, a, x, y, z, sx = 90 - v.cx * 0.1, sy = v.fy - 58, r = 98, n = 26, out, lean; box(g, PAPER, 0, 0, 180, v.fy + v.bot); for (i = 0; i < 40; i++) { x = ((noise(i) * 240 + v.now * (5 + i % 4 * 3)) % 240) - 40; y = noise(i + 60) * M.max(20, sy - r - 10); box(g, G3, x, y, 20 + i % 5 * 9, 2); }
-    disc(g, RED, sx, sy, r, 7); for (i = 0; i < 22; i++) { y = sy - 88 + i * 8; box(g, DARK, sx - 60 + noise(i + 2) * 70, y, 10 + noise(i + 8) * 46, 1); } a = broke(1);
-    if (a > 0) { bar(g, PAPER, sx + 20, sy - r, sx + 20 - 14 * a, sy - r + 60 * a, 3); bar(g, PAPER, sx + 6, sy - r + 60 * a, sx + 24, sy - r + 60 * a + 26, 2); } a = broke(2); if (a > 0) poly(g, PAPER, [sx - r, sy - 30, sx - r + 50 * a, sy - 18, sx - r + 34 * a, sy - 4, sx - r + 58 * a, sy + 12, sx - r, sy + 20]);
+    function whole(X, Y) { disc(g, RED, X, Y, r, 7); for (i = 0; i < 22; i++) { y = Y - 88 + i * 8; box(g, DARK, X - 60 + noise(i + 2) * 70, y, 10 + noise(i + 8) * 46, 1); } }
+    a = broke(2); if (a > 0) halves(g, sx, sy - 34, r, -0.2, 6 * a, 26 * a, function (X, Y) { whole(X, Y + 34); }); else whole(sx, sy); a = broke(1);      // the second time he lies there it has come apart, right across
+    if (a > 0) { bar(g, PAPER, sx + 20, sy - r, sx + 20 - 14 * a, sy - r + 60 * a, 3); bar(g, PAPER, sx + 6, sy - r + 60 * a, sx + 24, sy - r + 60 * a + 26, 2); }
     if (bears(5)) { for (i = 0; i < 26; i++) { y = sy - r - 2 + i * 6; if (y > v.fy - 12) break; x = sx + 4 + (noise(i + 3) - 0.5) * 12; box(g, PAPER, x - 5 - i * 0.25, y, 10 + i * 0.5, 6); box(g, INK, x - 6 - i * 0.25, y, 1, 6); } }      // through the earth and out again: the sun is in two
-    if (bears(4)) { disc(g, INK, 34 - v.cx * 0.06, v.fy - 158, 17, 5); poly(g, PAPER, [34 - v.cx * 0.06, v.fy - 160, 62 - v.cx * 0.06, v.fy - 178, 60 - v.cx * 0.06, v.fy - 150]); for (i = 0; i < 7; i++) box(g, INK, 46 + i * 5 - v.cx * 0.06, v.fy - 170 + noise(i) * 22, 2 + i % 3, 2 + i % 2); }      // the moon he hit you with
+    if (bears(4)) { x = 18 - v.cx * 0.06; y = v.fy - 154; halves(g, x, y, 11, 1.15, 9, 7, function (X, Y, i) { disc(g, G3, X, Y, 11, 5); box(g, G2, X - 6 + i * 3, Y - 4, 5, 1); box(g, G2, X - 3 + i * 4, Y + 3, 4, 2); }); }      // the moon he hit you with: two halves of it, small and pale, and they drift
     box(g, PAPER, 0, v.fy - 12, 180, v.bot + 12); box(g, INK, 0, v.fy - 12, 180, 1);
     if (bears(5)) for (i = 0; i < 15; i++) { y = v.fy - 11 + i * i * 0.6; x = 94 - v.cx + (noise(i + 3) - 0.5) * 14; box(g, INK, x - 3 - i, y, 6 + i * 2, 1.2 * i + 2); box(g, RED, x - 1, y, 2, 1.2 * i + 2); }
     for (i = 0; i < 8; i++) { y = v.fy - 6 + i * i * 1.7; box(g, G3, noise(i + 6) * 120 - v.cx * 0.8, y, 30 + noise(i) * 50, 1); }
@@ -185,6 +191,11 @@
 
   // ---------------------------------------------------------------- 4 THE DARK. Three states only: a blow lights all of it, then a hole of light, then nothing
   var DIM = new Uint8Array(256); (function () { for (var i = 0; i < 256; i++) DIM[i] = i; DIM[G1] = DIM[G2] = INK; DIM[G3] = G2; })();
+  // In the dark, from the start of a blow until he is back, he is made of something: dark red, a shade for every limb (body7_8.js: ink, two greys, bone)
+  var MASS = new Uint8Array(256); (function () { for (var i = 0; i < 256; i++) MASS[i] = i; MASS[INK] = Q.cloth[2]; MASS[Q.stone[2]] = Q.cloth[3]; MASS[Q.stone[4]] = RED; MASS[Q.bone[3]] = Q.bone[2]; MASS[DARK] = Q.cloth[3]; })();
+  // Every contact lights the page, no exception: whenever time stands still for a blow there, it is a contact. Blows that follow close upon each other share one light, so that nothing flickers
+  var flashed = -9; function strike() { var S = R.Scenes.hfight && R.Scenes.hfight.stage, now; if (PL.id !== 'dark' || !S || !S.busy) return; now = real(); PL.lamp = M.max(PL.lamp, now - flashed < 0.3 ? 1.25 : 1.1); flashed = now; }
+  (function (E) { var old = E.hitStop; E.hitStop = function (sec) { if (sec >= 0.04) strike(); return old.apply(this, arguments); }; })(R.Engine);
   function burst(g, c, x, y, r, seed) { var q = [], i, a, k; for (i = 0; i < 22; i++) { a = i / 22 * 2 * PI; k = r * (i & 1 ? 0.62 + noise(i + seed) * 0.2 : 0.9 + noise(i + seed) * 0.4); q.push(x + M.cos(a) * k, y + M.sin(a) * k); } poly(g, c, q); }
   function halo(g, c, x, y, r, t, gaps) { var i, n = M.ceil(r * 6.3), a; g.fillStyle = hex[c]; for (i = 0; i < n; i++) { a = i / n; if (gaps && gaps(a)) continue; g.fillRect(M.round(x + M.cos(a * 2 * PI) * r), M.round(y + M.sin(a * 2 * PI) * r), t, t); } }
   var ONE = null, lit = false, crowd = 0;
@@ -193,6 +204,8 @@
     var K, a, i; ONE = ONE || {}; if (!ONE[c]) { K = R.Scenes.hfight.stage.kit; a = K.actor('k8', 0, false); K.play(a, 'stand'); R.Art.shed8 = 0; ONE[c] = sheet(120, 90, function (h) { for (i = 0; i < 9; i++) { h.clearRect(0, 0, 120, 90); R.Art.live7(h, a, 60, 88, i * 0.05, 1, c); } box(h, c === G1 ? G3 : WHITE, 64, 39, 5, 7); }); R.Art.shed8 = HM.opts.shed; }
     g.save(); g.translate(M.round(x), M.round(y)); g.scale(flip ? -z : z, z); g.drawImage(ONE[c], -60, -88); g.restore();
   }
+  // On a page of its own (st.wild: a lit one) he is as black as ever
+  function solid(st, V) { var q = Object.getOwnPropertyDescriptor(V, 'map7'), own = V.map7; V.mass9 = true; Object.defineProperty(V, 'map7', { configurable: true, get: function () { var m = q && q.get ? q.get.call(V) : own; return m === MASS && st.wild ? null : m; }, set: function (m) { if (q && q.set) q.set.call(V, m); own = m; } }); }
   // A blow lights the whole of it for a third of a second: white page, both bodies complete. Then the light goes down on the one who lost, and he is the last thing you see
   function dark(g, v) {
     var P = v.st.p, V = v.st.r, L = PL.lamp, e = PL.dread, x = PL.lx - v.cx, w = fight(), sx = mix(90 - v.cx * 0.06, P.x - v.cx, e), sy = mix(v.fy - 64, v.fy - 26, e), r = mix(61, 27, e), i, h = v.harm, won, lost = null, k = PL.glow > 0.46 ? 2 : PL.glow > 0 ? 3 : L > 0.62 ? 2 : L > 0.26 ? 1 : 0; box(g, INK, 0, 0, 180, v.fy + v.bot);
@@ -211,7 +224,7 @@
     else for (i = 0; i < 9; i++) { box(g, G1, P.x - v.cx - 30 + i * 7 + noise(i) * 4, v.fy + 1 + i % 3, 3 + i % 2 * 2, 1); if (v.S.busy) box(g, DARK, V.x - v.cx - 30 + i * 7 + noise(i) * 4, v.fy + 1 + i % 3, 3 + i % 2 * 2, 1); }
     if (bears(1)) { pit(g, 90 - v.cx, v.fy + 4, 24, k === 2 ? DARK : G1, INK, k === 2 ? PAPER : DARK, k === 2 ? PAPER : RED); }
     grooves(g, v, k ? PAPER : DARK, INK); planted(g, v, v.out, k ? WHITE : G2, INK, null); ink(k === 2 ? none : all);
-    won = k < 2 || k === 3 && lost !== V; if (V.dark9 !== won) { V.dark9 = won; V.map7 = won ? DIM : null; }
+    won = k === 2 || k === 3 && lost === V ? null : k === 1 || !(v.S.busy || v.st !== v.S.st || e > 0.5) ? DIM : MASS; V.dark9 = true; if (!V.mass9) solid(v.st, V); V.map7 = won;
     // who is who, even in the blackest of it: a red thread is his, a grey one yours
     if (k === 2) { outline(g, v, V, WHITE); outline(g, v, P, WHITE); } else if (k === 3) { outline(g, v, V, lost === V ? INK : DARK, lost === V ? 8 : 4); outline(g, v, P, lost === P ? INK : G2, 4); } else { outline(g, v, V, k ? RED : v.S.busy || e > 0.5 ? RED : DARK, 4); outline(g, v, P, k ? WHITE : v.S.busy ? G3 : G2, 4); }
   }
@@ -221,7 +234,7 @@
     var V = v.st.r, P = v.st.p, i, j, x, y, l, u, sx = 90 - v.cx * 0.06, sy = v.fy - 60, r = 70, h = v.harm, hz = v.fy - 12, row; box(g, INK, 0, 0, 180, v.fy + v.bot);
     for (i = 0; i < 30; i++) { x = ((noise(i) * 220 - v.now * (4 + i % 3 * 3)) % 220 + 220) % 220 - 20; box(g, G1, x, noise(i + 7) * (hz - 10), 8 + i % 5 * 8, 1); }
     disc(g, RED, sx, sy, r + 4, 4); disc(g, WHITE, sx, sy, r, 9); for (i = 0; i < 12; i++) box(g, PAPER, sx - 50 + noise(i) * 60, sy - 50 + i * 9, 10 + noise(i + 5) * 30, 2);
-    for (i = 1; i <= M.min(8, h); i++) { u = broke(i); l = [-0.4, 2.2, 0.7, -2.0, 1.4, -1.1, 3.0, 0.1][i - 1]; x = sx + M.cos(l) * (r + 5); y = sy + M.sin(l) * (r + 5); bar(g, INK, x, y, mix(x, sx + 6, u * 0.6), mix(y, sy - 4, u * 0.6), 3); bar(g, INK, mix(x, sx + 6, u * 0.6), mix(y, sy - 4, u * 0.6), mix(x, sx, u * 0.95) + 5 * M.sin(l * 5), mix(y, sy, u * 0.95) + 5, 2); if (i % 2 === 0) poly(g, INK, [x, y, x - M.cos(l - 0.5) * 32 * u, y - M.sin(l - 0.5) * 32 * u, x + M.sin(l) * 26 * u, y - M.cos(l) * 26 * u]); }
+    for (i = 1; i <= M.min(8, h); i++) { u = broke(i); l = [-0.4, 2.2, 0.7, -2.0, 1.4, -1.1, 3.0, 0.1][i - 1]; x = sx + M.cos(l) * (r + 5); y = sy + M.sin(l) * (r + 5); bar(g, INK, x, y, mix(x, sx + 6, u * 0.6), mix(y, sy - 4, u * 0.6), 3); bar(g, INK, mix(x, sx + 6, u * 0.6), mix(y, sy - 4, u * 0.6), mix(x, sx, u * 0.95) + 5 * M.sin(l * 5), mix(y, sy, u * 0.95) + 5, 2); }
     box(g, INK, 0, hz, 180, v.bot + 12); box(g, WHITE, 0, hz, 180, 1);
     for (row = 0; row < 4; row++) for (j = -1; j < [30, 20, 9, 6][row]; j++) {   // swords as far as the eye reaches
       l = [9, 16, 44, 64][row]; x = ((j * [7, 11, 26, 38][row] + noise(j + row * 40) * 9 - v.cx * [0.25, 0.5, 1.15, 1.4][row]) % 210 + 210) % 210 - 15; y = [hz + 2, hz + 7, v.fy + 44, v.fy + 92][row] + noise(j + row * 9) * 5; if (row > 1 && M.abs(x - 90) < 50 && row === 2) continue;
@@ -262,7 +275,7 @@
   function outOf() { return fight() ? gone : 0; }
 
   PL.show = SHOW; PL.how = { broke: broke, shadow: shadow, outline: outline, grooves: grooves, ink: ink, round: round_, SUN: SUN };      // hunt_turn.js brings the last place itself
-  PL.pen = { clamp: clamp, mix: mix, noise: noise, box: box, disc: disc, poly: poly, bar: bar, sword: sword, house: stand, felled: felled, sky: sky, wire: wire, roof: roof, halo: halo, burst: burst, DIM: DIM,
+  PL.strike = strike; PL.mass = new Uint8Array(MASS); PL.pen = { clamp: clamp, mix: mix, noise: noise, box: box, disc: disc, poly: poly, bar: bar, sword: sword, house: stand, felled: felled, sky: sky, wire: wire, roof: roof, halo: halo, burst: burst, DIM: DIM,
     INK: INK, G1: G1, G2: G2, G3: G3, PAPER: PAPER, WHITE: WHITE, RED: RED, DARK: DARK, one: one };
   if (R.HuntChase && R.HuntChase.start) R.HuntChase.start();      // hunt_chase.js needs these brushes
 })(globalThis.RIVAL = globalThis.RIVAL || {});

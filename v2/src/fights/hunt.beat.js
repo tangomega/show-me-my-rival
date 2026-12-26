@@ -160,8 +160,7 @@
   };
 
   HS.fell = function () { var s = R.Save && R.Save.data && R.Save.data.seen; return !!(s && (s['hunt.fallS'] || s['hunt.fallG'] || s['hunt.fallF'])); };
-  // What of each is played, in seconds: the first time all but the stretches where the picture stands empty; once one of the three has been seen, about 5 seconds
-  var PLAY = { S: [[[0, 20.4], [22, 99]], [[15.9, 18.4], [23.9, 99]]], G: [[[0, 99]], [[20.6, 22.6], [24.3, 99]]], F: [[[0, 23.3], [24.2, 99]], [[21.6, 23.1], [24.2, 99]]] };
+  // The first of the three that is seen is played in full. After that each has a short form of its own (c.short, about 5 seconds): the blow, you leaving his hand, the end of it, what stays
   HS.fall = function* (sc, m, o) {
     m = m === 'G' || m === 'F' ? m : 'S'; o = o || {};
     // Bare hands: no sword is drawn in this stage, so his last blow is the count itself. Nobody is asked: ONE, TWO, THREE.
@@ -175,17 +174,16 @@
       return;
     }
     HS.fallBare = false;
-    // The first time: after 6 seconds a tap goes to its last picture. Later: a tap ends it.
-    var seen = R.Save && R.Save.data && R.Save.data.seen, again = HS.fell(), way = PLAY[m][again ? 1 : 0], last = PLAY[m][1][1][0], cutOff = false, ctl = { t: 0, jumped: false };
+    // The first time: after 6 seconds a tap ends it. Later: always.
+    var seen = R.Save && R.Save.data && R.Save.data.seen, again = HS.fell(), cutOff = false, ctl = { t: 0, jumped: false };
     HS.fallLen = again ? 5 : FALL[m];
     yield* show(sc, { bare: false, hint: 'TAP: SKIP' }, function* (s, T) {
-      T.can = function () { return again ? true : ctl.t > 6 && ctl.t < last - 0.5; };
+      T.can = function () { return again ? true : ctl.t > 6; };
       ctl.jump = function (t) {
-        var i, tap = T.jump; T.jump = false; if (tap && T.can()) { cutOff = true; return again ? never : function (u) { return u >= last; }; }
-        for (i = 0; i < way.length; i++) { if (t < way[i][0]) { tap = way[i][0]; return function (u) { return u >= tap; }; } if (t < way[i][1]) return null; } return null;
+        var tap = T.jump; T.jump = false; if (!tap || !T.can()) return null; cutOff = true; return never;
       };
       pummel(true);
-      try { yield* drive(s, s.huntEnd.fall({ m: m, dead: true, pin: 0, hit: function () {}, say: function () {} }), ctl); } finally { pummel(false); }
+      try { yield* drive(s, s.huntEnd.fall({ m: m, short: again, dead: true, pin: 0, hit: function () {}, say: function () {} }), ctl); } finally { pummel(false); }
       if (seen && !again && ctl.t > 5) { seen['hunt.fall' + m] = Math.round(ctl.t * 10) / 10; keep(); }
       HS.fallSec = ctl.t; HS.fallJumped = cutOff;
       if (!cutOff || !again) yield 0.4;

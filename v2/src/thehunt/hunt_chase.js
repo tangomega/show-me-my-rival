@@ -184,11 +184,11 @@
   // ================================================================ THE DARK. Nothing is seen but his edges; every blow lights it once
   function night(q, V) { q.dark = true; V.map7 = U.DIM; }
   function gloom(g, q, more) {
-    var i, x, lit = q.lamp > 0.55, y = q.Y(0); q.S.V.map7 = lit ? null : U.DIM; box(g, lit ? PAPER : INK, 0, 0, 180, q.H); U.halo(g, lit ? INK : RED, 90 - q.x * 0.02, q.H * q.low - 74, 58, 1, function (a) { return noise(M.floor(a * 80)) > 0.9; });
+    var i, x, lit = q.lamp > 0.55, y = q.Y(0); q.S.V.map7 = lit ? null : PL.mass; box(g, lit ? PAPER : INK, 0, 0, 180, q.H); U.halo(g, lit ? INK : RED, 90 - q.x * 0.02, q.H * q.low - 74, 58, 1, function (a) { return noise(M.floor(a * 80)) > 0.9; });
     if (lit) { for (i = 0; i < 5; i++) U.one(g, G3, ((i * 47 - q.x * 0.4) % 235 + 235) % 235 - 25, y, 0.8 + i % 3 * 0.12, i & 1); box(g, INK, 0, y, 180, q.H); }
     else for (i = 0; i < 16; i++) { x = ((i * 37 + noise(i) * 20 - q.x * q.z) % 230 + 230) % 230 - 30; box(g, i % 4 ? G1 : G2, x, y + 1 + i % 5 * 5, 6 + i % 3 * 8, 1); } if (more) more(g, lit);
   }
-  function duo(g, q) { var lit = q.lamp > 0.55; q.two(g, lit ? WHITE : G2, lit ? WHITE : DARK); }
+  function duo(g, q) { var lit = q.lamp > 0.55; q.two(g, lit ? WHITE : G2, lit ? WHITE : RED); }
   function sparks(q, x, y, n) { for (var i = 0; i < n; i++) q.bits.push({ t: 0, l: 0.12 + M.random() * 0.22, x: x, y: y, vx: 40 + M.random() * 160, vy: -M.random() * 170, s: 2, h: 1, c: M.random() < 0.5 ? WHITE : RED }); }
   // his blade strikes sparks behind you. Then it does not
   RUN.dark.sparks = function* (q, k, P, V, c) {
@@ -378,8 +378,39 @@
 
   // ================================================================ YOU GIVE ONE OF HIS BEATINGS (R.HuntShow.beat, swap). st: the old stage, st.r is you, st.p is he
   // Before it: your eyes, your hand, and the words. After it: the last blow, as large as the page, and he lies where you lay
+  // The words stand there once, before the first of them. The later ones begin with your blow, each in its own way
+  var BLOWS = [null,
+    // the city: you are in the picture before he has turned round. The point of your sword, and he gives way round it
+    function* (st, B, K, V, P) {
+      var x = 0, hit = 0, H = 360, i, a; K.pose(P, 'stand', 0); K.pose(V, 'thrust', 1); sfx('dash', 0.8, 1);
+      B.paint(function (g, h) {
+        H = h; var gy = M.round(h * 0.72); box(g, hit ? RED : PAPER, 0, 0, 180, h); for (i = 0; i < 9; i++) if (!hit) box(g, i & 1 ? G2 : G3, i * 22 - 8, gy - 50 - noise(i + 3) * 120, 15, 190); box(g, INK, 0, gy, 180, h);
+        for (i = 0; i < 13; i++) { a = noise(i + 4) * h * 0.62; wedge(g, hit ? i % 3 ? INK : WHITE : INK, -20, a, mix(-10, 210, x) - noise(i) * 60, a + 4, 2 + i % 3); }
+        B.cut(g, P, 118 + 14 * hit, gy - 8 * hit, 2.2, null, WHITE, 0.1 * hit, true); B.cut(g, V, mix(-60, 44, x), gy - 22 * (1 - hit * 0.3), 2.5, null, WHITE, 0, false); if (hit) { U.burst(g, INK, 116, gy - 62, 19, 5); U.burst(g, WHITE, 116, gy - 62, 15, 5); }
+      });
+      yield* B.run(0.12, function (u) { x = eIn(u); }); K.pose(V, 'thrust', 2); hit = 0.4; B.quake(12); sfx('final_blow', 0.7, 1); sfx('crack', 0.7, 1); HM.buzz([60]); K.pose(P, 'launch', 0); K.hold(0.12); yield* B.run(0.26, function (u) { hit = 0.4 + 0.6 * eOut(u); });
+    },
+    // bare hands: he looks for you before him. You come out of the sun
+    function* (st, B, K, V, P) {
+      var y = 0, hit = 0, i; K.pose(P, 'regard', 0); K.pose(V, 'aerial', 1); sfx('whoosh_f', 0.45, 1);
+      B.paint(function (g, h) {
+        var gy = M.round(h * 0.76), Y = mix(-40, gy - 84, y); box(g, hit ? WHITE : PAPER, 0, 0, 180, h); disc(g, RED, 90, h * 0.2, 64, 4); for (i = 0; i < 9; i++) if (y > 0.1) wedge(g, i & 1 ? WHITE : INK, 60 + i * 9, -10, 66 + i * 8, Y - 40 - noise(i) * 50, 3); box(g, INK, 0, gy, 180, h);
+        g.save(); g.translate(98, gy); g.scale(1 + 0.12 * hit, 1 - 0.16 * hit); B.cut(g, P, 0, 0, 2.3, hit ? RED : null, INK, 0, true); g.restore(); B.cut(g, V, 84, Y + 8 * hit, 2.5, null, WHITE, 0.35, false); if (hit) { U.burst(g, INK, 95, gy - 92, 30, 8); U.burst(g, WHITE, 95, gy - 92, 24, 8); for (i = 0; i < 12; i++) bar(g, INK, 98 + (i - 5.5) * 8, gy, 98 + (i - 5.5) * 24, gy - 5 - noise(i) * 26 * hit, 3); }
+      });
+      yield* B.run(0.1); yield* B.run(0.17, function (u) { y = eIn(u); }); K.pose(V, 'aerial', 3); K.pose(P, 'kneel', 1); hit = 0.4; B.quake(14); sfx('final_blow', 0.55, 1); sfx('land', 0.4, 1); HM.buzz([60]); K.hold(0.12); yield* B.run(0.26, function (u) { hit = 0.4 + 0.6 * eOut(u); });
+    },
+    // the dark: one line of light. It opens, and it is your blow that has opened it
+    function* (st, B, K, V, P) {
+      var o = 0, x = 0, hit = 0, i; K.pose(P, 'stand', 0); K.pose(V, 'tell_S', 2); sfx('draw', 0.6, 1);
+      B.paint(function (g, h) {
+        var c = M.round(h * 0.5), t = hit ? h : 3 + 150 * o, gy = c + 62; box(g, INK, 0, 0, 180, h); g.save(); g.beginPath(); g.rect(-20, c - t / 2, 220, t); g.clip(); box(g, hit ? RED : PAPER, 0, 0, 180, h); box(g, hit ? INK : G3, 0, gy, 180, h);
+        if (hit) for (i = 0; i < 16; i++) { var a = i * PI / 8 + 0.1; wedge(g, i % 3 ? DARK : WHITE, 104 + M.cos(a) * 280, c - 14 + M.sin(a) * 280, 104 + M.cos(a) * 60, c - 14 + M.sin(a) * 60, 9); }
+        B.cut(g, P, 126 + 8 * hit, gy, 2.1, hit ? WHITE : null, hit ? INK : WHITE, 0.2 * hit, true); B.cut(g, V, mix(36, 58, x), gy, 2.4, null, WHITE, 0, false); g.restore(); if (!hit && o > 0) { box(g, RED, 0, c - t / 2 - 2, 180, 2); box(g, RED, 0, c + t / 2, 180, 2); } if (hit) { wedge(g, INK, 84, c - 110, 122, c + 56, 11); wedge(g, WHITE, 84, c - 112, 122, c + 54, 6); }
+      });
+      yield* B.run(0.2, function (u) { o = eOut(u); }); K.pose(V, 'strike', 1); yield* B.run(0.07, function (u) { x = u; }); K.pose(V, 'strike', 2); K.pose(P, 'bentback', 1); hit = 0.4; B.quake(13); sfx('cut_big', 0.6, 1); sfx('final_blow', 0.7, 1); HM.buzz([60]); K.hold(0.12); yield* B.run(0.26, function (u) { hit = 0.4 + 0.6 * eOut(u); });
+    }];
   C.mine = function* (st, n) {
-    var B = st.beat.pen, K = st.kit, H = 360, V = st.r, P = st.p, w = 0, x = 0, bare = R.Art.bareYou7; K.reset(); sfx('hunt_silence', 1, 1);
+    var B = st.beat.pen, K = st.kit, H = 360, V = st.r, P = st.p, w = 0, x = 0, bare = R.Art.bareYou7, sc = R.Scenes.hfight, at = sc && sc.o ? sc.o.i : 0; K.reset(); if (BLOWS[at]) { yield* BLOWS[at](st, B, K, V, P); B.gone(); return; } sfx('hunt_silence', 1, 1);
     function rays(g, c, c2, cx, cy, r0) { for (var i = 0; i < 26; i++) { var q = i * PI / 13 + noise(i + n) * 0.16; wedge(g, i % 3 ? c : c2, cx + M.cos(q) * 300, cy + M.sin(q) * 300, cx + M.cos(q) * (r0 + noise(i) * 34), cy + M.sin(q) * (r0 + noise(i) * 34), 7 + i % 4 * 2); } }
     K.pose(V, 'guard', 1); K.pose(P, 'stagger', 1);
     B.paint(function (g, h) {                                               // the hood lifts. It fills the page, as his mask did
