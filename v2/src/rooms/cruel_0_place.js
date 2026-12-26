@@ -4,7 +4,7 @@
 //   2 THE WHITE GROUND  no wall: a low bank of light on the floor, waist high, and nothing above it. Things come out of it from below. o.mist 0..1 how high
 //   3 THE VAULT         ribs of bone over you, light between them; o.ceil (150) how high it hangs above the floor: put a.over = true, a.y = -o.ceil. o.breath 0..1 the ribs close
 //   4 THE ONE DOOR      one great door at o.door (world x), light on the floor before it, all else black. o.open 0..1 how far it stands open
-//   5 THE LIMBS         the pillars are its legs. o.limbs [{ x, up (0..1 lifted), lean (-1..1), far }], o.head { x, y, r (degrees), s (size, 1), on } the ring hanging in from above
+//   5 THE LIMBS         the pillars are its legs: everything about them, the ring and the hand is in cruel_2_limbs.js. o.you how large you are drawn (0.62), o.rise how far the eye has climbed, o.tip degrees the horizon lies over
 //   for all: o.black 0..1 (above 0.5 the light is out: only what has bone is seen)   o.scars [[x, w]] scratches in the floor   o.marks: bones left lying [[x, seed]]
 (function (R) {
   'use strict';
@@ -31,6 +31,7 @@
     // a limb: a long bone, thick at the top end, and one that comes to a point
     up: function (K) { return K.sheets(34, 150, function (x, y, v) { return bone(K, x - 17, y / 150, 7.4, 4.6, x, y, v); }); },
     low: function (K) { return K.sheets(30, 170, function (x, y, v) { var u = y / 170; return bone(K, x - 15 - M.sin(u * 2.6) * 2, u, 6.4, u > 0.7 ? 6 * (1 - u) / 0.3 * 0.62 + 0.3 : 3.8, x, y, v); }); },
+    rafter: function (K) { return K.sheets(30, 170, function (x, y, v) { var u = y / 170, t = bone(K, x - 15 - M.sin(u * 2.6) * 2, u, 6.4, u > 0.7 ? 6 * (1 - u) / 0.3 * 0.62 + 0.3 : 3.8, x, y, v); return t > 3 ? t - 2 : t; }); },      // the same, further back: a tone and a half darker, so that what hangs before it is the brightest thing
     ring: function (K) { return K.sheets(120, 170, function (x, y, v) { var f = K.fl(x + v * 40, y + v * 11), s = K.st(y + v * 17, x * 2 + v * 29), a = maskD(x - 60, y - 6, 50, 158) + (f - 0.5) * 4, b = maskD(x - 61, y - 30, 30, 104) + (f - 0.5) * 3; return a < -1.5 || b > 0.6 ? -1 : a < 0.6 || b > -1.6 ? 0 : x > 88 - y * 0.12 && s > 0.3 ? (s > 0.8 ? 2 : 0) : s > 0.94 ? 3 : s < 0.05 ? 4 : 5; }); },
     claw: function (K) { return K.sheets(40, 60, function (x, y, v) { var u = y / 60, m = 14 + M.sin(u * 2.4) * 12, w = 5.4 * (1 - u) + 0.4, f = K.fl(x + v * 40, y), d = w - M.abs(x - m) + (f - 0.5) * 1.6; return d < -1 ? -1 : d < 0.4 ? 0 : x > m + w * 0.4 ? 2 : 5; }); }
   };
@@ -39,12 +40,6 @@
   function put(p, n, x, y, w, h) { var c = pic(p, n); if (w === undefined) p.g.drawImage(c, M.round(x), M.round(y)); else p.g.drawImage(c, M.round(x), M.round(y), M.round(w), M.round(h)); }
   function turned(p, n, x, y, ax, ay, a, s) { var g = p.g; g.save(); g.translate(M.round(x), M.round(y)); g.rotate(M.round(a / 3) * 3 * M.PI / 180); if (s && s !== 1) g.scale(s, s); g.drawImage(pic(p, n), -ax, -ay); g.restore(); }
 
-  // a great leg: its foot stands at world x; up lifts it, the knee goes out. Drawn from the foot upwards, out of the picture
-  function limb(p, l, i) {
-    var x = l.x - p.cx * (l.far ? 0.72 : 1), up = l.up || 0, y = p.fy + 1 - up * 74 + (l.y || 0), a = (l.lean || 0) * 16 + up * 22 * (i & 1 ? -1 : 1), k = a * M.PI / 180, kx, ky, s = l.far ? 0.72 : 1.05;
-    if (x < -120 || x > 300) return; kx = x + M.sin(k) * 166 * s; ky = y - M.cos(k) * 166 * s;
-    turned(p, 'up', kx, ky, 17, 142, a * -0.8 + (l.bend || 0) * 14, s); turned(p, 'low', x, y, 15, 168, a, s);
-  }
   function lights(p) { return p.o.black > 0.5 ? 0 : 1; }
   var F1 = [20, 82, 144, 206, 268, 330];
   var place = R.Grit.place({
@@ -58,31 +53,34 @@
         for (i = 0; i < 6; i++) { x = 20 + i * 58 - p.cx * 0.55; if (x < -30 || x > 210) continue; h = 96 + K.h(i, 3, 5) * 46; z = L * (o.lit ? K.num(o.lit[i], 1) : 1); if (z > 0.02) { c = 32 * (z < 1 ? 0.12 + 0.88 * z : 1); put(p, 'door', x - c / 2, p.fy - 6 - h, c, h); } else put(p, 'shut', x - 20, p.fy - 6 - h, 40, h); }
         for (i = -1; i < 5; i++) { x = i * 108 + 60 - p.cx * 0.8; if (x > -40 && x < 220) put(p, 'pier', x - 15, p.fy - H + 2); }
       } else if (f === 2) { if (L) { h = 90 * (0.7 + 0.5 * K.num(o.mist, 0.5)); for (i = 0; i < 2; i++) put(p, 'mist', i * 260 - K.md(p.cx * 0.6 + p.t * 5, 260), p.fy - h + 6, 260, h); } }
-      else if (f === 3) vault(p, L); else if (f === 4) { x = K.num(o.door, 214) - p.cx; z = L * K.num(o.open, 1); if (z > 0.02) put(p, 'great', x - 55 * z, p.fy - 249, 110 * z, 250); }
-      else { if (L) { h = 52; for (i = 0; i < 2; i++) put(p, 'mist', i * 260 - K.md(p.cx * 0.4 + p.t * 3, 260), p.fy - h + 8, 260, h); } z = o.limbs || []; for (i = 0; i < z.length; i++) if (z[i].far) limb(p, z[i], i); if (o.head && o.head.on) turned(p, 'ring', o.head.x - p.cx, p.fy + o.head.y, 60, 85, o.head.r || 0, o.head.s || 1); for (i = 0; i < z.length; i++) if (!z[i].far) limb(p, z[i], i); }
+      else if (f === 3) vault(p, L); else if (f === 4) { x = 90 + (K.num(o.door, 214) - p.cx - 90) * near(); z = L * K.num(o.open, 1) * near(); if (z > 0.02) put(p, 'great', x - 55 * z, p.fy - 249, 110 * z, 250); }
+      else if (R.Limbs) R.Limbs.back(p, L);                                    // form 5 is drawn in cruel_2_limbs.js
     },
     floor: function (p) {
-      var K = p.K, o = p.o, f = o.form || 1, i, x, L = lights(p), z, q; K.fill(p.g, p.m[0], 0, p.fy, 180, 260); for (i = 0; i < 2; i++) put(p, 'floor', i * 240 - K.md(p.cx, 240), p.fy);
+      var K = p.K, o = p.o, f = o.form || 1, i, x, L = lights(p), z, q; if (f === 5 && R.Limbs) { R.Limbs.floor(p); return; } K.fill(p.g, p.m[0], 0, p.fy, 180, 260); for (i = 0; i < 2; i++) put(p, 'floor', i * 240 - K.md(p.cx, 240), p.fy);
       if (f === 1 && L) for (i = 0; i < 6; i++) { x = 20 + i * 58 - p.cx * 0.55; z = o.lit ? K.num(o.lit[i], 1) : 1; if (z > 0.02 && x > -40 && x < 220) put(p, 'beam', x - 35 * z, p.fy + 1, 70 * z, 90); }
-      if (f === 4 && L) { x = K.num(o.door, 214) - p.cx; z = K.num(o.open, 1); if (z > 0.02) put(p, 'wide', x - 85 * z, p.fy, 170 * z, 100); }
+      if (f === 4 && L) { x = 90 + (K.num(o.door, 214) - p.cx - 90) * near(); z = K.num(o.open, 1) * near(); if (z > 0.02) put(p, 'wide', x - 85 * z, p.fy, 170 * z, 100); }
       if (f === 2 && L) { put(p, 'wide', 5 - p.cx * 0.1, p.fy, 170, 50); }
       q = o.scars || []; for (i = 0; i < q.length; i++) { x = q[i][0] - p.cx; if (x > -40 && x < 200) { K.fill(p.g, p.m[5], x, p.fy + 2, q[i][1], 1); K.fill(p.g, p.m[4], x + 3, p.fy + 4, q[i][1] * 0.7, 1); } }
       q = o.marks || []; for (i = 0; i < q.length; i++) { x = q[i][0] - p.cx; if (x > -30 && x < 200) { K.fill(p.g, p.m[0], x - 1, p.fy - 3, 11 + q[i][1] % 5, 4); K.fill(p.g, p.m[5], x, p.fy - 2, 9 + q[i][1] % 5, 1 + q[i][1] % 2); } }
-    }
+    },
+    front: function (p) { if (R.Limbs) R.Limbs.front(p); }
   });
   // the vault: great ribs from a ridge that runs along the picture; the light is what is between them
+  // the place is painted one pixel for one while the eye goes in, and only the bodies grow (lens7.js, snap); what holds a body or stands round it goes along: z how much, X where
+  function near() { var q = R.Lens7 ? R.Lens7.state().sw : 180; return q > 91 && q < 180 ? 180 / q : 1; }
   function vault(p, L) {
-    var K = p.K, g = p.g, o = p.o, top = p.fy - K.num(o.ceil, 150), i, x, w, q = K.num(o.breath, 0), n;
-    if (L) for (i = -1; i < 5; i++) { x = i * 64 + 26 - K.md(p.cx * 0.8, 64); w = 60 * (1 - q * 0.8); put(p, 'slit', x - w / 2, top + 2, w, M.max(40, K.num(o.ceil, 150) - 12)); }
-    for (i = -1; i < 5; i++) { x = i * 64 - 6 - K.md(p.cx * 0.8, 64); turned(p, 'low', x, top + 4, 15, 4, -13 - q * 10, 0.95); turned(p, 'low', x, top + 4, 15, 4, 13 + q * 10, 0.95); }
-    K.fill(g, p.m[0], 0, 0, 180, M.max(1, top - 5)); for (i = 0; i < 24; i++) { x = i * 10 - K.md(p.cx, 10); n = K.h((i + M.floor(p.cx / 10)) & 31, 2, 8); K.fill(g, p.m[5], x, top - 7 - n * 3, 7, 5 + n * 3); K.fill(g, p.m[0], x + 7, top - 10, 3, 14); }
+    var K = p.K, g = p.g, o = p.o, zz = near(), hi = K.num(o.ceil, 150) * zz, top = p.fy - hi, i, x, w, q = K.num(o.breath, 0), n; function X(v) { return 90 + (v - 90) * zz; }
+    if (L) for (i = -1; i < 5; i++) { x = X(i * 64 + 26 - K.md(p.cx * 0.8, 64)); w = 60 * (1 - q * 0.8) * zz; put(p, 'slit', x - w / 2, top + 2, w, M.max(40, hi - 12)); }
+    for (i = -1; i < 5; i++) { x = X(i * 64 - 6 - K.md(p.cx * 0.8, 64)); turned(p, 'rafter', x, top + 4, 15, 4, -13 - q * 10, 0.95 * zz); turned(p, 'rafter', x, top + 4, 15, 4, 13 + q * 10, 0.95 * zz); }
+    K.fill(g, p.m[0], 0, 0, 180, M.max(1, top - 5)); for (i = 0; i < 24; i++) { x = X(i * 10 - K.md(p.cx, 10)); n = K.h((i + M.floor(p.cx / 10)) & 31, 2, 8); K.fill(g, p.m[5], x, top - 7 - n * 3, 7 * zz, 5 + n * 3); K.fill(g, p.m[0], x + 7 * zz, top - 10, 3 * zz, 14); }
     K.fill(g, p.m[0], 0, top - 2, 180, 1);
   }
   // for the moves: any sheet of this place, drawn from S.fx.back / front. x, y on the picture; (ax, ay) the point of the sheet that lies there; a degrees; s size; hue leave out
   //   sheets: 'low' 30x170 a limb that ends in a point (point at 15, 168)   'up' 34x150 (17, 142 the knee)   'claw' 40x60 one finger, root at the top (14, 2)   'ring' 120x170 the head   'door' 'shut' 40x190   'mist' 260x90   'wide' 170x100
   R.PalePlace = { maskD: maskD, sheets: DEF, put: function (g, n, x, y, a, s, ax, ay, hue) { var q = { g: g, K: R.Grit.kit, v: R.Grit.beat() % 3, hue: hue || 0 }; if (q.v < 0) q.v = 0; turned(q, n, x, y, ax || 0, ay || 0, a || 0, s || 1); } };
   // which clothes: the thing's own fight options, fresh each time
-  function options() { return { form: 1, lit: [1, 1, 1, 1, 1, 1], mist: 0.5, ceil: 150, breath: 0, door: 214, open: 1, limbs: [{ x: 70, far: 1 }, { x: 330, far: 1 }, { x: 20 }, { x: 122, far: 1, lean: 0.3 }, { x: 246, lean: -0.2 }, { x: 392 }], head: { x: 224, y: -138, r: 0, s: 1.05, on: 1 }, black: 0, scars: [], marks: [] }; }
+  function options() { return { form: 1, lit: [1, 1, 1, 1, 1, 1], mist: 0.5, ceil: 150, breath: 0, door: 214, open: 1, limbs: R.Limbs ? R.Limbs.limbs() : [], head: R.Limbs ? R.Limbs.head() : null, hand: R.Limbs ? R.Limbs.hand() : null, you: 0.62, rise: 0, tip: 0, surge: [], black: 0, scars: [], marks: [] }; }
   R.Fort.room('cruel', {
     name: 'WHAT WAS UNDER THE MASK', who: 'pale', pwho: 'ash7', near: 108, far: 122, mid: 180, walk: 'c_glide', walkSpeed: 18, music: 'cruel', ghost: [96, 95], ink: 'pale', arena: place, options: options, lamp: [1, 0.95, 0.85],
     text: { look: 'IT KNEELS.', says: '"HE COULD CARRY ME."', break: { act: 'YOU BREAK IT.', after: ['IT FITS TOGETHER AGAIN, AS YOU.'] }, letup: { act: 'YOU GIVE IT THE MASK.', after: ['IT PUTS HIM ON, CAREFULLY.'] }, betray: { act: 'YOU PUT THE MASK ON.', after: ['NOW IT KNOWS WHERE YOU ARE.'] } }
