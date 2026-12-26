@@ -157,10 +157,12 @@
     sc.say('NOW YOU. EXACTLY ONCE.'); sfx('seal'); yield 1.4; sc.line = null;
     yield* tapCard(sc, ['THE GUN IS YOURS', 'HOLD ' + R.NAME[h] + ' INSTEAD OF TAPPING IT, AND THAT BLOW HITS, WHATEVER HE THROWS. ONCE.', 'IT HITS FOR THE NUMBER ON THE BUTTON. KEEP IT FOR A HEAVY ONE.']);
   }
+  function soot() { var s = R.Scenes.fight && R.Scenes.fight.stage; return !!(s && s.soot && R.Soot && R.Hud.line); }      // the torn paper bars and cards (cruel_hud.js) are on
   // his six marks are drawn by kind: where the wrapped one stands among them
   function mark(v) {
     var s = v.r.slots, w = v.room.wrap, k = s[w].k, m = 0, i;
     for (i = 0; i < w; i++) if (s[i].k === k) m++;
+    if (soot()) { for (i = m = 0; i < w; i++) if (s[i].k === k && !s[i].spent) m++; return { x: 90 + { S: 0, G: 1, F: 2 }[k] * 35 + m * 5, icon: 77 + { S: 0, G: 1, F: 2 }[k] * 35, last: R.Rule.live(v, 'r') === 1 }; }      // where cruel_hud.js cuts them
     return { x: 112 + { S: 0, G: 1, F: 2 }[k] * 26 + m * 5, last: R.Rule.live(v, 'r') === 1 };
   }
   // what a room's own scenes get to work with. hit() lands the blow of res: bars, sound, shake and the line, once.
@@ -195,7 +197,7 @@
         sc.L = { hold: 0, gun: (mem().hole && sc.F.room.gun < 1) ? 'floor' : null, flash: 0, shot: !!(run && run.liar && run.liar.shot), said: 0, n: n, callOn: sc.F.turn > 0 };
         if (sc.F.room.gun === 2 && sc.stage.wound) sc.stage.wound({ at: 'chest', k: 'hole', size: 6, c: 'ink' });      // your shot stays in him
         R.LiarStage.begin(n, n - 1); R.LiarStage.fx(null);                      // every stage of his is another room
-        if (sc.stage.classic) { R.Grit.use('liar'); if (R.Grit.stain) R.Grit.stain.set('', 0); R.Fort.make(sc.stage, 'f_liar'); sc.stage.o.S = R.LiarStage.S; R.Liar7.go(sc.stage, n); }
+        if (sc.stage.classic) { R.Grit.use('liar'); if (R.Grit.stain) R.Grit.stain.set('', 0); R.Fort.make(sc.stage, 'f_liar'); sc.stage.soot = true; if (R.Hud.late) R.Hud.late(); sc.stage.o.S = R.LiarStage.S; R.Liar7.go(sc.stage, n); }
         if (sc.stage.setFar) sc.stage.setFar(far(n));
         if (sc.stage.dress) sc.stage.dress('he', WHITE);
 lock(sc);
@@ -249,10 +251,13 @@ lock(sc);
         } else if (sc.choice === null) { L.hold = 0; r.gunNow = false; }
       },
       over: function (g, sc) {
-        var D = R.D, E = R.Engine, v = sc.view, r = v.room, m = mem(), i;
+        var D = R.D, E = R.Engine, v = sc.view, r = v.room, m = mem(), i, Z = soot() ? R.Soot : null;
         if (r.cloth && r.wrap >= 0 && !v.r.slots[r.wrap].spent) {       // the cloth: the wrapped one of his marks, wound in white
           i = mark(v);
-          if (i.last) { D.rect(g, i.x - 1, 2, 12, 1, 23); D.rect(g, i.x - 1, 13, 12, 1, 23); D.rect(g, i.x - 1, 2, 1, 12, 23); D.rect(g, i.x + 10, 2, 1, 12, 23); }
+          if (Z) {                                                        // a strip of white round the cut, tied twice, its end hanging; the last one is wound whole
+            if (i.last) { D.rect(g, i.icon - 2, 1, 23, 14, 23); D.rect(g, i.icon - 1, 2, 21, 12, 1); Z.sign(g, v.r.slots[r.wrap].k, i.icon, 2, 11, 23); D.line(g, i.icon - 1, 11, i.icon + 19, 4, 23, 2); }
+            else { D.rect(g, i.x - 1, 1, 7, 14, 1); D.rect(g, i.x, 2, 5, 11, 23); D.rect(g, i.x, 5, 5, 1, 1); D.rect(g, i.x, 9, 5, 1, 1); D.rect(g, i.x + 3, 13, 2, 3, 23); }
+          } else if (i.last) { D.rect(g, i.x - 1, 2, 12, 1, 23); D.rect(g, i.x - 1, 13, 12, 1, 23); D.rect(g, i.x - 1, 2, 1, 12, 23); D.rect(g, i.x + 10, 2, 1, 12, 23); }
           else { D.rect(g, i.x - 1, 2, 5, 11, 23); D.rect(g, i.x - 1, 5, 5, 1, 1); D.rect(g, i.x - 1, 9, 5, 1, 1); D.rect(g, i.x + 2, 13, 2, 2, 23); }
         }
         if (m.hole) {                                                   // the hole in your button, for good
@@ -270,21 +275,27 @@ lock(sc);
         }
         if (sc.picking && !sc.cardLines && L.callOn && R.Liar.canCall(sc.F)) {      // CALL IT: say the wrapped blow is the false one
           var on = L.armed > 0, cy = rc.y + CB.y;
-          D.rect(g, CB.x, cy, CB.w, CB.h, on ? 18 : 1); D.rect(g, CB.x + 1, cy + 1, CB.w - 2, CB.h - 2, on ? 18 : 10);
+          if (Z) Z.paper(g, CB.x - 1, cy - 1, CB.w + 2, CB.h + 2, 51, { kind: on ? 3 : 0, deep: 2 }); else D.rect(g, CB.x, cy, CB.w, CB.h, on ? 18 : 1); if (!Z) D.rect(g, CB.x + 1, cy + 1, CB.w - 2, CB.h - 2, on ? 18 : 10);
           D.rect(g, CB.x + 4, cy + 2, 4, 9, on ? 23 : 1); D.rect(g, CB.x + 5, cy + 3, 2, 7, 23); D.rect(g, CB.x + 4, cy + 5, 4, 1, 1);
           R.Font.draw(g, on ? 'FALSE?' : 'CALL IT', CB.x + 33, cy + 3, on ? 10 : 1, { align: 'center' });
         }
         if (r.three && sc.hud) for (i = 0; i < 2; i++) {                  // three kinds: what each has landed so far
-          var got = i ? r.got.p : r.got.r, ty = i ? rc.y + rc.h - 27 : rc.y + CB.y + CB.h + 2, tx = 3;      // his under his health and the call, yours above yours
+          var got = i ? r.got.p : r.got.r, ty = i ? rc.y + rc.h - 27 : rc.y + CB.y + CB.h + 2, tx = 3, j;      // his under his health and the call, yours above yours
+          if (Z) { Z.stroke(g, tx - 4, ty - 1, 66, 15, 0, 0, 52 + i, false, true); for (j = 0; j < 3; j++) Z.sign(g, KS[j], tx + 5 + j * 19, ty + 1, 11, got[KS[j]] ? (i ? 23 : 18) : Z.DEEP); continue; }
           D.rect(g, tx, ty, 58, 13, 1);
-          for (var j = 0; j < 3; j++) { if (got[KS[j]]) D.rect(g, tx + 1 + j * 19, ty + 1, 18, 11, i ? 10 : 18); D.icon(g, KS[j], tx + 6 + j * 19, ty + 2, got[KS[j]] ? (i ? 1 : 10) : 5); }
+          for (j = 0; j < 3; j++) { if (got[KS[j]]) D.rect(g, tx + 1 + j * 19, ty + 1, 18, 11, i ? 10 : 18); D.icon(g, KS[j], tx + 6 + j * 19, ty + 2, got[KS[j]] ? (i ? 1 : 10) : 5); }
         }
         if (B && B.from) {                                               // the caught blow, large: what it showed, crossed out, then what it was
           var bt = B.t < 0.75, bk = bt ? B.from : B.to, by0 = rc.y + 6;
+          if (Z) {
+            Z.paper(g, 44, by0, 92, 54, 54, { kind: bt ? 0 : 3, deep: 3 }); Z.sign(g, bk, 74, by0 + 6, 32, bt ? 1 : 23); if (bt && B.t > 0.3) Z.stroke(g, 58, by0 + 18, 64, 7, 0, 0, 55, false, true);
+            R.Font.draw(g, (bt ? '' : 'IT WAS ') + R.NAME[bk], 90, by0 + 42, bt ? 1 : 23, { align: 'center' });
+          } else {
           D.rect(g, 46, by0, 88, 52, 1); D.rect(g, 47, by0 + 1, 86, 50, bt ? 23 : 18);
           D.icon(g, bk, 76, by0 + 5, bt ? 1 : 10, 3);
           if (bt && B.t > 0.3) D.line(g, 66, by0 + 36, 114, by0 + 4, 18, 3);
           R.Font.draw(g, (bt ? '' : 'IT WAS ') + R.NAME[bk], 90, by0 + 41, bt ? 1 : 10, { align: 'center' });
+          }
         }
         if (f) D.line(g, f.x, f.y, BX[f.k] + 28, sc.handY + 24, 18, f.t > 0.3 ? 2 : 1);      // a shot is a line between the gun and the button
         if (sc.L.flash > 0) D.rect(g, 0, 0, E.W, E.H, 23);
