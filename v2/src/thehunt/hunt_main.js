@@ -27,16 +27,43 @@
 
   // The first page and the last one: a name, a line, one place to press
   function page(draw, tap) { return { t: 0, enter: function (o) { this.t = 0; this.o = o; }, update: function (dt) { this.t += dt; }, draw: function (g) { R.D.rect(g, 0, 0, E.W, E.H, 1); draw.call(this, g); }, up: function (x, y) { if (this.t > 0.5) tap.call(this, x, y); }, key: function () { if (this.t > 0.5) tap.call(this, 90, E.H); } }; }
-  function T(g, s, y, c, k) { R.Font.draw(g, s, 90, Math.round(y), c, { align: 'center', scale: k || 1 }); }
-  R.Scenes.htitle = page(function (g) { var H = E.H, on = S && (S.F || S.i > 0) && !S.end; T(g, 'THE HUNT', H * 0.3, 10, 3); R.D.rect(g, 40, Math.round(H * 0.3) + 32, 100, 2, 18); T(g, 'STRIKE BEATS FEINT', H * 0.5, 7); T(g, 'FEINT BEATS GUARD', H * 0.5 + 12, 7); T(g, 'GUARD BEATS STRIKE', H * 0.5 + 24, 7); T(g, on ? 'GO ON: ' + R.HuntStages[S.i].name : 'HE IS COMING', H * 0.7, 21, 1); T(g, 'TAP', H * 0.7 + 16, 23); if (on) T(g, 'START AGAIN', H - 24, 6); },
-    function (x, y) { var on = S && (S.F || S.i > 0) && !S.end; if (on && y < E.H - 40) G.go(S.i, S.F); else G.fresh(0); });
-  function T2(g, y, q) { R.Font.draw(g, q.falls ? q.falls === 1 ? 'FELL ONCE' : 'FELL ' + q.falls + ' TIMES' : q.blows ? 'STOOD' : 'NOT PLAYED', 172, y, q.falls ? 18 : q.blows ? 10 : 5, { align: 'right' }); }
-  // The last page: what you did at the end, and the whole hunt as marks, one row a stage: a mark for every blow, and how often you fell there
+  function T(g, s, y, c) { R.Font.draw(g, s, 90, Math.round(y), c, { align: 'center' }); }
+  function begun() { return S && (S.F || S.i > 0) && !S.end; }
+  function button(g, s, y, h, id, dark) { R.Soot.paper(g, 3, y, 174, h, id, { kind: dark ? 3 : 0, deep: 2.4 }); T(g, s, y + (h >> 1) - 4, dark ? R.Soot.BONE : R.Soot.INK); }
+  // Behind the title, painted once: bone light over a black plain full of swords, and he, too large for it, bent, with the swords in his back
+  function plain(g, H) {
+    var o = R.Soot, y = Math.round(H * 0.56), c = o.keep('htitle' + H, function () {
+      var p = o.plate(180, y + 14), r = o.plate(180, y + 14), i, x, a, q, cv = document.createElement('canvas'), k, h = R.Grit.h;
+      p.rect(0, 0, 180, y + 14, 5); for (i = 0; i < 16; i++) { x = h(i, 1, 3) * 240 - 20; a = 5 + h(i, 2, 3) * 16; p.poly([x, 0, x + a, 0, x + a - 60, y, x - 60, y], i % 3 ? 6 : 4); }
+      for (i = 0; i < 26; i++) { x = i * 7 + h(i, 3, 3) * 5; a = 8 + h(i, 4, 3) * 16; q = (h(i, 5, 3) - 0.5) * 7; p.line(x, y, x + q, y - a, i % 4 ? 3 : 2, 1.4); p.line(x + q * 0.7 - 3, y - a * 0.72, x + q * 0.7 + 3, y - a * 0.72, i % 4 ? 3 : 2, 1.4); }
+      q = [[62, -62, 5], [84, -80, 5], [104, -84, 5.5], [124, -72, 5], [140, -50, 5], [150, -26, 4.5]]; for (i = 0; i < q.length; i++) { a = q[i]; p.line(96, y - 44, a[0] + 10, y + a[1] - 12, 0, a[2] - 1.6); k = [a[0] + 10 - 96, a[1] + 32]; x = Math.sqrt(k[0] * k[0] + k[1] * k[1]); k[0] /= x; k[1] /= x; x = [a[0] + 10 - k[0] * 13, y + a[1] - 12 - k[1] * 13]; p.line(x[0] - k[1] * 8, x[1] + k[0] * 8, x[0] + k[1] * 8, x[1] - k[0] * 8, 0, 3); }
+      p.poly([44, y + 14, 58, y - 22, 54, y - 40, 66, y - 58, 88, y - 66, 112, y - 60, 130, y - 38, 136, y - 12, 150, y + 14], 0); p.poly([60, y - 30, 44, y - 14, 30, y + 4, 36, y + 6, 54, y - 6, 72, y - 18], 0); p.line(34, y + 4, 4, y - 20, 0, 5, 2); p.line(34, y + 3, 6, y - 19, 6, 1.6, 1);
+      for (i = 0; i < 9; i++) p.line(78 + i * 7, y - 50 + h(i, 6, 3) * 14, 84 + i * 7, y - 8 + h(i, 7, 3) * 14, 1, 1.6);
+      p.disc(60, y - 40, 12, 0, 14); p.disc(58, y - 40, 8.5, 6, 11); p.poly([50, y - 44, 56, y - 42, 55, y - 38, 50, y - 40], 0); p.poly([60, y - 42, 66, y - 45, 66, y - 40, 61, y - 38], 0); p.line(54, y - 33, 62, y - 33, 3, 1);
+      p.rect(0, y, 180, 14, 0); for (i = 0; i < 20; i++) p.rect(h(i, 8, 3) * 180, y + 1 + h(i, 9, 3) * 9, 6 + h(i, 10, 3) * 26, 1, 2);
+      r.poly([62, y - 29, 84, y - 36, 108, y - 30, 138, y - 38, 166, y - 28, 180, y - 34, 180, y - 22, 160, y - 17, 136, y - 26, 106, y - 18, 84, y - 22, 66, y - 21], 4); r.poly([84, y - 26, 110, y - 16, 134, y - 10, 152, y - 14, 130, y - 3, 104, y - 9, 80, y - 18], 3);
+      cv.width = 180; cv.height = y + 14; k = cv.getContext('2d'); k.drawImage(p.ink(0, { warp: 1.2 }).get(0), 0, 0); k.drawImage(r.ink(1, { warp: 1.2 }).get(1), 0, 0); return cv;
+    });
+    g.drawImage(c, 0, 0); o.you(g, 20, y + 8, 0, true); o.slab(g, y + 13, H, true); return y;
+  }
+  R.Scenes.htitle = page(function (g) {
+    var H = E.H, o = R.Soot, is = begun(), b = H - Math.min(10, E.safe.bottom || 0), y = plain(g, H); o.big(g, 'THE HUNT', 90, (E.safe.top || 0) + 8, 27, o.INK, { align: 'center' });
+    R.HuntUI.ring(g, 90, Math.round((y + 14 + b - (is ? 52 : 34) - 58) / 2) + 2, o.BONE, o.GREY);
+    if (is) { button(g, 'GO ON: ' + R.HuntStages[S.i].name, b - 50, 24, 71); button(g, 'START AGAIN', b - 24, 20, 72, true); } else button(g, 'HE IS COMING', b - 32, 27, 71);
+  }, function (x, y) { if (begun() && y < E.H - Math.min(10, E.safe.bottom || 0) - 25) G.go(S.i, S.F); else G.fresh(0); });
+  // The last page: what you did at the end, then the five stages: the swords that moved there, and how often you fell
   var LAST = { S: ['NOTHING WAS BEHIND IT.', 'YOU WANTED TO SEE HIS FACE.'], G: ['ONLY YOU ARE PANTING.', 'YOU STOPPED BEFORE HE DID.'], F: ['SOMETHING STARTS TO WALK.', 'YOU TURNED YOUR BACK ON HIM.'] };
+  function times(n) { return n === 1 ? 'ONCE' : n === 2 ? 'TWICE' : n + ' TIMES'; }
   R.Scenes.hend = page(function (g) {
-    var H = E.H, y = Math.round(H * 0.14), l = LAST[S.end] || ['', ''], i, j, q, n, t = this.t * 260, runs = 0; T(g, l[0], y, 10); T(g, l[1], y + 14, 7); y += 38;
-    for (i = 0; i < 5; i++) { q = S.log[i]; runs += q.runs; R.Font.draw(g, R.HuntStages[i].name, 8, y, 7, {}); n = Math.min(54, q.blows - q.runs); for (j = 0; j < n && t > 0; j++, t--) R.D.rect(g, 8 + j * 3, y + 10, 2, 8, 10); T2(g, y, q); y += 27; }
-    T(g, (S.turns - runs) + ' BLOWS, ' + (S.falls === 1 ? '1 FALL' : S.falls + ' FALLS') + (runs ? ', RAN ' + (runs === 1 ? 'ONCE' : runs + ' TIMES') : ''), y + 6, 10); T(g, 'EACH MARK IS ONE BLOW', y + 18, 7); T(g, 'AGAIN', Math.max(y + 40, H * 0.82), 21, 2);
+    var H = E.H, o = R.Soot, P = R.Pal.R7, top = (E.safe.top || 0) + Math.round(H * 0.05), b = H - Math.min(10, E.safe.bottom || 0), l = LAST[S.end] || ['', ''], h = Math.min(38, Math.floor((b - 34 - top - 58 - 30) / 5)), y = top + 52, i, j, q, runs = 0, n;
+    o.stroke(g, -4, top - 5, 188, 46, 1, 4, 41, true); o.big(g, l[0], 90, top + 5, o.fit(l[0], 16, 164), o.WHITE, { align: 'center' }); T(g, l[1], top + 26, o.WHITE);
+    o.paper(g, 3, y, 174, h * 5 + 12, 73, { deep: 4 }); y += 7;
+    for (i = 0; i < 5; i++, y += h) {
+      q = S.log[i]; runs += q.runs; n = R.HuntStages[i].rule.swords; o.big(g, R.HuntStages[i].name, 10, y + 2, 10, q.blows ? o.INK : o.ASH);
+      for (j = 0; j < n && h > 23; j++) { R.D.rect(g, 11 + j * 7, y + 15, 1, 9, q.blows ? P.cloth[4] : o.ASH); R.D.rect(g, 10 + j * 7, y + 21, 3, 1, q.blows ? P.cloth[4] : o.ASH); }
+      R.Font.draw(g, q.falls ? 'FELL ' + times(q.falls) : q.blows ? 'NEVER FELL' : 'NOT PLAYED', 168, y + (h > 23 ? 15 : 4), q.falls ? P.cloth[3] : q.blows ? o.INK : o.GREY, { align: 'right' }); if (i < 4) R.D.rect(g, 10, y + h - 2, 158, 1, o.ASH);
+    }
+    n = S.turns - runs; T(g, n + (n === 1 ? ' BLOW' : ' BLOWS') + (S.falls ? ', ' + S.falls + (S.falls === 1 ? ' FALL' : ' FALLS') : ', NO FALL') + (runs ? ', RAN ' + times(runs) : ''), y + 13, o.BONE); button(g, 'AGAIN', b - 29, 26, 71);
   }, function () { G.fresh(0); });
 
   G.boot = function () {

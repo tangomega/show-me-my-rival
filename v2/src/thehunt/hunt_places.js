@@ -262,7 +262,7 @@
   };
   // the line his blade draws towards your feet while your time runs out
   function blade(g, st, cx, fy) {
-    var a = st.r.x - (st.r.x > st.p.x ? 18 : -18), b = mix(a, st.p.x + 3, PL.reach), n = M.max(2, M.ceil(M.abs(b - a) / 5)), i, x = a, y = fy + 4, X, Y, pale = PL.id === 'road' || PL.id === 'hands';
+    var a = st.r.x - (st.r.x > st.p.x ? 18 : -18), b = mix(a, st.p.x + 3, PL.reach), n = M.max(2, M.ceil(M.abs(b - a) / 5)), i, x = a, y = fy + 4, X, Y, pale = false;
     for (i = 1; i <= n; i++) { X = mix(a, b, i / n); Y = fy + 4 + M.round((noise(i + 60) - 0.5) * 5); bar(g, pale ? INK : WHITE, x - cx, y, X - cx, Y, 3); bar(g, RED, x - cx, y, X - cx, Y, 1); if (i % 3 === 0) bar(g, RED, X - cx, Y, X - cx + (noise(i) - 0.5) * 16, Y + 5 + noise(i + 2) * 6, 1); x = X; y = Y; }
   }
   // over everything but the words and the hands: broken glass, and the edges, which are teeth
