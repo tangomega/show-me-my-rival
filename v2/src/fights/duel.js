@@ -162,6 +162,9 @@
     if (!s.duelLet && !F.over && !F.room.down && (R.Duel.canLet(F, 'p') || R.Duel.canLet(F, 'r'))) { s.duelLet = true; sc.cardLines = ['LET GO', 'WITH ONE OR TWO BLOWS OF YOUR OWN LEFT YOU MAY DROP THEM FOR A FRESH HAND AND THROW A KIND YOU DID NOT HAVE. IT COSTS ' + R.Duel.LETCOST + ' HEALTH.', 'SO MAY HE.']; sc.cardOpt = { head: true, tap: true }; sc.taps = 0; yield 0.25; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; }
   }
 
+  // Coming in, once: he is already there.
+  function* intro(sc) { var st = mine(sc); if (st && st.enter) { sc.hud = false; yield* run(sc, st.enter(), 'duelI'); sc.hud = true; } }
+
   // The end of a stage, drawn by the duel's stage (THE ENDINGS there). Won: he honours it, another act each hour, and
   // the light goes on to the next (the last: about 10 s, and he kneels). Lost: he stands watch over you, then his hand.
   // The bars go away for it. Seen once, a tap ends it. The fight 7 frame calls a base fight's outro only in its last
@@ -233,7 +236,7 @@
   }
   R.Duel.thumbing = function () { return thumbS ? thumbS.who : null; };      // for tests: who is down and being decided on
   // The scene has made its stage; the duel puts its own in its place. Every step is another hour of the morning.
-  function enterAs(n) { return function (sc) { sc.duelStood = false; if (!R.DuelStage || !R.Beats || !R.Beats.body) return; sc.stage = R.DuelStage.stage({ W: sc.rect.w, H: sc.rect.h, sc: sc, step: n }); sc.stage.thumb = function () { return thumbS; }; }; }
+  function enterAs(n, i) { return function (sc) { sc.duelStood = false; if (R.DuelSoot && R.DuelSoot.ready() && !R.DuelSoot.off) { sc.stage = R.DuelSoot.stage(sc, i); sc.stage.thumb = function () { return thumbS; }; return; } if (!R.DuelStage || !R.Beats || !R.Beats.body) return; sc.stage = R.DuelStage.stage({ W: sc.rect.w, H: sc.rect.h, sc: sc, step: n }); sc.stage.thumb = function () { return thumbS; }; }; }
   R.Bus.on('exchange', function (e) { var sc = R.Scenes && R.Scenes.fight, st = sc && sc.stage && sc.stage.after ? sc.stage : null; if (st && e.form === 'duel') st.res = e.res; });
   var i, def;
   // Played alone, the four stages follow one another: won goes on, lost begins the stage again. No book in a fair duel.
@@ -245,7 +248,7 @@
   for (i = 1; i <= R.Duel.STEPS.length; i++) {
     def = R.Duel.STEPS[i - 1];
     // 'duel3': what fight 7 borrows (its arena is the place). 'duel3p': the same step alone, in the plain place.
-    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', cfg: { letGo: false }, hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, over: over, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, enter: enterAs(def.look || i) });
-    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', cfg: { letGo: false }, hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, over: over, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, place: PLACE, book: false, ends: false, unmask: i === R.Duel.STEPS.length, done: doneAt(i), enter: enterAs(def.look || i) });
+    R.Fights.add({ id: 'duel' + i, name: 'THE DUEL', sentence: 'duel', form: 'duel', cfg: { letGo: false }, hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, over: over, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, enter: enterAs(def.look || i, i), intro: i === 1 ? intro : null });
+    R.Fights.add({ id: 'duel' + i + 'p', name: 'THE DUEL', sentence: 'duel', form: 'duel', cfg: { letGo: false }, hpR: def.hpR, sloppy: 0, depth: 3, room: def.room, music: 'duel', fallbackMusic: 'boss', on: on, draw: draw, over: over, tap: tap, before: before, choose: R.Duel.choose, outro: outro, lost: lost, place: PLACE, book: false, ends: false, unmask: i === R.Duel.STEPS.length, done: doneAt(i), enter: enterAs(def.look || i, i), intro: i === 1 ? intro : null });
   }
 })(globalThis.RIVAL = globalThis.RIVAL || {});
