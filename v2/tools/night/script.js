@@ -5,9 +5,10 @@
 //   from: {...}                         start state for R.NightGame.fresh (default the Nave of night one, no cards, no entrance)
 //   intro: true                         with entrance and cards
 //   room: 'bell'                        a room of src/rooms by itself, on the plain rule; hp: [20, 20] your health, his. With intro: true his entrance
+//   state: { stones: 1, edge: 'r' }     fields of the rule's state set before the first pick (for a room with a goal, or { turn: 5 })
 //   steps: [4, 3]                       your steps, his steps
 //   lab: true                           hands are refilled before every blow, so any script is legal
-//   blows: ['S>F his_id', 'G>S', ...]   your kind > his kind, then the id of a move (optional), then 'bet' (you bet) or 'hebets'
+//   blows: ['S>F his_id', 'G>S', ...]   your kind > his kind, then the id of a move (optional), then 'bet' (you bet) or 'hebets'; 'act:same' presses a room's own button first
 //   bets: true                          the bet is allowed (in the game it comes with the second night); your own bets are never refused here
 //   title: 200                          begins on the title and goes in after so many frames
 //   only: 'break'|'letup'|'betray'      only the scene that shows what the deed changed (R.NaveDeeds.after)      say: a line under it
@@ -43,6 +44,7 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
         if (J.only && K.only && is('nfight') && sc.picking) { K.only(); K.only = null; }
         if (is('nfight') && sc.F && !J.only) {
           if (J.bets) sc.F.bets = true; if (J.hp && !K.set) { K.set = 1; sc.F.p.hp = J.hp[0]; sc.F.r.hp = J.hp[1]; sc.view = R.Night.clone(sc.F); }
+          if (J.state && !K.st && sc.picking) { K.st = 1; Object.assign(sc.F, J.state); sc.view = R.Night.clone(sc.F); if (sc.stage.fort && sc.stage.fort.start) sc.stage.fort.start(sc.stage, sc.F); }
           if (J.steps && !K.set) { K.set = 1; sc.F.p.steps = J.steps[0]; sc.F.r.steps = J.steps[1]; sc.F.p.max = J.steps[0]; sc.F.r.max = J.steps[1]; sc.stage.mid = R.NightSets.at(sc.F); R.NightSets.place(sc.stage, sc.stage.mid, 38); if (!J.intro) sc.view = R.Night.clone(sc.F); }
           if (sc.cardLines !== K.cl) { K.cl = sc.cardLines; K.ck = K.k; } if (!!sc.choosing !== K.cho) { K.cho = !!sc.choosing; K.chk = K.k; }
           if (sc.line !== K.ln) { K.ln = sc.line; K.lk = K.k; } if (sc.hudOff && sc.line && !sc.choosing && K.k - K.lk === (J.text || 1e9)) sc.taps++;
@@ -52,9 +54,9 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
           else if (sc.picking && !sc.cardLines && sc.choice === null && wait) {
             if (K.open) { K.open.push(K.k, sc.stage.last); K.open = null; }
             const q = J.blows[K.i]; if (!q) { if (K.left === null) K.left = (J.after || 1) * 60; }
-            else { K.i++; K.last = K.k; const w = q.split(' '), a = w[0][0], c = w[0][2], F = sc.F, id = w.slice(1).find(x => x !== 'bet' && x !== 'hebets') || null; if (J.lab) { F.p.hand = { S: 2, G: 2, F: 2 }; F.r.hand = { S: 2, G: 2, F: 2 }; F.t = 1; }
+            else { K.i++; K.last = K.k; const w = q.split(' '), a = w[0][0], c = w[0][2], F = sc.F, id = w.slice(1).find(x => x !== 'bet' && x !== 'hebets' && x.indexOf(':') < 0) || null; if (J.lab) { F.p.hand = { S: 2, G: 2, F: 2 }; F.r.hand = { S: 2, G: 2, F: 2 }; F.t = 1; }
               if (!(F.r.hand[c] > 0) || !(F.p.hand[a] > 0)) { K.log.push([K.k, 'ILLEGAL ' + q + ' you ' + JSON.stringify(F.p.hand) + ' he ' + JSON.stringify(F.r.hand)]); K.done = 1; break; }
-              F.now.k = c; F.now.bet = w.includes('hebets'); sc.stage.want = id; if (w.includes('bet')) sc.key('b'); K.log.push([K.k, q, F.p.steps + ':' + F.r.steps]); sc.key({ S: 's', G: 'g', F: 'f' }[a]); K.open = K.log[K.log.length - 1]; }
+              F.now.k = c; F.now.bet = w.includes('hebets'); sc.stage.want = id; if (w.includes('bet')) sc.key('b'); w.forEach(x => { if (x.indexOf('act:') === 0) R.NightRooms.of(F).act(F, x.slice(4), sc); }); K.log.push([K.k, q, F.p.steps + ':' + F.r.steps]); sc.key({ S: 's', G: 'g', F: 'f' }[a]); K.open = K.log[K.log.length - 1]; }
           }
           if (K.open && sc.stage.last && !sc.stage.busy && sc.choice === null && K.k - K.open[0] > 30) { K.open.push(K.k, sc.stage.last); K.open = null; }
         }

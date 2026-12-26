@@ -6,6 +6,7 @@
   function sfx(n, p, v) { try { R.Audio.sfx(n, { pitch: p || 1, vol: v === undefined ? 1 : v }); } catch (e) { /* silent */ } }
   function music(n, f) { try { R.Audio.music(n, f === undefined ? 0.8 : f); } catch (e) { /* silent */ } }
   function buzz(a) { try { if (E.buzz) E.buzz(a); } catch (e) { /* no motor */ } }
+  function RM(F) { return R.NightRooms.of(F); }
   function many(n) { return n === 1 ? '1 STEP' : n + ' STEPS'; }
 
   // One true line about the blow that just fell.
@@ -13,7 +14,7 @@
     var a = WORD[r.p], b = WORD[r.r], w = r.won, head = r.p === r.r ? 'BOTH ' + a : w === 'p' ? a + ' BEATS ' + b : b + ' BEATS ' + a, k;
     if (w && r.p === r.r) head += F.room === 'hunt' ? '' : r.even ? (w === 'p' ? ', EVEN: YOUR TURN' : ', EVEN: HIS TURN') : w === 'p' ? ': YOU WERE BEHIND' : ': HE WAS BEHIND';
     if (F.room === 'nave') return head + '. ' + (w === 'p' ? 'HE GOES BACK ' : 'YOU GO BACK ') + r.push;
-    k = WORD[w === 'p' ? r.p : r.r];
+    k = RM(F); if (k && k.told) return k.told(r, F, head); k = WORD[w === 'p' ? r.p : r.r];
     if (r.ev.indexOf('white') >= 0) return (w === 'p' ? 'YOUR GLOWING ' : 'HIS GLOWING ') + k + ' LANDS';
     if (F.room === 'hunt') return w === 'p' ? (r.ev.indexOf('sword') >= 0 ? head + '. YOU PAY IT BACK' : head + '. HE SHRUGS' + (r.back ? '. YOU GET 1 HEALTH BACK' : '')) : head + '. YOU LOSE ' + r.dmg + (r.ev.indexOf('open') >= 0 ? '. NOW YOUR ' + k + ' CAN HURT HIM' : '');
     return head + '. ' + (w === 'p' ? 'HE LOSES ' : 'YOU LOSE ') + r.dmg + (r.ev.indexOf('glow') >= 0 ? '. ' + (w === 'p' ? 'YOUR ' : 'HIS ') + k + ' GLOWS' : '');
@@ -26,7 +27,8 @@
     return null;
   }
   function options() {
-    var F = sc.F, m = [];
+    var F = sc.F, m = [], d = RM(F);
+    if (d && d.options) m = d.options(F, sc) || [];
     if (F.now && F.now.bet) { if (N.mayYield(F, 'p')) m.push({ id: 'yield', s: 'GIVE WAY: 1 STEP, NO BLOW', on: true }); }
     else if (N.mayBet(F, 'p')) m.push({ id: 'bet', s: sc.bet ? 'YOU BET. NOW THROW A BLOW' : 'BET 1 STEP MORE ON THIS BLOW', on: sc.bet });
     if (F.bread && F.p.hp < F.p.max) m.push({ id: 'eat', s: 'EAT THE BREAD: +5' });
@@ -82,10 +84,11 @@
     if (church) { S.st.anchor = R.NightSets.at(was); d = (R.NightSets.at(F) - S.st.anchor) / R.NightSets.PACE; w = r.won ? r.push * 2.2 : 1; if (F.over) d *= 0.8; }
     else { d = undefined; w = r.dmg || (r.ev.indexOf('sword') >= 0 ? 7 : 2); }
     S.finish = !!((church || S.fort) && F.over && F.over.winner === 'p');            // the blow that puts him out of his gate may have moves of its own (flag 'z')
+    if (S.fort && S.fort.before) S.fort.before(S, F, r);
     yield* S.exchange({ p: r.p, r: r.r, won: r.won, w: w, dmg: r.dmg || r.push, last: !!(F.over && (F.room === 'kiln' || S.fort && F.over.winner === 'r')) }, { push: d, hit: function () {
       sc.view = N.clone(F); if (!F.over && F.fresh) { sc.view.p.hand = N.clone(was.p.hand); sc.view.r.hand = N.clone(was.r.hand); sc.view.p.hand[r.p]--; sc.view.r.hand[r.r]--; }
       sc.view.now = null; sc.line = told(r, F); sc.lineC = r.won === 'r' ? 18 : 0; if (r.won) buzz(r.won === 'r' ? [30 + Math.min(60, w * 7)] : [12]);
-      if (church) { S.mid = R.NightSets.at(F); }
+      if (church) { S.mid = R.NightSets.at(F); } if (S.fort && S.fort.hit) S.fort.hit(S, F, r);
       if (r.ev.indexOf('glow') >= 0 && S.flare) { S.flare(1, 0.9); sfx('clang', 0.8, 0.7); } if (r.ev.indexOf('white') >= 0 && S.flare) { S.flare(2, 1.6); S.jolt(1); sfx('deathblow'); }
     } });
   }
@@ -147,7 +150,7 @@
       E = R.Engine; N = R.Night; U = R.NightUI; sc = scene; sc.o = o; sc.F = o.F; sc.view = N.clone(o.F); sc.lag = { p: o.F.p.hp, r: o.F.r.hp };
       sc.wide = 0; sc.wideK = 0; sc.hud = false; sc.hudOff = false; sc.cover = null; sc.line = null; sc.lineC = 0; sc.strip = null; sc.more = []; sc.cardLines = null; sc.cardPic = null; sc.picking = false; sc.choosing = false; sc.kneel = null; sc.kneelDown = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.bet = false; sc.beaten = 0; sc.beatN = o.beats || 0; sc.slide = 0; sc.kk = 0;
       var L = U.layout(); sc.floors = [L.y - 27, Math.min(E.H - 52, L.y + 42)];
-      if (o.F.room === 'hunt') R.NightSets.ROAD.shed = 6 - o.F.swords; sc.stage = R.NightSets.make(sc, o.set); if (sc.stage.church) sc.stage.mid = R.NightSets.at(o.F); R.NightSets.place(sc.stage, sc.stage.mid, sc.stage.church ? 33 : 38);
+      if (o.F.room === 'hunt') R.NightSets.ROAD.shed = 6 - o.F.swords; sc.stage = R.NightSets.make(sc, o.set); if (sc.stage.church) sc.stage.mid = R.NightSets.at(o.F); R.NightSets.place(sc.stage, sc.stage.mid, sc.stage.church ? 33 : 38); if (sc.stage.fort && sc.stage.fort.floors) sc.floors = sc.stage.fort.floors(L, E.H); if (sc.stage.fort && sc.stage.fort.start) sc.stage.fort.start(sc.stage, o.F);
       sc.co = E.co(main);
     },
     tapped: function () { if (sc.taps > 0) { sc.taps = 0; return true; } return false; },
@@ -181,6 +184,6 @@
   function arm(g) { var a = sc.stage.arm, st = sc.stage.st, P = sc.stage.P, V = sc.stage.V, z = Math.abs(P.x - V.x) > 4 ? Math.abs(st.screenX(P) - st.screenX(V)) / Math.abs(P.x - V.x) : 1.4, x = Math.round(st.screenX(V)), y = Math.round(sc.stage.floor - (7 + a.lift) * z), w = Math.round(15 * z), h = Math.max(3, Math.round(3.4 * z)), q = a.dead ? Math.round(5 * z) : 0;
     R.D.rect(g, x - w - 1, y - 1, w + 2, h + 2 + q, 1); R.D.rect(g, x - w + 5, y, w - 5, h, a.dark ? 4 : 18); R.D.rect(g, x - w + 5, y, w - 5, 1, a.dark ? 7 : 19); R.D.rect(g, x - w, y + q, 6, h, a.dark ? 22 : 10); R.D.rect(g, x - w - 2, y + q, 2, 1, a.dark ? 22 : 10); R.D.rect(g, x - w - 2, y + q + h - 1, 2, 1, a.dark ? 22 : 10); }
   function you(g) { var st = sc.stage.st, P = sc.stage.P, V = sc.stage.V, f = st.face(P), z, x, y; if (!f) return; z = Math.abs(P.x - V.x) > 4 ? Math.abs(st.screenX(P) - st.screenX(V)) / Math.abs(P.x - V.x) : 1.4; if (z > 2.4) return; x = Math.max(12, Math.min(168, f.x)); y = Math.max(U.layout().top + 34, f.y - Math.round(9 * z) - 11); R.D.rect(g, x - 9, y - 2, 19, 11, 1); U.T(g, 'YOU', x + 1, y, 23, 'center'); }
-  function act(k) { if (k === 'bet') { sc.bet = !sc.bet; sfx('bet', sc.bet ? 1 : 0.8, 0.6); moreNow(); return; } sc.choice = k; }
+  function act(k) { var d = RM(sc.F); if (sc.picking && d && d.act && d.act(sc.F, k, sc)) { sc.view = N.clone(sc.F); moreNow(); return; } if (k === 'bet') { sc.bet = !sc.bet; sfx('bet', sc.bet ? 1 : 0.8, 0.6); moreNow(); return; } sc.choice = k; }
   R.Scenes = R.Scenes || {}; R.Scenes.nfight = scene;
 })(globalThis.RIVAL = globalThis.RIVAL || {});
