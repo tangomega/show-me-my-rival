@@ -33,11 +33,11 @@
     var V = S.V, q = Y.of(V), a, u = Y.wood('p', EDGE); q.s = null; q.f = null; S.kit.halt(V); V.airborne = false; V.flip = true; if (!V.def || !V.def.hd) return; a = Y.pt(V, 11); V.x = V.px = V.x + M.max(-4, M.min(4, EDGE + 1 - a.x)); q.u = u + 8 + (Q.slip || 0) + (V.y - a.y); V.y = q.u - Y.eye();
   };
   Y.hold = function (S, soft) {
-    var st = S.st, Q = S.ho; if (!Q || Q.o !== S.o) Q = S.ho = { o: S.o, x: 178, u: 88, grip: 0, slip: 0, coil: 0, line: 0, blade: 0, eye: null, want: null, rise: 0, t: 0, w: 0, n: 0 };
+    var st = S.st, Q = S.ho; if (!Q || Q.o !== S.o) Q = S.ho = { o: S.o, x: 178, u: 88, grip: 0, slip: 0, coil: 0, line: 0, blade: 0, eye: null, want: null, at: null, t: 0, w: 0, n: 0 };
     if (soft) return Q; Q.grip = 1; S.o.off = 'both'; S.o.link = 0;
     function mine() { return R.Scenes.nfight.stage === S && S.ho === Q; }
     if (!Q.f) Q.f = function (g, ox, fy, t) { if (mine()) front(S, Q, g, ox, fy); }; st.front = Q.f;
-    st.each = function (dt) { if (!mine()) return; Q.t += dt; Y.drive(dt); if (Q.want) { var w = (Q.want === 'choose' ? S.floor - 92 : Q.want === 'mid' ? R.Engine.H * 0.5 : R.Engine.H * Q.want) - S.floor; Q.rise += (w - Q.rise) * M.min(1, dt * 5); st.rise = Q.rise; } };
+    st.each = function (dt) { if (!mine()) return; Q.t += dt; Y.drive(dt); if (Q.want) { var n = R.Scenes.nfight, w = Q.want === 'choose' ? n.choosing ? 52 : R.Engine.H * 0.43 : Q.want === 'mid' ? R.Engine.H * 0.5 : R.Engine.H * Q.want; if (Q.at === null) Q.at = S.floor + (st.rise || 0); Q.at += (w - Q.at) * M.min(1, dt * 5); st.rise = Q.at - S.floor; } };
     return Q;
   };
   function start(S) {
@@ -61,16 +61,18 @@
     X.dash(x + 1, y + 1 + v, x + 2, y + 9 + v, 1.4, BO[3], 0.1, 3); X.dash(x + 8, y - 20, x + 4, y - 9, 1, BO[1], 0.1, 6); X.dash(x - 10, y + 6, x - 6, y + 15, 2, BO[4], 0.3, 8);
   }
   function nearby(S, E, g) {
-    var HH = R.Engine.H, X = R.Draught && R.Draught.brush, t = S.st.clock, i, j, a, b, y0 = HH * 0.47, u = E.lift * -13, dy = E.off * E.off * HH * 1.1, dx = E.off * 14, sx = M.sin(t * 2.3) * 0.8, q, c0, s, x, y; if (!X) return;
+    var HH = R.Engine.H, X = R.Draught && R.Draught.brush, t = S.st.clock, i, j, a, b, up = (E.up || 0) * HH, y0 = HH * 0.47 - up, u = E.lift * -13 - (E.free || 0) * 46, dy = E.off * E.off * HH * 1.1, dx = E.off * 14, sb = M.sin(t * 2.3) * 0.8 + (E.slide || 0) * 4, sx = sb + (E.slide || 0) * 5 + (E.free || 0) * 30, u0 = E.lift * -13 + (E.free || 0) * 8, q, c0, s, x, y; if (!X) return;
     X.wet(HH);      // behind it: the wheel and its light, as they are
     // him: shoulders, scarf, face, the arm that goes up to the iron
-    x = 86 + sx + dx; y = HH * 0.84 + u * 0.7 + dy;
+    x = 86 + sb + dx; y = HH * 0.84 - up + u0 * 0.7 + dy;
     X.limb([x - 26, y + 34, 13, x + 30, y + 30, 13, x + 2, y + 40, 20, x + 4, y + 90, 22], BLACK, { seed: 6, k: 6 }); q = 134 + sx + dx; X.limb([x + 30, y + 30, 11, q + 12, y0 + 82 + u + dy, 9, q + 12, y0 + 82 + u + dy, 9, q + 1, y0 + 48 + u + dy, 7], BLACK, { seed: 14, k: 3, lit: 0.08, dry: 0.7 });
     X.limb([x - 14, y + 21, 6, x + 16, y + 23, 6], RED, { seed: 5 }); X.limb([x - 14, y + 24, 5, x - 34, y + 40 + M.sin(t * 5) * 3, 4, x - 34, y + 40 + M.sin(t * 5) * 3, 4, x - 62, y + 36 + M.sin(t * 5 - 1) * 6, 3], RED, { seed: 8, k: 2 });
     mask(X, x, y - 4, E.look || 0);
     X.lay(g); X.wet(HH);
     // your plank: its end, torn, with an iron corner
     X.limb([-20, y0 + 15, 15, 98, y0 + 15, 15, 98, y0 + 6, 5, 112, y0 + 6, 5, 98, y0 + 24, 5, 108, y0 + 24, 5], WOOD, { seed: 31, k: 1, dry: 0.8, lit: -0.1 }); for (i = 0; i < 7; i++) X.dash(-6 + i * 15, y0 + 1 + (i % 3), 14 + i * 15, y0 + 1.4 + (i % 2), 2, BO[i % 3 ? 5 : 4], 0.14, i); for (i = 0; i < 6; i++) X.dash(4 + i * 17, y0 + 9 + i % 3 * 6, 24 + i * 15, y0 + 9 + i % 3 * 6, 1, BO[2], 0.4, i + 9);
+    if (E.slide > 0) for (i = 0; i < 3; i++) X.dash(90 + i, y0 + 1 + i * 3, 92 + i + E.slide * 9, y0 + 1.6 + i * 3, 2.4 - i * 0.5, INK, 0, i + 20);      // the groove its point has drawn
+    if (E.rope) { a = y0 - 5; X.limb([-10, a - 1, 4, 88, a, 4, 88, a, 4, 112, a + 3, 4, 112, a + 3, 4, 117, a + 26, 4, 117, a + 26, 4, 116, HH * 0.93, 4], WHITE, { seed: 71, k: 2, dry: 0.4 }); for (i = 0; i < 9; i++) X.dash(-4 + i * 12, a - 3, 0 + i * 12, a + 3, 1.6, INK, 0.05, i + 30); for (i = 0; i < 14; i++) X.dash(113, a + 20 + i * 11, 120, a + 25 + i * 11, 1.6, INK, 0.05, i + 40); X.limb([112, HH * 0.8, 6, 122, HH * 0.8 + 1, 6.4, 112, HH * 0.8 + 11, 6, 122, HH * 0.8 + 12, 6], SKIN, { seed: 73, k: 5, dry: 0.7 }); for (i = 0; i < 3; i++) X.dash(108, HH * 0.8 - 2 + i * 6, 124, HH * 0.8 - 3 + i * 6, 1.3, INK, 0.1, i + 60); }      // and yours, that he has in his other hand
     // your sword, flat on it, its edge under the iron
     if (E.blade > 0) { a = -0.02 - E.lift * 0.16; c0 = M.cos(a); s = M.sin(a); x = -150 + E.blade * 160; y = y0 - 3; X.limb([x, y - x * 0, 5.4, x + 118 * c0, y + 118 * s, 4.6, x + 118 * c0, y + 118 * s, 4.6, x + 142 * c0, y + 142 * s, 0.6], BLADE, { seed: 41, dry: 0.3, lit: 0.18 }); X.dash(x + 4, y + 1, x + 124 * c0, y + 124 * s + 1, 1, BO[2], 0.2, 4); }
     // the hook: over the edge, its point in the wood; and his fist on the shank
@@ -80,17 +82,21 @@
 
   F.on('hoist', {
     kneel: function* (S) {
-      var k = S.kit, P = S.P, V = S.V, Q = start(S), t; if (V.clip.slice(0, 7) !== 'hy_hang') k.play(V, 'hy_hang'); Q.want = 'choose'; Q.rise = S.st.rise || 0; Q.w = 0; Q.n = 0; cam(S, 1.15, 160, 4); yield 0.05;
-      t = walk(S, P, 160, 40); yield* steps(S, t, M.max(1, M.round(t / 0.3)), 0.62); P.flip = false; k.play(P, 'hy_look'); S.o.tiltPT = 6; S.o.dropPT = 12; sfx('stg_rope', 0.5, 0.8); cam(S, 1.35, 164, 3); yield 0.3; k.play(V, 'hy_hang'); yield 0.3;
+      var k = S.kit, P = S.P, V = S.V, Q = start(S), n = R.Scenes.nfight, E, t; k.play(V, 'hy_hang'); Q.want = 'choose'; Q.w = 0; Q.n = 0; n.hudOff = true; n.line = 'HE HANGS FROM YOUR PLANK BY ONE HOOK.'; n.lineC = 0;
+      // from near: an inch. It draws a line in your wood
+      E = Q.eye = { blade: 0, lift: 0, off: 0, look: 0, fire: 0, fx: 100, slide: 0, up: 0.13 }; cut(S, 1, 260); S.o.eyeT = S.o.eye = -46; P.hidden = V.hidden = true; yield 0.2; tw(E, 'slide', 1, 0.3, 'io'); sfx('resist', 0.6, 0.6); sfx('stg_board', 1.2, 0.5); k.shake(1.4); buzz([15]); yield 0.22; E.look = 0.6; yield 0.32; Q.eye = null; S.o.eyeT = S.o.eye = 0; P.hidden = V.hidden = false; cut(S, 1, 160); Q.at = R.Engine.H * 0.43; S.st.rise = Q.at - S.floor;
+      // and one of your strands: the plank comes down a hand's breadth
+      F.hoist.cut(S, 'p', S.o.ropeP > 1 ? 1 : 0); Y.fray(Y.ropeX + 6, Y.wood('p', Y.ropeX) - 82, 12); S.o.pull = 2; S.o.dropPT = 14; S.o.tiltPT = 4; k.shake(3); k.kick(0, 4); sfx('string', 0.6, 0.6); k.play(V, 'hy_kick'); k.play(P, 'stagger', 0.24, 0, 1); yield 0.3;
+      S.o.pull = 1; P.flip = false; t = walk(S, P, 160, 70); yield* steps(S, M.min(t, 0.5), 2, 0.62); P.flip = false; k.play(P, 'hy_look'); k.play(V, 'hy_hang'); sfx('stg_rope', 0.5, 0.8); yield 0.1;
     },
     // one strand under two: a thread of it goes, he swings, he looks down, the free arm moves, the light goes round
     wait: function (S, dt) {
-      var Q = S.ho, V = S.V, k = S.kit, a = [0.4, 1, 1.7, 2.3, 3, 3.6]; if (!Q || !Q.grip) return; Q.w += dt; if (Q.w < a[Q.n]) return; Q.n++;
+      var Q = S.ho, V = S.V, k = S.kit, a = [0.3, 0.9, 1.5, 2.1, 2.7, 3.2]; if (!Q || !Q.grip) return; if (R.Scenes.nfight.choosing && !Q.up) { Q.up = 1; Q.w = 0; Q.n = 0; k.play(V, 'hy_fold', 0.4); sfx('stg_board', 0.9, 0.4); sfx('clank', 1.1, 0.3); F.hoist.jolt(S, 'p', 1); } Q.w += dt; if (!Q.up && R.Scenes.nfight.kneel && R.Scenes.nfight.line === R.Scenes.nfight.kneel.says && !Q.said) { Q.sw = (Q.sw || 0) + dt; if (Q.sw > 1.9) { Q.said = 1; R.Scenes.nfight.taps = 1; } } if (Q.w < a[Q.n]) return;      // what he says stays to be read under the three cards; nobody has to wait for it Q.n++;
       if (Q.n === 1) { Y.fray(Y.ropeX + 2, Y.wood('p', Y.ropeX) - 78, 7, 0); sfx('string', 1.2, 0.4); F.hoist.jolt(S, 'p', 1.4); }
-      else if (Q.n === 2) { k.play(V, 'hy_hangd'); sfx('stg_rope', 0.5, 0.5); }
+      else if (Q.n === 2) { if (!Q.up) k.play(V, 'hy_hangd'); sfx('stg_rope', 0.5, 0.5); }
       else if (Q.n === 3) { S.o.spin = 0.9; sfx('tick', 0.6, 0.5); sfx('wheel_arm', 0.5, 0.25); }
-      else if (Q.n === 4) { k.play(V, 'hy_kick'); Q.slip = 5; tw(Q, 'slip', 0, 0.4, 'io'); sfx('clank', 1, 0.4); sfx('stg_board', 0.8, 0.4); H.stone(S, EDGE, V.y - 74, 5, 1); }
-      else if (Q.n === 5) { k.play(V, 'hy_hang'); F.hoist.jolt(S, 'p', 0.8); sfx('stg_rope', 0.7, 0.4); }
+      else if (Q.n === 4) { if (!Q.up) k.play(V, 'hy_kick'); Q.slip = 5; tw(Q, 'slip', 0, 0.4, 'io'); sfx('clank', 1, 0.4); sfx('stg_board', 0.8, 0.4); H.stone(S, EDGE, V.y - 74, 5, 1); }
+      else if (Q.n === 5) { if (!Q.up) k.play(V, 'hy_hang'); F.hoist.jolt(S, 'p', 0.8); sfx('stg_rope', 0.7, 0.4); }
       else { S.o.spin = -0.6; Q.w = -0.4; Q.n = 0; }
     },
 
@@ -99,9 +105,10 @@
       E = Q.eye = { blade: 0, lift: 0, off: 0, look: 0, fire: 0, fx: 100, hue: 0 }; cut(S, 1, 260); S.o.eyeT = -46; S.o.eye = -46; P.hidden = V.hidden = true; tw(E, 'blade', 0.62, 0.4, 'out'); sfx('step', 0.6, 0.4); yield 0.42; E.look = 0.4; sfx('clash_s', 0.7, 0.5); yield 0.3;      // steel on iron, very lightly
       dye('break', 272, -14, 0.13, 1); E.hue = 1; for (i = 0; i < 3; i++) { E.fire = 1; E.fx = 92 + i * 14; tw(E, 'fire', 0, 0.34, 'in'); tw(E, 'fx', E.fx + 16, 0.3); tw(E, 'blade', 0.7 + i * 0.1, 0.3, 'io'); tw(E, 'lift', [0.12, 0.3, 0.55][i], 0.3, 'io'); sfx('resist', 1 + i * 0.16, 0.5); sfx('clash_s', 1.3 + i * 0.2, 0.6); k.shake(1.4 + i * 0.5); buzz([18]); yield 0.4; if (i === 1) { E.look = 1; yield 0.2; } }      // he does not look at the hook. He looks at you
       sfx('silence', 1, 1); yield 0.4; tw(E, 'lift', 1, 0.16, 'in'); yield 0.15; sfx('clang', 1.4, 0.8); E.fire = 1.3; tw(E, 'fire', 0, 0.3); tw(E, 'off', 1, 0.5, 'lin'); k.shake(3); buzz([50]); yield 0.36;
-      // from the side: the plank springs up, lighter by one
-      Q.eye = null; Q.grip = 0; S.o.eyeT = S.o.eye = 0; P.hidden = V.hidden = false; ST.x = EDGE; ST.y = 0; cut(S, 1, 168); Q.want = 0.42; k.play(P, 'hy_pry', 0.6, 2, 3); k.play(V, 'hy_gone'); Y.stay(V, 96); V.x = V.px = 182; V.trail = 0.6; Y.fly(V, 196, 430, 0, 1.15, null, k.eIn); S.o.pull = 2.4; S.o.dropPT = -16; S.o.tiltPT = -2; F.hoist.jolt(S, 'p', 3); sfx('stg_board', 0.6); sfx('whoosh_s', 0.45); tw(ST, 'k', 1, 1.3, 'out'); S.o.spin = 4; yield 0.4; S.o.dropPT = -4; yield 0.6; V.hidden = true;
-      S.o.pull = 1; k.play(P, 'stand'); S.o.spin = 1; ratchet3(); cam(S, 1.2, 150, 1.6); yield 0.8; P.flip = false; k.play(P, 'hy_look', 0.5, 0, 1); sfx('stg_rope', 0.8, 0.4); yield 0.7; k.play(P, 'sheathe', 0.6); sfx('lock', 0.7, 0.5); yield 0.6; ST.set('break', 1);
+      // from the side: him first. He goes down through the red, and the plank springs up, lighter by one
+      Q.eye = null; Q.grip = 0; S.o.eyeT = S.o.eye = 14; P.hidden = V.hidden = false; ST.x = EDGE; ST.y = 0; cut(S, 1.12, 176); Q.want = 0.3; Q.at = R.Engine.H * 0.3; S.st.rise = Q.at - S.floor; k.play(P, 'hy_pry', 0.6, 2, 3); k.play(V, 'hy_gone'); Y.stay(V, 84); V.x = V.px = 181; V.trail = 0; tw(ST, 'k', 1, 1, 'out'); sfx('stg_board', 0.6); sfx('whoosh_s', 0.45);
+      Y.fly(V, 192, 330, 0, 1.3, null, function (u) { return u * u * (0.35 + 0.65 * u); }); S.o.pull = 2.4; S.o.dropPT = -18; S.o.tiltPT = -4; F.hoist.jolt(S, 'p', 3); S.o.spin = 4; yield 0.4; S.o.dropPT = -4; yield 0.45; k.play(P, 'hy_look', 0.4, 0, 1); yield 0.45; V.hidden = true;
+      S.o.pull = 1; S.o.spin = 1; ratchet3(); cam(S, 1.2, 156, 1.6); sfx('stg_rope', 0.8, 0.4); yield 0.45; k.play(P, 'sheathe', 0.5); sfx('lock', 0.7, 0.5); yield 0.5; ST.set('break', 1);
     },
 
     letup: function* (S) {
@@ -115,13 +122,14 @@
     },
 
     betray: function* (S) {
-      var k = S.kit, P = S.P, V = S.V, Q = start(S), o = S.o, i; Q.want = 'mid'; k.play(V, 'hy_hang'); k.play(P, 'hy_look', 0.2, 0, 0); cam(S, 1.4, 164, 5); Q.coil = 0.01; tw(Q, 'coil', 5, 0.4, 'out'); sfx('stg_rope', 0.8, 0.6); sfx('stg_board', 1, 0.4); yield 0.45;      // a coil of rope, laid down at the edge
+      var k = S.kit, P = S.P, V = S.V, Q = start(S), o = S.o, i, E; Q.want = 'mid'; k.play(V, 'hy_hang'); k.play(P, 'hy_look', 0.2, 0, 0); cam(S, 1.4, 164, 5); Q.coil = 0.01; tw(Q, 'coil', 5, 0.4, 'out'); sfx('stg_rope', 0.8, 0.6); sfx('stg_board', 1, 0.4); yield 0.45;      // a coil of rope, laid down at the edge
       k.play(P, 'hy_offer', 0.6); k.go(P, 156, 0.2); Q.line = 2; Q.lx = EDGE + 2; Q.ly = Y.wood('p', EDGE); tw(Q, 'ly', Q.ly + 26, 0.4, 'out'); tw(Q, 'lx', EDGE - 4, 0.4); sfx('stg_rope', 1.1, 0.5); yield 0.45; dye('letup', EDGE, 0, 0.1, 0.8); sfx('bell', 1.1, 0.3); k.play(V, 'hy_reach', 0.9); yield 0.75; Q.line = 1; sfx('lock', 1.1, 0.5); k.play(P, 'hy_look', 0.2, 1, 1); yield 0.45;      // it is even the colour of mercy
-      // he takes the iron out of the wood
-      k.play(V, 'hy_rope'); Q.grip = 0; Y.stay(V); sfx('clank', 0.8, 0.7); Y.fly(V, 176, Y.of(V).u + 8, 0, 0.16); S.o.dropPT = 6; F.hoist.jolt(S, 'p', 1.6); yield 0.2; sfx('stg_rope', 0.5, 0.8); k.play(P, 'hy_open', 0.5); yield 0.5; sfx('silence', 1, 1); sfx('lie', 0.6, 0.6); dye('betray', 160, -4, 0.12, 0.7); buzz([50]); cam(S, 1.12, 164, 3); yield 0.45;
-      for (i = 0; i < 5; i++) { tw(Q, 'coil', 4 - i, 0.24 - i * 0.03, 'lin'); Y.fly(V, 176, Y.of(V).u + 9 + i * 5, 0, 0.24 - i * 0.03, null, k.eLin); sfx('stg_rope', 0.9 + i * 0.14, 0.7); sfx('step', 1.3 + i * 0.12, 0.4); if (i === 1) cam(S, 1, 166, 2); yield 0.24 - i * 0.03 + (i === 0 ? 0.24 : 0); }      // one coil. He looks at the others
-      Q.coil = 0; Q.tail = 0; S.o.dropPT = -8; S.o.tiltPT = 0; o.pull = 2; tw(Q, 'tail', 80, 0.2, 'out'); sfx('screen_cut', 0.8, 0.6); sfx('whoosh_s', 0.45); k.play(V, 'hy_gone'); V.trail = 0.6; Y.fly(V, 180, 460, 0, 1.1, null, k.eIn); tw(ST, 'k', 1, 1.4, 'out'); yield 1.05; V.hidden = true; Q.line = 0;
-      o.pull = 1; o.dropPT = 0; o.spin = 0.8; cam(S, 1.3, 156, 1.6); k.play(P, 'hy_open', 0.3, 1, 1); yield 0.7; k.play(P, 'lookhands7', 1.2, 0, 2); sfx('stg_rope', 0.7, 0.4); yield 0.9; ST.set('betray', 1); yield 0.2;
+      // from near: he looks at you, and takes the iron out of the wood. In that moment the gold goes cold
+      E = Q.eye = { blade: 0, lift: 0, off: 0, look: 0, fire: 0, fx: 100, rope: 1, free: 0 }; cut(S, 1, 260); o.eyeT = o.eye = -46; P.hidden = V.hidden = true; ST.x = 268; ST.y = -20; yield 0.4; E.look = 1; yield 0.5; tw(E, 'lift', 0.7, 0.4, 'io'); sfx('clank', 0.7, 0.5); sfx('stg_board', 1.1, 0.4); yield 0.42; sfx('silence', 1, 1); tw(E, 'free', 1, 0.5, 'in'); sfx('lie', 0.6, 0.6); dye('betray', 268, -20, 0.5, 0.6); buzz([50]); yield 0.55; Q.eye = null; o.eyeT = o.eye = 0; P.hidden = V.hidden = false; cut(S, 1, 164); Q.want = 0.27; Q.at = R.Engine.H * 0.27; S.st.rise = Q.at - S.floor; ST.x = 176; ST.y = 0;
+      k.play(V, 'hy_rope'); Q.grip = 0; Y.stay(V); sfx('clank', 0.8, 0.7); Y.fly(V, 176, Y.of(V).u + 8, 0, 0.16); S.o.dropPT = 6; F.hoist.jolt(S, 'p', 1.6); yield 0.2; sfx('stg_rope', 0.5, 0.8); k.play(P, 'hy_open', 0.5); yield 0.4; yield 0.2;
+      for (i = 0; i < 5; i++) { tw(Q, 'coil', 4 - i, 0.24 - i * 0.03, 'lin'); Y.fly(V, 176, Y.of(V).u + 6 + i * 4, 0, 0.24 - i * 0.03, null, k.eLin); sfx('stg_rope', 0.9 + i * 0.14, 0.7); sfx('step', 1.3 + i * 0.12, 0.4); yield 0.24 - i * 0.03 + (i === 0 ? 0.24 : 0); }      // one coil. He looks at the others
+      Q.coil = 0; Q.tail = 0; S.o.dropPT = -8; S.o.tiltPT = 0; o.pull = 2; tw(Q, 'tail', 80, 0.2, 'out'); sfx('screen_cut', 0.8, 0.6); sfx('whoosh_s', 0.45); k.play(V, 'hy_gone'); Q.want = 0.22; Y.fly(V, 184, 370, 0, 1.2, null, function (u) { return u * u * (0.35 + 0.65 * u); }); tw(ST, 'k', 1, 0.8, 'out'); yield 0.55; k.play(P, 'hy_open', 0.3, 1, 1); yield 0.6; V.hidden = true; Q.line = 0;
+      o.pull = 1; o.dropPT = 0; o.spin = 0.8; cam(S, 1.25, 156, 3); k.play(P, 'lookhands7', 0.8, 0, 2); sfx('stg_rope', 0.7, 0.4); yield 0.7; ST.set('betray', 1); yield 0.1;
     }
   });
   function ratchet3() { for (var i = 0; i < 4; i++) (function (i) { R.Engine.co(function* () { yield 0.1 + i * 0.16; sfx('tick', 0.6, 0.6); }); })(i); }

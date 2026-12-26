@@ -2,15 +2,7 @@
 // At rest he stands with one foot on his plank and hangs by one hook from its bar, folded up (the hand finds the bar by itself, wherever the deck is: clips idle and ho_sidle).
 // All clips of 'rival' work here; where a clip says nothing about the second hand, that hand goes the other way than the first, so blows open him into an X.
 // THE TWO HOOKS: the near one is the sword of a clip (a, s, l: l 0 = not in his hand). The far one: u: [angle, 1 = gone]; angle left out = in line with his forearm. Angles: 0 ahead, 90 up, -90 down; the hook curls to the right of its angle (up: ahead, ahead: down).
-// Clips of his own, all quiet (no blow in them), feet at 0 0 unless said (hanging, his feet reach 10 lower). Heights are world units above his feet: V.y = (what you want to hold) + that height
-//   ho_hang   loop, hangs from ONE hook, one knee up, the other arm loose. The hook is HOLD = 74 over his feet: V.y = B.rope(S, side).bar + 74 hangs him on the bar, .knot + 74 on the knot
-//   ho_hang2  the same, he looks down and lifts the free hook to strike                 ho_fold   loop, folded up on both hooks like a parcel, knees over his elbows (74)
-//   ho_climb  loop, hook over hand, quick (74)         ho_scissor  hanging by his knees round the rope, both hooks open wide and shut on it (0.5 s, shut at 0.26 s)
-//   ho_head   loop, head first down a rope, legs round it: his mask is 24, his feet 74 over his 0         ho_turn   from ho_head over to standing, 0.5 s
-//   ho_x      loop, spread out in the air, all four            ho_perch  loop, squats on a bar or on the wheel, knees by his ears         ho_wheel  loop, treads a wheel under his feet
-//   ho_cross  both hooks crossed before him, a blade is held in them (loop)      ho_tie    pulls a rope tight with both hands, twice (0.8 s)      ho_haul  loop, hand over hand, hauls a rope down
-//   ho_throw  throws a rope's end (0.5 s, it leaves the hand at 0.2 s)           ho_edge   loop, HIS KNEELING: hangs from the edge of a plank by one hook, the hook is EDGE = 70 over his feet: V.y = B.top(S, 'p') + 70. Looks up
-//   ho_edge2  the same, the free hand comes up open                             ho_sit    loop, sits on the edge, legs hang down (his seat is at 0)          ho_tap    his hook taps on something at the height of his head, twice (0.6 s)
+// The clips of the hanging, the climbing and the kneeling stand with the moves that use them: hh_ in hoist_his.js, hy_ in hoist_yours.js and hoist_deeds.js. Here: only the standing ones (idle, ho_sidle and what is built on them).
 // R.Fort.hoistHook(g, x, y, deg, size, hue)   one hook by itself, on the screen: x y its grip, deg as above, size 1 = as in his hand (for close pictures 2 to 6)
 (function (R) {
   'use strict';
@@ -62,38 +54,7 @@
   var L = { loop: true, fast: 0.1 }; function loop(f) { return { loop: true, fast: f || 0.1 }; }
   clip('ho_sidle', [260, 260], loop(0.12), [P({ h: [-3, 12.4], n: [1.6, 22.4], b: -1.2, a: [14, 13], s: -58, o: [2, 37], oe: 1, u: [90], f: [9, 0], g: [-4, 3.6] }), P({ h: [-3, 12], n: [1.6, 22], b: -1.4, a: [14.6, 12.4], s: -62, o: [2, 37], oe: 1, u: [90], f: [2, 3.6], g: [-9, 0] })]);
   var HG = { h: [-2.6, 13], n: [-1.4, 24.6], b: -0.6, f: [-3, -6], g: [6, 6], k: [1, 1], a: [-7, 14], s: 250, o: [2, 41], oe: 1, u: [90], r: 8 };
-  clip('ho_hang', [700, 700], loop(0.14), [P({}, HG), P({ h: [-3.4, 13], f: [-5, -5.6], g: [5, 7], a: [-8.4, 14.6], s: 244, r: 12 }, HG)]);
-  clip('ho_hang2', [200, 600], { loop: true, loopFrom: 1, fast: 0.1 }, [P({ a: [-9, 26], s: 150, r: -8 }, HG), P({ a: [-12, 34], e: 1, s: 128, r: -20, n: [-0.4, 24], g: [7, 10] }, HG)]);
-  clip('ho_fold', [900, 900], loop(0.16), [{ h: [-5, 24], n: [0, 31], b: -4, f: [2, 21], g: [-2, 19], k: [1, 1], a: [5, 41], e: 1, s: 90, o: [-3, 41], oe: 1, u: [90], r: -20 }, { h: [-5, 23.4], n: [0, 30.4], b: -4, f: [2, 20.4], g: [-2, 18.4], k: [1, 1], a: [5, 41], e: 1, s: 90, o: [-3, 41], oe: 1, u: [90], r: -26 }]);
-  clip('ho_climb', [90, 110, 90, 110], loop(0.05), [
-    { h: [-6, 18], n: [-3, 28], b: 1, f: [1, 6], g: [2, 14], k: [1, 1], a: [2, 43], e: 1, s: 90, o: [2, 29], u: [90], r: 16 }, { h: [-6, 16], n: [-3, 27], b: -1, f: [2, 10], g: [1, 4], k: [1, 1], a: [2, 38], e: 1, s: 90, o: [2, 32], u: [90], r: 10 },
-    { h: [-6, 18], n: [-3, 28], b: 1, f: [2, 14], g: [1, 6], k: [1, 1], a: [2, 29], s: 90, o: [2, 43], oe: 1, u: [90], r: 16 }, { h: [-6, 16], n: [-3, 27], b: -1, f: [1, 4], g: [2, 10], k: [1, 1], a: [2, 32], s: 90, o: [2, 38], oe: 1, u: [90], r: 10 }]);
-  clip('ho_scissor', [180, 80, 60, 180], { fast: 0.06 }, [
-    { h: [-9, 18], n: [-8, 29], b: 1, f: [2, 14], g: [3, 9], k: [1, 1], a: [10, 43], e: 1, s: 60, o: [-22, 38], oe: 1, u: [120], r: 10 }, { h: [-10, 18], n: [-10, 29], b: 1.6, f: [2, 14], g: [3, 9], k: [1, 1], a: [9, 45], e: 1, s: 40, o: [-20, 20], u: [200], r: 14 },
-    { h: [-8, 18], n: [-5, 28], b: -1, f: [2, 14], g: [3, 9], k: [1, 1], a: [5, 34], s: -10, o: [4, 28], u: [30], of: 1, r: 0 }, { h: [-8, 18], n: [-5, 28], b: -1, f: [2, 14], g: [3, 9], k: [1, 1], a: [8, 24], s: -40, o: [10, 38], oe: 1, u: [60], of: 1, r: -4 }]);
-  clip('ho_head', [500, 500], loop(0.12), [
-    { h: [-5, 33], n: [-2, 22], b: 1, f: [2, 45], g: [1, 40], k: [-1, -1], a: [4, 5], s: -80, o: [-14, 13], u: [230], r: 172 }, { h: [-5, 33], n: [-2.4, 22], b: 1.4, f: [2, 45], g: [1, 40], k: [-1, -1], a: [2, 5], s: -88, o: [-15, 15], u: [220], r: 176 }]);
-  clip('ho_turn', [90, 110, 120, 180], { fast: 0.06 }, [
-    { h: [-6, 32], n: [-4, 21], b: 2, f: [2, 42], g: [-10, 44], k: [-1, -1], a: [6, 4], s: -60, o: [-12, 6], u: [230], r: 170 }, { h: [-8, 26], n: [2, 17], b: 3, f: [-16, 36], g: [-24, 28], a: [12, 4], s: -20, o: [4, 4], u: [-40], r: 240 },
-    { h: [-7, 13], n: [3, 14], b: -3, f: [-12, 4], g: [-20, 7], a: [17, 5], s: -10, o: [9, 5], u: [-20], r: 350 }, { h: [-3, 9], n: [2, 18], b: -2, f: [9, 0], g: [-11, 0], a: [15, 10], s: -40, o: [-7, 14], u: [230], r: 360 }]);
-  clip('ho_x', [240, 240], loop(0.05), [{ h: [0, 22], n: [0.6, 32], b: 0, f: [15, 8], g: [-15, 8], k: [1, -1], a: [19, 43], e: -1, s: 50, o: [-19, 43], oe: 1, u: [130], y: 40, r: 0 }, { h: [0, 22], n: [0.4, 32], b: 0, f: [16, 9.6], g: [-14, 7], k: [1, -1], a: [20, 41], e: -1, s: 44, o: [-18, 44], oe: 1, u: [126], y: 40, r: 4 }]);
-  clip('ho_perch', [900, 900], loop(0.14), [{ h: [-6, 6], n: [2, 14], b: -3, f: [4, 0], g: [0, 0], k: [1, 1], a: [9, 3], s: -80, o: [-12, 5], u: [250], r: -8 }, { h: [-6, 5.6], n: [2.4, 13.4], b: -3, f: [4, 0], g: [0, 0], k: [1, 1], a: [9.6, 2.6], s: -80, o: [-12.6, 5], u: [250], r: 4 }]);
-  clip('ho_wheel', [120, 120, 120, 120], loop(0.06), [
-    { h: [-3, 14], n: [2, 24], b: -1, f: [9, 1.6], g: [-9, 0], a: [16, 30], s: 40, o: [-16, 28], oe: 1, u: [140], r: 0 }, { h: [-3, 15.4], n: [2, 25.4], b: -1, f: [2, 0], g: [-1, 6], a: [17, 28], s: 30, o: [-17, 30], oe: 1, u: [150], r: 0 },
-    { h: [-3, 14], n: [2, 24], b: -1, f: [-9, 0], g: [9, 1.6], a: [16, 26], s: 24, o: [-16, 32], oe: 1, u: [146], r: 0 }, { h: [-3, 15.4], n: [2, 25.4], b: -1, f: [-1, 6], g: [2, 0], a: [17, 28], s: 30, o: [-17, 30], oe: 1, u: [140], r: 0 }]);
-  clip('ho_cross', [160, 160], loop(0.05), [{ h: [-1, 9.6], n: [2, 19.6], b: -1, f: [12, 0], g: [-15, 0], a: [18, 24], s: 56, o: [16.4, 27.6], of: 1, u: [124], r: 6 }, { h: [-1.4, 9.2], n: [1.6, 19.2], b: -1, f: [12, 0], g: [-15, 0], a: [17.4, 23.6], s: 57, o: [15.8, 27.2], of: 1, u: [123], r: 6 }]);
-  clip('ho_tie', [160, 200, 140, 300], { fast: 0.06 }, [{ h: [-2, 11], n: [2, 20.6], b: -1.6, a: [9, 33], s: 90, l: 0, o: [7, 30], of: 1, u: [0, 1], f: [8, 0], g: [-10, 0], r: 12 }, { h: [-3, 9], n: [0, 18.6], b: -1.6, a: [22, 27], s: 30, l: 0, o: [-15, 27], oe: 1, u: [0, 1], f: [9, 0], g: [-13, 0], r: 6 },
-    { h: [-2, 11], n: [2, 20.6], b: -1.6, a: [10, 32], s: 90, l: 0, o: [7, 32], of: 1, u: [0, 1], f: [8, 0], g: [-10, 0], r: 12 }, { h: [-3.4, 8.4], n: [-0.6, 18], b: -1.6, a: [23, 29], s: 30, l: 0, o: [-17, 29], oe: 1, u: [0, 1], f: [9, 0], g: [-14, 0], r: 4 }]);
-  clip('ho_haul', [130, 170, 130, 170], loop(0.06), [
-    { h: [-2, 14], n: [1, 25], b: 0.6, a: [7, 42], e: 1, s: 90, o: [8, 22], u: [90], f: [8, 0], g: [-9, 0], r: 12 }, { h: [-4, 7], n: [1, 15.6], b: -2, a: [8, 22], s: 90, o: [6, 33], u: [90], f: [9, 0], g: [-12, 0], r: 4 },
-    { h: [-2, 14], n: [1, 25], b: 0.6, a: [8, 22], s: 90, o: [7, 42], oe: 1, u: [90], f: [8, 0], g: [-9, 0], r: 12 }, { h: [-4, 7], n: [1, 15.6], b: -2, a: [6, 33], e: 1, s: 90, o: [8, 22], u: [90], f: [9, 0], g: [-12, 0], r: 4 }]);
-  clip('ho_throw', [200, 70, 230], { fast: 0.06 }, [{ h: [-4, 11], n: [-5, 21.6], b: 1, a: [-20, 27], e: 1, s: 150, l: 0, o: [12, 27], of: 1, f: [8, 0], g: [-12, 0], r: 4 }, { h: [2, 10.4], n: [6, 20], b: -1, a: [26, 27], s: 10, l: 0, o: [-12, 18], f: [14, 0], g: [-14, 0] }, { h: [2, 10], n: [6.6, 19], b: -1, a: [25, 21], s: 0, l: 0, o: [-13, 20], oe: 1, f: [14, 0], g: [-14, 0] }]);
   var ED = { h: [-4, 13], n: [-4.6, 24], b: 0.6, f: [-3, -6.4], g: [-9, -2], k: [1, 1], a: [-12, 11], s: 262, l: 0, o: [2, 38.4], oe: 1, u: [90], r: 26 };
-  clip('ho_edge', [800, 900, 700], loop(0.16), [P({}, ED), P({ h: [-5, 13.2], f: [-5, -6], g: [-11, -1], a: [-13.4, 11.6], r: 30 }, ED), P({ h: [-3.4, 13], f: [-1, -6.4], g: [-7, -3], a: [-11, 11], r: 22 }, ED)]);
-  clip('ho_edge2', [500, 800, 800], { loop: true, loopFrom: 1, fast: 0.2 }, [P({ a: [-10, 24], e: 1, r: 28 }, ED), P({ a: [-9, 38], e: 1, r: 32 }, ED), P({ a: [-8, 39], e: 1, h: [-4.4, 13.2], f: [-4.4, -6], r: 32 }, ED)]);
-  clip('ho_sit', [1100, 1100], loop(0.2), [{ h: [-2, 2], n: [-1, 13], b: -1.4, f: [9, -14], g: [6, -15], k: [1, 1], a: [6, 3], s: -40, l: 0, o: [-9, 2.6], u: [0, 1], r: -10 }, { h: [-2, 2], n: [-0.6, 12.6], b: -1.6, f: [10, -13.4], g: [5, -15], k: [1, 1], a: [6, 3], s: -40, l: 0, o: [-9, 2.6], u: [0, 1], r: -4 }]);
-  clip('ho_tap', [180, 60, 120, 60, 200], { fast: 0.06 }, [{ h: [-3, 11.4], n: [1.6, 21.4], b: -1.4, a: [14, 33], s: 80, o: [-4, 18], f: [8, 0], g: [-8, 0], r: 6 }, { h: [-3, 11.4], n: [2, 21.4], b: -1.4, a: [19, 30], s: 30, o: [-4, 18], f: [8, 0], g: [-8, 0], r: 6 }, { h: [-3, 11.4], n: [1.6, 21.4], b: -1.4, a: [15, 32], s: 66, o: [-4, 18], f: [8, 0], g: [-8, 0], r: 6 },
-    { h: [-3, 11.4], n: [2, 21.4], b: -1.4, a: [19, 30], s: 30, o: [-4, 18], f: [8, 0], g: [-8, 0], r: 6 }, { h: [-3, 11.4], n: [1.6, 21.4], b: -1.4, a: [14, 27], s: 40, o: [-4, 18], f: [8, 0], g: [-8, 0], r: 4 }]);
 
   // the hand on the bar: it stays there while he shifts his feet
   function live(P_, s, a) {
@@ -127,8 +88,8 @@
   function hook(h, a, k) {
     if (k < 0.1) return; var c = M.cos(a * RAD), s = M.sin(a * RAD), L = HOOK * k, r = 5 * k, x, y, i, t, px, py, l = L - r * 1.2, qx, qy; C.next(); C.line(h[0] - c * 3 - s * 2.4, h[1] - s * 3 + c * 2.4, h[0] - c * 3 + s * 2.4, h[1] - s * 3 - c * 2.4, BO[1], 2);
     C.next(); C.line(h[0] - c * 3, h[1] - s * 3, h[0] + c * l, h[1] + s * l, ST[1], 3); x = h[0] + c * l + s * r; y = h[1] + s * l - c * r; px = h[0] + c * l; py = h[1] + s * l;
-    for (i = 1; i <= 7; i++) { t = i / 7 * 3.7; qx = x - s * r * M.cos(t) + c * r * M.sin(t); qy = y + c * r * M.cos(t) + s * r * M.sin(t); C.line(px, py, qx, qy, ST[i > 5 ? 4 : 1], i > 6 ? 1 : i > 4 ? 2 : 3); Q[i * 2] = px = qx; Q[i * 2 + 1] = py = qy; } for (i = 2; i <= 6; i++) C.line(Q[i * 2 - 2], Q[i * 2 - 1], Q[i * 2], Q[i * 2 + 1], ST[5], 1);
-    C.line(h[0] + c * 2 - s * 0.6, h[1] + s * 2 + c * 0.6, h[0] + c * l - s * 0.6, h[1] + s * l + c * 0.6, ST[5], 1);
+    for (i = 1; i <= 7; i++) { t = i / 7 * 3.7; qx = x - s * r * M.cos(t) + c * r * M.sin(t); qy = y + c * r * M.cos(t) + s * r * M.sin(t); C.line(px, py, qx, qy, ST[i > 5 ? 4 : 1], i > 6 ? 1 : i > 4 ? 2 : 3); Q[i * 2] = px = qx; Q[i * 2 + 1] = py = qy; } for (i = 2; i <= 6; i++) C.line(Q[i * 2 - 2], Q[i * 2 - 1], Q[i * 2], Q[i * 2 + 1], ST[i & 1 ? 3 : 2], 1);
+    C.line(h[0] + c * 2 - s * 0.6, h[1] + s * 2 + c * 0.6, h[0] + c * l - s * 0.6, h[1] + s * l + c * 0.6, ST[2], 1);
   }
   function hooks(K, far) { if (!far) { hook(K.hand, K.s, K.L / HOOK); return; } if (K.u[1] > 0.5 || K.fg > 0.5) return; var a = K.u[0]; if (!a) a = M.atan2(K.handF[1] - K.elF[1], K.handF[0] - K.elF[0]) / RAD; hook(K.handF, a, 1); }
   function torso(K) {

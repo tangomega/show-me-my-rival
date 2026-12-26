@@ -16,6 +16,8 @@
 //   speed   0..1        the irons of the frame streak past (comes by itself when the eye moves fast)
 //   light   0..1        1 = as at rest, 0 = no light through the wheel.  glare 0..1: the light bursts, falls back by itself
 //   deep                how much further down than the decks the light reaches; left out: by itself 78 when a deck is gone or the picture has gone down, so whoever hangs below is seen, black before light
+//   rim     1           the ragged light round the two bodies, 0 = none (a scene of its own on black)
+//   ground  u           there is a real floor at this height of the room (left out: only the thin line far down)
 //   goneP, goneR        that deck has fallen.  quiet 1: the place makes no sounds of its own
 // R.Fort.hoist = B, for moves (inside your moves: this file is read after hoist_deeds and hoist_his)
 //   B.deck(S, x)            y of the wood under x now, null over the gap and outside            B.top(S, side)  y of the deck's middle
@@ -63,7 +65,7 @@
   B.crash = function (S, v) { A.bang = 1; A.bv = v || 1; sfx(S.o, 'stg_board', 0.45, 1); sfx(S.o, 'clang', 0.5, 0.8); };
   B.fall = function (S, side) { var d = A.d[side], o = S.o; while (loose(d)) { /* the last ones too */ } say(o); d.fall = { v: 30, y: 0, t: 0, rang: 0 }; d.tv += 40; o['gone' + up(side)] = 1; sfx(o, 'stg_rope', 1.7, 1); sfx(o, 'whoosh_s', 0.45, 0.7); };
   B.home = function (S) { var o = S.o; o.dropP = o.dropR = o.eye = 0; o.eyeT = null; o.follow = null; o.off = null; A.sw = null; A.d.p.dy = A.d.r.dy = A.d.p.dv = A.d.r.dv = 0; o.pull = 1; o.link = 1; o.tiltPT = o.tiltRT = 0; o.later = 0; rest(o); o.dropP = o.dropPT; o.dropR = o.dropRT; o._p = o.dropPT; o._r = o.dropRT; };
-  function rest(o) { var q = cl((o.ropeR - o.ropeP) * 1.2, -5, 5); o.dropPT = q; o.dropRT = -q; o._p = q; o._r = -q; }      // the worse rope hangs lower
+  function rest(o) { var q = cl((o.ropeR - o.ropeP) * 2, -7, 7); o.dropPT = q; o.dropRT = -q; o._p = q; o._r = -q; }      // the worse rope hangs lower
   // where a deck is: middle x, y of the wood there, its slope
   function pos(o, s) {
     var d = A.d[s], e = num(o.eye, 0), x = home(s), y = num(o['drop' + up(s)], 0) + d.dy + (d.fall ? d.fall.y : 0), u, q, b = s === 'p' ? 1 : -1;
@@ -79,6 +81,7 @@
   B.wheelAt = function (S, a, r) { var w = a + num(S.o.wheel, 0), q = hub(S.o); return [MX + M.cos(w) * r * q.k, q.y + M.sin(w) * r * q.k]; };
   B.state = function () { return A; }; B.stage = function () { return ST; };
 
+  var SLOPE = [0, 9, 7.4, 5, 2.4, 0];
   function ease(o, n, to, k) { o[n] = num(o[n], 0) + (to - num(o[n], 0)) * k; }
   function step(o, t) {
     var dt = t - A.t, s, d, k, i, u, a, was; if (dt === 0) return; if (dt < 0 || dt > 0.3) dt = 0.016; A.t = t; A.age += dt;
@@ -89,7 +92,7 @@
     if (A.bang > 0) A.bang = M.max(0, A.bang - dt * 1.7); if (o.glare > 0) o.glare = M.max(0, o.glare - dt * 2.4);
     for (i = 0; i < 2; i++) {
       s = i ? 'r' : 'p'; d = A.d[s]; k = count(d); d.dv += (-d.dy * 190 - d.dv * 8) * dt; d.dy += d.dv * dt; if (d.sh > 0) d.sh -= dt;
-      a = ((d.s[0] ? 1 : 0) + (d.s[1] ? 0.6 : 0) - (d.s[3] ? 0.6 : 0) - (d.s[4] ? 1 : 0)) * (k > 2 ? 1.5 : 3.4); if (k === 1) a = (d.id ? -1 : 1) * 4.6; if (d.fall) a = 0; a += num(o['tilt' + up(s) + 'T'], 0);      // it hangs from the side that still holds
+      a = d.fall ? 0 : (i ? 1 : -1) * SLOPE[k]; a += num(o['tilt' + up(s) + 'T'], 0);      // the fewer strands, the further its outer end hangs down
       d.tv += ((a - d.ty) * 60 - d.tv * 4.4) * dt; d.ty += d.tv * dt; if (d.fall) { d.fall.t += dt; d.fall.v += 420 * dt; if (d.fall.y < 1500) d.fall.y += d.fall.v * dt; d.ty += 0; if (!d.fall.rang && d.fall.t > 1.5) { d.fall.rang = 1; sfx(o, 'bell_far', 0.4, 0.35); sfx(o, 'stone', 0.4, 0.3); } }
       o['tilt' + up(s)] = d.ty + (k <= 2 && !d.fall ? M.sin(A.age * (k === 1 ? 23 : 17) + i) * (k === 1 ? 0.7 : 0.4) : 0) + M.sin(A.age * 1.1 + i * 2) * 0.35;
     }
@@ -97,9 +100,19 @@
     u = cl((M.abs(o.eye - was) / dt - 90) / 500, 0, 1); A.streak = M.max(u, num(o.speed, 0)); A.sp = (o.eye - was) / dt;
     A.deep += (num(o.deep, o.goneP || o.goneR || o.eye > 50 ? 78 : 0) - A.deep) * M.min(1, dt * 1.8);
     if ((A.creak -= dt) < 0) { A.creak = 1.4 + 2.6 * h(A.age * 9 | 0, 4, 4); k = M.min(o.ropeP, o.ropeR); sfx(o, k <= 2 ? 'stg_rope' : 'stg_board', 0.5 + 0.2 * h(A.age * 9 | 0, 5, 4), k <= 2 ? 0.28 : 0.14); }
-    if (!ST) return; k = ST.st.behind; if (!k || !k.hoist) { i = behind(k); i.hoist = true; ST.st.behind = i; } ride(ST.P, 'p', o); ride(ST.V, 'r', o);
+    if (!ST) return; halo(); k = ST.st.behind; if (!k || !k.hoist) { i = behind(k); i.hoist = true; ST.st.behind = i; } ride(ST.P, 'p', o); ride(ST.V, 'r', o);
     if (ST.busy || ST.over) return; ST.st.cam.zf = 1.1; stay(ST.P, MX - HALF - 24, MX - HALF + 25); stay(ST.V, MX + HALF - 25, MX + HALF + 24);
   }
+  // Light round them, cut out of whatever is behind: he is thin and black, and so are spokes and ropes. A ragged line of bone along his own outline (yours is thinner). o.rim: how wide, 0 = none
+  function halo() {
+    var st = ST.st, S0 = ST, e = st.echo; if (e && e.hoist) return;
+    st.echo = { hoist: true, update: function (dt) { if (e && e.update) e.update(dt); }, draw: function (g, ox, fy) { if (e && e.draw) e.draw(g, ox, fy); if (ST !== S0 || !R.Scenes.nfight || R.Scenes.nfight.stage !== S0) return; rim(g, ST.P, ox, fy, 0.75); rim(g, ST.V, ox, fy, 1.5); } };
+  }
+  function rim(g, a, ox, fy, w) {
+    var k = num(ST.o.rim, 1) * w, i, s = R.Grit.stain, m = K.HUES[s.k >= 0.6 ? s.hue : 0]; if (k < 0.3 || a.hidden || a.tint || !a.def || !a.def.hd || !R.Art.live7) return;
+    for (i = 0; i < 8; i++) R.Art.live7(g, a, a.x - ox + RX[i] * k, fy + a.y + RY[i] * k, ST.st.clock, 1, m[5]);
+  }
+  var RX = [1, -1, 0, 0, 0.7, -0.7, 0.7, -0.7], RY = [0, 0, 1, -1, 0.7, 0.7, -0.7, -0.7];
   function stay(a, x0, x1) { if (a.mt < a.md) a.mx1 = cl(a.mx1, x0, x1); if (a.x < x0 || a.x > x1) a.x = a.px = cl(a.x, x0, x1); }      // pacing up and down, nobody steps off his plank
 
   // a body on the wood goes with the wood. y 0 in a move means: on it
@@ -129,8 +142,9 @@
 
   // light through the wheel: strokes of a dry brush that all come from the hub. deep: how much is left of it further down
   function lightTone(x, y, v, dusk) {
-    var X = x - SW / 2, Y = y - SUP, f = K.fl(x + v * 23, y + v * 5), s = K.st(x + v * 19, y + v * 31), b = K.big(x, y, 34), n = K.big(x * 3, y + v * 3, 13), t, a = M.abs(X) / 86;
+    var X = x - SW / 2, Y = y - SUP, f = K.fl(x + v * 23, y + v * 5), s = K.st(x + v * 19, y + v * 31), b = K.big(x, y, 34), n = K.big(x * 3, y + v * 3, 13), t, u, a = M.abs(X) / 86;
     t = 5.2 - M.max(0, Y - 2 + (n - 0.5) * 40) / 17 - M.max(0, a - 0.8) * 7 - (b > 0.62 ? 0.8 : 0); if (dusk) t = t * 0.62 - 0.2;
+    u = dusk ? 0 : K.cl((86 - M.abs(X)) / 14) * K.cl(M.min(Y + 118, 26 - Y) / 22); if (u > 0) { t = t * (1 - u) + 5 * u; f = 0.5 + (f - 0.5) * (1 - 0.6 * u); if (s > 0.88 || s > 0.05 && s < 0.16) s = u > 0.5 ? 0.5 : s; }      // calm behind the bodies
     t += s > 0.88 ? 1 : s < 0.16 ? -1 : 0; t += (f - 0.5) * 0.7; return cl(M.round(t), 0, dusk ? 3 : 6);
   }
   var SW = 260, SUP = 370, SHH = 520;
@@ -194,7 +208,11 @@
     if (near) for (i = 0; i < 2; i++) { x = i ? xr : xl; if (x < -14 || x > 194) continue; for (y = -(M.round(e * Z) % 8); y < 420; y++) { u = M.round(y + e * Z) >> 1; k = h(u, i, 51 + v) * 2.4; fill(g, m[0], x - 6 * Z - k, y, 12 * Z + k * 1.4, 1); if (h(u >> 2, i, 54) > 0.34 && h(u, i, 55 + v) > 0.14) fill(g, m[y < p.fy + 30 ? (i ? 5 : 4) : 2], i ? x - 6 * Z + 1 : x + 6 * Z - 2, y, 1, 1); if (h(u >> 3, i, 57) > 0.62) fill(g, m[y < p.fy + 30 ? 3 : 1], x - 2 * Z + h(u >> 3, i, 58) * 5, y, 1, 1); } }
   }
   // far down one thin line of a floor
-  function farFloor(p) { var g = p.g, m = p.m, y = p.fy + (76 + A.deep * 0.8 - M.min(26, num(p.o.eye, 0) * 0.03)) * p.Z, i, x = p.cxx; for (i = -27; i < 27; i++) { if (h(i, p.v, 61) < 0.12) continue; fill(g, m[M.abs(i) < 17 ? 5 : 3], x + i * 2, y + (h(i, 2, 61) > 0.8 ? 1 : 0), 2, 1); if (M.abs(i) < 20 && h(i, p.v, 62) > 0.6) fill(g, m[2], x + i * 2, y + 2, 3, 1); } }
+  function farFloor(p) {
+    var g = p.g, m = p.m, y, i, w; if (!p.o.ground) { thinFloor(p); return; } y = p.Y(p.o.ground); if (y > 400) return;      // a real one: pale, worn, black under it
+    for (i = 0; i < 90; i++) { w = K.cl(1.25 - M.abs(i - 45) / 42) * 9; fill(g, m[0], i * 2, y - 1, 2, 90); fill(g, m[M.abs(i - 45) < 34 ? 6 : 4], i * 2, y + h(i, p.v, 63) * 1.6, 2, 1 + w * (0.45 + 0.55 * h(i >> 1, 5, 63))); if (h(i, p.v, 64) > 0.6) fill(g, m[3], i * 2, y + 6 + h(i, 6, 63) * 16, 5, 1); if (h(i, 7, 63) > 0.7) fill(g, m[0], i * 2, y + 2, 4, 1); }
+  }
+  function thinFloor(p) { var g = p.g, m = p.m, y = p.fy + (76 + A.deep * 0.8 - M.min(26, num(p.o.eye, 0) * 0.03)) * p.Z, i, x = p.cxx; for (i = -27; i < 27; i++) { if (h(i, p.v, 61) < 0.12) continue; fill(g, m[M.abs(i) < 17 ? 5 : 3], x + i * 2, y + (h(i, 2, 61) > 0.8 ? 1 : 0), 2, 1); if (M.abs(i) < 20 && h(i, p.v, 62) > 0.6) fill(g, m[2], x + i * 2, y + 2, 3, 1); } }
   function streaks(p, front) {
     var s = A.streak, g = p.g, m = p.m, i, x, y, l, n; if (!(s > 0.05)) return; n = front ? 7 : 24; for (i = 0; i < n * M.min(1, s * 2); i++) { x = h(i, front ? 2 : 1, 63) * 180; l = (16 + 90 * h(i, 3, 63)) * s * (front ? 1.6 : 1); y = K.md(h(i, 4, 63) * 460 - num(p.o.eye, 0) * (front ? 1.9 : 1.25) - (num(p.o.speed, 0) ? p.t * 700 * p.o.speed : 0), 460) - 60; fill(g, m[front ? 0 : i % 3 ? 6 : 0], x, y, front ? 2 : 1, l); if (i % 4 === 0) fill(g, m[front ? 0 : 5], x + 1, y + l * 0.2, 1, l * 0.5); }
   }
@@ -210,19 +228,19 @@
     w = by - ky; for (i = 0; i < N5; i++) {
       st = d.s[i]; age = A.age - d.at[i]; a = i - 2; x = bx + a * GAP * Z; c = by + a * GAP * Z * bk;
       if (st) {
-        for (j = 0; j <= w; j++) { u = j / w; y = ky + j + (c - by) * u; u = M.min(1, u * 2.3); u = 1 - (1 - u) * (1 - u); l = M.round(kx + a * 1.4 * Z + (x - kx - a * 1.4 * Z) * u + sh * (1 - j / w) + (n === 1 ? M.sin(j * 0.5 + A.age * 95) * 0.8 : 0)); fill(g, m[0], l - 2, y, 4 + (Z > 1.2 ? 1 : 0), 1); }
-        for (j = 0; j <= w; j++) { u = j / w; y = ky + j + (c - by) * u; u = M.min(1, u * 2.3); u = 1 - (1 - u) * (1 - u); l = M.round(kx + a * 1.4 * Z + (x - kx - a * 1.4 * Z) * u + sh * (1 - j / w) + (n === 1 ? M.sin(j * 0.5 + A.age * 95) * 0.8 : 0)); u = K.md(j + i * 2, 6); if (u < 5) fill(g, m[u === 1 ? 5 : 6], l - 1 + (u > 2 ? 1 : 0), y, 2, 1); }
-        if (st === 2) { y = ky + w * (0.55 + 0.1 * (i & 1)); l = M.round(kx + (x - kx) * 0.93); u = age < 0.3 ? 1.5 : 1; fill(g, m[0], l - 5 * u, y - 4 * u, 11 * u, 9 * u); fill(g, m[6], l - 3 * u, y - 3 * u, 7 * u, 6 * u); fill(g, m[3], l - 2, y - 1, 4, 1); fill(g, m[0], l - 5, y + 3, 2, 4); fill(g, m[6], l + 2, y + 3, 2, 5); fill(g, m[6], l - 5, y + 2, 2, 4); }      // tied together again
+        for (j = 0; j <= w; j++) { u = j / w; y = ky + j + (c - by) * u; u = M.min(1, u * 1.12); l = M.round(kx + a * 1.4 * Z + (x - kx - a * 1.4 * Z) * u + sh * (1 - j / w) + (n === 1 ? M.sin(j * 0.5 + A.age * 95) * 0.8 : 0)); fill(g, m[0], l - 2, y, 4 + (Z > 1.2 ? 1 : 0), 1); }
+        for (j = 0; j <= w; j++) { u = j / w; y = ky + j + (c - by) * u; u = M.min(1, u * 1.12); l = M.round(kx + a * 1.4 * Z + (x - kx - a * 1.4 * Z) * u + sh * (1 - j / w) + (n === 1 ? M.sin(j * 0.5 + A.age * 95) * 0.8 : 0)); u = K.md(j + i * 2, 6); if (u < 5) fill(g, m[u === 1 ? 5 : 6], l - 1 + (u > 2 ? 1 : 0), y, 2, 1); }
+        if (st === 2) { y = ky + w * (0.55 + 0.1 * (i & 1)); l = M.round(kx + (x - kx) * 0.93); u = age < 0.3 ? 1.5 : 1; fill(g, m[0], l - 4 * u, y - 3 * u, 8 * u, 6 * u); fill(g, m[6], l - 3 * u, y - u, 6 * u, 2 * u); fill(g, m[6], l - u, y - 2 * u, 2 * u, 4 * u); fill(g, m[0], l - 5, y + 3, 2, 4); fill(g, m[6], l + 2, y + 3, 2, 5); fill(g, m[6], l - 5, y + 2, 2, 4); }      // tied together again
       } else { rag(g, m, x, c, -a * 1.6 - (a ? 0 : 2), -9 * Z, age, i); if (!fl) rag(g, m, kx + a * 1.6 * Z, ky + 2, a * 2.6 + (a ? 0 : 3), 13 * Z, age, i + 5); }
     }
     // the bar, and the chains from its ends to the corners of the deck
     bar(g, m, bx - BW2 * Z, by - BW2 * Z * bk, bx + BW2 * Z, by + BW2 * Z * bk, 5 * Z, 41, v, 0, 4); for (i = -1; i < 2; i += 2) { fill(g, m[0], bx + i * BW2 * Z - 3 * Z, by + i * BW2 * Z * bk - 3 * Z, 6 * Z, 7 * Z); fill(g, m[5], bx + i * BW2 * Z - 1, by + i * BW2 * Z * bk - 1, 2, 2); chain(g, m, bx + i * BW2 * Z, by + i * BW2 * Z * bk + 3 * Z, p.X(q.x + i * (W2 - 3)), p.S(q.y + i * (W2 - 3) * q.k), Z); }
   }
-  var GAP = 8.4;
+  var GAP = 6.4;
   // the end of a strand that has sprung open: it flies back, curls, and stays like that. len > 0 hangs down, < 0 stands up
   function rag(g, m, x, y, lean, len, age, seed) {
     var i, n = 15, a, k = age < 0.5 ? M.sin(age * 26) * (0.5 - age) * 5 : 0, s = len < 0 ? -1 : 1, dir = lean < 0 ? -1 : 1, px = x, py = y, l = M.abs(len) * 2 / n, q = M.sin(A.age * 2.1 + seed) * 0.12, Q = []; for (i = 0; i < n; i++) { a = (i / n) * (i / n) * 4.4 * (1 + 0.3 * h(seed, 1, 66)) + 0.12 * M.abs(lean) + k * i / n + q * i / n; px += M.sin(a) * dir * l; py += M.cos(a) * s * l; Q.push(px, py); }
-    for (i = 0; i < n; i++) fill(g, m[0], Q[i * 2] - 1, Q[i * 2 + 1] - 1, i < 9 ? 4 : 3, 3); for (i = 0; i < n; i++) fill(g, m[i & 1 ? 6 : 4], Q[i * 2], Q[i * 2 + 1], i < 9 ? 2 : 1, 1); fill(g, m[0], Q[16] + dir * 2, Q[17], 3, 1); fill(g, m[4], Q[12] + dir * 2, Q[13] + s, 3, 1); fill(g, m[0], Q[20] - dir * 3, Q[21] + s, 3, 1);
+    for (i = 0; i < n; i++) fill(g, m[0], Q[i * 2] - 1, Q[i * 2 + 1] - 1, i < 9 ? 4 : 3, 3); for (i = 0; i < n; i++) fill(g, m[i & 1 ? 4 : 2], Q[i * 2], Q[i * 2 + 1], i < 9 ? 2 : 1, 1); fill(g, m[0], Q[16] + dir * 2, Q[17], 3, 1); fill(g, m[4], Q[12] + dir * 2, Q[13] + s, 3, 1); fill(g, m[0], Q[20] - dir * 3, Q[21] + s, 3, 1);
   }
   function chain(g, m, x0, y0, x1, y1, Z) { var L = M.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)), n = M.max(1, M.round(L / (5 * Z))), i, x, y; for (i = 0; i < n; i++) { x = x0 + (x1 - x0) * (i + 0.5) / n; y = y0 + (y1 - y0) * (i + 0.5) / n; if (i & 1) fill(g, m[0], x - 1, y - 3 * Z, 2, 6 * Z); else { fill(g, m[0], x - 2, y - 3 * Z, 4, 6 * Z); fill(g, m[4], x - 0.5, y - 1, 1, 2 * Z); } } }
   // the plank deck: thick boards, light on their edge, irons at the corners, what is left of a rail at the outer end
@@ -250,7 +268,7 @@
   F.room('hoist', { phrases: false, name: 'THE HOIST', arena: arena, who: R.Rig7.BODY.hoist ? 'hoist' : 'r1', near: 66, far: 72, walk: 'ho_sidle', span: [180, 180], mid: 180, music: 'room_draught',
     options: function () { return { ropeP: 5, ropeR: 5, later: 0, swapped: 0, dropP: 0, dropR: 0, dropPT: 0, dropRT: 0, pull: 1, link: 1, wheel: 0.3, spin: 0.1, stop: 0, tiltP: 0, tiltR: 0, tiltPT: 0, tiltRT: 0, ride: true, off: null, eye: 0, eyeT: null, follow: null, speed: 0, light: 1, glare: 0, goneP: 0, goneR: 0, quiet: 0 }; },
     text: {
-      look: 'HE HANGS FROM YOUR PLANK BY ONE HOOK.', says: '"DO NOT LOOK DOWN FOR ME."',
+      says: '"DO NOT LOOK DOWN FOR ME."',
       break: { act: 'YOU LIFT HIS HOOK OFF THE WOOD.', after: ['THE PLANK IS LIGHTER.', 'YOU LISTEN. NOTHING LANDS.'] },
       letup: { act: 'YOU SIT DOWN AT THE OTHER END.', after: ['YOU ARE EQUALLY HEAVY.', 'IT CARRIES YOU BOTH.'] },
       betray: { act: 'YOU GIVE HIM A ROPE TO HOLD.', after: ['HE LET GO OF THE WOOD FOR IT.', 'IT WAS TIED TO NOTHING.'] } } });
@@ -269,6 +287,6 @@
   R.NightRooms.add('hoist', { top: function (g, F0, y, sc, U) {
     var S = R.Soot, D = R.D, i, k, n, x, c, t = R.Engine.real, low; R.NightRooms.row(g, F0, y, sc, U);
     D.rect(g, 88, y, 7, 1, S.ASH); D.rect(g, 86, y + 1, 11, 5, S.ASH); D.rect(g, 88, y + 6, 7, 1, S.ASH); D.rect(g, 90, y + 1, 3, 5, S.DEEP); D.rect(g, 91, y + 3, 1, 1, S.WHITE);
-    for (k = 0; k < 2; k++) { n = k ? F0.rope.r : F0.rope.p; c = k ? S.ASH : S.WHITE; low = n <= 2 && (t * 5 | 0) & 1; D.rect(g, k ? 98 : 63, y + 12, 22, 2, c); for (i = 0; i < 5; i++) { x = (k ? 99 : 64) + i * 4 + 1; if ((k ? i : 4 - i) < n) D.rect(g, x + (low ? 1 : 0), y + 1, 2, 11, c); else { D.rect(g, x, y + 1, 2, 2, S.DUST); D.rect(g, x, y + 10, 2, 2, S.DUST); } } }
+    for (k = 0; k < 2; k++) { n = k ? F0.rope.r : F0.rope.p; if (F0.over && ST && ST.o.goneR && k) n = 0; c = k ? S.ASH : S.WHITE; low = n <= 2 && (t * 5 | 0) & 1; D.rect(g, k ? 98 : 63, y + 12, 22, 2, c); for (i = 0; i < 5; i++) { x = (k ? 99 : 64) + i * 4 + 1; if ((k ? i : 4 - i) < n) D.rect(g, x + (low ? 1 : 0), y + 1, 2, 11, c); else { D.rect(g, x, y + 1, 2, 2, S.DUST); D.rect(g, x, y + 10, 2, 2, S.DUST); } } }
   } });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

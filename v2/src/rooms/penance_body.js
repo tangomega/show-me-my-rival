@@ -13,12 +13,13 @@
   if (!G.visage) return; F.penance = F.penance || {};      // this file is read before penance_place.js
   var BEND = F.penance.BEND = { idle: 1, walk: 1, stand: 1, kneel: 0.55, bow: 0.8, rise: 1, victory: 1, taunt: 1, taunt2: 1, turnaway: 1, tell_S: 0.8, tell_G: 0.8, tell_F: 0.8, pe_walk: 1, pe_look: 0.6 };
   ['strike', 'guard', 'feint', 'clash', 'hit', 'stagger', 'dash', 'leap', 'air', 'fall', 'spin', 'parry', 'slash2', 'thrust', 'land', 'skid', 'low', 'lock', 'sway', 'swept', 'twisted', 'sinking', 'iai', 'kick', 'catch', 'pommel'].forEach(function (k) { BEND[k] = 0.33; });
+  var FULL = { pn_tallp: 1, pn_straight: 1, pn_wait: 1, pn_free: 1, pn_hark: 1, walk: 1 };      // in these you are as tall as tallP says
   var HOOK = F.penance.HOOK = { idle: 1, walk: 1, stand: 1, kneel: 1, rise: 1, pe_walk: 1 };
 
   function weight(s, a, w) {                                          // how bent, how much of the hands is on the beam; eased, so that no clip pops
     var S = F.penance.live(), o, k, b, dt, q = s.pen || (s.pen = { b: 0, h: 0, t: -1, tall: 0 }); if (!S || a !== S.P && a !== S.V) return null; o = S.o; k = BEND[a.clip] || 0; b = (w === 'p' ? o.yokeUpP : o.yokeUpR) * k;
     if (!(w === 'p' ? o.barP : o.barR)) b = 0; dt = s.time - q.t; if (dt < 0 || dt > 0.3 || s.first) dt = 1; q.t = s.time; q.b += (b - q.b) * M.min(1, dt * 11);
-    k = HOOK[a.clip] && (w === 'p' ? o.barP : o.barR) && (o.yokeHide || '').indexOf(w) < 0 ? 1 : 0; q.h += (k - q.h) * M.min(1, dt * 12); q.tall += ((w === 'p' ? o.tallP : o.tallR) * (HOOK[a.clip] || a.clip.slice(0, 3) === 'pe_' ? 1 : 0.4) - q.tall) * M.min(1, dt * 5); return q;
+    k = HOOK[a.clip] && (w === 'p' ? o.barP : o.barR) && (o.yokeHide || '').indexOf(w) < 0 ? 1 : 0; q.h += (k - q.h) * M.min(1, dt * 12); q.tall += ((w === 'p' ? o.tallP : o.tallR) * (HOOK[a.clip] || a.clip.slice(0, 3) === 'pe_' || FULL[a.clip] ? 1 : 0.4) - q.tall) * M.min(1, dt * 5); k = w === 'p' && k ? (1 - o.yokeUpP) : 0; q.up = (q.up || 0) + (k - (q.up || 0)) * M.min(1, dt * 7); return q;
   }
   function mix(P, i, v, k) { P[i] += (v - P[i]) * k; }
   // he, bent under it
@@ -32,8 +33,9 @@
   var ASH = G.BODY.ash7, OLD = ASH && ASH.live; if (ASH && !ASH.pen) {
     ASH.pen = true; ASH.live = function (P, s, a) {
       if (OLD) OLD.call(this, P, s, a); if (!F.penance.live()) return; var q = weight(s, a, 'p'), b, k, sl; if (!q) return; b = q.b; k = q.tall; sl = a.flip ? 1 : -1;
-      if (b > 0.01) { P[0] -= b * 2.6; P[1] -= b * 2.2; mix(P, 2, P[0] + 7.6, b * 0.9); mix(P, 3, P[1] + 7.8 + M.sin(s.time * 1.9 + 1) * 0.5, b * 0.9); P[4] -= b * 1.4; mix(P, 20, -24, b); }
-      if (k > 0.01) { P[1] += k * 1.4; P[3] += k * 5; P[4] *= 1 - k; mix(P, 2, P[0] + 0.8, k); mix(P, 20, 6, k); }
+      if (q.up > 0.01) { P[1] += q.up * 2.6; P[3] += q.up * 5.4; mix(P, 2, P[0] + 1.5, q.up * 0.7); }      // each stone less, and you stand higher
+      if (b > 0.01) { P[0] -= b * 2.6; P[1] -= b * 3; mix(P, 2, P[0] + 7.6, b * 0.9); mix(P, 3, P[1] + 7 + M.sin(s.time * 1.9 + 1) * 0.5, b * 0.9); P[4] -= b * 1.4; mix(P, 20, -24, b); }
+      if (k > 0.01) { P[1] += k * 3.4; P[3] += k * 11; P[4] *= 1 - k; mix(P, 2, P[0] + 0.8, k); mix(P, 20, 6, k); }
       if (q.h > 0.01 && a.clip !== 'kneel' && a.clip !== 'rise') { b = M.min(1, q.b * 1.6) * q.h; P[32] *= 1 - q.h; mix(P, 16, P[2] + 9, q.h); mix(P, 17, P[3] + 0.4 + sl * F.penance.level(9), q.h); P[19] = 1; P[18] = 1; mix(P, 11, P[0] - 7.5, b); mix(P, 12, 11.5, b); mix(P, 14, P[14] < -90 ? -155 : 205, b); P[24] = 0; }
     };
   }

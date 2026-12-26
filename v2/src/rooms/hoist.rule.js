@@ -20,6 +20,6 @@
     cards: function () { return [[['THE HOIST', 'YOU EACH HANG BY A ROPE OF 5 STRANDS. WHEN THE LAST ONE GOES, YOU FALL.', 'STRIKE CUTS 2 OF HIS. GUARD CUTS 1 AND BINDS 1 OF YOURS. FEINT SWAPS THE ROPES.']]]; },
     fact: function (F, k) { return N.ends(F, 'p', k) ? ['HE FALLS', true] : k === 'S' ? ['CUTS 2', false] : k === 'G' ? ['CUT 1, +1', false] : [F.rope.p === F.rope.r ? 'NO USE' : 'SWAP ' + F.rope.p + '-' + F.rope.r, F.rope.p < F.rope.r]; },
     foot: function (F) { return F.rope.p <= 2 ? 'ONE MORE STRIKE AND YOU FALL' : 'YOUR ROPE ' + F.rope.p + ', HIS ' + F.rope.r; },
-    told: function (r, F, head) { return head + '. ' + (r.ev.indexOf('swap') >= 0 ? 'THE ROPES CHANGE SIDES. YOURS ' + F.rope.p + ', HIS ' + F.rope.r : F.over && F.over.by === 'rope' ? 'THE LAST STRAND GOES' : 'YOUR ROPE ' + F.rope.p + ', HIS ' + F.rope.r); }
+    told: function (r, F, head) { return head + '. ' + (F.over && F.over.by !== 'rope' ? (r.won === 'p' ? 'HE IS SPENT, AND HIS ROPE GOES' : 'YOU ARE SPENT. YOUR ROPE HOLDS') : !F.over && r.ev.indexOf('swap') >= 0 ? 'THE ROPES CHANGE SIDES. YOURS ' + F.rope.p + ', HIS ' + F.rope.r : F.over && F.over.by === 'rope' ? 'THE LAST STRAND GOES' : 'YOUR ROPE ' + F.rope.p + ', HIS ' + F.rope.r); }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -65,8 +65,8 @@
     { h: [-3, 9], n: [6, 14], b: -0.6, f: [-3, 0], g: [-12, 3], a: [15, 14], s: -14, o: [14, 13], of: 1, r: 8 }, { h: [-8, 5], n: [2, 6], b: 1.6, f: [-16, 4], g: [-19, 7], a: [13, 4], s: -4, o: [11, 4], of: 1, r: 10 }, { h: [-8, 3], n: [2, 4], b: 0.8, f: [-19, 0.4], g: [-21, 0.4], a: [13, 3], s: 2, o: [11, 2.4], of: 1, r: -10 }, { h: [-7, 3.4], n: [2, 8], b: 2, f: [-17, 0.4], g: [-19, 0.4], a: [12, 2.4], s: 2, o: [7, 0.8], of: 1, r: 24 }, { h: [-4, 5], n: [3, 12], b: -0.6, f: [5, 0], g: [-11, 0], a: [11, 5], s: 4, o: [8, 2], of: 1, r: 8 }]);
   // sitting on a stone that is on its way
   clip('ph_ride', [100, 100], { loop: true, fast: 0.05 }, null, [{ h: [0, 6], n: [-5, 13.4], b: 0.8, f: [9, 9], g: [6, 12], k: [1, 1], a: [-10, 17], s: 130, e: 1, o: [4, 21], oe: 1, fg: 1, r: 16 }, { h: [0, 6.6], n: [-6, 13.6], b: 1, f: [10, 11], g: [6, 9], k: [1, 1], a: [-11, 19], s: 124, e: 1, o: [3, 22], oe: 1, fg: 1, r: 20 }]);
-  // you reach out to help him
-  clip('ph_help', [240, 700], { loop: true, loopFrom: 1, fast: 0.1 }, null, [{ h: [0, 10], n: [2, 18.4], b: -0.4, f: [5, 0], g: [-5, 0], a: [-3, 9], s: 210, o: [8, 12], of: 1, r: -8 }, { h: [1, 9.6], n: [4.4, 17], b: -0.9, f: [8, 0], g: [-6, 0], a: [-4, 9], s: 212, o: [13, 11], oe: 1, of: 1, fg: 1, r: -18 }]);
+  // the sword goes down on the step, and there is the empty hand
+  clip('ph_bare', [170, 130, 700], { loop: true, loopFrom: 2, fast: 0.09 }, null, [{ h: [-1, 6], n: [3, 13], b: -1.6, f: [6, 0], g: [-8, 0], a: [-2, 2], l: 0, o: [6, 9], fg: 1, r: -24 }, { h: [0, 10], n: [2, 18.4], b: -0.4, f: [5, 0], g: [-5, 0], a: [-4, 9], l: 0, o: [9, 13], oe: 1, of: 1, fg: 1, r: -8 }, { h: [1, 9.6], n: [4.4, 17.6], b: -0.9, f: [9, 0], g: [-6, 0], a: [-5, 9], l: 0, o: [16, 13.4], oe: 1, of: 1, fg: 1, r: -14 }]);
   // crushed for good: flat under your own beam, one hand before you
   clip('ph_crush', [100, 260, 900, 700, 900], { loop: true, loopFrom: 2, fast: 0.12 }, null, [
     { h: [-3, 4.6], n: [3, 10], b: -2.2, f: [6, 0], g: [-10, 0], a: [10, 3], l: 0, o: [9, 0.8], of: 1, r: -44 }, { h: [-7, 3], n: [2, 4.4], b: 0.4, f: [-17, 0.4], g: [-19, 0.4], a: [9, 1], l: 0, o: [12, 0.8], oe: 1, of: 1, fg: 1, r: -20 }, { h: [-7, 3], n: [2, 4.6], b: 0.5, f: [-17, 0.4], g: [-19, 0.4], a: [9, 1], l: 0, o: [13, 0.8], oe: 1, of: 1, fg: 1, r: -8 }, { h: [-7, 3], n: [2, 4.2], b: 0.3, f: [-17, 0.4], g: [-19, 0.4], a: [9, 1], l: 0, o: [11.6, 0.8], oe: 1, of: 1, r: -24 }, { h: [-7, 3], n: [2, 4.6], b: 0.5, f: [-17, 0.4], g: [-19, 0.4], a: [9, 1], l: 0, o: [12, 0.8], oe: 1, of: 1, r: -16 }]);
@@ -80,14 +80,14 @@
 
   // ================================================================ a beam that somebody holds, throws or lets go of: three stones on chains, each with its own weight
   function fill(g, c, x, y, w, h) { g.fillStyle = R.Pal.hex[c]; g.fillRect(M.round(x * 2) / 2, M.round(y * 2) / 2, w, h); }
-  function stone(g, x, y, kind, rot, size) { pen().stone(g, x, y, kind, rot * 180 / PI, { size: size || 11 }); }
-  function links(g, x0, y0, x1, y1, sag) { pen().chain(g, x0, y0, x1, y1, undefined, sag || 0); }
+  function stone(g, x, y, kind, rot, size, dark) { pen().stone(g, x, y, kind, rot * 180 / PI, { size: size || 11, dark: dark }); }
+  function links(g, x0, y0, x1, y1, sag, dark) { pen().chain(g, x0, y0, x1, y1, undefined, sag || 0, undefined, undefined, dark); }
   // the way something heavy has just gone: a dry stroke, bone with a torn black edge. l: [x, y, x, y, ...], the newest last
   function smear(g, ox, fy, l, w) {
-    var n = l.length / 2 - 1, i, j, m, x, y, dx, dy, L, u, v = GR.beat() % 3; for (m = 0; m < 2; m++) for (i = 0; i < n; i++) { dx = l[i * 2 + 2] - l[i * 2]; dy = l[i * 2 + 3] - l[i * 2 + 1]; L = M.max(1, M.ceil(M.hypot(dx, dy) / 1.5)); for (j = 0; j < L; j++) { u = (i + j / L) / n; if (GR.h((u * 26) | 0, v, 7) > 0.35 + u * 0.75) continue; x = l[i * 2] + dx * j / L - ox; y = l[i * 2 + 1] + dy * j / L + fy; dx = dx; L = L; var h = w * u * (0.7 + 0.5 * GR.h((u * 40) | 0, v, 8)); if (m) fill(g, BONE[u > 0.5 ? 5 : 3], x - 1, y - h / 2, 2, h); else fill(g, INK, x - 1.5, y - h / 2 - 1, 3, h + 2); } }
+    var n = l.length / 2 - 1, i, j, m, x, y, dx, dy, L, u, v = GR.beat() % 3; for (m = 0; m < 2; m++) for (i = 0; i < n; i++) { dx = l[i * 2 + 2] - l[i * 2]; dy = l[i * 2 + 3] - l[i * 2 + 1]; L = M.max(1, M.ceil(M.hypot(dx, dy) / 1.5)); for (j = 0; j < L; j++) { u = (i + j / L) / n; if (GR.h((u * 15) | 0, v, 7) > 0.25 + u * 0.4) continue; x = l[i * 2] + dx * j / L - ox; y = l[i * 2 + 1] + dy * j / L + fy; dx = dx; L = L; var h = w * u * (0.7 + 0.5 * GR.h((u * 40) | 0, v, 8)); if (m) fill(g, BONE[u > 0.6 ? 3 : 2], x - 1, y - h / 2, 2, h); else fill(g, INK, x - 1.5, y - h / 2 - 1, 3, h + 2); } }
   }
   // who: 'p' 'r', whose stones hang on it. x y the middle, a its angle (0 along d, up is +), lv 1: level on the screen, 0: along the stair. yaw: turned about his neck (0 .. PI: the ends have changed places)
-  var LEN = { p: { S: 12, G: 13, F: 18 }, r: { S: 17, G: 19, F: 26 } }, AT = { S: 0.93, G: -0.93, F: -0.44 };
+  var LEN = { p: { S: 11, G: 12, F: 15 }, r: { S: 17, G: 19, F: 26 } }, AT = { S: 0.93, G: -0.93, F: -0.46 };
   function rig(who, d) {
     var h = o[who === 'p' ? 'yokeP' : 'yokeR'], z = pen(), half = z.HALF[who], size = z.SIZE[who], R0 = size / 2, q = { d: d, x: 0, y: -40, a: 0, lv: 1, yaw: 0, st: [], who: who, land: null, back: false, at: null, half: half };
     KS.forEach(function (s) { if (h[s]) q.st.push({ k: s, u: AT[s], x: 0, y: 0, px: 0, py: 0, r: 0, dn: false, len: LEN[who][s] }); });
@@ -101,8 +101,9 @@
       } s.r = -M.atan2(s.x - e[0], s.y - e[1]); s.tr = s.tr || []; s.tr.push(s.x, s.y); if (s.tr.length > 12) s.tr.splice(0, 2); }
     };
     q.draw = function (g, ox, fy, lay) {
-      var i, s, e, a = q.end(-1), b = q.end(1), deep, X = (b[0] - a[0]) / 2, Y = (b[1] - a[1]) / 2 - z.level((b[0] - a[0]) / 2); if (lay === (q.back ? 0 : 1)) z.yoke(g, (a[0] + b[0]) / 2 - ox, fy + (a[1] + b[1]) / 2, M.atan2(Y, X) * 180 / PI, null, null, { who: who, half: M.max(4, M.hypot(X, Y)) });
-      for (i = 0; i < q.st.length; i++) { s = q.st[i]; e = q.end(s.u); deep = M.abs(M.sin(q.yaw)) > 0.2 ? (e[2] < 0 ? 0 : 1) : q.back ? 0 : 1; if (s.lay !== undefined) deep = s.lay; if (deep !== lay) continue; if (!q.calm && s.tr && s.tr.length > 6 && M.hypot(s.tr[s.tr.length - 2] - s.tr[0], s.tr[s.tr.length - 1] - s.tr[1]) > 48) smear(g, ox, fy, s.tr, 9); links(g, e[0] - ox, fy + e[1], s.x - ox, fy + s.y - R0 * 0.6, 0); stone(g, s.x - ox, fy + s.y, s.k, s.r, size); }
+      var i, s, e, best, a = q.end(-1), b = q.end(1), deep, X = (b[0] - a[0]) / 2, Y = (b[1] - a[1]) / 2 - z.level((b[0] - a[0]) / 2); if (lay === (q.back ? 0 : 1)) z.yoke(g, (a[0] + b[0]) / 2 - ox, fy + (a[1] + b[1]) / 2, M.atan2(Y, X) * 180 / PI, null, null, { who: who, half: M.max(4, M.hypot(X, Y)) });
+      best = 0; q.st.forEach(function (s) { var t = s.tr; s.go = t && t.length > 6 ? M.hypot(t[t.length - 2] - t[0], t[t.length - 1] - t[1]) : 0; best = M.max(best, s.go); });
+      for (i = 0; i < q.st.length; i++) { s = q.st[i]; e = q.end(s.u); deep = M.abs(M.sin(q.yaw)) > 0.2 ? (e[2] < 0 ? 0 : 1) : q.back ? 0 : 1; if (s.lay !== undefined) deep = s.lay; if (deep !== lay) continue; if (!q.calm && s.go > 48 && s.go === best) smear(g, ox, fy, s.tr, 5); links(g, e[0] - ox, fy + e[1], s.x - ox, fy + s.y - R0 * 0.6, 0, who === 'p'); stone(g, s.x - ox, fy + s.y, s.k, s.r, size, who === 'p'); }
     };
     q.on = function () { if (q.at) q.at(); q.home(); RG.push(q); o.yokeHide = who; return q; }; q.off = function () { var i = RG.indexOf(q); if (i >= 0) RG.splice(i, 1); if (o.yokeHide === who) o.yokeHide = null; };
     q.kick = function (vx, vy) { q.st.forEach(function (s) { s.px = s.x - vx / 240; s.py = s.y - vy / 240; }); };
@@ -120,7 +121,7 @@
     F.add(ID, cell, id, 'r', flags, function* (c, A, L, d, s) {
       lend(s); var tick = st.tick; S.fx.back.push(draw(0)); S.fx.front.push(draw(1));
       st.tick = function (dt) { var i; if (tick) tick(dt); dt *= R.Engine.timeScale; T += dt; A.drift = L.drift = 0; for (i = 0; i < RG.length; i++) RG[i].step(dt); };
-      try { yield* fn(c, A, L, d, cell); } finally { st.tick = tick; RG = []; A.airborne = L.airborne = false; A.land = L.land = ''; o.yokeHide = null; }
+      try { yield* fn(c, A, L, d, cell); if (o.end === 'penance') R.Penance.lies(s, c); } finally { st.tick = tick; RG = []; A.airborne = L.airborne = false; A.land = L.land = ''; o.yokeHide = null; }
     });
   }
   // two things at a time: b leads, a runs beside it (a function that makes one)
@@ -135,7 +136,8 @@
   // the blow. The third kind does not fell you, it frees you: then it lands like any other
   function hit(c, d, kind, vx, vy) { if (o.end === 'penance') c.fatal = false; H.land(c, S, d); if (o.frees && pen().off) { sfx('crack', 0.7); sfx('clank', 1.5, 0.7); pen().off(S, 'p', kind, vx, vy); } return c.fatal; }
   // the two ends of every blow: the breath without the stone, or the step
-  function* relief(L, d, t) { off(L); L.flip = d > 0; k.play(L, 'ph_light', (t || 0.7) * 1.3); sfx('silence', 1, 0.5); sfx('hunt_breath', 1.5, 0.5); k.puff(L.x, d * 20, false); yield t || 0.7; }
+  function* relief(L, d, t) { off(L); if (o.end === 'penance') { L.flip = d > 0; k.play(L, 'pn_bent', 0.3); sfx('silence', 1, 0.8); yield 0.5; return; }      // the third: you do not know yet that you can stand up
+    L.flip = d > 0; k.play(L, 'ph_light', (t || 0.7) * 1.3); sfx('silence', 1, 0.5); sfx('hunt_breath', 1.5, 0.5); k.puff(L.x, d * 20, false); yield t || 0.7; }
   function* pressed(L, d, t) { off(L); L.flip = d > 0; k.play(L, 'ph_press', (t || 0.6) * 1.15); sfx('stone', 0.6, 0.5); sfx('clank', 0.7, 0.4); k.shake(1.5); yield t || 0.6; }
   // his beam back on his neck, and his back bends
   function* shoulder(A, q, t) { q.at = null; q.calm = true; var n = 8, i, p, x = q.x, y = q.y, a = q.a, v = q.lv, u; t = t || 0.24; k.play(A, 'idle', 0.3); for (i = 1; i <= n; i++) { u = i / n; u = u * u; p = pen().at(S, 'r'); q.x = x + (p.x - x) * u; q.y = y + (p.y - y) * u - M.sin(u * PI) * 7; q.lv = v + (1 - v) * u; q.a = a * (1 - u); yield t / n; } q.off(); sfx('clank', 0.6, 0.6); sfx('step', 0.5, 0.7); k.shake(1.2); }
@@ -148,9 +150,9 @@
     p = [q.x, q.y]; q.at = null; for (i = 1; i <= 9; i++) { u = i / 9; q.a = 2.75 * u; q.lv = 1 - u; a = hand(A, -7, 26); q.x = p[0] + (a[0] + d * HL * M.cos(q.a) * u - p[0]) * u; q.y = p[1] + (a[1] - HL * M.sin(q.a) * u - p[1]) * u; yield 0.024; }      // off his neck, over his shoulder
     k.play(L, 'thrust', 0.24, 0, 0); L.flip = d > 0; q.land = function (s) { n++; boom(s.x, 0.35 + n * 0.12, d); };
     q.at = function () { var g = fist(A); q.x = g[0] + d * HL * M.cos(q.a); q.y = g[1] - HL * M.sin(q.a); };
-    k.play(A, 'ph_flail', 0.3, 1, 2); near(1.15, x0 + d * 40); sfx('whoosh_s', 0.5); sfx('charge', 0.6, 0.5); k.go(A, x0 + d * 6, 0.24, k.eIn); far = x0 + d * (6 + 20 * sk(A)[0] + HL * 1.93 + 13);
-    for (i = 0; i <= 13; i++) { u = i / 13; q.a = 2.75 - 2.62 * u * u * (1.5 - 0.5 * u); if (i === 8) { k.play(L, 'leap', 0.08); k.hop(L, x0 + d * 62, 12, 0.13); sfx('leap', 1.4, 0.6); } if (i === 12) { k.play(L, 'leap', 0.06); k.hop(L, far, 9, 0.09); sfx('leap', 1.6, 0.5); } yield 0.019; }      // one before your feet, you jump back; one more, you jump back
-    q.a = 0.06; yield 0.03; put(L, far, 0); st.top = 'r'; boom(far - d * 13, 1, d); if (hit(c, d, K, d * 26, -230)) { k.play(L, 'slam', 0.3, 1, 4); yield 0.5; yield* shoulder(A, q); return; }
+    k.play(A, 'ph_flail', 0.3, 1, 2); near(1.15, x0 + d * 40); sfx('whoosh_s', 0.5); sfx('charge', 0.6, 0.5); k.go(A, x0 + d * 6, 0.24, k.eIn); far = x0 + d * (6 + 20 * sk(A)[0] + HL * 1.93 + 22);
+    for (i = 0; i <= 13; i++) { u = i / 13; q.a = 2.75 - 2.62 * u * u * (1.5 - 0.5 * u); if (i === 8) { k.play(L, 'leap', 0.08); k.hop(L, x0 + d * 76, 12, 0.13); sfx('leap', 1.4, 0.6); } if (i === 12) { k.play(L, 'leap', 0.06); k.hop(L, far, 9, 0.09); sfx('leap', 1.6, 0.5); } yield 0.019; }      // one before your feet, you jump back; one more, you jump back
+    q.a = 0.06; yield 0.03; put(L, far, 0); st.top = 'r'; boom(far - d * 22, 1, d); if (hit(c, d, K, d * 26, -230)) { k.play(L, 'slam', 0.3, 1, 4); yield 0.5; yield* shoulder(A, q); return; }
     k.play(A, 'ph_flail', 0.5, 3, 3); k.go(A, A.x + d * 9, 0.3, k.eOut); for (i = 0; i < 6; i++) { if (i === 2) k.play(L, o.frees ? 'ph_light' : 'ph_press', 0.9); yield 0.03; }      // the weight takes him along
     near(1.35, L.x - d * 18); yield* also(function* () { yield 0.18; q.calm = true; k.play(A, 'ph_flail', 0.2, 4, 4); k.go(A, A.x - d * 12, 0.34, k.eIO); for (var i = 1; i <= 12; i++) { var u = i / 12; q.a = 0.06 + 2.5 * u * u; if (i === 5) k.play(A, 'ph_flail', 0.2, 0, 0); if (i % 4 === 1) sfx('clank', 0.6 + i * 0.03, 0.4); yield 0.028; } yield* shoulder(A, q, 0.2); }, (o.frees ? relief : pressed)(L, d, 0.8));
   });
@@ -172,13 +174,14 @@
 
   // One palm on your chest. Nothing moves. Then the stone on your back does.
   add('S', 'onepalm', '', function* (c, A, L, d, K) {
-    var x = A.x, i, X = x + d * 41, b; near(1.35, x + d * 34); k.play(L, 'tell_F', 0.16, 0, 3); yield 0.14;
+    var x = A.x, i, X = x + d * 44, b, tuck = pen().tuck; near(1.35, x + d * 34); k.play(L, 'tell_F', 0.16, 0, 3); try { yield 0.07; tuck(8); yield 0.07; tuck(4);
     for (i = 0; i < 3; i++) { L.trail = 0.16; k.play(L, 'dash', 0.1); k.go(L, X + d * [2, 30, 4][i], 0.1, k.eOut); sfx('whoosh_f', 1.2 + i * 0.2, 0.6); k.puff(L.x, d * 40, false); yield 0.1; if (i < 2) { k.play(L, i ? 'thrust' : 'strike', 0.1, 0, 1); yield 0.07; } }      // you are here, you are there. He does not look
     k.play(L, 'thrust', 0.2, 0, 1); k.cut(A, 'ph_palm', 0.08); yield 0.08; k.halt(L); L.x = L.px = X; k.play(L, 'sway', 0.4, 1, 1); st.top = 'r'; sfx('tick_low', 0.6); sfx('silence', 1, 0.8); jump(1.62, x + d * 26); k.play(A, 'ph_palm', 0.5, 2, 2); k.ts(0.5); yield 0.24; sfx('hunt_heart', 0.7, 0.7); yield 0.1; k.ts(1);
     k.play(A, 'ph_palm', 0.1, 3, 3); b = X + d * 16; k.line(b, -26, b + d * 90, -24, 5, 0.2, 23, 23); k.line(b, -17, b + d * 60, -14, 2, 0.16, 23, 23); k.ring(b, -24, 40, 1, 0.22, 23, 4); jump(1.1, X + d * 14); near(1.1, X + d * 14); sfx('shove', 0.5); sfx('door_burst', 1.4, 0.6);
     if (hit(c, d, K, d * 90, -170)) { k.play(L, 'kneel', 0.4); yield 0.4; k.play(A, 'ph_palm', 0.3, 4, 4); yield 0.3; return; }
     if (o.frees) { k.halt(L); L.x = L.px = X; k.play(L, 'sway', 0.4, 1, 1); H.stone(S, b, -24, 14, d); yield 0.3; k.play(A, 'ph_palm', 0.4, 4, 4); L.flip = d < 0; k.play(L, 'ph_light', 0.7, 0, 1); yield 0.42; L.flip = d > 0; near(1.45, x + d * 24); yield* relief(L, d, 0.5); loose(0); }      // it went through you. You look round after it
     else { k.play(L, 'skid'); L.skid = 0.7; k.go(L, X + d * 48, 0.62, k.eOut); for (i = 0; i < 6; i++) { k.spark(L.x - d * 6, -1, 4, d > 0 ? PI + 0.5 : -0.5, 0.8, 180, 23, 21); if (i % 2 === 0) { sfx('stone', 1 + i * 0.08, 0.5); k.kick(0, 3); } yield 0.1; } k.play(A, 'ph_palm', 0.4, 4, 4); yield* pressed(L, d, 0.66); }      // it stays in you, all the way down
+    } finally { tuck(); }
   });
 
   // ================================================================ G: his Guard beats your Strike
@@ -234,7 +237,16 @@
   add('F', 'withoutit', 'h', function* (c, A, L, d, K) {
     var q = rig('r', d), up0 = o.yokeUpRT, x0 = A.x, b = { on: false, y: 34, k: 1 }, i, u, X, s = [], got = null; near(1.25, x0 + d * 32);
     // the sackcloth: a back, and nothing in it
-    S.fx.back.push(function (g, ox, fy) { if (!b.on) return; var j, w, h = b.y, m = GR.stain.HUES[0], v = GR.beat() % 3, x = x0 - ox; for (j = 0; j < h; j += 0.5) { u = j / h; w = (6 + 13 * M.sqrt(u) + (GR.h(j | 0, v, 3) - 0.5) * 2) * (1 + (1 - b.k) * 0.8); fill(g, m[0], x - w * 0.8 + d * 5 * (1 - u), fy - h + j, w * 1.6, 0.5); if (GR.h(j | 0, v, 8) > 0.45 && j > 3) fill(g, m[2], x - w * 0.5 + (j * 0.3 % 7), fy - h + j, 3, 0.5); if (j > 5 && GR.h(j | 0, v, 6) > 0.4) fill(g, m[4], x - w * 0.8 + d * 5 * (1 - u) + 1, fy - h + j, 1, 0.5); } });
+    //   a hump, a hood that hangs forward as his head does, long torn tongues below: one could take it for him
+    S.fx.back.push(function (g, ox, fy) {
+      if (!b.on) return; var j, i, f0, f1, w, n, H0 = b.y, m = GR.stain.HUES[0], v = GR.beat() % 3, x = x0 - ox, sway = M.sin(T * 2.2) * 1.2; function bar(c, a, z, y) { if (z > a) fill(g, c, d > 0 ? x + a : x - z, y, z - a, 0.5); }
+      for (j = 0; j < H0; j += 0.5) {
+        u = j / H0; n = (GR.h(j | 0, v, 3) - 0.5) * 1.6; f0 = u < 0.3 ? -4 - 8 * M.sqrt(u / 0.3) : -12 + 3 * M.sin((u - 0.3) * 4) + sway * u; f1 = u < 0.2 ? 3 + 9 * M.sqrt(u / 0.2) : u < 0.5 ? 12 - 8 * (u - 0.2) / 0.3 : 4 + 4 * (u - 0.5) + sway * u;
+        if (u < 0.74) bar(m[0], f0 + n, f1 + n * 0.6, fy - H0 + j); else for (i = 0; i < 5; i++) { w = (f1 - f0) / 5; if (u > 0.78 + 0.22 * GR.h(i, 5, 9)) continue; bar(m[0], f0 + i * w + (u - 0.74) * 8 * (GR.h(i, 6, 9) - 0.3), f0 + (i + 1) * w - (u - 0.74) * 9, fy - H0 + j); }
+        w = (u - 0.4) / 0.2; if (M.abs(w) < 1) { w = M.sqrt(1 - w * w) * 6.4; bar(m[0], 13 - w, 13 + w * 0.8, fy - H0 + j); if (M.abs(u - 0.42) < 0.09) bar(m[2], 14.5, 14.5 + w * 0.4, fy - H0 + j); }      // the hood, and nothing in it
+        if (j > 3 && GR.h(j | 0, v, 8) > 0.5) bar(m[3], f0 + 2 + (j * 0.7 % 9), f0 + 4 + (j * 0.7 % 9), fy - H0 + j); if (j > 4 && GR.h(j | 0, v, 6) > 0.35) bar(m[4], f0 + 1, f0 + 2, fy - H0 + j);
+      }
+    });
     k.play(L, 'guard', 0.24, 0, 2); q.on(); q.at = function () { q.x = x0 + d * 4; q.y = -b.y - 1; q.a = -0.12; }; k.play(A, 'ph_slip', 0.3); b.y = 36; b.on = true; sfx('curtain', 0.7, 0.6); sfx('clank', 0.8, 0.5); o.yokeUpRT = 0; yield 0.22;
     A.trail = 0.5; X = L.x + d * 34; k.play(A, 'air', 0.3); A.airborne = true; k.hop(A, X, 74, 0.4); sfx('leap', 0.7, 0.6); st.top = 'p'; loose(1); near(1.05, (x0 + X) / 2); yield 0.4; off(A); A.flip = d > 0; k.play(A, 'crouchland', 0.16, 1, 2); k.puff(X, 0, false); yield 0.12;      // over your head. You watch the beam
     A.flip = d > 0; k.play(A, 'ph_tall', 0.4); sfx('hunt_silence', 1, 0.5); k.play(L, 'stalk'); k.go(L, L.x - d * 5, 0.3, k.eLin); yield 0.42; k.cut(L, 'thrust', 0.08); yield 0.08; b.k = 0; for (i = 0; i < 4; i++) { b.y = 36 - i * i * 2.4; q.y = -b.y; yield 0.022; } b.on = false; q.at = function () { q.x = x0; q.y = -5; q.a = -0.03; }; q.kick(0, 200); sfx('curtain', 1.3); boom(x0, 0.4, d); k.play(L, 'guard', 0.2, 0, 1); yield 0.16;
@@ -264,64 +276,90 @@
 
   // His knees go. He lies there under it. You let your guard down and hold out a hand.
   add('F', 'helpinghand', 'h', function* (c, A, L, d, K) {
-    var q = rig('r', d), dy = 23, dx = 1, i, u, x0 = A.x, X; near(1.25, x0 + d * 30); k.play(L, 'guard', 0.24, 0, 2); q.on(); q.at = function () { var p = hand(A, dx, dy); q.x = p[0]; q.y = p[1]; };
-    k.play(A, 'ph_break', 0.8); sfx('step', 0.5); for (i = 1; i <= 14; i++) { u = i / 14; dy = 23 - 12.5 * u * u; dx = 1 + 6 * u; q.a = -0.16 * u; if (i === 4) sfx('step', 0.4, 0.8); if (i === 9) { boom(x0 + d * 22, 0.5, d); } yield 0.033; } sfx('hunt_breath', 0.7, 0.7); near(1.55, x0 + d * 32); yield 0.22;
-    X = x0 + d * 41; k.play(L, 'stand', 0.2); yield 0.16; k.play(L, 'walk'); k.go(L, X, 0.3, k.eLin); yield 0.24; k.play(L, 'ph_help', 0.3, 0, 1); sfx('silence', 1, 0.6); yield 0.36;      // it is quite still
-    A.t = 0; k.play(A, 'ph_ram', 0.1, 0, 0); sfx('clank', 1.2, 0.5); st.top = 'r'; yield 0.09; k.cut(A, 'ph_ram', 0.07); sfx('whoosh_s', 0.6); for (i = 1; i <= 4; i++) { u = i / 4; q.a = -0.16 + 1.1 * u; dy = 10.5 + 16 * u; dx = 7 + 2 * u; yield 0.018; }
-    loose(1); cam.fast = 9; k.play(A, 'ph_ram', 0.3, 2, 3); q.a = 1.2; dy = 33; k.line(X, -10, X, -120, 4, 0.18, 23, 23); i = hit(c, d, K, d * 60, -200); sfx('shove', 0.6); k.play(L, 'launch', 0.3); L.airborne = true; k.lift(L, -84, 0.34, k.eOut); k.go(L, X + d * 22, 0.8, k.eLin); yield 0.3; k.play(L, 'undone', 0.3, 0, 1); yield 0.08;      // the end of the beam, under your ribs
+    var q = rig('r', d), dy = 23, dx = 1, i, u, x0 = A.x, X, sw = null; near(1.2, x0 + d * 34);
+    S.fx.back.push(function (g, ox, fy) { if (!sw) return; for (var j = 0; j < 19; j++) { var x = sw + d * j - ox, y = fy - 1.5 + pen().level(d * (j - 9)); fill(g, INK, x - 1, y - 1, 3, 3.5); fill(g, j < 5 ? INK : BONE[5], x, y, 1.5, 1); } });
+    k.play(L, 'guard', 0.24, 0, 2); q.on(); q.at = function () { var p = hand(A, dx, dy); q.x = p[0]; q.y = p[1]; };
+    k.play(A, 'ph_break', 0.8); sfx('step', 0.5); for (i = 1; i <= 14; i++) { u = i / 14; dy = 23 - 12.5 * u * u; dx = 1 + 6 * u; q.a = -0.16 * u; if (i === 4) sfx('step', 0.4, 0.8); if (i === 9) { boom(x0 + d * 22, 0.5, d); } yield 0.033; } sfx('hunt_breath', 0.7, 0.7); near(1.3, x0 + d * 32); yield 0.22;
+    X = x0 + d * 62; k.play(L, 'stand', 0.2); yield 0.16; k.play(L, 'walk'); k.go(L, X, 0.3, k.eLin); yield 0.28; k.play(L, 'ph_bare', 0.3, 0, 0); yield 0.17; sw = X + d * 2; sfx('clank', 1.5, 0.35); k.play(L, 'ph_bare', 0.16, 1, 1); yield 0.13; k.play(L, 'ph_bare', 0.6, 2, 2); sfx('silence', 1, 0.6); yield 0.5;      // it is quite still
+    A.t = 0; k.play(A, 'ph_ram', 0.1, 0, 0); sfx('clank', 1.2, 0.5); st.top = 'r'; yield 0.09; k.cut(A, 'ph_ram', 0.07); k.go(A, x0 + d * 19, 0.09, k.eOut); sfx('whoosh_s', 0.6); for (i = 1; i <= 4; i++) { u = i / 4; q.a = -0.16 + 1.1 * u; dy = 10.5 + 16 * u; dx = 7 + 2 * u; yield 0.018; }
+    loose(1); cam.fast = 9; k.play(A, 'ph_ram', 0.3, 2, 3); q.a = 1.2; dy = 33; k.line(X, -10, X, -120, 4, 0.18, 23, 23); L.trail = 0; i = hit(c, d, K, d * 60, -200); sfx('shove', 0.6); k.play(L, 'launch', 0.3); L.airborne = true; k.lift(L, -58, 0.34, k.eOut); k.go(L, X + d * 18, 0.8, k.eLin); yield 0.3; k.play(L, 'undone', 0.3, 0, 1); yield 0.08;      // the end of the beam, under your ribs
     if (i) { k.play(L, 'fall', 0.4); k.lift(L, 0, 0.42, k.eIO); yield 0.42; k.play(L, 'slam', 0.3, 1, 4); thud(L, 1); yield 0.3; yield* shoulder(A, q); return; }
     function* back() { for (var i = 1; i <= 10; i++) { q.a = 1.2 * (1 - i / 10); dy = 33 - i; dx = 9 - 0.8 * i; yield 0.03; } yield* shoulder(A, q, 0.2); k.play(A, 'ph_break', 0.3, 0, 0); sfx('step', 0.45, 0.8); yield 0.3; k.play(A, 'idle', 0.24); }
-    yield* also(back, (function* () { if (o.frees) { k.play(L, 'flip', 0.34, 2, 5); k.lift(L, 0, 0.36, k.eIn); yield 0.36; thud(L, 0.4); k.play(L, 'crouchland', 0.2, 1, 2); yield 0.18; yield* relief(L, d, 0.66); } else { k.play(L, 'fall', 0.26); k.lift(L, 0, 0.28, k.eIn); yield 0.28; k.play(L, 'ph_yank', 0.4, 1, 2); thud(L, 1); boom(L.x, 0.5, d); yield 0.34; yield* pressed(L, d, 0.66); } })());
+    yield* also(back, (function* () { if (o.frees) { k.play(L, 'flip', 0.34, 2, 5); k.lift(L, 0, 0.36, k.eIn); yield 0.36; sw = null; thud(L, 0.4); k.play(L, 'crouchland', 0.2, 1, 2); yield 0.18; yield* relief(L, d, 0.66); } else { k.play(L, 'fall', 0.3); k.lift(L, -30, 0.15, k.eIn); yield 0.15; k.lift(L, 0, 0.13, k.eLin); yield 0.13; sw = null; k.play(L, 'ph_yank', 0.4, 1, 2); thud(L, 1); boom(L.x, 0.5, d); yield 0.34; yield* pressed(L, d, 0.66); } })());
   });
 
   // ================================================================ coming up
   // Black. Something is dragged. He comes up the stair from below, past you, and does not look. What he dragged behind him he leaves on your step: it is yours.
   function* enter(s) {
-    lend(s); var P = s.P, V = s.V, tick = st.tick, b0 = st.behind, f0 = st.front, xp = s.mid - 33, xv = s.mid + 33, q = rig('p', 1), D = { on: true, lit: s.mid - 118, x: 0 }, i, n, u, rope = true, TW = 24;
+    lend(s); var P = s.P, V = s.V, tick = st.tick, b0 = st.behind, f0 = st.front, xp = s.mid - 33, xv = s.mid + 33, q = rig('p', 1), li = s.mid - 128, i, n, u, rope = true, TW = 24;
     st.tick = function (dt) { if (tick) tick(dt); dt *= R.Engine.timeScale; T += dt; P.drift = V.drift = 0; for (var i = 0; i < RG.length; i++) RG[i].step(dt); };
     st.behind = function (g, ox, fy, h) { if (b0) b0(g, ox, fy, h); draw(0)(g, ox, fy); if (rope) { var p = hand(V, -9, 14), e = q.end(1); links(g, p[0] - ox, fy + p[1], e[0] - ox, fy + e[1], 4); } };
-    st.front = function (g, ox, fy, h) { draw(1)(g, ox, fy); if (D.on) { var j, v = GR.beat() % 3; for (j = 0; j < 7; j++) if (D.lit - ox < 190) fill(g, INK, D.lit - ox + GR.h(j, v, 4) * 7, j * 110, 400, 110); for (j = 0; j < 60; j++) fill(g, INK, D.lit - ox - GR.h(j, v, 6) * 8, GR.h(j, 2, 6) * 700, 10, 3); } if (f0) f0(g, ox, fy, h); };
+    st.front = function (g, ox, fy, h) { draw(1)(g, ox, fy); if (f0) f0(g, ox, fy, h); };
+    // the light climbs with him: at each of his footfalls one more whole step is there
+    function light(n) { li += n; o.lit = li; sfx('tick_low', 0.7 + (li - s.mid) * 0.002, 0.35); }
     try {
-      P.free = V.free = true; put(P, xp); P.flip = true; k.play(P, 'stand'); put(V, xp - 120); V.flip = false; st.top = 'p'; k.play(V, 'ph_haul'); q.back = true; q.at = function () { q.x = V.x - 46; q.y = -4; q.a = 0.02; }; q.on(); jump(1.05, xp - 6);
-      yield 0.3; sfx('stone', 0.5, 0.5); sfx('clank', 0.5, 0.3); yield 0.5; sfx('step', 0.4, 0.8); D.lit += TW; yield 0.3;
+      o.lit = li; P.free = V.free = true; put(P, xp); P.flip = true; k.play(P, 'stand'); put(V, xp - 120); V.flip = false; st.top = 'p'; k.play(V, 'ph_haul'); q.back = true; q.at = function () { q.x = V.x - 46; q.y = -4; q.a = 0.02; }; q.on(); jump(1.05, xp - 6);
+      yield 0.3; sfx('stone', 0.5, 0.5); sfx('clank', 0.5, 0.3); yield 0.5; sfx('step', 0.4, 0.8); light(TW); yield 0.3;
       for (n = 0; n < 8; n++) {                                                  // a step, and what is behind him; and one more step of the stair is there
-        k.go(V, V.x + 19, 0.34, k.eIO); sfx('step', 0.45 + (n & 1) * 0.06, 0.9); if (n < 5) k.shake(0.8 + n * 0.2); D.lit += TW + (n > 3 ? 10 : 0); if (n === 4) { k.play(P, 'guard', 0.3, 0, 0); near(1.2, xp + 6); } yield 0.18; sfx('stone', 0.5 + (n & 1) * 0.08, 0.6); sfx('clank', 0.55, 0.35); H.stone(s, q.x, -1, 2, -1); if (n === 6) { P.flip = false; k.play(P, 'stand'); } yield 0.2;      // he is as near as that, and it is only his back
+        k.go(V, V.x + 19, 0.34, k.eIO); sfx('step', 0.45 + (n & 1) * 0.06, 0.9); if (n < 5) k.shake(0.8 + n * 0.2); light(TW); V.deep = true; k.lift(V, V.x > xp - 62 ? -11 : 0, 0.3, k.eIO); if (n === 4) { k.play(P, 'guard', 0.3, 0, 0); near(1.12, xp + 6); } yield 0.18; sfx('stone', 0.5 + (n & 1) * 0.08, 0.6); sfx('clank', 0.55, 0.35); H.stone(s, q.x, -1, 2, -1); if (n === 6) { P.flip = false; k.play(P, 'stand'); } yield 0.2;      // he is as near as that, and it is only his back
       }
-      rope = false; q.at = null; sfx('clank', 0.9, 0.8); boom(q.x + 20, 0.3, -1); D.on = false; near(1.15, s.mid); for (n = 0; n < 3; n++) { k.go(V, V.x + (xv + 4 - V.x) / (3 - n), 0.3, k.eIO); sfx('step', 0.5 + (n & 1) * 0.05, 0.8); if (n === 0) { k.play(P, 'dash', 0.1); P.flip = q.x < P.x; k.go(P, q.x + (q.x < P.x ? 14 : -14), 0.4, k.eIO); } if (n === 1) k.play(P, 'ph_don', 0.5, 0, 0); yield 0.31; }
-      V.flip = true; k.play(V, 'idle', 0.3); sfx('silence', 1, 0.6); near(1.5, s.mid - 10); yield 0.35;      // now he looks
+      rope = false; q.at = null; sfx('clank', 0.9, 0.8); boom(q.x + 20, 0.3, -1); near(1.12, s.mid); k.lift(V, 0, 0.5, k.eIO); for (n = 0; n < 3; n++) { light(34); k.go(V, V.x + (xv + 4 - V.x) / (3 - n), 0.3, k.eIO); sfx('step', 0.5 + (n & 1) * 0.05, 0.8); if (n === 0) { k.play(P, 'dash', 0.1); P.flip = q.x < P.x; k.go(P, q.x + (q.x < P.x ? 14 : -14), 0.4, k.eIO); } if (n === 1) k.play(P, 'ph_don', 0.5, 0, 0); yield 0.31; }
+      V.flip = true; k.play(V, 'idle', 0.3); sfx('silence', 1, 0.6); for (i = 0; i < 4; i++) { light(38); yield 0.07; } o.lit = 999; yield 0.1;      // now he looks
       k.play(P, 'ph_don', 0.7, 0, 2); P.flip = false; q.back = false; n = q.x; k.go(P, xp, 0.5, k.eIO); for (i = 1; i <= 18; i++) { u = i / 18; u = u * u * (3 - 2 * u); q.x += (P.x - q.x) * 0.2; q.y = -4 - 27 * u; if (i % 6 === 2) sfx('clank', 0.6 + u * 0.4, 0.6); yield 0.036; }      // three stones. They come up one after the other
       k.play(P, 'ph_don', 0.3, 3, 3); q.y = -20; q.kick(0, 200); sfx('land', 0.5); sfx('hunt_step', 0.7, 0.8); k.shake(4); k.kick(0, 6); k.puff(P.x - 8, -60, true); k.puff(P.x + 8, 60, true); yield 0.44;
       q.off(); k.play(P, 'rise', 0.5, 1, 3); sfx('clank', 0.6, 0.5); loose(1); yield 0.36; k.play(P, 'idle', 0.2); sfx('clang', 0.6, 0.5); sfx('big_bell', 0.5, 0.4); yield 0.5;
     } finally {
-      o.yokeHide = null; RG = []; st.tick = tick; st.behind = b0 || null; st.front = f0 || null; P.free = V.free = false; put(P, xp); put(V, xv); P.flip = false; V.flip = true; k.play(P, 'idle'); k.play(V, 'idle'); cam.hold = null; cam.zf = 0; cam.fast = 6;
+      o.yokeHide = null; o.lit = 999; V.deep = false; RG = []; st.tick = tick; st.behind = b0 || null; st.front = f0 || null; P.free = V.free = false; put(P, xp); put(V, xv); P.flip = false; V.flip = true; k.play(P, 'idle'); k.play(V, 'idle'); cam.hold = null; cam.zf = 0; cam.fast = 6;
     }
   }
 
   // ================================================================ how you lose
+  // the whole stair, from below and far away: treads from edge to edge, eleven rows deep down here, two up there, and then nothing
+  var FAR = {}, TR = [];
+  function stairs(v, HH) {
+    var K = GR.kit, k = v + ':' + HH, y0 = HH * 0.97, s = 13, i; if (FAR[k]) return FAR[k]; TR = []; s = 21; for (; y0 > HH * 0.1; ) { TR.push(y0); y0 -= s; s = M.max(2.6, s * 0.945); } TR.push(y0);
+    return (FAR[k] = K.sheet(180, HH, function (x, y) {
+      var a = y + (x - 90) * 0.16 + 2.4 * (K.big(x, y * 0.3, 30) - 0.5), i = 0, u, q, n = K.st((x + v * 31) & 127, y * 2 + v * 17), f = K.fl(x + v * 17, y), e; while (i < TR.length && TR[i] > a) i++; if (!i || i >= TR.length) return 0;
+      q = i / TR.length; u = (TR[i - 1] - a) / (TR[i - 1] - TR[i]); e = q * 1.25 + M.abs(x - 78) / 90 * 0.35 + (K.big(x, i * 9, 22) - 0.5) * 0.3; if (u < 0.36) return n > 0.82 && q < 0.5 ? 1 : 0; if (e > 1.12) return n > 0.8 ? 1 : 0;
+      return e > 0.7 && n < e * 0.5 ? (e > 0.8 ? 1 : 3) : e > 0.95 ? 2 : e > 0.75 ? 3 : e > 0.52 ? 4 : n < 0.05 ? 4 : f > 0.75 || u < 0.5 ? 6 : 5;
+    }));
+  }
+  function stepY(i, x) { i = M.min(TR.length - 1, i | 0); return M.round(TR[i] + (TR[i - 1] - TR[i]) * 0.3 - (x - 90) * 0.16); }      // on the edge of tread i
   function* lost(s) {
-    lend(s); var P = s.P, V = s.V, tick = st.tick, b0 = st.behind, f0 = st.front, end = o.end, N = R.Scenes.nfight, me = {}, q, i, u, x, n, D = { x: 1e4 };
+    lend(s); var P = s.P, V = s.V, tick = st.tick, b0 = st.behind, f0 = st.front, end = o.end, N = R.Scenes.nfight, me = {}, q, i, u, x, n, far = null;
+    if (end === 'penance') for (i = 0; i < 3; i++) stairs(i, R.Engine.H);
+    // from very far: the stair is the whole picture, and somebody on it
+    function speck(g, x, y, z, tall, step) {
+      var w = [], i; function b(c, a, t, ww, hh) { w.push([c, M.round(x + a * z), M.round(y - t * z), M.max(1, M.round(ww * z)), M.max(1, M.round(hh * z))]); }
+      if (tall) { b(INK, -3, 8, 2, 8); b(INK, step ? 2 : 0, 8, 2, 8); b(INK, -3, 17, 6, 10); b(INK, -2, 22, 5, 5); b(Q.cloth[3], 2, 16, 6, 2); }
+      else { b(INK, -5, 5, 3, 5); b(INK, step ? 4 : 2, 5, 3, 5); b(INK, -5, 13, 10, 9); b(Q.wood[3], -4, 12, 7, 6); b(Q.wood[4], 0, 17, 7, 7); b(INK, 4, 15, 3, 4); b(INK, -15, 21, 30, 2.4); b(INK, -13, 25, 26, 2.4); [-14, 13].forEach(function (a) { b(INK, a, 19, 1, 5); b(INK, a - 2, 15, 5, 5); }); }
+      for (i = 0; i < w.length; i++) fill(g, BONE[5], w[i][1] - 2, w[i][2] - 2, w[i][3] + 4, w[i][4] + (w[i][2] + w[i][4] > y - 3 ? 1 : 4)); for (i = 0; i < w.length; i++) fill(g, w[i][0], w[i][1], w[i][2], w[i][3], w[i][4]);
+    }
+    function afar(g) { var z = far; g.drawImage(stairs(GR.beat() % 3, R.Engine.H).get(0), 0, 0); if (z.h > 0) speck(g, z.hx, z.hy, 1.35 * z.h, true, z.n & 1); speck(g, z.x, z.y, 1.35, false, z.s); }
     st.lostBy = me; st.tick = function (dt) { if (st.lostBy !== me) { st.tick = tick; return; } if (tick) tick(dt); dt *= R.Engine.timeScale; T += dt; P.drift = V.drift = 0; for (var i = 0; i < RG.length; i++) RG[i].step(dt); };
     function gone() { return R.Scenes.nfight && R.Scenes.nfight.stage !== s || st.lostBy !== me; }      // another fight has begun on this stage
     st.behind = function (g, ox, fy, h) { if (gone()) { st.behind = b0 || null; return; } if (b0) b0(g, ox, fy, h); draw(0)(g, ox, fy); };
-    st.front = function (g, ox, fy, h) { if (gone()) { st.front = f0 || null; return; } draw(1)(g, ox, fy); if (f0) f0(g, ox, fy, h); };
+    st.front = function (g, ox, fy, h) { if (gone()) { st.front = f0 || null; return; } draw(1)(g, ox, fy); if (f0) f0(g, ox, fy, h); if (far) afar(g); };
     if (R.Art.hit7) R.Art.hit7.clear(); if (N) { N.hud = false; N.line = null; } P.free = V.free = true; k.ts(1); off(P); off(V); P.hidden = V.hidden = false; P.flip = false; V.flip = true;
     if (end === 'penance') {
       // You gave him the third. He stands up. He is not cruel: he lays his beam on yours. Then he goes, and does not turn round
+      x = M.max(V.x, 92); if (P.x > x - 44) { near(1.2, x - 18); P.flip = P.x > x - 52; k.play(P, 'dash', 0.12); k.hop(P, x - 52, 24, 0.5); if (V.x < x) { k.play(V, 'stagger', 0.4); k.go(V, x, 0.4, k.eOut); } yield 0.52; put(P, x - 52); P.flip = false; k.play(P, 'crouchland', 0.2, 1, 2); sfx('land', 0.8, 0.6); yield 0.22; }      // you are above him: down past him first
       o.yokeUpRT = 0; o.yokeR = { S: false, G: false, F: false }; q = rig('r', -1); q.st = []; x = V.x; q.x = x - 6; q.y = -34; q.on(); near(1.45, x - 16); k.play(V, 'ph_break', 0.3, 1, 1); k.play(P, 'ph_load'); st.top = 'r'; for (i = 1; i <= 7; i++) { q.y = -34 + 30 * i * i / 49; yield 0.03; } boom(x, 0.5, -1); sfx('clank', 0.5, 0.8); k.shake(3); yield 0.2; sfx('silence', 1, 1); yield 0.4;
       k.play(V, 'ph_tall', 2.4, 0, 1); near(1.15, x - 20); cam.fast = 2; sfx('hunt_breath', 0.6, 0.6); sfx('bell_far', 0.5, 0.5); for (i = 1; i <= 15; i++) { o.tallR = 0.7 * i / 15; yield 0.1; }                            // for the first time
       V.flip = true; k.play(V, 'ph_hoist', 0.5, 0, 1); yield 0.2; sfx('clank', 1.2, 0.5); for (i = 1; i <= 9; i++) { u = i / 9; q.x += (V.x - 4 - q.x) * 0.3; q.y = -4 - 46 * u; yield 0.03; } q.at = function () { var p = hand(V, 12, 29); q.x = p[0]; q.y = p[1]; };      // it weighs nothing now
       k.play(V, 'walk'); n = P.x + 30; k.go(V, n, M.abs(V.x - n) / 50, k.eLin); near(1.4, P.x + 12); cam.fast = 4; yield M.abs(V.x - n) / 50; k.play(V, 'ph_give', 0.8, 0, 2); q.at = null; for (i = 1; i <= 16; i++) { u = i / 16; q.x += (P.x + 2 - q.x) * 0.22; q.y = -47 + 20 * u * u; yield 0.03; }
       sfx('hunt_step', 0.6); sfx('clank', 0.5, 0.9); sfx('stone', 0.5, 0.6); k.shake(4); k.kick(0, 6); q.at = function () { q.x = P.x + 4; q.y = -23 - (P.clip === 'ph_climb' ? 1 : 0); }; k.play(P, 'ph_press', 0.9, 0, 2); q.at = function () { q.x = P.x + 4; q.y = P.clip === 'ph_press' && P.t < 420 ? -18 : -24; }; yield 0.8; k.play(P, 'ph_load'); yield 0.5;
-      st.top = 'p'; V.flip = false; k.play(V, 'walk'); k.go(V, V.x + 20, 0.4, k.eIn); yield 0.4; k.play(V, 'pe_two'); near(1, P.x + 44); cam.fast = 2; for (n = 0; n < 7; n++) { k.hop(V, V.x + 21 + n * 2, 9, 0.24, 0); sfx('step', 1.1 + n * 0.05, 0.8 - n * 0.09); yield 0.25; if (V.clip !== 'pe_two') k.play(V, 'pe_two'); } V.hidden = true;      // two steps at a time, into the black
-      for (n = 0; n < 4; n++) { sfx('step', 1.5 + n * 0.05, 0.12 - n * 0.025); yield 0.14; } near(1, P.x + 30); for (i = 1; i <= 10; i++) { o.slope = 34 + i; yield 0.05; }
-      k.play(P, 'ph_climb', 0); for (n = 0; n < 3; n++) { k.go(P, P.x + 9, 0.55, k.eIO); sfx('step', 0.5, 0.6); yield 0.3; sfx('clank', 0.5, 0.4); sfx('stone', 0.6, 0.3); yield 0.42; } k.play(P, 'ph_load'); yield 0.6;      // one step. And one
+      st.top = 'p'; V.flip = false; k.play(V, 'walk'); k.go(V, V.x + 20, 0.4, k.eIn); yield 0.4; k.play(V, 'pe_two'); near(1, P.x + 44); cam.fast = 2; for (n = 0; n < 4; n++) { k.hop(V, V.x + 21 + n * 2, 9, 0.24, 0); sfx('step', 1.1 + n * 0.05, 0.8 - n * 0.09); yield 0.25; if (V.clip !== 'pe_two') k.play(V, 'pe_two'); }      // two steps at a time, into the black
+      // and from far away: that was one stair. He is up there already. You take one step. And one
+      x = R.Engine.H; far = { x: 66, y: stepY(7, 66), hx: 96, n: 11, h: 1, s: 0 }; far.hy = stepY(far.n, 96); V.hidden = true; k.play(P, 'ph_load'); sfx('bell_far', 0.4, 0.8); sfx('gust', 0.5, 0.4); yield 0.45;
+      for (n = 0; n < 14; n++) { far.n += n < 9 ? 1 : 2; far.hx += 1.6; far.hy = stepY(far.n, far.hx); far.h = M.max(0.2, 1 - (far.n - 11) * 0.045); if (far.n > TR.length * 0.86) far.h = 0; sfx('step', 1.4 + n * 0.03, 0.4 - n * 0.026); if (n === 4 || n === 8 || n === 12) { far.s ^= 1; far.x += 2; far.y = stepY(7 + (n >> 2), far.x); sfx('step', 0.5, 0.7); sfx('clank', 0.5, 0.5); sfx('stone', 0.6, 0.35); } yield 0.16; } yield 0.7;
     } else {
       var see = function (z, x) { if (P.x < 36) z = M.min(z, 1.2); near(z, M.max(x, 180 - 170 / z)); };      // down there the painted stair ends: do not show it
       // Down under your own stones. He comes, and sits down on the step beside you, and waits
       if (P.clip !== 'slam' && P.clip !== 'ph_yank') { k.play(P, 'ph_press', 0.3, 0, 0); yield 0.2; } P.flip = false; k.play(P, 'ph_crush'); st.top = 'r'; see(1.3, P.x + 16); sfx('land', 0.5); sfx('stone', 0.5, 0.8); sfx('clank', 0.5); k.shake(4); k.kick(0, 5); yield 0.5; sfx('silence', 1, 0.7); yield 0.4;
-      x = P.x + 40; if (V.x > x + 62) V.x = V.px = x + 62; u = M.max(0.7, M.abs(V.x - x) / 28); V.flip = x < V.x; k.play(V, 'ph_haul'); k.go(V, x, u, k.eLin); for (i = 0; i < M.round(u / 0.44); i++) { sfx('step', 0.5 + (i & 1) * 0.05, 0.7); sfx('clank', 0.5, 0.3); yield 0.44; } yield 0.1; V.flip = true; k.halt(V);
-      see(1.55, P.x + 22); cam.fast = 1.6; k.play(V, 'ph_sit', 0.4, 0, 1); yield 0.3; boom(V.x, 0.4, -1); yield 0.16; k.play(V, 'ph_beside'); yield 1.4; sfx('hunt_breath', 0.6, 0.4); yield 1.1;      // he looks up the stair, and at you, and up
-      k.play(P, 'ph_press', 1.6, 1, 2); sfx('clank', 0.7, 0.5); yield 0.8; sfx('stone', 0.6, 0.6); k.play(P, 'ph_crush'); k.shake(2); k.puff(P.x, -20, true); yield 0.5; see(1, P.x + 26); cam.fast = 1.2; yield 1.7;      // you try. He waits
+      pen().tuck(5); x = P.x + 47; if (V.x > x + 62) V.x = V.px = x + 62; u = M.max(0.7, M.abs(V.x - x) / 28); V.flip = x < V.x; k.play(V, 'ph_haul'); k.go(V, x, u, k.eLin); for (i = 0; i < M.round(u / 0.44); i++) { sfx('step', 0.5 + (i & 1) * 0.05, 0.7); sfx('clank', 0.5, 0.3); yield 0.44; } yield 0.1; V.flip = true; k.halt(V);
+      see(1.55, P.x + 22); cam.fast = 1.6; k.play(V, 'ph_sit', 0.4, 0, 1); yield 0.3; boom(V.x, 0.4, -1); yield 0.16; k.play(V, 'ph_beside'); yield 0.8; sfx('hunt_breath', 0.6, 0.4); yield 0.5;      // he looks up the stair, and at you, and up
+      k.play(P, 'ph_press', 1.6, 1, 2); sfx('clank', 0.7, 0.5); yield 0.8; sfx('stone', 0.6, 0.6); k.play(P, 'ph_crush'); k.shake(2); k.puff(P.x, -20, true); yield 0.5; see(1, P.x + 26); cam.fast = 1.2; yield 1.2;      // you try. He waits
     }
   }
   F.on(ID, { enter: enter, lost: lost });

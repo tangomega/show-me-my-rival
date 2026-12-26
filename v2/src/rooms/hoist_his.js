@@ -20,8 +20,12 @@
   // like a spider on the iron over your head: knees higher than his shoulders. Then both hooks wide round the strands, and shut: shears
   clip('hh_perch', [300, 300], { loop: true, fast: 0.08 }, [
     { h: [-3, 7], n: [3, 16], b: -1.6, f: [8, 0], g: [-9, 0], k: [1, -1], a: [16, 17], s: 100, o: [-8, 18], u: [120], r: -30 }, { h: [-3, 6.6], n: [3, 15.4], b: -1.8, f: [8, 0], g: [-9, 0], k: [1, -1], a: [16, 16], s: 104, o: [-8, 17], u: [124], r: -36 }]);
-  clip('hh_shears', [130, 60, 420], { contact: 1, snap: [0.7, 0, 0], fast: 0.03, quiet: false }, [
-    { h: [-6, 10], n: [-4, 21], b: 1.8, f: [8, 0], g: [-9, 0], k: [1, -1], a: [5, 38], s: 70, o: [-18, 30], u: [150], r: 0 }, { h: [-4, 8], n: [2, 17], b: -1.8, f: [8, 0], g: [-9, 0], k: [1, -1], a: [19, 11], s: -30, o: [18, 24], u: [30], r: -16 }, { h: [-4, 8], n: [1, 17], b: -1.6, f: [8, 0], g: [-9, 0], k: [1, -1], a: [16, 8], s: -50, o: [15, 27], u: [50], r: -20 }]);
+  // beside the rope, one foot on the end of the iron, one on the chain: all of him outside, only the arms go in. Open; shut. And the same out of the air
+  clip('hh_open', [150, 240, 60, 420], { contact: 2, snap: [0, 0, 0.6, 0], fast: 0.03, quiet: false }, [
+    { h: [-7, 9], n: [-6, 20], b: 1.4, f: [8, 0], g: [1, -9], k: [1, -1], a: [6, 34], s: 80, o: [6, 6], u: [-70], r: 6 }, { h: [-8, 9], n: [-8, 20], b: 1.8, f: [8, 0], g: [1, -9], k: [1, -1], a: [8, 35], s: 62, o: [9, 3], u: [-52], r: 10 },
+    { h: [-5, 9], n: [-2, 19.4], b: -1, f: [8, 0], g: [1, -9], k: [1, -1], a: [15, 17.4], s: 4, o: [15, 13.6], of: 1, u: [-2], r: -8 }, { h: [-6, 9], n: [-4, 19.6], b: -0.4, f: [8, 0], g: [1, -9], k: [1, -1], a: [8, 14], s: -20, o: [7, 20], u: [30], r: -4 }]);
+  clip('hh_lunge', [110, 60, 400], { contact: 1, snap: [0.6, 0, 0], fast: 0.03, quiet: false }, [
+    { h: [-5, 18], n: [-3, 29], b: 1.6, f: [-9, 5], g: [-15, 12], a: [9, 42], s: 70, o: [9, 10], u: [-60], r: 8 }, { h: [-7, 19], n: [1, 26], b: -0.6, f: [-17, 11], g: [-20, 21], a: [18, 27], s: 6, o: [18, 23], of: 1, u: [-4], r: -10 }, { h: [-6, 19], n: [1, 27], b: -0.4, f: [-14, 7], g: [-19, 18], a: [15, 34], s: 50, o: [13, 14], u: [-60], r: -4 }]);
   // an X between the two ropes: a foot on each iron, a hook on each spoke
   clip('hh_span', [160, 160], { loop: true, fast: 0.06 }, [
     { h: [0, 13], n: [0, 25], b: 0.2, f: [15, 2], g: [-15, 2], a: [15, 40], s: 70, o: [-15, 40], u: [110], r: -14 }, { h: [0, 12], n: [0, 24], b: -0.2, f: [15, 2], g: [-15, 2], a: [17, 38], s: 60, o: [-13, 41], u: [100], r: -18 }]);
@@ -51,8 +55,6 @@
   clip('hh_x', [130, 130], { loop: true, fast: 0.05 }, [
     { h: [0, 20], n: [1, 31], b: 0.6, f: [15, 3], g: [-15, 4], a: [17, 44], s: 60, o: [-15, 43], u: [130], r: 0 }, { h: [0, 20], n: [1, 31], b: 0.2, f: [16, 5], g: [-14, 2], a: [16, 45], s: 66, o: [-16, 42], u: [136], r: -4 }]);
   // folded in the ropes at rest: knees over the shoulders. And under your boards: the mask looks up through the gap
-  clip('hh_fold', [420, 420], { loop: true, fast: 0.1 }, [
-    { h: [-3, 23], n: [2, 31], b: -2, f: [6, 21], g: [-7, 23], k: [1, -1], a: [6, 46], s: 90, o: [-6, 45], u: [90], r: -24 }, { h: [-3, 22.6], n: [2.4, 30.4], b: -2.2, f: [6, 20.6], g: [-7, 22.6], k: [1, -1], a: [6, 46], s: 90, o: [-6, 45], u: [90], r: -30 }]);
   // head first down his own rope, hand under hand; then he turns over and stands
   clip('hh_down', [150, 130, 150, 130], { loop: true, fast: 0.06 }, [
     { h: [-1, 35], n: [1, 23], b: 0.6, f: [3, 58], g: [2, 47], k: [1, -1], a: [3, 4], s: -80, o: [4, 13], u: [-60], r: 160 }, { h: [-2, 34], n: [0, 22.4], b: 1, f: [3, 54], g: [2, 50], k: [1, -1], a: [3, 8], s: -80, o: [4, 8], u: [-70], r: 166 },
@@ -84,6 +86,8 @@
   // falling beside him, one hand out; and over the rail, asleep almost
   clip('hh_yreach', [170, 170], { loop: true, fast: 0.05, go: [0, -260] }, null, [{ h: [-3, 8], n: [-1, 16.6], b: 0.6, f: [-6, -1], g: [-10, 4], a: [13, 21], l: 0, o: [-8, 22], of: 1, r: 10 }, { h: [-3, 7.6], n: [-1, 16.4], b: 0.8, f: [-8, 1], g: [-9, 5], a: [13.6, 20], l: 0, o: [-9, 20], of: 1, r: 12 }]);
   clip('hh_yrail', [600, 600], { loop: true, fast: 0.12 }, null, [{ h: [-3, 8], n: [6, 9], b: -3, f: [-3, 0], g: [-8, 0], a: [9, 0], l: 0, o: [6, 1], of: 1, r: -60 }, { h: [-3, 7.6], n: [6, 8.2], b: -3, f: [-3, 0], g: [-8, 0], a: [9.4, -0.6], l: 0, o: [6.4, 0.4], of: 1, r: -64 }]);
+  // you, over the bar of a plank like washing; and against the rail
+  clip('hh_ybar', [300, 300], { loop: true, fast: 0.08 }, null, [{ h: [-1, 10], n: [6, 5], b: 2.6, f: [-6, 0], g: [-8, 2], a: [9, -4], l: 0, o: [6, -5], of: 1, r: -50 }, { h: [-1, 10], n: [6, 4.2], b: 2.8, f: [-5, -0.6], g: [-8, 1], a: [8, -5], l: 0, o: [5, -5.6], of: 1, r: -58 }]);
   clip('hh_yflat', [200, 200], { loop: true, fast: 0.06 }, null, [{ h: [-5, 3.4], n: [4, 4], b: -0.6, f: [-14, 0], g: [-17, 0.6], a: [10, 1], l: 0, o: [12, 0.6], of: 1, r: -40 }, { h: [-5, 3.6], n: [4, 4.4], b: -0.4, f: [-14, 0.4], g: [-17, 0], a: [10, 1], l: 0, o: [12, 0.6], of: 1, r: -34 }]);
 
   // ================================================================ the ground, the ropes, the wheel
@@ -144,7 +148,7 @@
     F.add(ID, cell, id, 'r', flags, function* (c, A, L, d, s) {
       lend(s); var tick = st.tick; begin(); o.later = 1; s.fx.hook = run; s.fx.back.push(riders); rush = 0;
       st.tick = function (dt) { if (tick) tick(dt); T += dt * R.Engine.timeScale; P.drift = V.drift = 0; if (!rush) R.Grit.rush.k = 0; }; P.drift = V.drift = 0;
-      try { yield* fn(c); if (c.fatal) { near(1.08, S.mid); tilt('p', 0, 0.3); k.play(P, 'kneel', 0.45); P.flip = false; k.go(P, S.mid - 27, 0.4, k.eIO); yield 0.3; if (ride.r) k.play(V, 'stand'); yield 0.15; } } finally { st.tick = tick; end(); if (!c.fatal) o.tiltPT = o.tiltRT = 0; }
+      try { yield* fn(c); if (c.fatal) { near(1.08, S.mid); tilt('p', 0, 0.3); k.play(P, 'kneel', 0.45); P.flip = false; k.go(P, S.mid - 27, 0.4, k.eIO); yield 0.3; if (ride.r) k.play(V, 'stand'); yield 0.15; } } finally { st.tick = tick; end(); o.deep = undefined; if (!c.fatal) o.tiltPT = o.tiltRT = 0; }
     });
   }
 
@@ -154,8 +158,9 @@
     var X = rx('p'), D = 96;
     near(1.2); k.play(V, 'tell_F', 0.2, 0, 3); creak(0.8, 0.4); k.play(P, 'tell_F', 0.14, 0, 2); k.go(P, X + 12, 0.24, k.eIO); yield 0.17;
     k.play(V, 'leap', 0.12); V.trail = 0.3; jolt('r', 9); fly(V, X + 18, 16, 0.2, bar('p') + HAND); st.top = 'r'; sfx('leap', 0.7); k.cut(P, 'feint', 0.12); yield 0.12; k.arc(P, 0, 28, 0); sfx('whoosh_f', 1.2, 0.7); yield 0.09;      // you cut at an empty plank
-    k.play(V, 'hh_pull', 0.16); sfx('lock', 0.8); jolt('p', 6); near(1.05, X + 16); air(V, bar('p'), 0.15); creak(0.9); yield 0.16; off(V, bar('p')); k.play(V, 'hh_perch'); jolt('p', 5); sfx('clank', 0.6, 0.7); k.play(P, 'hh_ylook'); also(0.3, function () { U.r = bar('p'); }); yield 0.16;
-    k.cut(V, 'hh_shears', 0.2); sfx('clash_s', 0.6, 0.6); sfx('hunt_silence', 1, 0.4); yield 0.2; cutP(2); snap(X, bar('p') - 20);
+    k.play(V, 'hh_pull', 0.16); sfx('lock', 0.8); jolt('p', 6); near(1.05, X + 16); air(V, bar('p'), 0.15); k.go(V, X + 27, 0.16, k.eIO); creak(0.9); yield 0.16; off(V, bar('p')); k.play(V, 'hh_open', 0.2, 0, 1); jolt('p', 5); sfx('clank', 0.6, 0.7); k.play(P, 'hh_ylook'); also(0.5, function () { U.r = bar('p'); }); yield 0.1;
+    jump(1.5, X + 14); o.eye = o.eyeT = -56; sfx('hunt_silence', 1, 0.4); creak(1.1, 0.5); yield 0.2; k.pose(V, 'hh_open', 1); yield 0.1; k.cut(V, 'hh_open', 0.05); yield 0.05; sfx('clash_s', 0.6, 0.6); cutP(2); snap(X, bar('p') - 24); k.play(V, 'hh_open', 0.3, 3, 3); yield 0.12;      // wide open. Shut
+    jump(1, X + 24); o.eye = o.eyeT = 0;
     off(P, 0); k.play(P, 'undone', 0.3, 0, 1); move('p', D, 0.2, k.eIn, -20); eye(D * 0.5, 0.34, k.eIn); air(P, -9, 0.1); sfx('wind_spend', 0.7, 0.7); k.play(V, 'hh_x'); air(V, -78, 0.24); k.go(V, S.mid + 10, 0.4, k.eOut); yield 0.12; air(P, D, 0.19, k.eIn); yield 0.19;
     on(P); hit(c); k.play(P, 'slam', 0.05, 1, 1); thud(P, 1.3); k.ring(P.x, P.y, 54, 0.22, 0.3, 23, 4); yield 0.1; back(0.42, 8); if (c.fatal) { eye(0, 0.6); move('p', 6, 0.6, k.eIO, 0); yield 0.5; return; }
     k.play(P, 'slam', 0.24, 2, 4); yield 0.2; move('p', 0, 0.6, k.eIO, 0); eye(0, 0.6); ratchet(7, 0.085, 0.6); yield 0.34; stand(P, 0.3); yield 0.32;
@@ -167,8 +172,8 @@
     near(1.15); k.play(P, 'tell_F', 0.2, 0, 3); k.go(P, X + 8, 0.24, k.eIO); k.play(V, 'tell_S', 0.18, 0, 2); yield 0.16; k.play(V, 'hh_under'); jolt('r', 8); fly(V, a0 + 5, 6, 0.2, wood(a0) + HAND); V.trail = 0.4; st.top = 'p'; sfx('whoosh_s', 0.7); k.cut(P, 'feint', 0.16); yield 0.2;
     k.arc(P, 0, 26, 0); off(V, wood(a0) + HAND); sfx('clang', 0.6, 0.7); sfx('lock', 0.7); tilt('p', 9, 0.1); k.shake(2); k.spark(a0, 0, 9, PI / 2, 2, 190, 23, 21); near(1, X + 14); yield 0.1; k.play(P, 'hh_ylook');
     k.play(V, 'hh_undr2'); V.trail = 0.6; sfx('whoosh_s', 0.5); for (i = 1; i <= n; i++) { u = i / n; u = u * u * (3 - 2 * u); V.x = V.px = a0 + (a1 - 8 - a0) * u; U.r = HAND + 8 + 10 * M.sin(u * PI); if (i === 6) { tilt('p', -10, 0.16); sfx('stg_board', 0.8, 0.7); } yield 0.024; }      // the boards creak from right to left
-    P.flip = true; k.play(P, 'guard', 0.12, 0, 0); V.flip = false; k.play(V, 'hh_x'); V.trail = 0.5; air(V, -52, 0.22); k.go(V, X - 26, 0.22, k.eOut); sfx('leap', 0.8); yield 0.17; k.cut(V, 'hh_shears', 0.13); st.top = 'r'; air(V, bar('p') - 6, 0.13); k.go(V, X - 14, 0.13, k.eIn); yield 0.13;
-    cutP(2); snap(X, bar('p') - 20); k.play(V, 'flip', 0.44, 0, 5); fly(V, S.mid + 33, 34, 0.46); V.trail = 0.4; tilt('p', 23, 0.13, k.eOut); move('p', 18, 0.13, k.eIn, false); yield 0.06; k.play(P, 'flung'); P.flip = false; fly(P, a0 - 8, 16, 0.22, 34); yield 0.22;
+    P.flip = true; k.play(P, 'guard', 0.12, 0, 0); V.flip = false; k.play(V, 'hh_x'); V.trail = 0.5; air(V, -40, 0.22); k.go(V, X - 34, 0.22, k.eOut); sfx('leap', 0.8); yield 0.17; k.cut(V, 'hh_lunge', 0.14); st.top = 'r'; air(V, bar('p') + 18, 0.14); k.go(V, X - 28, 0.14, k.eIn); yield 0.06; jump(1.25, X + 12); o.eye = o.eyeT = -44; yield 0.08;
+    cutP(2); snap(X, bar('p') - 22); k.hold(0.09); k.pose(V, 'hh_lunge', 1); yield 0.07; jump(1, X + 14); o.eye = o.eyeT = 0; k.play(V, 'flip', 0.44, 0, 5); fly(V, S.mid + 33, 44, 0.46); V.trail = 0.4; tilt('p', 23, 0.13, k.eOut); move('p', 18, 0.13, k.eIn, false); yield 0.06; k.play(P, 'flung'); P.flip = false; fly(P, a0 - 8, 16, 0.22, 34); yield 0.22;
     on(P, a0 - 8); hit(c); k.play(P, 'hh_yflat'); k.shake(5); k.kick(0, 6); sfx('stg_board', 0.5); sfx('clank', 0.5); yield 0.18; on(V, S.mid + 33); k.play(V, 'crouchland', 0.4, 1, 4); jolt('r', 9); sfx('land', 0.8); if (c.fatal) { yield 0.2; return; }
     st.top = 'p'; k.play(P, 'hh_yhang', 0.2, 0, 1); P.flip = true; off(P); k.go(P, a0 + 5, 0.14, k.eIn); air(P, wood(a0) + YH + 6, 0.16, k.eIn); yield 0.16; k.play(P, 'hh_yhang'); sfx('lock', 1.3, 0.7); level(0.46); tilt('p', 0, 0.42, k.eIO); also(0.46, function () { U.p = wood(a0 - 1) + YH; }); yield 0.44;      // over the edge, by the fingers
     k.play(V, 'stand'); k.play(P, 'hh_yhaul', 0.42); k.go(P, a0 - 9, 0.38, k.eIO); air(P, wood(a0 - 9), 0.32, k.eIO); yield 0.4; on(P); home(P, 0.24); yield 0.24;
@@ -176,11 +181,11 @@
 
   // He jumps on his own plank with both heels. It falls; so yours goes up. It stops. You do not: there is iron over your head.
   add('S', 'upward', 'h', function* (c) {
-    var X = rx('p'), D = 92;
+    var X = rx('p'), D = 62;
     near(1.15); k.play(P, 'tell_F', 0.2, 0, 3); k.play(V, 'leap', 0.14); fly(V, S.mid + 33, 40, 0.42); jolt('r', 6); sfx('leap', 0.8); yield 0.16; k.play(V, 'hh_x'); k.cut(P, 'feint', 0.14); k.go(P, X + 14, 0.14, k.eIn); yield 0.14; k.arc(P, 0, 28, 0); sfx('whoosh_f', 1.2, 0.7); k.play(V, 'crouchland', 0.1, 0, 1); yield 0.13;
-    on(V, S.mid + 33); k.play(V, 'crouchland', 0.5, 1, 3); thud(V, 1); o.spin = -4; sfx('wheel_arm', 0.7); sfx('wind_spend', 0.6); near(1, S.mid); move('r', D, 0.3, k.eIn, -D); eye(-D * 0.12, 0.36, k.eIn); k.play(P, 'crouchland', 0.2, 1, 2); k.go(P, X + 4, 0.2, k.eIO); yield 0.3;      // it presses you flat on the boards
-    sfx('clang', 0.45); sfx('lock', 0.5); k.shake(4); jolt('p', -10); k.play(P, 'undone', 0.3, 0, 1); st.top = 'p'; air(P, -D - 15, 0.07, k.eLin); yield 0.07; hit(c); k.play(P, 'dangle'); sfx('big_bell', 1.6, 0.6); k.ring(X, bar('p') - eyeY(), 40, 1, 0.24, 23, 4); cutP(2); snap(X, bar('p') - 18); tilt('p', -12, 0.1); yield 0.1;
-    k.play(P, 'flung'); fly(P, X - 8, 5, 0.22); yield 0.23; on(P); k.play(P, 'slam', 0.05, 1, 1); thud(P, 0.8); eye(0, 0.6); move('p', c.fatal ? 6 : 0, 0.6, k.eIO, 0); ratchet(7, 0.085, 0.7); k.play(V, 'crouchland', 0.2, 4, 4); yield 0.06; if (c.fatal) { yield 0.5; return; }
+    on(V, S.mid + 33); k.play(V, 'crouchland', 0.5, 1, 3); thud(V, 1); o.spin = -4; sfx('wheel_arm', 0.7); sfx('wind_spend', 0.6); near(1, S.mid); o.deep = 64; move('r', D, 0.26, k.eIn, -D); eye(8, 0.3, k.eIn); k.play(P, 'crouchland', 0.2, 1, 2); k.go(P, X, 0.2, k.eIO); yield 0.26;      // it presses you flat on the boards
+    sfx('clang', 0.45); sfx('lock', 0.5); k.shake(4); jolt('p', -10); k.play(P, 'undone', 0.3, 0, 1); st.top = 'p'; air(P, -D - 27, 0.08, k.eLin); yield 0.08; hit(c); k.play(P, 'dangle'); k.hold(0.1); k.spark(X, bar('p') - eyeY(), 14, PI / 2, 5, 200, 23, 21); sfx('big_bell', 1.6, 0.6); k.ring(X, bar('p') - eyeY(), 40, 1, 0.24, 23, 4); cutP(2); snap(X, bar('p') - 18); tilt('p', -12, 0.1); yield 0.16;
+    k.play(P, 'flung'); fly(P, X - 8, 0, 0.18); yield 0.19; on(P); k.play(P, 'slam', 0.05, 1, 1); thud(P, 0.8); eye(0, 0.6); move('p', c.fatal ? 6 : 0, 0.6, k.eIO, 0); ratchet(7, 0.085, 0.7); k.play(V, 'crouchland', 0.2, 4, 4); yield 0.06; if (c.fatal) { yield 0.5; return; }
     k.play(P, 'slam', 0.3, 2, 4); tilt('p', 0, 0.5, k.eIO); yield 0.24; k.play(V, 'stand'); stand(P, 0.3); yield 0.3;
   });
 
@@ -190,10 +195,10 @@
     var X = rx('p'), q = { on: false, x: 0, y: 0, x0: X, sag: 0 };
     S.fx.front.push(function (g, ox, fy) { if (q.on) cord(g, ox, fy, q.x0, -140 - eyeY(), q.x, q.y - eyeY(), q.sag, 2); });
     near(1.2); k.play(P, 'tell_S', 0.16, 0, 2); k.play(V, 'leap', 0.12); jolt('r', 8); sfx('leap', 0.8); V.trail = 0.2; k.play(V, 'flip', 0.36, 0, 5); fly(V, X - 24, 74, 0.36); st.top = 'p'; yield 0.2; k.play(P, 'dash', 0.1); k.go(P, X + 24, 0.14, k.eIO); yield 0.17; on(V, X - 24); V.flip = false; k.play(V, 'hh_cross', 0.2, 0, 0); tilt('p', -5, 0.1); jolt('p', 6); sfx('land', 0.8); near(1.45, X); P.flip = true; k.play(P, 'tell_S', 0.12, 1, 3); yield 0.14;
-    k.cut(P, 'strike', 0.14); P.trail = 0.1; k.cut(V, 'hh_cross', 0.12); yield 0.14; H.clang(S, X, P.y - 30, 1); sfx('lock', 0.6); sfx('clang', 0.7); st.top = 'r'; k.play(P, 'press', 0.2, 1, 1); k.hold(0.08); near(1.25, X + 8); yield 0.16; sfx('clash_s', 1.3, 0.6); k.cut(V, 'hh_upx', 0.08); yield 0.03; k.cut(P, 'uppercut', 0.08); air(P, wood(P.x) - 34, 0.1, k.eOut); k.go(P, X + 20, 0.1); for (var i = 0; i < 3; i++) { yield 0.032; k.spark(X + 6, P.y - 34 - i * 8, 5, -PI / 2, 1.4, 190, 23, 21); }      // up, with you behind it
-    cutP(1); snap(X, bar('p') - 20); hit(c); k.play(P, 'flung'); P.flip = false; q.on = true; q.x = X - 8; q.y = -60; loose(1); sfx('whoosh_s', 1.1); k.line(X - 14, bar('p') - 10 - eyeY(), X + 20, bar('p') - 32 - eyeY(), 3, 0.14, 23, 23); tilt('p', 10, 0.14); fly(P, X + 17, 18, 0.24); k.play(V, 'hh_hang'); off(V, -4); V.trail = 0.3; V.flip = true;
-    also(0.56, function (u) { var e = u * u * (3 - 2 * u); V.x = V.px = X - 24 + (S.mid + 33 - X + 24) * e; U.r = -4 - 22 * M.sin(u * PI) - 24 * M.sin(u * PI) * M.sin(u * PI); q.x = V.x - 4; q.y = U.r - HAND; q.x0 = X + (rx('r') - X) * e * 0.5; if (u >= 1) on(V, S.mid + 33); });      // the end of your rope takes him home over your head
-    yield 0.25; on(P, X + 17); k.play(P, 'slam', 0.05, 1, 1); thud(P, 0.6); if (c.fatal) { yield 0.34; q.on = false; k.play(V, 'land', 0.2); return; } k.play(P, 'slam', 0.24, 2, 4); yield 0.32; tilt('p', 0, 0.4, k.eIO); jolt('r', 8); sfx('land', 0.8);
+    k.cut(P, 'strike', 0.14); P.trail = 0.1; k.cut(V, 'hh_cross', 0.12); yield 0.14; H.clang(S, X, P.y - 30, 1); sfx('lock', 0.6); sfx('clang', 0.7); st.top = 'r'; k.play(P, 'press', 0.2, 1, 1); k.hold(0.12); near(1.35, X + 4); yield 0.24; sfx('clash_s', 1.3, 0.6); k.cut(V, 'hh_upx', 0.08); yield 0.03; k.cut(P, 'uppercut', 0.08); air(P, wood(P.x) - 34, 0.1, k.eOut); k.go(P, X + 20, 0.1); for (var i = 0; i < 3; i++) { yield 0.032; k.spark(X + 6, P.y - 34 - i * 8, 5, -PI / 2, 1.4, 190, 23, 21); }      // up, with you behind it
+    cutP(1); snap(X, bar('p') - 20); hit(c); k.play(P, 'flung'); P.flip = false; q.on = true; q.x = X - 8; q.y = -60; loose(1); sfx('whoosh_s', 1.1); k.line(X - 14, bar('p') - 10 - eyeY(), X + 20, bar('p') - 32 - eyeY(), 3, 0.14, 23, 23); tilt('p', 10, 0.14); fly(P, X + 17, 18, 0.24); q.on = false;
+    after(0.2, function () { q.on = true; k.play(V, 'hh_hang'); off(V, -4); V.trail = 0.3; V.flip = true; sfx('stg_rope', 0.9, 0.6); also(0.52, function (u) { var e = u * u * (3 - 2 * u); V.x = V.px = X - 24 + (S.mid + 33 - X + 24) * e; U.r = -4 - 34 * M.sin(u * PI) - 26 * M.sin(u * PI) * M.sin(u * PI); q.x = V.x - 4; q.y = U.r - HAND; q.x0 = X + (rx('r') - X) * e * 0.5; if (u >= 1) on(V, S.mid + 33); }); });      // you fall first; then the end of your rope takes him home over your head
+    yield 0.25; on(P, X + 17); k.play(P, 'slam', 0.05, 1, 1); thud(P, 0.6); if (c.fatal) { yield 0.5; q.on = false; k.play(V, 'land', 0.2); return; } yield 0.14; k.play(P, 'slam', 0.24, 2, 4); yield 0.34; tilt('p', 0, 0.4, k.eIO); jolt('r', 8); sfx('land', 0.8);
     k.cut(V, 'hh_tie', 0.3); also(0.3, function (u) { q.x0 = X + (rx('r') - X) * (0.5 + 0.5 * u); q.x = V.x - 6; q.y = -60; q.sag = 12 * M.sin(u * PI); }); sfx('yank', 0.8, 0.6); stand(P, 0.3); yield 0.3; q.on = false; B().bind(S, 'r', 1); sfx('lock', 0.7); jolt('r', 6); k.spark(rx('r'), -76, 6, -PI / 2, 4, 120, 23, 21); home(P, 0.24); yield 0.26;
   });
 
@@ -202,10 +207,10 @@
     var X = rx('p'), e = X + 31;
     near(1.2); k.play(P, 'tell_S', 0.2, 0, 3); k.play(V, 'guard', 0.2, 0, 1); yield 0.16; k.play(P, 'dash', 0.1); k.go(P, X + 16, 0.14, k.eIn); k.cut(P, 'strike', 0.2); yield 0.08; k.play(V, 'hh_heels', 0.2, 0, 0); fly(V, e + 10, 2, 0.13, HAND); jolt('r', 8); st.top = 'p'; sfx('whoosh_s', 0.7); yield 0.12; k.arc(P, 0, 28, 0); sfx('whoosh_f', 0.9);
     off(V, HAND); sfx('clang', 0.55); sfx('lock', 0.6); k.shake(3); k.spark(e, 0, 10, PI / 2, 2, 190, 23, 21); tilt('p', 22, 0.24, k.eIn); move('p', 12, 0.24, k.eIn, -10); creak(0.5, 1); near(1.05, X + 22); k.play(P, 'stagger', 0.3, 0, 2); k.go(P, X - 4, 0.12); also(0.46, function () { U.r = wood(e - 1) + HAND; }); yield 0.16;
-    k.play(P, 'skid', 0.3); k.go(P, e - 12, 0.22, k.eIn); sfx('stone', 1.6, 0.5); k.cut(V, 'hh_heels', 0.2); yield 0.21; st.top = 'r';
-    hit(c); sfx('hunt_step', 0.8, 0.8); sfx('shove', 0.6); k.ring(P.x + 4, P.y - 22, 34, 1, 0.22, 23, 4); k.play(P, 'flung'); P.trail = 0.3; fly(P, X - 4, 26, 0.24, -20); tilt('p', -14, 0.18, k.eOut); yield 0.24; off(P, -20); k.play(P, 'slamwall', 0.06, 1, 1); cutP(1); snap(X, bar('p') - 20); jolt('p', 10); yield 0.07;      // your own back breaks the strand
-    k.play(V, 'flip', 0.4, 0, 5); fly(V, S.mid + 33, 46, 0.42); sfx('leap', 0.8); k.play(P, 'slamwall', 0.4, 2, 4); air(P, wood(P.x), 0.14, k.eIn); yield 0.15; on(P); thud(P, 0.4); level(0.36); tilt('p', 0, 0.36, k.eIO); yield 0.28; on(V, S.mid + 33); k.play(V, 'land', 0.1); jolt('r', 8); sfx('land', 0.8); if (c.fatal) { yield 0.1; return; }
-    yield 0.08; k.cut(V, 'hh_tie', 0.2); sfx('yank', 0.8, 0.6); yield 0.2; B().bind(S, 'r', 1); sfx('lock', 0.7); jolt('r', 6); stand(P, 0.26); yield 0.26; home(P, 0.18); yield 0.2;
+    k.play(P, 'skid', 0.3); k.go(P, e - 12, 0.22, k.eIn); sfx('stone', 1.6, 0.5); k.cut(V, 'hh_heels', 0.2); near(1.4, e - 4); yield 0.21; st.top = 'r';
+    hit(c); sfx('hunt_step', 0.8, 0.8); sfx('shove', 0.6); k.ring(P.x + 4, P.y - 22, 34, 1, 0.22, 23, 4); k.play(P, 'flung'); P.trail = 0.3; fly(P, X - 4, 26, 0.24, -20); tilt('p', -14, 0.18, k.eOut); k.hold(0.05); near(1, X + 22); yield 0.24; off(P, -20); k.play(P, 'slamwall', 0.06, 1, 1); cutP(1); snap(X, bar('p') - 20); jolt('p', 10); yield 0.07;      // your own back breaks the strand
+    k.play(V, 'flip', 0.4, 0, 5); fly(V, S.mid + 33, 46, 0.42); sfx('leap', 0.8); level(0.36); tilt('p', 0, 0.36, k.eIO); if (c.fatal) { air(P, wood(P.x), 0.14, k.eIn); yield 0.15; on(P); thud(P, 0.4); yield 0.28; } else { k.play(P, 'hh_yhang'); air(P, bar('p') + YH, 0.08); sfx('lock', 1.3, 0.6); yield 0.09; also(0.34, function () { U.p = bar('p') + YH; }); yield 0.34; } on(V, S.mid + 33); k.play(V, 'land', 0.1); jolt('r', 8); sfx('land', 0.8); if (c.fatal) { yield 0.1; return; }
+    yield 0.08; k.cut(V, 'hh_tie', 0.2); sfx('yank', 0.8, 0.6); k.play(P, 'land', 0.2); fly(P, S.mid - 33, 2, 0.16); yield 0.2; jolt('p', 5); sfx('land', 1, 0.6); B().bind(S, 'r', 1); sfx('lock', 0.7); jolt('r', 6); yield 0.24;
   });
 
   // ================================================================ F: his Feint beats your Guard. The planks change places
@@ -214,9 +219,9 @@ function* caught(v, max) { var t = 0, y; while (t < max) { yield 0.016; t += 0.0
 
   // You wait behind your sword. Nobody comes. He stands between the ropes like an X, a hook on each spoke, and turns the wheel: your plank goes away, and another one comes.
   add('F', 'miller', 'h', function* (c) {
-    var t = 0.8;
-    near(1.25); k.play(P, 'guard', 0.24, 0, 2); k.play(V, 'tell_F', 0.18, 0, 3); yield 0.18; k.play(V, 'leap', 0.1); jolt('r', 10); V.trail = 0.2; fly(V, S.mid, 34, 0.26, bar('r')); sfx('leap', 0.7); yield 0.26; off(V, bar('r')); k.play(V, 'hh_span'); st.top = 'r'; near(1, S.mid); sfx('clang', 0.45, 0.8); sfx('lock', 0.5); jolt('p', 5); jolt('r', 5); k.play(P, 'hh_ylook'); sfx('silence', 1, 0.4); yield 0.4;
-    o.spin = 3; ratchet(9, 0.08, 0.5); k.shake(2); k.play(V, 'hh_mill'); air(V, -74, 0.2); B().swap(S, t); off(P, 0); k.play(P, 'undone', 0.4, 0, 1); air(P, -8, 0.14); yield 0.15; yield* caught(0, t - 0.1);
+    var t = 0.7, X = rx('p');
+    near(1.25); k.play(P, 'guard', 0.24, 0, 2); k.play(V, 'tell_F', 0.18, 0, 3); yield 0.18; k.play(V, 'leap', 0.1); jolt('r', 10); V.trail = 0.2; fly(V, S.mid, 34, 0.26, bar('r')); sfx('leap', 0.7); yield 0.26; off(V, bar('r')); k.play(V, 'hh_span'); st.top = 'r'; near(1, S.mid); sfx('clang', 0.45, 0.8); sfx('lock', 0.5); jolt('p', 5); jolt('r', 5); k.play(P, 'hh_ylook'); sfx('silence', 1, 0.4); yield 0.3;
+    o.spin = 3; ratchet(9, 0.08, 0.5); k.shake(2); k.play(V, 'hh_mill'); air(V, -74, 0.2); tilt('p', -20, 0.34, k.eIO); move('p', -16, 0.36, k.eIO, 10); k.play(P, 'stagger', 0.24, 0, 2); creak(0.7, 0.8); yield 0.16; P.skid = 0.3; k.play(P, 'skid', 0.3); k.go(P, X - 27, 0.26, k.eIn); sfx('stone', 1.5, 0.5); yield 0.24; B().swap(S, t); off(P); k.play(P, 'undone', 0.5, 0, 1); k.go(P, X - 8, 0.4); air(P, U.p + 4, 0.1); yield 0.1; yield* caught(60, t - 0.05);      // it tips you off
     hit(c); k.play(P, 'slam', 0.05, 1, 1); thud(P, 1.2); k.ring(P.x, P.y, 52, 0.22, 0.3, 23, 4); yield M.max(0.1, 0.3); k.play(P, 'slam', 0.24, 2, 4); k.play(V, 'hh_x'); fly(V, S.mid + 33, 8, 0.34); sfx('whoosh_s', 0.7); yield 0.35;
     on(V, S.mid + 33); k.play(V, 'crouchland', 0.36, 1, 4); thud(V, 0.7); if (c.fatal) return; stand(P, 0.3); yield 0.36;
   });
@@ -228,8 +233,9 @@ function* caught(v, max) { var t = 0, y; while (t < max) { yield 0.016; t += 0.0
     near(1.3); k.play(P, 'guard', 0.2, 0, 2); k.cut(V, 'hh_give', 0.3); sfx('string', 0.6, 0.4); yield 0.3; q.m = 1; sfx('whoosh_f', 0.8, 0.6); also(0.2, function (u) { q.u = u; }); yield 0.2; k.play(P, 'catch', 0.2, 1, 2); sfx('lock', 1.2, 0.8); sfx('silence', 1, 0.4); near(1.4, S.mid); yield 0.36;      // you have it
     k.play(V, 'hh_hang'); near(1, S.mid); q.m = 2; fly(V, S.mid + 48, 8, 0.32, 96); jolt('r', 8); sfx('string', 0.5); sfx('wind_spend', 0.6, 0.8); yield 0.05; off(P, 0); P.trail = 0.3; k.play(P, 'hh_yhang'); air(P, -112, 0.28, k.eIn); yield 0.28;
     hit(c); st.top = 'p'; k.play(P, 'flung'); off(P, -112); sfx('big_bell', 1.5, 0.6); sfx('clang', 0.5); k.ring(P.x, -152, 34, 1, 0.25, 23, 4); k.spark(P.x, -152, 16, PI / 2, 3, 220, 23, 21); q.m = 0; o.spin = 3; B().swap(S, 0.7); ratchet(6, 0.09, 0.55); air(P, -122, 0.12); yield 0.13;      // the wheel is harder than your head; and it has begun to turn
-    k.play(P, 'undone', 0.4, 0, 2); k.play(V, 'hh_x'); fly(V, S.mid + 33, 40, 0.6); yield* caught(-20, 0.9); k.play(P, 'slam', 0.05, 1, 1); thud(P, 0.9); yield 0.08; k.play(P, 'slam', 0.22, 2, 4); yield 0.1; on(V, S.mid + 33); k.play(V, 'land', 0.2); jolt('r', 7); sfx('land', 0.9); if (c.fatal) return;
-    yield 0.14; stand(P, 0.28); yield 0.28;
+    k.play(P, 'flung'); k.go(P, S.mid - 40, 0.4, k.eIO); k.play(V, 'hh_x'); fly(V, S.mid + 33, 40, 0.6); var v = -20, h = 0; while (h < 0.9) { yield 0.016; h += 0.016; v += 480 * 0.016; U.p += v * 0.016; P.fl++; if (h > 0.2 && M.abs(rx('p') - P.x) < 16 && U.p >= bar('p') + 13) break; }
+    off(P, bar('p') + 13); k.play(P, 'hh_ybar'); jolt('p', 12); k.shake(4); k.kick(0, 6); sfx('clank', 0.6); sfx('shove', 0.8, 0.8); sfx('stg_rope', 0.6, 0.8); also(0.9, function () { if (!ride.p && P.clip === 'hh_ybar') U.p = bar('p') + 13; });      // over the iron of the other plank, like washing
+    yield 0.2; if (!ride.r) yield 0.1; on(V, S.mid + 33); k.play(V, 'land', 0.2); jolt('r', 7); sfx('land', 0.9); yield 0.2; k.play(P, 'crouchland', 0.24, 1, 4); fly(P, S.mid - 33, 0, 0.18); yield 0.19; jolt('p', 6); sfx('land', 1, 0.7); if (c.fatal) return; yield 0.2;
   });
 
   // He comes over to your plank, quite slowly, and you give way behind your sword: one step, two, over the gap, on to his. That is all he wanted. The planks pass each other, and he gets out between two floors.
@@ -264,7 +270,7 @@ function* caught(v, max) { var t = 0, y; while (t < max) { yield 0.016; t += 0.0
   // The light goes round. Every time it has passed he is somewhere else. And you have to step on the plank.
   function* enter(s) {
     yield* scene(s, function* (q, done) {
-      var w = { u: 0, w: 120 }, i, X = rx('p'), Y = rx('r');
+      var w = { u: 0, w: 84 }, i, X = rx('p'), Y = rx('r');
       q.front.push(function (g) { wedge(g, w.u, w.w, 420); });
       function pass(sec, f) { var hit = false; w.u = 0.001; sfx('whoosh_s', 0.4, 0.5); sfx('wheel_arm', 0.5, 0.35); also(sec, function (u) { w.u = u; if (!hit && u > 0.46) { hit = true; f(); } }); }
       try {
@@ -277,7 +283,7 @@ function* caught(v, max) { var t = 0, y; while (t < max) { yield 0.016; t += 0.0
         P.flip = true; k.cut(P, 'slash2', 0.14); pass(0.4, function () { V.hidden = true; }); yield 0.15; k.arc(P, 0, 28, 0); sfx('whoosh_f', 1.1, 0.7); yield 0.4;
         near(1.05, S.mid + 4); P.flip = false; k.play(P, 'guard', 0.24, 0, 1); V.hidden = false; V.flip = true; V.x = V.px = Y + 2; off(V, -210); k.play(V, 'hh_down'); st.top = 'r'; air(V, -26, 0.95, k.eOut); for (i = 0; i < 5; i++) { sfx('stg_rope', 0.9 + i * 0.05, 0.4); yield 0.2; }      // head first
         k.play(V, 'flip', 0.34, 1, 5); air(V, 0, 0.3, k.eIn); sfx('whoosh_s', 0.7, 0.6); yield 0.31; on(V, S.mid + 33); k.play(V, 'crouchland', 0.36, 1, 4); jolt('r', 10); sfx('land', 0.7); level(0.4); yield 0.34;
-        near(1.45, S.mid - 8); for (i = 0; i < 5; i++) { k.cut(V, 'hh_tap', i ? 0.1 : 0.2); if (!i) k.go(V, S.mid + 24, 0.2, k.eIO); yield i ? 0.1 : 0.2; sfx('glass_clink', 0.7 + i * 0.14, 0.8); sfx('stg_rope', 1 + i * 0.16, 0.5); k.spark(V.x - 44, V.y - 42, 5, PI, 2.6, 120, 23, 21); jolt('p', 2); yield 0.1; }      // five
+        near(1.25, S.mid - 12); for (i = 0; i < 5; i++) { k.cut(V, 'hh_tap', i ? 0.1 : 0.2); if (!i) k.go(V, S.mid + 24, 0.2, k.eIO); yield i ? 0.1 : 0.2; sfx('glass_clink', 0.7 + i * 0.14, 0.8); sfx('stg_rope', 1 + i * 0.16, 0.5); k.spark(V.x - 44, V.y - 42, 5, PI, 2.6, 120, 23, 21); jolt('p', 3); B().state().d.p.sh = 0.45; sfx('string', 0.9 + i * 0.12, 0.5); yield 0.1; }      // five: he counts your strands, and they shake
         k.play(V, 'stand'); near(1.1, S.mid); yield 0.35;
       } finally { done(); k.halt(P); k.halt(V); P.x = P.px = S.mid - 33; V.x = V.px = S.mid + 33; P.y = V.y = 0; P.flip = false; V.flip = true; k.play(P, 'idle'); k.play(V, 'idle'); o.dropPT = o.dropRT = o._p = o._r = 0; }
     });
@@ -324,20 +330,29 @@ function* caught(v, max) { var t = 0, y; while (t < max) { yield 0.016; t += 0.0
       w.on = 1; o.quiet = 1; V.hidden = true; cr = 0; acts.length = 0; o.follow = null; o.eye = o.eyeT = 0; off(P, 24); P.x = P.px = S.mid - 4; P.flip = false; k.play(P, 'undone'); jump(1, S.mid); sfx('hunt_silence', 1, 0.8);
       for (i = 0; i <= 60; i++) { u = i / 60; w.r = 62 / (1 + u * 3.2 + u * u * 9); w.man = w.r / 46; U.p = 24 + 34 * u; if (i % 12 === 0) sfx('string', 0.5 - u * 0.2, 0.5 * (1 - u)); if (i === 34) k.play(P, 'float'); yield 0.036; }                     // the wheel gets small
       P.hidden = true; w.man = 0; for (i = 5; i >= 0; i--) { w.r = i ? i * 0.7 : -1; yield 0.07; } yield 0.5; sfx('bell_far', 0.35, 0.3); yield 0.5;                                       // nothing
-      w.on = 0; B().home(S); begin(); set('r', 70); o.goneP = 1; eye(0, 0.01); on(V, S.mid + 33); V.hidden = false; V.flip = true; k.play(V, 'hh_edge'); near(1.1, S.mid + 10); o.quiet = 0; move('r', -34, 2.6, k.eIO, false); o.spin = 1.2; ratchet(12, 0.2, 0.5); o.glare = 0.5; yield 2.7;      // and up there it goes on
+      w.on = 0; B().home(S); begin(); set('r', 70); o.goneP = 1; eye(0, 0.01); on(V, S.mid + 33); V.hidden = false; V.flip = true; k.play(V, 'hh_edge'); near(1.1, S.mid + 10); o.quiet = 0; move('r', -34, 2.6, k.eIO, false); o.spin = 1.2; ratchet(12, 0.2, 0.5); o.glare = 0.5; yield 2.7; off(P, 900);      // and up there it goes on
       done(); hush();
     });
   }
   function hush() { o.off = 'both'; o.ride = false; P.free = V.free = true; cam.hold = S.mid; cam.zf = 1; }
 
   // By your health: you hang over the rail, and your rope is still good. So he takes the wheel in both hands and lets you down, as one lets down something that must not break.
+  // You go down with your plank; he turns the wheel, and is small, and smaller. Then there is a floor after all.
   function* lowered(q) {
-    var i;
-    home(P, 0.3); k.play(P, 'stagger', 0.4, 1, 4); near(1.2, S.mid - 10); yield 0.4; k.play(P, 'kneel', 0.5); yield 0.45; k.play(P, 'hh_yrail', 0.5); P.flip = false; k.go(P, rx('p') + 14, 0.3, k.eIO); sfx('clank', 0.5, 0.6); sfx('stg_board', 0.5, 0.6); yield 0.6;
-    k.play(V, 'stand'); near(1.3, S.mid + 6); yield 0.7; k.play(V, 'hh_give', 0.4, 0, 1); k.go(V, S.mid + 17, 0.3, k.eIO); yield 0.5; sfx('stg_rope', 1.3, 0.5); yield 0.4;                                            // he feels your rope with one hook: it will do
-    near(1, S.mid); k.play(V, 'leap', 0.14); fly(V, S.mid + 6, 20, 0.3, bar('r') - 6); sfx('leap', 0.7, 0.6); yield 0.31; off(V, bar('r') - 6); k.play(V, 'hh_mill'); V.haste = 0.45; o.spin = 0.7; sfx('wheel_arm', 0.5, 0.7); st.top = 'r';
-    move('p', 168, 4.4, k.eIO, false); for (i = 0; i < 14; i++) { sfx('tick', 0.5 + (i & 1) * 0.06, 0.6); sfx('clank', 0.7, 0.14); if (i === 5) o.light = 0.8; if (i === 7) o.light = 0.6; if (i % 4 === 1) creak(0.5, 0.35); yield 0.3; }
-    sfx('stg_board', 0.4, 0.5); k.play(V, 'hh_hang'); yield 0.8; P.hidden = true; k.play(V, 'hh_mill'); V.haste = 0.8; move('p', 0, 1.7, k.eIO, false); o.spin = -1; ratchet(9, 0.18, 0.7); yield 1.8; sfx('lock', 0.6); jolt('p', 6); k.play(V, 'hh_perch'); air(V, bar('r'), 0.3); yield 1;      // the plank comes up again. There is nobody on it
+    var i, D = 430, w = { on: 0 };
+    q.back.push(function (g, ox, fy) { if (w.on) small(g, S.mid - ox, fy); });
+    home(P, 0.24); k.play(P, 'stagger', 0.3, 1, 4); near(1.25, S.mid - 12); yield 0.3; k.play(P, 'hh_yrail'); P.flip = false; k.go(P, rx('p') + 14, 0.24, k.eIO); sfx('clank', 0.5, 0.6); sfx('stg_board', 0.5, 0.6); jolt('p', 5); yield 0.5;
+    k.play(V, 'hh_give', 0.3, 0, 1); k.go(V, S.mid + 19, 0.26, k.eIO); yield 0.34; sfx('stg_rope', 1.3, 0.5); B().state().d.p.sh = 0.4; yield 0.4;                                            // he feels your rope with one hook: it will do
+    near(1, S.mid - 6); k.play(V, 'leap', 0.12); fly(V, S.mid, 20, 0.3, bar('r') - 6); sfx('leap', 0.7, 0.6); yield 0.31; off(V, bar('r') - 6); k.play(V, 'hh_mill'); V.haste = 0.6; o.spin = 0.7; sfx('wheel_arm', 0.5, 0.7); st.top = 'r';
+    o.ground = D + 12; o.pull = 1; move('p', D, 3.9, k.eIO, false); eye(D - 26, 3.9, k.eIO); near(1.1, S.mid - 20);
+    for (i = 0; i < 13; i++) { sfx('tick', 0.5 + (i & 1) * 0.06, 0.6 - i * 0.035); sfx('clank', 0.7, 0.14); if (!w.on && eyeY() > 62) { w.on = 1; V.hidden = true; } if (i % 4 === 1) creak(0.5, 0.35); if (i === 5) sfx('gust', 0.5, 0.5); yield 0.3; }
+    P.y = deckY(P.x); jolt('p', 8); k.shake(2); k.puff(P.x - 22, -60, true, P.y + 10); k.puff(P.x + 16, 60, true, P.y + 10); sfx('stg_board', 0.4, 0.8); sfx('stone', 0.5, 0.5); o.spin = 0.1; yield 0.4; creak(0.4, 0.3); yield 1;      // it has touched
+  }
+  // him, seen from far below, at the wheel: four limbs, a mask, a red thread
+  function small(g, x, fy) {
+    var e = eyeY(), z = 1 / (1 + M.max(0, e - 50) / 330), u = 2.1 * z * z, y = fy - 182 - 60 * (1 - M.exp(-e / 60)) + (1 - z) * 112 + 96 * z, pass, j, i, a, c; if (y < -40) return;
+    for (pass = 0; pass < 2; pass++) { c = pass ? INK : BONE[5]; for (j = 0; j < 4; j++) { a = [0.9, 2.2, 3.9, 5.5][j] + M.sin(T * 5 + j * 1.7) * 0.25; for (i = 0; i < 11 * u; i += 0.7) fill(g, c, x + M.cos(a) * i - (pass ? 0 : 1), y + 5 * u * (j < 2 ? 1 : 0) + M.sin(a) * i * 1.2 - (pass ? 0 : 1), M.max(1, 2.2 * u) + (pass ? 0 : 2), M.max(1, 2 * u) + (pass ? 0 : 2)); } fill(g, c, x - 1.6 * u, y - u, M.max(1, 4 * u), M.max(1, 7 * u)); }
+    fill(g, BONE[5], x - u, y - 5 * u, M.max(1, 3 * u), M.max(1, 4.4 * u)); fill(g, RED[3], x - 2 * u, y - 0.6 * u, M.max(2, 5 * u), M.max(1, 1.5 * u)); fill(g, RED[3], x + 2 * u, y, M.max(1, 6 * u), M.max(1, 1.4 * u));
   }
   F.on(ID, { enter: enter, lost: lost });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
