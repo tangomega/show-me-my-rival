@@ -9,13 +9,15 @@
   R.Game = R.Game || {};
   // step: 'doors' (door: the one you took last, while you fight behind it) | 'room' | 'seven' | 'way' | 'file' | 'mask'
   function fresh() { return { v: 3, night: 1, step: 'doors', P: null, door: null, tonight: {}, deeds: [], all: { break: 0, letup: 0, betray: 0 }, next: null, habits: null, known: [], seen: {}, log: [], F: null, falls: 0, met: {}, learnt: null, sevenFalls: 0, nights: 0, told: false, played: 0 }; }
-  function save() { R.Save.data.night = S; R.Save.commit(); }
+  function save() { if (G.testing) return; R.Save.data.night = S; R.Save.commit(); }
+  function note(s) { if (R.Notes) R.Notes.add(s); }
+  function mmss(t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
   G.state = function () { return S; };
   G.mute = function () { try { R.Audio.setMuted(!!R.Save.data.settings.muted); } catch (e) { /* silent */ } };
   G.keep = function (F) { S.F = F; save(); };
   R.Game.saveFight = function () { /* the seventh fight begins again at the stage it stood in after a reload */ };
   function roll() { return Math.floor(R.Game.rng.next() * 4294967296) >>> 0; }
-  function begin() { S.P = A.build(seedOf === null ? roll() : seedOf); seedOf = null; S.tonight = {}; S.step = 'doors'; S.door = null; S.next = null; S.F = null; S.told = false; S.learnt = null; }
+  function begin() { S.P = A.build(seedOf === null ? roll() : seedOf); seedOf = null; note('NIGHT ' + S.night + ', FORTRESS ' + S.P.seed); S.tonight = {}; S.step = 'doors'; S.door = null; S.next = null; S.F = null; S.told = false; S.learnt = null; }
 
   // ------------------------------------------------------------------ what a deed is worth in the next fight, and only there
   var MARK = { break: 'dark', letup: 'lamp', betray: 'ajar' };
@@ -48,6 +50,8 @@
   function stage(id) { var old = !R.Fort.rooms[id]; return { set: old ? { nave: 'n_nave', kiln: 'kiln' }[id] : 'f_' + id, music: (R.Fort.rooms[id] || {}).music || (old ? id : 'nave') }; }
   function rules(id, F) { var d = R.NightRooms.defs[id]; if (d && d.cards) return d.cards(F); return id === 'nave' ? [[['THE NAVE', 'LAND A BLOW AND HE GOES BACK 1 STEP. BY A STRIKE, 2. HE DOES THE SAME TO YOU.', 'BOTH THROW THE SAME: IT LANDS FOR THE ONE WHO IS BEHIND.', 'PUT HIM OUT OF HIS OWN GATE.']]] : []; }
 
+  G.rules = rules;
+
   function fight() {
     var q = A.offer(S.P, S.door), id = q.room, o, cards = [], w, st = stage(id), F = S.F, mine = S.night > 1, step = S.P.way.length + 1, last = 0, first = S.again !== id, z;
     if (!F || F.over) {
@@ -59,8 +63,8 @@
       // what a thing does is told once, when it first comes into a fight; after that its sign on the door is enough
       z = [[q.mine, 'YOU HAVE THE ', q.n], [q.his, 'HE HAS THE ', q.hisN]].filter(function (x) { return !S.met[x[0]]; }); if (z.length) cards.push([[S.met.thing ? 'WHAT LAY BEHIND THE DOORS' : 'HE CAME THROUGH THE OTHER DOOR'].concat(z.map(function (x) { S.met[x[0]] = S.met.thing = 1; return x[1] + A.THINGS[x[0]].name + ': ' + (((A.ROOMS[id].gifts || {})[x[0]] || [])[x[2] + 1] || A.THINGS[x[0]].does[x[2] - 1]) + '.'; }), 'IT LASTS THIS FIGHT AND THE NEXT.')]);
     } else first = false;
-    last = F.log.length;
-    E.go('nfight', { room: id, set: st.set, F: F, music: st.music, cards: cards, intro: first ? 'long' : 'none', mine: mine, known: S.known, beats: 0, kneel: kneel(id, step === A.DEEP), say: first ? { first: meets() } : null, done: function (r) { done(r, last); } }, 0.35);
+    last = F.log.length; var t0 = E.real, turn0 = F.turn; note('ROOM ' + step + ': ' + id.toUpperCase() + (first ? '' : ' AGAIN') + ', THE OTHER DOOR WAS ' + String((S.P.nodes[q.other] || {}).room || q.other || '').toUpperCase() + ', I HAD ' + (q.bag.p.join('+') || 'NOTHING').toUpperCase() + ', HE HAD ' + (q.bag.r.join('+') || 'NOTHING').toUpperCase());
+    E.go('nfight', { room: id, set: st.set, F: F, music: st.music, cards: cards, intro: first ? 'long' : 'none', mine: mine, known: S.known, beats: 0, kneel: kneel(id, step === A.DEEP), say: first ? { first: meets() } : null, done: function (r) { note((r.won ? 'WON' : 'FELL') + ' AFTER ' + (r.F.turn - turn0) + ' BLOWS, ' + mmss(E.real - t0) + (r.won ? ', DEED ' + String(r.deed).toUpperCase() : '')); done(r, last); } }, 0.35);
   }
 
   function done(r, last) {
@@ -95,7 +99,7 @@
   function ends() { return S.P.way.map(function (k) { return { break: 'S', letup: 'G', betray: 'F' }[S.tonight[k]]; }); }
   function form(e) { return R.Seven.formOf(e).id; }
   G.seventh = function (e, back) {
-    var f = form(e); R.Seven.TUNE.SLIPS = 0;                              // the six rooms stood on the path: nothing of them slips in here
+    var f = form(e), t0 = E.real, b0 = back; back = function (q) { note(WHO[f][0] + ' WON, ' + count(q && q.falls || 0, 'FALL', 'FALLS') + ', ' + mmss(E.real - t0)); b0(q); }; note('SEVENTH FIGHT: ' + WHO[f][0]); R.Seven.TUNE.SLIPS = 0;                              // the six rooms stood on the path: nothing of them slips in here
     if (f === 'hunt') { R.HuntGame.join(R.Game.rng, back); return; }
     if (R.HuntBrush) R.HuntBrush.on = false; R.SevenRun.finish = function (q) { S.at7 = null; back({ falls: q.fallen || 0 }); }; R.SevenRun.keep = function (q) { S.at7 = q; save(); }; R.SevenRun.start(e.join(''), S.at7);
   };
@@ -117,8 +121,21 @@
   }
   G.fresh = function (o) { S = fresh(); S.habits = N.draw(R.Game.rng, 3); S.seen[S.habits[0].join('')] = [3, 4]; begin(); for (var k in (o || {})) S[k] = o[k]; save(); };
   function on() { return !!S.P && (S.P.way.length > 0 || S.night > 1 || S.step !== 'doors' || S.falls > 0); }
-  G.title = function () { if (R.HuntBrush) R.HuntBrush.on = false; R.Grit.use('ash'); E.go('title', { goon: on(), rooms: {}, done: function (k) { if (k === 'new' || !S.P) { G.fresh(); ['nhand', 'nfile', 'nglow', 'nbet', 'nheavy', 'ndoors'].forEach(function (q) { R.Save.data.seen[q] = false; }); save(); } step(); } }, 0.3); };
+  G.title = function () { if (R.HuntBrush) R.HuntBrush.on = false; R.Grit.use('ash'); unstash(); E.go('title', { goon: on(), rooms: {}, done: function (k) { if (k === 'list') { G.list(); return; } if (k === 'new' || !S.P) { G.fresh(); ['nhand', 'nfile', 'nglow', 'nbet', 'nheavy', 'ndoors'].forEach(function (q) { R.Save.data.seen[q] = false; }); save(); } step(); } }, 0.3); };
   G.step = step;
+
+  // Any fight by itself, from the list on the title. The night in progress waits, also through a reload
+  var real = null, keep0 = null;
+  function unstash() { if (R.Save.data.stash) { R.Save.data.hunt = R.Save.data.stash.hunt; R.Save.data.stash = null; if (R.SevenRun) R.SevenRun.finish = null; } if (!G.testing) return; G.testing = false; S = real; real = null; G.keep = keep0; R.Save.commit(); }
+  G.list = function () {
+    if (!G.testing) { G.testing = true; real = S; keep0 = G.keep; R.Save.data.stash = { hunt: R.Save.data.hunt || null }; R.Save.commit(); S = fresh(); S.habits = N.draw(R.Game.rng, 3); }
+    if (R.HuntBrush) R.HuntBrush.on = false; if (R.Grit.use) R.Grit.use('ash');
+    E.go('nlist', { done: function (k) {
+      if (k === 'back') { G.title(); return; } var t0 = E.real;
+      if (k[0] === '7') { S.at7 = null; R.Save.data.hunt = null; G.seventh({ hunt: 'SSSSSS', duel: 'GGGGGG', liar: 'FFFFFF', cruel: 'SFSFSF' }[k.slice(1)].split(''), G.list); return; }
+      note('PICKED ' + k.toUpperCase()); G.room(k, { back: function (r) { note((r.won ? 'WON' : 'FELL') + ' AFTER ' + r.F.turn + ' BLOWS, ' + mmss(E.real - t0)); G.list(); } });
+    } }, 0.3);
+  };
 
   // The whole fortress to walk through (?whole): every room that has been built stands open. What you did in one stays on its window
   function open9() { return ['bell', 'draught', 'moon', 'nave', 'feast', 'stage', 'wake', 'kiln', 'leak'].filter(function (id) { return id === 'nave' || id === 'kiln' || R.Fort.rooms[id]; }); }
@@ -137,11 +154,11 @@
   function boot() {
     var st = null, q = '', name, m; E = R.Engine; N = R.Night; A = R.Path;
     try { st = window.localStorage; st.getItem('x'); } catch (e) { st = null; }
-    R.Save.init(st); try { q = window.location.search || ''; } catch (e2) { q = ''; }
+    R.Save.init(st); if (R.Save.data.stash) { R.Save.data.hunt = R.Save.data.stash.hunt; R.Save.data.stash = null; } try { q = window.location.search || ''; } catch (e2) { q = ''; }
     m = /[?&]seed=(\d+)/.exec(q); R.Game.rng = R.RNG.create(m ? +m[1] : ((Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0x100000000)) >>> 0);
-    E.init(document.getElementById('game')); for (name in R.Scenes) E.scene(name, R.Scenes[name]);
+    E.init(document.getElementById('game')); for (name in R.Scenes) E.scene(name, R.Scenes[name]); if (R.NightMenu) R.NightMenu.boot();
     G.mute(); S = R.Save.data.night; if (!S || S.v !== 3) { S = fresh(); S.habits = N.draw(R.Game.rng, 3); } m = /[?&]path=(\d+)/.exec(q); if (m) { seedOf = +m[1]; S = fresh(); S.habits = N.draw(R.Game.rng, 3); }
-    R.NightMap.load(); m = /[?&]room=(\w+)/.exec(q); if (m && (R.Fort.rooms[m[1]] || m[1] === 'nave')) G.room(m[1], { with: { mine: (/[?&]mine=(\w+)/.exec(q) || [])[1], his: (/[?&]his=(\w+)/.exec(q) || [])[1] } }); else if ((m = /[?&]seventh=(hunt|duel|liar|cruel)/.exec(q))) G.seventh({ hunt: 'SSSSSS', duel: 'GGGGGG', liar: 'FFFFFF', cruel: 'SFSFSF' }[m[1]].split(''), G.title); else if (/[?&]whole\b/.test(q)) G.whole(); else G.title(); E.start();
+    note('PAGE LOADED'); R.NightMap.load(); m = /[?&]room=(\w+)/.exec(q); if (m && (R.Fort.rooms[m[1]] || m[1] === 'nave')) G.room(m[1], { with: { mine: (/[?&]mine=(\w+)/.exec(q) || [])[1], his: (/[?&]his=(\w+)/.exec(q) || [])[1] } }); else if ((m = /[?&]seventh=(hunt|duel|liar|cruel)/.exec(q))) G.seventh({ hunt: 'SSSSSS', duel: 'GGGGGG', liar: 'FFFFFF', cruel: 'SFSFSF' }[m[1]].split(''), G.title); else if (/[?&]whole\b/.test(q)) G.whole(); else G.title(); E.start();
     if (/[?&]fps\b/.test(q)) E.debug = true;                          // ?fps: frames a second and the work of one, on the screen
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') save(); });
   }
