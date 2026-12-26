@@ -9,19 +9,19 @@
   // What just happened, in one or two true sentences.
   function told(r, F) {
     var a = NAME[r.p], b = NAME[r.r], k = NAME[r.k], e = r.ev, has = function (q) { return e.indexOf(q) >= 0; };
-    if (r.run) return 'HE HITS AIR' + (has('forgot') ? '. HE OWES YOU NOTHING NOW' : '');
+    if (r.run) return 'HE HITS AIR' + (has('forgot') ? '. YOUR RED IS LOST' : '');
     if (F.both) {
       if (F.over && F.over.both) return 'BOTH FALL. HE GETS UP';
       if (r.won === 'x') return 'BOTH ' + a + (has('sword') && has('stab') ? '. ONE IN EACH OF YOU' : has('sword') ? '. ONE GOES INTO HIM' : has('stab') ? '. ONE GOES INTO YOU' : '. IT IS RED FOR BOTH NOW');
       if (r.won === 'p') return 'YOUR ' + a + ' BEATS ' + b + (has('sword') ? '. A SWORD GOES INTO HIM' : '') + (has('arm') ? '. HIS ' + k + ' IS RED NOW' : '');
       return 'HIS ' + b + ' BEATS ' + a + (has('stab') ? '. A SWORD GOES INTO YOU' : '') + (has('open') ? '. YOUR ' + k + ' IS RED NOW' : '');
     }
-    if (r.won === 'p') return (r.same ? 'BOTH ' + a : 'YOUR ' + a + ' BEATS ' + b) + (has('sword') ? '. ONE SWORD LESS' : has('hold') ? '. HE IS DOWN' : '. HE FEELS NOTHING' + (r.back ? '. +1 HEALTH' : ''));
-    return (r.same ? 'BOTH ' + a : 'HIS ' + b + ' BEATS ' + a) + '. YOU LOSE ' + r.dmg + (has('loose') ? '. HE IS UP' : '') + (has('open') ? '. YOUR ' + k + ' IS RED NOW' : '');
+    if (r.won === 'p') return (r.same ? 'BOTH ' + a : 'YOUR ' + a + ' BEATS ' + b) + (has('sword') ? '. ONE SWORD LESS' : has('hold') ? '. HE IS DOWN' : r.back > 0 ? '. HE STOPS. HIS HIT TAKES 1' : '. HE FEELS NOTHING' + '');
+    return (r.same ? 'BOTH ' + a : 'HIS ' + b + ' BEATS ' + a) + '. YOU LOSE ' + r.dmg + (has('loose') ? '. HE IS UP. YOUR ' + NAME[r.was.held] + ' STAYS RED' : '') + (has('open') && !(has('loose') && r.was.held === r.k) ? '. YOUR ' + k + ' IS RED' + (F.p.hand[r.k] ? ' NOW' : ', NEXT HAND') : '');
   }
   // What the two of you do in this very moment, as far as it has been seen: first what he has learnt about you, then what you have about him
   function strip() {
-    var F = sc.F, s = N.sit(F), y = N.knows(F), q; if (y) return [U.YOU[s] + U.DOES[y.k], 'HE SAW IT ' + (y.n === 2 ? 'TWICE' : y.n + ' TIMES') + '. HE IS READY'];
+    var F = sc.F, s = N.sit(F), y = N.knows(F), q; if (y) return [U.YOU[F.both && s === 'miss' ? 'tie' : s] + U.DOES[y.k], 'HE HAS SEEN IT ' + (y.n === 2 ? 'TWICE' : y.n + ' TIMES')];
     q = N.known(F).filter(function (z) { return z.sit === s; })[0]; if (!q || !F.r.hand[q.k]) return null; return [U.HE[s] + U.DOES[q.k] + 'S', F.shy === s ? 'BUT HE NOTICED. MAYBE A TRAP' : q.n + ' TIMES OF ' + q.of + '. AND NOW?'];
   }
   function* card(lines) { sc.cardLines = lines; sc.taps = 0; yield 0.3; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sfx('select'); }
@@ -48,7 +48,7 @@
         if (F.both) { c = (e.indexOf('sword') >= 0 ? 1 : 0) + (e.indexOf('stab') >= 0 ? 2 : 0); if (c) yield* safe(M.stab(S, sc, [null, 'r', 'p', 'x'][c], c === 2 ? r.r : r.p)); }      // x: one goes into each, one scene
         else if (e.indexOf('sword') >= 0) yield* safe(M.pull(S, sc, r.k, F.swords));
         if (e.indexOf('hold') >= 0) yield* safe(M.down(S, sc, r.k));
-        if (r.won === 'r' && !F.over && !F.both && sc.films < 1 && (sc.o.again || 0) < 3 && (r.dmg >= 5 || (r.dmg >= 3 && F.hp <= 4))) { sc.films++; sc.shown = sc.def.film[(sc.o.again || 0) % Math.max(1, sc.def.film.length)]; yield 0.3; yield* film(); }
+        if (r.won === 'r' && !F.over && !F.both && sc.films < 1 && (sc.o.again || 0) < 3 && (r.dmg >= 5 || (r.dmg >= 3 && F.hp <= 4))) { sc.films++; yield 0.3; yield* film(); }
       }
       if (F.over) break;
       sc.wide = 0; sc.view = N.clone(F); sc.lag = F.hp; if (e.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!r.run && !seen('hand')) { yield 0.5; yield* card(['NEW HANDS', 'WHEN ONE OF YOU HAS ONE KIND LEFT, BOTH HOLD SIX AGAIN.' + (F.both ? '' : ' HIS HITS START AT 1.')]); } }
@@ -63,14 +63,14 @@
   function hit(r) { var F = sc.F, v = N.clone(F); if (R.HuntSound) R.HuntSound.hear(F, sc.o.i, r); if (F.t === 0 && !F.over) { v.p.hand = sc.view.p.hand; v.r.hand = sc.view.r.hand; v.hid = sc.view.hid; v.t = sc.view.t; } sc.view = v; sc.line = told(r, F); sc.lineC = r.won === 'r' ? 18 : 0; M.buzz(r.won === 'r' ? [30 + Math.min(60, r.w * 8)] : [12]); }
   // Caught: one of his beatings. Whole the first time, afterwards its last part.
   function* film() {
-    var HS = R.HuntShow, l = sc.def.film, n = l[(sc.o.again || 0) % Math.max(1, l.length)]; if (!l.length || !HS || !HS.ready()) return;
+    var HS = R.HuntShow, l = sc.def.film, n = R.HuntGame.film(l); if (!l.length || !HS || !HS.ready()) return;
     sc.line = null; yield* safe(HS.beat(sc, n, { short: HS.seen(n), bare: !!sc.def.bare, shed: M.opts.shed })); sc.hud = true; M.place(sc.stage); if (sc.F.held) yield* safe(M.down(sc.stage, sc, 'S')); music(sc.def.music);
   }
   function* finish(r) {
     var F = sc.F, S = sc.stage, HS = R.HuntShow, D = sc.def, won = F.over.winner === 'p'; sc.picking = false; sc.strip = null;
     if (!won) { sfx('you_died'); yield D.bare ? 0.05 : 0.6; sc.line = null; sc.hud = false; yield* safe(M.lost(S, sc, r.r)); sc.o.done({ won: false, F: F }); return; }
     sc.line = null; sc.hud = false;
-    if (sc.o.i < 4) { yield* safe(M.won(S, sc, sc.o.i)); if (D.pay && HS && HS.ready()) yield* safe(HS.beat(sc, D.pay.n === sc.shown ? D.pay.or : D.pay.n, { swap: true, until: D.pay.until, bare: !!D.pay.bare, shed: M.opts.shed })); sc.o.done({ won: true, F: F }); return; }
+    if (sc.o.i < 4) { yield* safe(M.won(S, sc, sc.o.i)); if (D.pay && HS && HS.ready()) yield* safe(HS.beat(sc, R.HuntGame.film(D.pay.n), { swap: true, until: D.pay.until, bare: !!D.pay.bare, shed: M.opts.shed })); sc.o.done({ won: true, F: F }); return; }
     yield* safe(M.last(S, sc)); sc.wide = 1; sc.choice = null; sc.choosing = true; yield function () { return sc.choice !== null; }; sc.choosing = false; sfx('seal'); yield* safe(M.end[sc.choice](S, sc)); sc.o.done({ won: true, F: F, end: sc.choice });
   }
 
@@ -80,7 +80,7 @@
       E = R.Engine; N = R.Hunt; U = R.HuntUI; M = R.HuntMoves; sc = scene; sc.o = o; sc.F = o.F; sc.def = R.HuntStages[o.i]; sc.view = N.clone(o.F); sc.lag = o.F.hp; sc.films = 0;
       sc.wide = 1; sc.wideK = 1; sc.hud = false; sc.cover = null; sc.line = null; sc.lineC = 0; sc.strip = null; sc.cardLines = null; sc.picking = false; sc.choosing = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.slide = 0; sc.last = null; sc.stopT = 0;
       var L = U.layout(); sc.floors = [L.y - 27, Math.min(E.H - 60, L.y + 34)];
-      sc.shed(o.F); M.opts.karma.step = o.i; sc.stage = R.Classic.stage(sc, sc.def.set); M.place(sc.stage); sc.clock = 0; sc.clockLeft = undefined; sc.shown = null; if (o.F.both) N.brain(0); sc.co = E.co(main);
+      sc.shed(o.F); M.opts.karma.step = o.i; sc.stage = R.Classic.stage(sc, sc.def.set); M.place(sc.stage); sc.clock = 0; sc.clockLeft = undefined; if (o.F.both) N.brain(0); sc.co = E.co(main);
     },
     // how bare his back is: the whole Hunt pulls nine swords, the drawing has six. Last stage: it begins bare, and every sword you put in is one less in the ground
     shed: function (F) { F = F || sc.F; var i = sc.o.i, before = [0, 2, 5, 7, 9][i], out = F.both ? 0 : F.all - F.swords; M.opts.shed = F.both ? Math.max(0, 6 - F.all + F.swords) : Math.min(6, Math.floor((before + out) * 6 / 9)); },

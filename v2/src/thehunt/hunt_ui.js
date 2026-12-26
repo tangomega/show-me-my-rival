@@ -8,7 +8,7 @@
   var U = R.HuntUI = {}, INK = 1, BONE = 10, DIM = 5, SOFT = 7, EDGE = 4, BACK = 2, RED = 18, BLOOD = 16, HOT = 21, WHITE = 23, KS = ['S', 'G', 'F'];
   var NAME = U.NAME = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
   U.HE = { open: 'ON NEW HANDS HE ', hurt: 'WHEN HIT, HE ', hit: 'AFTER HITTING YOU HE ' };                      // what he has done in this moment before
-  U.YOU = { open: 'ON NEW HANDS YOU ', hurt: 'AFTER HITTING HIM YOU ', hit: 'WHEN HIT, YOU ', miss: 'AFTER RUNNING YOU ' };      // and what you have
+  U.YOU = { open: 'ON NEW HANDS YOU ', hurt: 'AFTER HITTING HIM YOU ', hit: 'WHEN HIT, YOU ', miss: 'AFTER RUNNING YOU ', tie: 'AFTER A TIE YOU ' };      // and what you have
   U.DOES = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
   function T(g, s, x, y, c, a, k) { R.Font.draw(g, s, Math.round(x), Math.round(y), c, { align: a || 'left', scale: k || 1 }); }
   U.T = T;
@@ -43,12 +43,12 @@
     var o = R.Hunt.isOpen(F, k);
     if (!U.can(F, k)) return ['NO CHANCE', false];
     if (F.held) return o ? ['OUT + DOWN', true] : ['SWORD OUT', false];
-    if (F.both) return o ? ['SWORD IN', true] : F.his.indexOf(k) >= 0 ? ['NOTHING', false] : ['RED FOR HIM', false];
-    return o ? [F.grip ? 'HE FALLS' : 'HURTS HIM', true] : [F.hp < F.max ? '+1 HEALTH' : 'NOTHING', false];
+    if (F.both) return o ? ['SWORD IN', true] : F.his.indexOf(k) >= 0 ? ['NOTHING', false] : ['ARMS HIM', false];
+    return o ? [F.grip ? 'HE FALLS' : 'HURTS HIM', true] : [(F.up || 0) > 0 ? 'STOPS HIM' : 'NOTHING', false];
   }
   // Is there a blow of his that this one beats, or a tie that is yours?
   U.can = function (F, k) { var h = R.Hunt.seen(F); return h.q > 0 || h[R.Hunt.BEATS[k]] > 0 || h[k] > 0 && R.Hunt.tie(F, k) !== 'r'; };
-  function same(F, k) { var h = R.Hunt.seen(F), t; if (!(h[k] > 0) && !h.q) return ['NO TIE', false]; if (F.both) return ['TIE: BOTH', false]; t = R.Hunt.tie(F, k); return [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
+  function same(F, k) { var h = R.Hunt.seen(F), t; if (!(h[k] > 0) && !h.q) return ['NO TIE', false]; if (F.both) { var a = R.Hunt.isOpen(F, k), b = F.his.indexOf(k) >= 0; return b && F.mine < 2 ? ['TIE: DEATH', false] : [a && b ? 'TIE: BOTH' : a ? 'TIE: YOURS' : b ? 'TIE: HIS' : 'TIE: NONE', a && !b]; } t = R.Hunt.tie(F, k); return [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
   U.hand = function (g, sc) {
     var D = R.D, L = U.layout(), F = sc.view, bs = rects(L), i, b, n, dn, f, hot, dy = sc.slide || 0, c, fg, s, on, w = R.Hunt.weight(F), x;
     g.save(); if (dy) g.translate(0, dy);
@@ -66,9 +66,9 @@
     // the last row: RUN, and what his next hit takes; the red edge runs out while he waits for you
     x = F.roadMax ? 112 : 2;
     if (F.roadMax) { on = F.road > 0 && !F.held; dn = sc.pressed === 'run'; box(g, 2, L.more, 108, L.moreH, dn ? BONE : BACK, on ? 6 : EDGE); T(g, on ? 'RUN (' + F.road + ')' + (F.open.length ? ', LOSE RED' : ': NEW HANDS') : 'NOWHERE TO RUN', 56, L.more + 6, dn ? INK : on ? BONE : DIM, 'center'); }
-    if (F.both) s = F.his.length > 2 ? 'EVERY BLOW OF HIS IS RED' : F.his.length ? 'HIS ' + F.his.map(function (q) { return NAME[q]; }).join(' AND ') + (F.his.length > 1 ? ' ARE' : ' IS') + ' RED' : 'NONE OF HIS IS RED';
+    var red = F.his.filter(function (q) { return F.r.hand[q] > 0; }); if (F.both) s = red.length > 2 ? 'EVERY BLOW OF HIS IS RED' : red.length ? 'HIS ' + red.map(function (q) { return NAME[q]; }).join(' AND ') + (red.length > 1 ? ' ARE' : ' IS') + ' RED' : 'NONE OF HIS IS RED';
     else s = F.roadMax ? w >= F.hp ? 'HIT KILLS' : 'HIS HIT: ' + w : w >= F.hp ? 'HIS HIT KILLS YOU' : 'HIS HIT TAKES ' + w;
-    c = F.both ? F.his.length : w >= F.hp; T(g, s, x + (178 - x) / 2, L.more + 6, c ? HOT : F.late ? BONE : SOFT, 'center');
+    c = F.both ? red.length : w >= F.hp; T(g, s, x + (178 - x) / 2, L.more + 6, c ? HOT : F.late ? BONE : SOFT, 'center');
     if (sc.clockLeft !== undefined && sc.clockLeft < 1) { D.rect(g, x, L.more + L.moreH, 178 - x, 2, EDGE); D.rect(g, x, L.more + L.moreH, Math.round((178 - x) * Math.max(0, sc.clockLeft)), 2, RED); }
     g.restore();
   };
