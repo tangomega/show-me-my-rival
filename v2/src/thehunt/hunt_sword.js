@@ -5,7 +5,7 @@
 // Meant for a stage without walls, the ground at 0, he about 55 high and you about 40.
 (function (R) {
   'use strict';
-  var M = Math, PI = M.PI, Q = R.Pal.R7, hex = R.Pal.hex, INK = Q.night[0], G1 = Q.stone[2], G2 = Q.stone[4], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
+  var M = Math, PI = M.PI, Q = R.Pal.R7, hex = R.Pal.hex, INK = Q.night[0], G1 = Q.steel[0], G2 = Q.stone[4], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
   var U = R.HuntEnd7.pen, clamp = U.clamp, mix = U.mix, noise = U.noise, box = U.box, bar = U.bar, disc = U.disc, half = U.half;
   var LIST = [], T = R.HuntSword = { list: LIST };
 
@@ -75,7 +75,7 @@
   // W: { x, y, z } the eye; p, v: { x, y, t (turn), a (the actor), f (flip), hide }, more(g, X, Y): between ground and bodies, over: on top of all
   function page(S, W) {
     var st = S.st, C = look(); W.H = W.H || 330; W.sh = 0;
-    st.wild = function (g, h) {
+    R.HuntSheets.shot(); st.wild = function (g, h) {
       var X = function (x) { return 90 + (x - W.x) * W.z; }, Y = function (y) { return h * (W.at || 0.62) + (y - W.y) * W.z; }, i, x, y, w, n, col, q, b = W.b === undefined ? C.b : W.b; W.H = h; if (W.sh > 0.3) W.sh *= 0.9; else W.sh = 0;
       g.save(); g.imageSmoothingEnabled = false; if (W.sh) g.translate(M.round((noise(st.clock * 71) - 0.5) * 2 * W.sh), M.round((noise(st.clock * 53) - 0.5) * 2 * W.sh)); box(g, b, -20, -20, 220, h + 40);
       n = 60 * M.sqrt(W.z); y = Y(0) - 68 * W.z * 0.8 - 14; if (!W.nosun) disc(g, RED, 90 - W.x * 0.03, y, n + 5); if (!W.nosun) disc(g, C.s, 90 - W.x * 0.03, y, n);
@@ -97,13 +97,13 @@
   // both are always whole in it, from the swords on his back to the soles, and never one shape. more(g, X, Y, z): what else belongs to it (the sword that comes out). It is taken away by itself
   function stamp(S, W, x, y, sec, z, dir, more) {
     var k = S.kit; if (S.w < 3 && W === S.V) { k.hold(M.max(0.12, sec)); return; }
-    var st = S.st, n = S.n % 3, P = S.P, V = S.V, s = (S.n * 37) % 500, on = true, back = st.wild, at = st.clock, C = look(), bg = C.b === RED ? (n ? INK : WHITE) : n === 1 ? INK : RED, cl = bg === INK ? RED : INK, line = bg === WHITE ? INK : WHITE, px = P.x, vx = V.x, q, far;
+    var st = S.st, n = S.n % 3, P = S.P, V = S.V, s = (S.n * 37) % 500, on = true, back = st.wild, at = st.clock, C = look(), bg = C.b === RED ? (n ? INK : WHITE) : n === 1 ? INK : RED, cl = bg === INK ? PAPER : INK, line = bg === WHITE ? INK : WHITE, px = P.x, vx = V.x, q, far;
     q = M.abs(vx - px); far = 30 - 0.4 * M.min(40, M.abs(V.y - P.y)); if (q < far) { q = (far - q) / 2 * (vx === px ? (V.flip ? 1 : -1) : vx > px ? 1 : -1); px -= q; vx += q; }      // a hand's breadth of air between them
     st.wild = function (g, h) {
       if (st.clock - at > 0.034 || !on) { on = false; st.wild = back; return back ? back(g, h) : false; }
       var x0 = M.min(px - 24, vx - 40), x1 = M.max(px + 24, vx + 40), y0 = M.min(P.y - 46, V.y - 66), y1 = M.max(P.y, V.y) + 8, zz = M.min(z || 2.2, 180 / (x1 - x0), (h - 120) / (y1 - y0)), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, cx, cy, i, a, r0, r1, X = function (q) { return 90 + (q - mx) * zz; }, Y = function (q) { return h * 0.52 + (q - my) * zz; }; cx = X(x); cy = Y(y);
-      g.save(); g.imageSmoothingEnabled = false; box(g, bg, 0, 0, 180, h); box(g, bg === INK ? G1 : bg === RED ? DARK : PAPER, 0, Y(0), 180, h);
-      for (i = 0; i < 34; i++) { a = i * PI / 17 + (noise(s + i) - 0.5) * 0.16; r0 = 40 + noise(s + i * 3) * 60; r1 = r0 + 40 + noise(s + i * 5) * 190; if (dir !== undefined) r0 *= 1.25 - 0.4 * M.cos(a - dir); scratch(g, i % 5 === 0 ? line : cl, cx + M.cos(a) * r0, cy + M.sin(a) * r0, cx + M.cos(a) * r1, cy + M.sin(a) * r1, i % 4 ? 2 : 5, s + i); }
+      g.save(); g.imageSmoothingEnabled = false; if (bg === INK) { R.HuntSheets.page(g, 'pit', 0); R.HuntSheets.spark(g, cx, cy, 150, s); } else R.HuntSheets.burst(g, cx, cy, bg === RED ? 1 : 0, s); if (Y(0) < h) R.HuntSheets.strip(g, bg === WHITE ? 'ground' : 'pitch', s, Y(0));      // the blast is torn, and there is a ground under it
+      for (i = 0; i < 34; i += 3) { a = i * PI / 17 + (noise(s + i) - 0.5) * 0.16; r0 = 40 + noise(s + i * 3) * 60; r1 = r0 + 40 + noise(s + i * 5) * 190; if (dir !== undefined) r0 *= 1.25 - 0.4 * M.cos(a - dir); scratch(g, i % 5 === 0 ? line : cl, cx + M.cos(a) * r0, cy + M.sin(a) * r0, cx + M.cos(a) * r1, cy + M.sin(a) * r1, i % 4 ? 2 : 5, s + i); }
       var one = function (a) { bold(g, S, a, X(a === P ? px : vx), Y(a.y), zz, line, a === W ? null : bg === RED ? INK : RED); };      // who wins it is himself, who loses it is a hole
       one(V); one(P);      // the smaller one is never covered
       for (i = 0; i < 7; i++) { a = i * PI * 2 / 7 + noise(s + i); r1 = 10 + noise(s + 70 + i) * 20; bar(g, i & 1 ? bg : line, cx, cy, cx + M.cos(a) * r1, cy + M.sin(a) * r1, i & 1 ? 2 : 3); }

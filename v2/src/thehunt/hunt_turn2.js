@@ -7,7 +7,7 @@
 // The last picture of an end stays until the page changes (hunt_turn.js takes it down when another act is set).
 (function (R) {
   'use strict';
-  var M = R.HuntMoves, T = R.HuntTurn, E = R.Engine, PI = Math.PI, Q = R.Pal.R7, INK = Q.night[0], G1 = Q.stone[2], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
+  var M = R.HuntMoves, T = R.HuntTurn, E = R.Engine, PI = Math.PI, Q = R.Pal.R7, INK = Q.night[0], G1 = Q.steel[0], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
   var U = R.HuntEnd7.pen, clamp = U.clamp, mix = U.mix, noise = U.noise, box = U.box, disc = U.disc, bar = U.bar, sfx = M.sfx, sin = Math.sin, cos = Math.cos, abs = Math.abs, round = Math.round, floor = Math.floor;
   var st = null, H = 360, sh = 0, t7 = 0;
   function part(u, a, b) { return clamp((u - a) / (b - a), 0, 1); }
@@ -17,7 +17,7 @@
   function* run(sec, fn) { var t = 0, last = E.time, dt; while (t < sec) { if (fn) fn(t / sec, dt || 0); yield 0.001; dt = Math.min(0.1, E.time - last); last = E.time; t += dt; t7 += dt; sh *= Math.pow(0.02, dt); if (sh < 0.4) sh = 0; } if (fn) fn(1, 0); }
   // from now on the page is this. shed: how many of his six are not in his back
   function paint(fn) {
-    st.wild7 = true; T.aux.stark = 0; st.wild = function (g, h) {
+    R.HuntSheets.shot(); st.wild7 = true; T.aux.stark = 0; st.wild = function (g, h) {
       H = h; R.Lens7.look.whole = 1; g.save(); g.imageSmoothingEnabled = false; box(g, INK, 0, 0, 180, h); if (sh) g.translate(round((noise(floor(t7 * 30)) - 0.5) * 2 * sh), round((noise(floor(t7 * 30) + 99) - 0.5) * 2 * sh));
       try { fn(g, h); } finally { g.restore(); } return true;
     };
@@ -29,9 +29,9 @@
   // a line scratched by hand: it is not of one thickness and leaves some of it out. seed: which hand
   function scratch(g, c, x0, y0, x1, y1, th, seed) { var n = Math.max(1, Math.ceil(Math.max(abs(x1 - x0), abs(y1 - y0)))), i, w, u; for (i = 0; i <= n; i++) { u = i / n; w = noise(seed + floor(i / 5)); if (w < 0.1) continue; w = Math.max(1, round(th * (0.5 + w))); g.fillStyle = R.Pal.hex[c]; g.fillRect(round(x0 + (x1 - x0) * u - w / 2), round(y0 + (y1 - y0) * u - w / 2), w, w); } }
   // short strokes along the ground, going by. off: how far it has moved
-  function ground(g, y, c, off, n, to) { for (var i = 0, x, v; i < n; i++) { v = noise(i + 40); x = ((noise(i + 7) * 260 - off * (1 + v)) % 260 + 260) % 260 - 50; box(g, c, x, y + 5 + v * v * (to || 90), 5 + v * 38, v > 0.6 ? 2 : 1); } }
+  function ground(g, y, c, off, n, to) { R.HuntSheets.strip(g, c === G3 ? 'ground' : 'pitch', off, y + 2); for (var i = 0, x, v; i < n; i++) { v = noise(i + 40); x = ((noise(i + 7) * 260 - off * (1 + v)) % 260 + 260) % 260 - 50; box(g, c, x, y + 5 + v * v * (to || 90), 5 + v * 38, v > 0.6 ? 2 : 1); } }
   // the sun of this place, with a torn rim. gap: it is in two halves, that far apart
-  function sun(g, c, x, y, r, gap) { for (var i = -r, w, s; i < r; i += 2) { w = Math.sqrt(r * r - i * i) + (noise(i + 200) - 0.5) * 5; if (!gap) box(g, c, x - w, y + i, w * 2, 2); else { s = (noise(floor(i / 6) + 90) - 0.5) * 14; box(g, c, x - w - gap, y + i + gap * 0.5, w + s, 2); box(g, c, x + s + gap, y + i - gap * 0.3, w - s, 2); } } }
+  function sun(g, c, x, y, r, gap) { if (!gap && R.HuntSheets.round(g, c, x, y, r)) return; for (var i = -r, w, s; i < r; i += 2) { w = Math.sqrt(r * r - i * i) + (noise(i + 200) - 0.5) * 5; if (!gap) box(g, c, x - w, y + i, w * 2, 2); else { s = (noise(floor(i / 6) + 90) - 0.5) * 14; box(g, c, x - w - gap, y + i + gap * 0.5, w + s, 2); box(g, c, x + s + gap, y + i - gap * 0.3, w - s, 2); } } }
   // breath, seen: three short strokes going away from a mouth. u 0..1
   function breath(g, c, x, y, u, z) { if (u <= 0 || u >= 1) return; for (var i = 0; i < 4; i++) box(g, c, x + (6 + u * (14 + i * 5)) * z, y + (i - 2) * 3 * z * (0.4 + u) - u * 4 * z, (5 - i) * (1 - u) * z + 1, z); }
 

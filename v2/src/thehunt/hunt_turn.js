@@ -165,8 +165,12 @@
       R.Lens7.look.whole = 1; var y = Math.round(h * 0.56), i, q, w, a, u, d = sgn(V.x - P.x), D = clamp(abs(V.x - P.x) * z, 78, 100), hi = (P.y + V.y) / 2, j = Math.floor((R.Engine.real || 0) * 30) % 2 ? 1 : -1, light = who === 'r' ? V : P, dark = light === P ? V : P, e = light === P ? -d : d, n = P.mine7, sh = R.Art.shed8, X, Y;
       function at(f) { return [90 + (f === V ? d : -d) * D / 2 + j, y + clamp((f.y - hi) * z, -40, 40)]; }
       function side(x, yy) { return (x - 90 - tilt * (yy - y + 40) / 160) * e > 0; }                                          // is this the half of the light one
-      if (bg === RED) { g.fillStyle = hex(RED); g.fillRect(0, 0, 180, h); } else for (i = 0; i < h; i += 2) { q = Math.round(90 + tilt * (i - y + 40) / 160); g.fillStyle = hex(e > 0 ? WHITE : INK); g.fillRect(0, i, q, 2); g.fillStyle = hex(e > 0 ? INK : WHITE); g.fillRect(q, i, 180 - q, 2); }
-      for (i = 0; i < 22; i++) { a = i * 0.2856 + (i & 1) * 0.1; for (q = 74 + (i * 37 % 40); q < 230; q += 2) { w = 1 + (q - 60) * 0.03 | 0; X = 90 + cos(a) * q; Y = y - 40 + sin(a) * q; g.fillStyle = hex(bg === RED ? INK : side(X, Y) ? WHITE : INK); g.fillRect(Math.round(X), Math.round(Y), w, w); } }
+      var SH = R.HuntSheets, no = Math.floor(P.x + V.x) & 7; if (bg === RED) SH.burst(g, 90, y - 40, 1, no); else {      // two pages torn along one line, and the blow in both
+        q = 90 + tilt * (40 - y) / 160; w = 90 + tilt * (h - y + 40) / 160; SH.page(g, e > 0 ? 'day' : 'pit'); g.save(); g.beginPath(); g.moveTo(181, 0); g.lineTo(q, 0); for (i = 0; i < 24; i++) { a = (i + 0.5) / 24; g.lineTo(q + (w - q) * a + (R.Grit.h(i, no, 5) - 0.5) * 11, a * h); } g.lineTo(w, h); g.lineTo(181, h); g.closePath(); g.clip(); SH.page(g, e > 0 ? 'pit' : 'day'); g.restore();
+        SH.spark(g, 90, y - 40, 104, no);
+      }
+      for (i = 0; i < 22; i += 2) { a = i * 0.2856 + (i & 1) * 0.1; for (q = 84 + (i * 37 % 40); q < 230; q += 2) { w = 1 + (q - 60) * 0.02 | 0; X = 90 + cos(a) * q; Y = y - 40 + sin(a) * q; g.fillStyle = hex(bg === RED ? INK : side(X, Y) ? WHITE : INK); g.fillRect(Math.round(X), Math.round(Y), w, w); } }
+      SH.strip(g, 'pitch', no * 40, y + 52);
       P.mine7 = 0; R.Art.shed8 = 6; P.t += 0.01; V.t += 0.01;                               // the swords in their backs are not in this picture: only the one that counts
       [dark, light].forEach(function (f) { var c = f === light ? WHITE : INK, o = f === light ? INK : WHITE; if (f.hidden) return; q = at(f); g.save(); g.translate(Math.round(q[0]), Math.round(q[1])); g.scale(z, z); for (i = 0; i < 8; i++) R.Art.live7(g, f, [1, -1, 0, 0, 1, -1, 1, -1][i], [0, 0, 1, -1, 1, 1, -1, -1][i], st.clock, i ? 3 : 1, o); R.Art.live7(g, f, 0, 0, st.clock, 1, c); g.restore(); });
       P.mine7 = n; R.Art.shed8 = sh; q = at(light); w = at(dark); q[1] -= (light === V ? 25 : 18) * z; w[1] -= (dark === V ? 27 : 19) * z; a = Math.atan2(q[1] - w[1], q[0] - w[0]); u = bg === RED ? WHITE : RED;

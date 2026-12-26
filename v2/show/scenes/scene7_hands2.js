@@ -8,8 +8,10 @@
 // Pictures as in scene7_beat.js: a page, ink and one red. They are drawn as if he came from the left; otherwise the page is turned round.
 (function (R) {
   'use strict';
-  var M = Math, PI = M.PI, Q = R.Pal.R7, hex = R.Pal.hex, INK = Q.night[0], G1 = Q.stone[2], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2], BODY = 'k8b';
+  var M = Math, PI = M.PI, Q = R.Pal.R7, hex = R.Pal.hex, INK = Q.night[0], G1 = Q.steel[0], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2], BODY = 'k8b';
   var U = R.HuntEnd7 && R.HuntEnd7.pen; if (!U || !R.Beat7) return;      // the brushes of scene7_fall.js
+  function SH() { return R.HuntSheets || null; }
+  function dust(g, i, x, y, r) { if (SH()) SH().puff(g, i, x, y, r, i % 3); else disc(g, i % 3 ? i % 3 > 1 ? G3 : PAPER : G2, x, y, r); }
   var clamp = U.clamp, mix = U.mix, half = U.half, noise = U.noise, box = U.box, bar = U.bar, disc = U.disc;
 
   // ---------------------------------------------------------------- the means both have
@@ -25,18 +27,20 @@
     A.spill = function (x, y, n, c, dir, spd, g) { for (var i = 0, a, v; i < n && bits.length < 150; i++) { a = dir + (noise(A.clock * 91 + i) - 0.5) * 1.7; v = spd * (0.4 + noise(A.clock * 37 + i * 3) * 0.9); bits.push({ x: x, y: y, vx: M.cos(a) * v, vy: M.sin(a) * v, g: g === undefined ? 300 : g, c: c, s: 1 + i % 4, life: 0.4 + noise(i + A.clock) * 0.5 }); } };
     A.fx = function (g) {
       var i, k, b, u, r, a;
-      for (i = 0; i < pops.length; i++) { b = pops[i]; u = b.t / 0.18; r = b.r * (0.5 + 0.7 * u); for (k = 0; k < 8; k++) { a = b.ang + k * PI / 4; bar(g, k & 1 ? b.c : WHITE, b.x + M.cos(a) * r * u, b.y + M.sin(a) * r * u, b.x + M.cos(a) * r * (k & 1 ? 1 : 0.7), b.y + M.sin(a) * r * (k & 1 ? 1 : 0.7), M.max(0.5, M.round(b.r / 12 * (1 - u)))); } }
-      for (i = 0; i < bits.length; i++) { b = bits[i]; box(g, b.c, b.x, b.y, b.s, b.s); }
+      for (i = 0; i < pops.length; i++) { b = pops[i]; u = b.t / 0.18; r = b.r * (0.5 + 0.7 * u); if (SH() && A.spikes) { A.spikes(g, b, u, r * 0.7); continue; } for (k = 0; k < 8; k++) { a = b.ang + k * PI / 4; bar(g, k & 1 ? b.c : WHITE, b.x + M.cos(a) * r * u, b.y + M.sin(a) * r * u, b.x + M.cos(a) * r * (k & 1 ? 1 : 0.7), b.y + M.sin(a) * r * (k & 1 ? 1 : 0.7), M.max(0.5, M.round(b.r / 12 * (1 - u)))); } }
+      for (i = 0; i < bits.length; i++) { b = bits[i]; if (SH() && b.s > 3 && b.c === INK) SH().chunk(g, i, b.x, b.y); else box(g, b.c, b.x, b.y, b.s, b.s); }
     };
     A.tick = tick; A.wipe = function () { pops.length = bits.length = 0; };
     // a body by its middle, at any size, turned about it. With a line of the other colour round it
     A.man = function (g, a, x, y, z, turn, flip, line, col) {
       var p = a === st.p ? 15 : 24, f = a.flip, i; a.flip = !!flip;
+      if (SH() && line !== undefined && line !== INK && col !== WHITE) for (i = -1; i < 2; i += 2) { g.save(); g.translate(half(x + 2 * i), half(y + 1.5 * i)); if (turn) g.rotate(turn); g.scale(z, z); R.Art.live7(g, a, 0, p, st.clock, 1, INK); g.restore(); }      // ink outside the line: two bodies stay two
       for (i = line === undefined ? 4 : 0; i < 5; i++) { g.save(); g.translate(half(x + (i === 0) - (i === 1)), half(y + (i === 2) - (i === 3))); if (turn) g.rotate(turn); g.scale(z, z); R.Art.live7(g, a, 0, p, st.clock, i < 4 || col !== undefined && col !== null ? 1 : 0, i < 4 ? line : col); g.restore(); }
       a.flip = f;
     };
     // over: what is not turned round with the page (letters)
     A.paint = function (fn, over) {
+      if (R.HuntSheets) R.HuntSheets.shot();
       st.wild = function (g, h) {
         var q = A.sh; A.H = h; g.save(); g.imageSmoothingEnabled = false; if (q) g.translate(M.round((noise(A.clock * 71) - 0.5) * 2 * q), M.round((noise(A.clock * 53 + 9) - 0.5) * 2 * q));
         if (A.d < 0) { g.save(); g.translate(180, 0); g.scale(-1, 1); fn(g, h); g.restore(); } else fn(g, h); if (over) over(g, h); g.restore(); return true;
@@ -52,10 +56,10 @@
   }
   // the town with its steeple, on this side of the world or on the other (inv), where all is black that is white here
   function town(g, H, gy, inv, open, mid) {      // mid: where the hole is
-    var a = inv ? WHITE : INK, b = inv ? INK : WHITE, i, x, w, h; mid = mid || 90; box(g, b, 0, 0, 180, H); disc(g, inv ? RED : INK, 62, gy - 104, 44);
+    var a = inv ? WHITE : INK, b = inv ? INK : WHITE, i, x, w, h; mid = mid || 90; box(g, b, 0, 0, 180, H); if (SH()) { if (!inv) SH().tile(g, 'smoke', 20, 70); disc(g, RED, 62, gy - 104, inv ? 44 : 36); SH().strip(g, 'far', inv ? 200 : 40, gy + 3); } else disc(g, inv ? RED : INK, 62, gy - 104, 44);
     for (i = 0; i < 15; i++) { x = i * 13 - 6; w = 9 + noise(i + 4) * 9; h = 8 + noise(i + 30) * 30; box(g, i % 3 ? a : G2, x, gy - h, w, h); if (i % 3 && h > 14) box(g, b, x + 4, gy - h + 5, 2, 4); }
     for (i = 0; i < 74; i++) box(g, a, 152 - i / 9, gy - 178 + i, M.max(1, i / 4.5), 1); box(g, a, 144, gy - 104, 17, 104); box(g, b, 150, gy - 92, 5, 12); box(g, b, 151, gy - 56, 2, 8); box(g, a, 150, gy - 184, 5, 1); box(g, a, 152, gy - 188, 1, 12);
-    box(g, inv ? G1 : PAPER, 0, gy, 180, H - gy); box(g, a, 0, gy, 180, 3); for (i = 0; i < 16; i++) box(g, inv ? INK : G3, noise(i + 60) * 200 - 30, gy + 10 + i * i * 0.6, 20 + i * 3, i > 9 ? 2 : 1);
+    box(g, inv ? G1 : PAPER, 0, gy, 180, H - gy); box(g, a, 0, gy, 180, 3); if (!SH()) for (i = 0; i < 16; i++) box(g, inv ? INK : G3, noise(i + 60) * 200 - 30, gy + 10 + i * i * 0.6, 20 + i * 3, i > 9 ? 2 : 1);
     if (open > 0) for (i = -1; i < 2; i += 2) for (x = 0; x < 9; x++) { w = 6 + noise(x + i) * 12; h = open * (28 - x * 2.6); bar(g, a, mid + i * (13 + x * 6) * open, gy + 2, mid + i * (20 + x * 9) * open, gy + 2 - h, w * 0.6); }      // slabs stand up round the hole
     if (open > 0) box(g, a, mid - 16 * open, gy, 32 * open, H - gy);
   }
@@ -63,7 +67,7 @@
   // ================================================================ SUPLEX
   var LAY = [230, 230, 260, 230, 260, 640, 260, 230, 260, 230, 230], KIND = [0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0], TOP = [0], n0; for (n0 = 0; n0 < 11; n0++) TOP.push(TOP[n0] + LAY[n0]);
   function layer(g, k, y, h, s, open, look) {      // one storey of the earth, from y down, h high. s: which one, for its stones
-    var i, a, b, r, x; box(g, [PAPER, G2, G1, INK, RED, INK][k], 0, y, 180, h + 1);
+    var i, a, b, r, x; if (SH() && k < 5) { SH().fill(g, ['soil', 'land', 'soil', 'sea', 'cellar5'][k], s * 13, y, [0, 0, 0, 0, 1][k]); g.fillRect(-12, M.round(y), 204, M.ceil(h + 1)); if (k === 1 || k === 2) { SH().fill(g, 'veil', s * 13, y); g.fillRect(-12, M.round(y), 204, M.ceil(h + 1)); } } else if (!SH()) box(g, [PAPER, G2, G1, INK, RED, INK][k], 0, y, 180, h + 1);
     if (k === 0) { for (i = 0; i < 15; i++) bar(g, INK, noise(i + s) * 180, y + noise(i + 9) * h * 0.4, noise(i + s) * 180 + (noise(i + 5) - 0.5) * 60, y + noise(i + 9) * h * 0.4 + 60, i % 3 + 1); for (i = 0; i < 4; i++) { a = 8 + i * 45; b = y + h * (0.42 + noise(i + s) * 0.35); box(g, INK, a, b, 36, 13); box(g, WHITE, a + 3, b + 3, 30, 7); disc(g, INK, a + 8, b + 6, 2.5); box(g, INK, a + 11, b + 6, 18, 1.5); } }      // roots, and who lies between them
     if (k === 1) for (i = 0; i < 7; i++) for (a = -1; a < 4; a++) box(g, (i + a) % 3 ? INK : G1, a * 58 + (i & 1) * 29 + 1.5, y + i * h / 7 + 1.5, 55, h / 7 - 3);
     if (k === 2) {                               // a spine right across, ribs, and shells that were a sea
@@ -86,7 +90,7 @@
   }
 
   function suplex(st, B7) {
-    var K = st.kit, P = st.p, V = st.r, sfx = K.sfx, A = means(st), run = A.run, man = A.man;
+    var K = st.kit, P = st.p, V = st.r, sfx = K.sfx, A = means(st), run = A.run, man = A.man; A.spikes = B7.spikes;
     return function* (c, d) {
       var who = V.who; if (who === 'k8') V.who = BODY; try { yield* play(c, d); } finally { V.who = who; K.play(V, 'stand', 0.01); }
     };
@@ -121,7 +125,7 @@
       var y = 0, seen = 0, dir = 1, w = 0;
       function earth(g, h) {
         var i, k, t = h * 0.42, q; for (i = 0; i < 11; i++) { k = TOP[i] - y + t; if (k < h && k + LAY[i] > 0) layer(g, KIND[i], k, LAY[i], i * 7, lid, look); }
-        k = TOP[11] - y + t; if (k < h) box(g, INK, 0, k, 180, h - k); k = -y + t; if (k > 0) box(g, WHITE, 0, 0, 180, k);
+        k = TOP[11] - y + t; if (k < h) box(g, INK, 0, k, 180, h - k); k = -y + t; if (k > 0) { if (SH()) { g.save(); g.beginPath(); g.rect(-12, -12, 204, k + 12); g.clip(); SH().page(g, 'day'); SH().strip(g, 'far', 0, k + 2); SH().strip(g, 'ruin', 60, k + 2); g.restore(); } else box(g, WHITE, 0, 0, 180, k); }
         if (w > 0.2) for (i = 0; i < 7; i++) { k = i * 7 - 21; q = dir * (90 + noise(i + M.floor(A.clock * 20)) * 130) * w; bar(g, i & 1 ? WHITE : RED, 90 + k + look * 0.3, t, 90 + k * 0.7, t - q, i === 3 ? 4 : 2); }
         man(g, P, 90 + look * 0.3, t, w > 0.2 ? 1.5 : 0.8, turn, false, w > 0.2 ? INK : WHITE); A.fx(g);
       }
@@ -160,14 +164,14 @@
       }
       function steeple(g, h) {
         var i, k, b, sky, w, X = 104, top = arms ? h * 0.62 : h * 0.55, Y = function (q) { return top + (eye - q); };
-        box(g, WHITE, 0, 0, 180, h); sky = Y(860); if (sky > -40) for (i = 0; i < 36; i++) box(g, INK, i * 5, 0, 5, sky + (noise(i + 5) - 0.5) * 60);
-        for (i = 0; i < 40; i++) { k = Y(900 + noise(i + 3) * 1100); if (k > 0 && k < sky - 40) box(g, i % 7 ? G2 : WHITE, noise(i + 80) * 180, k, 1, 1); }
-        b = Y(TIP + 62); if (b < h + 70) { disc(g, WHITE, X, b, moon); for (i = 0; i < 7; i++) disc(g, G3, X + (noise(i + 2) - 0.5) * 82, b + (noise(i + 12) - 0.5) * 82, 3 + noise(i + 21) * 7); }
-        for (i = 0; i < 9; i++) { k = Y(200 + i * 105); if (k > -10 && k < h + 10) { b = noise(i + 31) * 150 - 40; box(g, i > 5 ? G2 : G3, b, k, 90, 5); box(g, i > 5 ? G2 : G3, b + 20, k - 5, 44, 5); } }
-        for (i = M.max(0, M.floor(eye - h)); i < TIP && i < eye + h; i += 2) { w = wide(i); k = i > 780; box(g, k ? PAPER : INK, X - w / 2 - 1.5, Y(i) - 2, w + 3, 2); box(g, INK, X - w / 2, Y(i) - 2, w, 2); }
+        sky = Y(860); if (SH()) { if (sky < h + 40) SH().page(g, 'high'); if (sky < h + 40) SH().tile(g, 'smoke', 50, -eye * 0.4); if (sky > -40) { g.save(); g.beginPath(); for (i = 0; i < 60; i++) g.rect(i * 3, -20, 3, sky + 20 + (noise(i + 5) - 0.5) * 50); g.clip(); SH().page(g, 'space'); g.restore(); } } else box(g, WHITE, 0, 0, 180, h); if (sky > -40 && !SH()) for (i = 0; i < 36; i++) box(g, INK, i * 5, 0, 5, sky + (noise(i + 5) - 0.5) * 60);
+        for (i = 0; i < 40; i++) { k = Y(900 + noise(i + 3) * 1100); if (k > 0 && k < sky - 40 && !SH()) box(g, i % 7 ? G2 : WHITE, noise(i + 80) * 180, k, 1, 1); }
+        b = Y(TIP + 62); if (b < h + 70 && SH()) SH().orb(g, 'moon', X, b, moon); else if (b < h + 70) { disc(g, WHITE, X, b, moon); for (i = 0; i < 7; i++) disc(g, G3, X + (noise(i + 2) - 0.5) * 82, b + (noise(i + 12) - 0.5) * 82, 3 + noise(i + 21) * 7); }
+        for (i = 0; i < 9; i++) { k = Y(200 + i * 105); if (k > -10 && k < h + 10 && SH()) SH().puff(g, i, noise(i + 31) * 200 - 10, k, 34, i > 5 ? 1 : i % 3); else if (k > -10 && k < h + 10) { b = noise(i + 31) * 150 - 40; box(g, i > 5 ? G2 : G3, b, k, 90, 5); box(g, i > 5 ? G2 : G3, b + 20, k - 5, 44, 5); } }
+        for (i = M.max(0, M.floor(eye - h)); i < TIP && i < eye + h; i += 2) { w = wide(i); k = i > 780; box(g, k ? PAPER : INK, X - w / 2 - 1.5, Y(i) - 2, w + 3, 2); box(g, INK, X - w / 2, Y(i) - 2, w, 2); if (SH()) { box(g, G1, X + w * 0.18, Y(i) - 2, w * 0.32, 2); if (noise(i * 0.5) > 0.86) box(g, G2, X - w * 0.4 + w * 0.6 * noise(i + 3), Y(i) - 1, w * 0.2, 1); if (!k) box(g, G3, X - w / 2, Y(i) - 2, 1.5, 2); } }
         for (i = 0; i < 24; i++) { k = Y(26 + i * 56); if (k > -20 && k < h + 20 && i !== 5) { w = wide(26 + i * 56); if (w > 14) { box(g, WHITE, X - w * 0.12, k - 14, w * 0.24, 14); if (i % 3 === 0) box(g, RED, X - w * 0.12, k - 14, w * 0.24, 14); } } }
         k = Y(306); if (k > -60 && k < h + 60) { box(g, WHITE, X - 20, k - 2, 40, 44); for (i = 0; i < 26; i++) box(g, RED, X - 5 - i * i / 52, k + 6 + i, 10 + i * i / 26, 1); disc(g, INK, X, k + 34, 3); }      // the bell
-        k = Y(0); if (k < h) { box(g, PAPER, 0, k, 180, h - k); box(g, INK, 0, k, 180, 3); for (i = 0; i < 5; i++) { b = 12 + noise(i) * 20; box(g, i % 3 ? INK : G2, i * 15 - 6, k - b, 13, b); } man(g, P, 40, k + 12, 1, 0, false, WHITE); }
+        k = Y(0); if (k < h) { if (SH()) SH().strip(g, 'town', 60, k + 2); box(g, PAPER, 0, k, 180, h - k); box(g, INK, 0, k, 180, 3); for (i = 0; i < 5; i++) { b = 12 + noise(i) * 20; box(g, i % 3 ? INK : G2, i * 15 - 6, k - b, 13, b); } man(g, P, 40, k + 12, 1, 0, false, WHITE); }
         if (hop > 0) bar(g, RED, X, Y(TIP), X - hop * 14, Y(TIP) - hop * 60, 3);
         if (arms) { disc(g, INK, X, Y(TIP) + 1, 3); man(g, V, X - hop * 14, Y(TIP) - 24 * tz - hop * 70, tz, 0, true, hop > 0.1 ? WHITE : undefined); }
         else man(g, V, X - wide(e) / 2 - 11, Y(e) - 24, 1, 0, false, e > 780 ? null : WHITE);
@@ -187,23 +191,23 @@
       // 6. and comes down
       var f = 0, near = 0; K.play(V, 'w2_elbow', 0.2, 2, 2); sfx('whoosh_f', 0.35, 1);
       A.paint(function (g, h) {
-        var i, x, k = f * 1.5, c = f > 0.52; box(g, c ? WHITE : INK, 0, 0, 180, h); if (!c) disc(g, WHITE, 118, 84 - f * 60, 40 - f * 46);
+        var i, x, k = f * 1.5, c = f > 0.52; box(g, c ? WHITE : INK, 0, 0, 180, h); if (SH()) { if (!c) SH().page(g, 'space'); else SH().tile(g, 'smoke', 0, A.clock * 900); SH().tile(g, 'rain', 0, A.clock * 2600); } if (!c) disc(g, WHITE, 118, 84 - f * 60, 40 - f * 46);
         if (f > 0.4 && f < 0.64) for (i = 0; i < 36; i++) box(g, INK, i * 5, 0, 5, h * (0.64 - f) * 4.4 + noise(i) * 60);
-        for (i = 0; i < 26; i++) { x = noise(i + 11) * 180; k = ((noise(i + 3) * 700 - A.clock * 2600) % 700 + 700) % 700 - 200; box(g, i % 4 ? c ? G3 : G2 : c ? INK : WHITE, x, k, i % 4 ? 1 : 2, 70 + noise(i) * 110); }
+        if (!SH()) for (i = 0; i < 26; i++) { x = noise(i + 11) * 180; k = ((noise(i + 3) * 700 - A.clock * 2600) % 700 + 700) % 700 - 200; box(g, i % 4 ? c ? G3 : G2 : c ? INK : WHITE, x, k, i % 4 ? 1 : 2, 70 + noise(i) * 110); }
         x = 92; k = h * 0.46; for (i = 0; i < 6; i++) bar(g, i & 1 ? WHITE : RED, x - 24 + i * 12, k, x - 14 + i * 12, -10, i & 1 ? 2 : 6); man(g, V, x, k, 2.3, -0.85 + M.sin(A.clock * 50) * 0.02, true, c ? WHITE : PAPER);
         for (i = 0; i < 2; i++) { x = i ? 12 : 17; bar(g, i ? INK : WHITE, 66, k - 22, 60, k + 36, x); bar(g, i ? INK : WHITE, 60, k + 36, 40, k - 2, x); } bar(g, G1, 64, k - 18, 60, k + 28, 4); bar(g, G2, 49, k + 14, 41, k - 1, 12); A.fx(g);      // the elbow, before all the rest of him
       });
       yield* run(s ? 0.26 : 0.62, function (u) { f = u; A.sh = 2 + u * 4; });
-      var gd = 0; function see(g, h) { box(g, WHITE, 0, 0, 180, h); var i, a, r; for (i = 0; i < 30; i++) { a = i * PI / 15; r = 60 + noise(i + M.floor(A.clock * 24)) * 60 - near * 30; bar(g, i % 5 ? INK : RED, 90 + M.cos(a) * r, h * 0.45 + M.sin(a) * r, 90 + M.cos(a) * 260, h * 0.45 + M.sin(a) * 260, 1 + i % 3); } man(g, V, 90, h * 0.45 + near * 30, 0.18 + near * 4.2, near * 0.5, true, WHITE, near < 0.92 ? INK : RED); if (gd) man(g, P, 90, h * 0.86, 2.6, 0, false, WHITE); }
+      var gd = 0; function see(g, h) { if (SH()) SH().burst(g, 90, h * 0.45, 0, M.floor(A.clock * 12) % 3); else box(g, WHITE, 0, 0, 180, h); var i, a, r; for (i = 0; i < 30; i++) { a = i * PI / 15; r = 60 + noise(i + M.floor(A.clock * 24)) * 60 - near * 30; bar(g, i % 5 ? INK : RED, 90 + M.cos(a) * r, h * 0.45 + M.sin(a) * r, 90 + M.cos(a) * 260, h * 0.45 + M.sin(a) * 260, 1 + i % 3); } man(g, V, 90, h * 0.45 + near * 30, 0.18 + near * 4.2, near * 0.5, true, WHITE, near < 0.92 ? INK : RED); if (gd) man(g, P, 90, h * 0.86, 2.6, 0, false, WHITE); }
       if (!s) { K.play(P, 'slam', 0.1, 4, 4); A.paint(see); yield* run(0.325, function (u) { near = M.pow(u * 0.325 / 0.36, 3); }); }      // what you see of it. In two parts that are one: the hold-on is between them
       if (yield* B7.brace(c)) { gd = 1; if (s) { near = 0.7; A.paint(see); } yield* B7.ring(90, A.H * 0.5); A.wipe(); yield* B7.back('drop', s, 0, 1); return; }
       if (!s) yield* run(0.03, function (u) { near = M.pow(M.min(1, (1 / 3 + u * 0.03) / 0.36), 3); });
       // the whole earth notices
       var t = 0, gap = 1; function land() { gap = 0; A.flash = 0.06; K.pose(V, 'w2_elbow', 3); K.play(P, 'slam', 0.3, 1, 3); A.hit(18, s ? 0.14 : 0.36, 'final_blow', 0.45, 'land', 0.3); sfx('thunder', 0.5, 1); } K.pose(P, 'slam', 4); K.pose(V, 'w2_elbow', 2); A.sh = 0;
       A.paint(function (g, h) {
-        var i, a, r, cy = h * 0.6 + 26 * M.sin(M.min(1, t * 2.6) * PI) * (1 - t); if (gap || A.flash > 0) { box(g, RED, 0, 0, 180, h); box(g, INK, 0, h * 0.6 + 26, 180, 3); A.man(g, P, 76, h * 0.6, 2, 0, false, INK, WHITE); A.man(g, V, 100, h * 0.6 - (gap ? 78 : 44), 2, 0, true, WHITE, INK); return; }
-        box(g, INK, 0, 0, 180, h); for (i = 0; i < 50; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, noise(i + 70) * h, 1, 1); disc(g, WHITE, 146 + t * 10, 60 - 34 * M.sin(M.min(1, t * 2) * PI), 13); disc(g, PAPER, 90, cy, 62); for (i = 0; i < 10; i++) box(g, G3, 46 + noise(i) * 60, cy - 40 + i * 9, 10 + noise(i + 5) * 26, 2);
-        disc(g, INK, 90, cy - 66, 19); disc(g, RED, 90, cy - 66, 15); for (i = 0; i < 15; i++) { a = -PI / 2 + (i - 7) * 0.13; r = 62 + (40 + noise(i) * 70) * K.eOut(M.min(1, t * 1.6)); bar(g, i & 1 ? RED : WHITE, 90 + M.cos(a) * mix(50, r, t * 0.8), cy + M.sin(a) * mix(50, r, t * 0.8), 90 + M.cos(a) * r, cy + M.sin(a) * r, 3); }
+        var i, a, r, cy = h * 0.6 + 26 * M.sin(M.min(1, t * 2.6) * PI) * (1 - t); if (gap || A.flash > 0) { if (SH()) SH().burst(g, 82, h * 0.6 + 4, 1, 1); else box(g, RED, 0, 0, 180, h); box(g, INK, 0, h * 0.6 + 26, 180, 3); A.man(g, P, 76, h * 0.6, 2, 0, false, INK, WHITE); A.man(g, V, 100, h * 0.6 - (gap ? 78 : 44), 2, 0, true, WHITE, INK); return; }
+        if (SH()) { SH().page(g, 'space'); SH().orb(g, 'moon', 146 + t * 10, 60 - 34 * M.sin(M.min(1, t * 2) * PI), 13); SH().orb(g, 'earth', 90, cy, 62); } else { box(g, INK, 0, 0, 180, h); for (i = 0; i < 50; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, noise(i + 70) * h, 1, 1); disc(g, WHITE, 146 + t * 10, 60 - 34 * M.sin(M.min(1, t * 2) * PI), 13); disc(g, PAPER, 90, cy, 62); for (i = 0; i < 10; i++) box(g, G3, 46 + noise(i) * 60, cy - 40 + i * 9, 10 + noise(i + 5) * 26, 2); }
+        if (SH()) for (i = 0; i < 9; i++) SH().puff(g, i, 90 + (i - 4) * 7 * (0.6 + t), cy - 62 - (4 - M.abs(i - 4)) * 7 * (0.5 + t), 10 + 14 * noise(i), i % 3); else { disc(g, INK, 90, cy - 66, 19); disc(g, RED, 90, cy - 66, 15); } for (i = 0; i < 15; i++) { a = -PI / 2 + (i - 7) * 0.13; r = 62 + (40 + noise(i) * 70) * K.eOut(M.min(1, t * 1.6)); bar(g, i & 1 ? RED : WHITE, 90 + M.cos(a) * mix(50, r, t * 0.8), cy + M.sin(a) * mix(50, r, t * 0.8), 90 + M.cos(a) * r, cy + M.sin(a) * r, 3); }
         for (i = -1; i < 2; i += 2) for (a = 0; a < 7; a++) { r = -PI / 2 + i * M.min(PI, t * 3.6 - a * 0.07); if (t * 3.6 > a * 0.07) bar(g, RED, 90 + M.cos(r) * 60, cy + M.sin(r) * 60, 90 + M.cos(r) * (74 - a * 2), cy + M.sin(r) * (74 - a * 2), 3); }      // it runs round, and meets itself
       });
       yield* run(0.07); land(); yield* run(0.06); yield* run(s ? 0.26 : 0.62, function (u) { t = u; });
@@ -211,13 +215,13 @@
       // 7. The dust. The steeple thinks about it
       t = 0; A.wipe(); K.pose(P, 'slam', 4); K.pose(V, 'w2_elbow', 3); K.kick(0, 0, 0); var tip = 0, ris = 0;
       A.paint(function (g, h) {
-        var i, x, y, r, q; gy = M.round(h * 0.6); box(g, WHITE, 0, 0, 180, h); disc(g, INK, 60, gy - 96, 44);
+        var i, x, y, r, q; gy = M.round(h * 0.6); box(g, WHITE, 0, 0, 180, h); if (SH()) { SH().tile(g, 'smoke', 60, 120); disc(g, RED, 60, gy - 96, 40); SH().strip(g, 'far', 0, gy + 4); SH().strip(g, 'ruin', 130, gy + 2); } else disc(g, INK, 60, gy - 96, 44);
         g.save(); g.translate(158, gy); g.rotate(tip); for (i = 0; i < 90; i++) box(g, INK, -i / 9, -190 + i, M.max(1, i / 4.5), 1); box(g, INK, -10, -100, 20, 110); box(g, WHITE, -3, -86, 6, 14); g.restore();
         for (x = 0; x < 180; x += 2) { q = (x - 90) / 62; y = gy + (M.abs(q) < 1 ? 58 * (1 - q * q) : -M.max(0, 1.5 - M.abs(q)) * 34 * (0.6 + noise(x >> 3) * 0.7)); box(g, INK, x, y, 2, h - y); box(g, x % 6 ? PAPER : G3, x, y, 2, M.abs(q) < 1 ? 5 : 2); if (M.abs(q) < 1) box(g, G1, x, y + 13 + noise(x >> 2) * 4, 2, 2); }
         for (i = 0; i < 9; i++) bar(g, WHITE, 90 + (i - 4) * 9, gy + 64, 90 + (i - 4) * 19 + noise(i) * 9, gy + 84 + noise(i + 5) * 50, 1.5);
         man(g, P, 82, gy + 41, 1.35, 0, false, WHITE); if (ris) man(g, V, mix(94, 116, ris), gy + mix(24, 18, ris), 1.35, 0, true, WHITE); else man(g, V, 94, gy + 24, 1.35, 0, true, WHITE);
-        for (i = 0; i < 30; i++) { r = (8 + noise(i) * 20) * (1 - t * (0.9 + noise(i + 6) * 0.5)); if (r > 1) disc(g, i % 3 ? i % 3 > 1 ? G3 : PAPER : G2, 90 + (noise(i + 40) - 0.5) * (150 + 60 * t), gy + 30 - noise(i + 50) * 110 * (0.5 + t), r); }
-        for (i = 0; i < 26; i++) { y = noise(i + 7) * 200 - 260 + t * 700 * (0.6 + noise(i)); if (y < gy) box(g, INK, noise(i + 90) * 180, y, 2 + i % 5, 2 + i % 4); } A.fx(g);
+        for (i = 0; i < 30; i++) { r = (8 + noise(i) * 20) * (1 - t * (0.9 + noise(i + 6) * 0.5)); if (r > 1) dust(g, i, 90 + (noise(i + 40) - 0.5) * (150 + 60 * t), gy + 30 - noise(i + 50) * 110 * (0.5 + t), r); }
+        for (i = 0; i < 26; i++) { y = noise(i + 7) * 200 - 260 + t * 700 * (0.6 + noise(i)); if (y < gy) { if (SH()) SH().chunk(g, i, noise(i + 90) * 180, y, i % 4 === 0); else box(g, INK, noise(i + 90) * 180, y, 2 + i % 5, 2 + i % 4); } } A.fx(g);
       });
       A.sh = 6; sfx('stone', 0.5, 0.8); yield* run(s ? 0.2 : 0.5, function (u) { t = u * 0.62; });
       K.play(V, 'stand', 0.3); yield* run(s ? 0.2 : 0.3, function (u) { ris = 0.01 + 0.99 * K.eIO(u); t = 0.62 + 0.38 * u; });
