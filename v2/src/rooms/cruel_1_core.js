@@ -9,10 +9,12 @@
   'use strict';
   if (!R.Fort || !R.Art.pale7) return;
   var F = R.Fort, O = R.Art.pale7, M = Math, A = R.Pale = { all: [], turns: {}, of: null }, set = R.Classic.sets.f_cruel;
+  // the scene that plays the fight: the fortress's (nfight) or the 2.0 fight's own (fight)
+  A.scene = function () { var q = R.Scenes, n = R.Engine.sceneName; return q.nfight && (n === 'nfight' || !q.fight) ? q.nfight : q.fight; };
   // x: where it stands from the middle, px: where you stand, zf: the camera (1 = widest, the room is 180 wide)
   A.FORMS = { 1: { x: 54, px: -54, clip: 'idle', zf: 0 }, 2: { x: 52, px: -56, clip: 'c_still', zf: 1.1 }, 3: { x: 8, px: -44, clip: 'a_hang', zf: 1.06 }, 4: { x: 50, px: -58, clip: 'idle', zf: 1.1 }, 5: { x: 60, px: -22, clip: 'c_still', zf: 1 } };
   A.add = function (forms, cell, id, who, flags, fn) { var n = set.moves.length, m; F.add('cruel', cell, id, who, flags, fn); m = set.moves.pop(); if (set.moves.length === n) A.all.push({ forms: forms, m: m }); };
-  A.want = function (S) { if (A.of) return A.of(S); var sc = R.Scenes.nfight, f = sc && sc.stage === S && sc.F; if (!f) return S.o.form || 1; return M.max(1, M.min(5, 1 + M.floor((f.r.max - M.max(0, f.r.hp)) / f.r.max * 5))); };
+  A.want = function (S) { if (A.of) return A.of(S); var sc = R.Pale.scene(), f = sc && sc.stage === S && sc.F; if (!f) return S.o.form || 1; return M.max(1, M.min(5, 1 + M.floor((f.r.max - M.max(0, f.r.hp)) / f.r.max * 5))); };
   A.body = function (n) { O.legs = n === 2 ? 0 : 1; O.dark = n === 4 ? 1 : 0; O.lone = n === 5 ? 'none' : false; O.up = 7; O.add = null; };
   A.moves = function (n) { set.moves = A.all.filter(function (q) { return q.forms === '*' || q.forms.indexOf(n) >= 0; }).map(function (q) { return q.m; }); };
   function put(S, a, him) { var n = S.o.form, f = A.FORMS[n], k = S.kit; k.halt(a); a.hidden = a.free = a.sink = a.airborne = a.down = false; a.land = ''; a.y = 0; a.over = false; a.x = a.px = S.mid + (him ? f.x : f.px); a.flip = !!him; if (him && n === 3) { a.over = true; a.y = -S.o.ceil; } if (him && n === 4) S.o.door = a.x + 6; k.play(a, him ? f.clip : 'idle', 0); }
@@ -27,6 +29,8 @@
   };
   F.on('cruel', { ready: function (S) {
     S.pale = { n: 0, t: 0, i: 0 }; O.rec = A.rec ? A.rec(S) : O.rec; O.riv = 'cling'; A.form(S, 1);
+    // the first game's own phrases never play here: they are made for two men of one size
+    var pick = S.pick; S.pick = function (cell, side, o) { var m = null, i; for (i = 0; !m && i < 14; i++) m = pick(cell, side, o); return m; };
     S.settle = function* () { var n; S.pale.n++; if (S.finish) return; n = A.want(S); while (S.o.form < n) { if (A.turns[S.o.form + 1]) yield* A.turns[S.o.form + 1](S); else A.form(S, S.o.form + 1); } yield* A.stance(S); };
   } });
   // nobody paces. You shift your weight; it does not

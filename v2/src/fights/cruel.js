@@ -322,6 +322,7 @@
 
   // It turns into another look, before your eyes. In full once, then shorter.
   function* turnInto(sc, n) {
+    if (sc.stage.soot) { sc.lookNow = n; yield* sc.stage.turnInto(n); return; }
     var nx = R.CruelLooks && R.CruelLooks[n], seen = R.Save.data.seen, was = seen['cruelLook' + n];
     if (!nx || !nx.become) return;
     sc.stage.setLook(nx); sc.stage.st.he.up = 7; sc.lookNow = n; seen['cruelLook' + n] = true;
@@ -332,16 +333,19 @@
 
   // A stage is won, and it is not over. It comes apart, and lies there. Its head has rolled up to you. Then all of it is
   // dragged off into the dark, and what comes back is the next one. won.size 0..1: how far in the fight is; it grows with it.
+  function nextLook(sc) {
+    var own = ownStages(), here = sc.def.st && sc.def.st.stage, at = -1, i; for (i = 0; i < own.length; i++) if (here && own[i].n === here.n) at = i;
+    return at >= 0 && own[at + 1] ? looksOf(own[at + 1].step, at + 2 === own.length, own.length)[0] : 0;
+  }
   function* fallsApart(sc, over, won) {
+    if (sc.stage.soot) { yield* sc.stage.won(nextLook(sc)); return; }
     var E = R.Engine, st = sc.stage.st, z = won ? won.size : 0, n = 10 + Math.round(z * 14), w, i;
     sc.stage.rival('none'); sc.line = null; sc.hud = false; sc.stage.idle();
     sfx('deathblow', { vol: 0.8 + z * 0.3, pitch: 0.7 - z * 0.15 }); E.hitStop(0.14); sc.stage.shake(5 + z * 5); st.busy = true; st.apart(n, 40 + 27);
     for (i = 0; i < 4; i++) { yield 0.17; sfx('guard_break', { vol: 0.45, pitch: 0.95 - i * 0.12 }); }
     w = 0; while (w < 1.5 + z * 0.7) { yield 0; w += tk(); if (sc.taps > 0 && w > 0.6) break; } sc.taps = 0;       // it lies still. The head looks at you
     sfx('seal', { pitch: 0.35 }); st.pull = 0.75; sc.stage.shake(3); yield 0.8; st.gone = false; st.snap = true; st.busy = false; st.tau = 0; st.he.pose = 'idle';
-    var own = ownStages(), here = sc.def.st && sc.def.st.stage, at = -1;
-    for (i = 0; i < own.length; i++) if (here && own[i].n === here.n) at = i;
-    if (at >= 0 && own[at + 1]) yield* turnInto(sc, looksOf(own[at + 1].step, at + 2 === own.length, own.length)[0]);       // it becomes what it is in the next stage, before your eyes
+    var nl = nextLook(sc); if (nl) yield* turnInto(sc, nl);            // it becomes what it is in the next stage, before your eyes
     yield 0.5;                                                         // the bars stay away: the next stage brings its own
   }
   if (R.Seven && R.Seven.form('cruel')) R.Seven.form('cruel').won = fallsApart;
@@ -368,27 +372,29 @@
       sc.rec = recordOf();
       var stp = sc.def.st && sc.def.st.stage ? sc.def.st.stage.step || 1 : 1, run = R.Game.run, fs = run && run.seven && run.seven.form;
       var own = ownStages(); sc.looks = looksOf(stp, !!(sc.def.st && sc.def.ends), own.length || 4); sc.lookNow = sc.looks[0];
+      if (R.CruelSoot && R.CruelSoot.ready()) { sc.stage = R.CruelSoot.stage(sc, sc.rec, sc.lookNow); sc.line = setRival(sc); return; }      // the look of the game: soot and bone (cruel_soot.js). What follows is the flat stand-in
       sc.stage = stage({ W: sc.rect.w, H: sc.rect.h }, sc.rec, stp, sc.lookNow);
       for (var q = 0, before = run && run.seven && sc.def.st ? Math.max(0, (run.seven.n || 1) - 1) : 0; q < before * 7; q++) sc.stage.st.bits.push({ x: (q * 59 + 11) % sc.rect.w, y: sc.stage.st.floorY - 1, a: 0, l: 3 + (q * 5) % 9, c: q % 3 ? 11 : 10, n: 9, vx: 0, vy: 0, w: 0 });      // what fell off it in the stages before still lies here
       sc.line = setRival(sc);
       if (fs && fs.back > (fs.told || 0) && sc.F.turn === 0) { fs.told = fs.back; sc.line = 'ONE TURN OF THE MASK IS BACK'; }
     },
-    intro: function* (sc) { if (mine(sc)) { yield* unmask(sc); sc.line = setRival(sc); } },
-    update: function (sc) { if (mine(sc) && sc.picking && !sc.F.room.open) sc.F.room.ask = 1; },      // the real exchange waits for the player's answer
+    intro: function* (sc) { if (mine(sc)) { if (sc.stage.soot) yield* sc.stage.intro(); else yield* unmask(sc); sc.line = setRival(sc); } },
+    update: function (sc, dt) { if (sc.stage && sc.stage.soot) sc.stage.frame(dt); if (mine(sc) && sc.picking && !sc.F.room.open) sc.F.room.ask = 1; },      // the real exchange waits for the player's answer
     on: function* (sc, res) {
       if (!mine(sc)) return;
       if (res.twice) { sc.say('THE SECOND TIME. YOU FALL'); sfx('guard_break', { vol: 0.9, pitch: 0.4 }); R.Engine.shake(4, 0.3); yield 1; }
       if (res.offer && sc.F.room.open) yield* offer(sc, res);
-      if (sc.F.over && sc.F.over.winner === 'p') { sc.stage.pose('he', 'recoil'); sc.stage.st.phase = 'after'; sc.stage.st.tau = 0.5; sc.stage.st.busy = true; }      // it does not get up from this one
+      if (sc.F.over && sc.F.over.winner === 'p' && !sc.stage.soot) { sc.stage.pose('he', 'recoil'); sc.stage.st.phase = 'after'; sc.stage.st.tau = 0.5; sc.stage.st.busy = true; }      // it does not get up from this one
       if (!sc.F.over && sc.looks[1] && sc.lookNow === sc.looks[0] && sc.F.r.hp <= sc.F.r.max / 2) { sc.stage.rival('none'); yield 0.3; yield* turnInto(sc, sc.looks[1]); }      // half its health is gone: it changes inside the stage
       if (!sc.F.over) { var l = setRival(sc); if (!sc.line || res.offer) sc.say(l); else { yield 0.5; sc.say(l); } }
     },
-    draw: function (g, sc) { if (sc.hud && (mine(sc) || (sc.def && sc.def.form === 'cruel'))) { turns(g, sc); if (mine(sc)) threat(g, sc); } },
-    outro: function* (sc) {                                           // the end of it all: it bows, the mask comes off, and what stays is the empty room
+    draw: function (g, sc) { if (sc.stage && sc.stage.soot) sc.stage.marks(g); if (sc.hud && (mine(sc) || (sc.def && sc.def.form === 'cruel'))) { turns(g, sc); if (mine(sc)) threat(g, sc); } },
+    outro: function* (sc, over) {                                           // the end of it all: it bows, the mask comes off, and what stays is the empty room
+      if (sc.stage.soot) { yield* sc.stage.end(over && over.finisher); return; }
       sc.hud = false; if (R.Unmask && R.Unmask.play) yield* R.Unmask.play(sc, {});
       sc.line = null; if (mine(sc)) { sc.stage.rival('none'); sc.stage.st.threat = false; sc.stage.st.gone = true; } sc.hud = true;
     },
-    lost: function* (sc) { if (!mine(sc)) return; sc.stage.rival('dark'); sc.say('THE MASK IS DOWN. IT COMES'); yield 0.9; yield* finisher(sc); }
+    lost: function* (sc) { if (!mine(sc)) return; if (sc.stage.soot) { yield* sc.stage.lost(); return; } sc.stage.rival('dark'); sc.say('THE MASK IS DOWN. IT COMES'); yield 0.9; yield* finisher(sc); }
   });
   R.CruelLooks = R.CruelLooks || {};      // number (1..5) -> look; looksOf says which stage has which, see v2/src/fights/CRUEL_LOOKS.md
   R.CruelScreen = { stage: stage, rival: rival, tk: tk };

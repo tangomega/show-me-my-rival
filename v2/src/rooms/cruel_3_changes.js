@@ -22,7 +22,7 @@
   X.on = function (S) {
     var st = S.st, k = S.kit, Q = S.palescene, ov = S.V.over, vy = S.V.y; k.reset(); S.V.over = ov; if (ov) { k.halt(S.V); S.V.y = vy; S.V.airborne = false; } if (!Q) Q = S.palescene = {}; Q.S = S; Q.back = []; Q.front = []; Q.paint = null; Q.acts = []; Q.each = null; NOW = Q;
     S.busy = true; S.pace = null; st.breathe(false); st.anchor = null; R.Engine.timeScale = 1; S.P.free = S.V.free = true;
-    function mine() { if (NOW === Q && R.Scenes.nfight.stage === S) return true; if (NOW === Q) NOW = null; st.behind = st.front = st.each = null; return false; }
+    function mine() { if (NOW === Q && R.Pale.scene().stage === S) return true; if (NOW === Q) NOW = null; st.behind = st.front = st.each = null; return false; }
     st.behind = function (g, ox, fy) { if (mine()) Q.back.forEach(function (f) { f(g, ox, fy, st.clock); }); };
     st.front = function (g, ox, fy) { if (mine()) Q.front.forEach(function (f) { f(g, ox, fy, st.clock); }); };
     st.each = function (dt) { if (!mine()) return; Q.acts.forEach(function (a) { k.step(a, dt); }); if (Q.each) Q.each(dt); };
@@ -106,7 +106,7 @@
   // a piece of a photo, turned about its own middle (mx, my in the body's units)
   X.piece = function (g, ph, x, y, a, y0, y1, x0, x1) { var mx = (x0 + x1) / 2 * ph.f, my = (y0 + y1) / 2; g.save(); g.translate(M.round((x + mx) * 2) / 2, M.round((y - my) * 2) / 2); if (a) g.rotate(a * RAD); g.imageSmoothingEnabled = false; ph.draw(g, -mx, my, y0, y1, x0, x1); g.restore(); };
 
-  function* home(S) { S.busy = true; yield* A.stance(S, 0.4); S.busy = true; var Q = X.on(S); X.cam(S, 1, S.mid, 3); if (R.Scenes.nfight.stage === S) R.Scenes.nfight.line = null; return Q; }
+  function* home(S) { S.busy = true; yield* A.stance(S, 0.4); S.busy = true; var Q = X.on(S); X.cam(S, 1, S.mid, 3); if (R.Pale.scene().stage === S) R.Pale.scene().line = null; return Q; }
   // the same pose for one who hangs from a ceiling C above the floor: what was up is down
   function mir(q, C, d) { var r = {}, k; for (k in q) r[k] = q[k]; ['h', 'n', 'f', 'g', 'a', 'o'].forEach(function (k) { if (r[k]) r[k] = [r[k][0], C - r[k][1]]; }); r.s = -(q.s || 0); r.r = -(q.r || 0); r.b = -(q.b || 0); r.e = -(q.e || 1); r.oe = -(q.oe || -1); return mv(r, d || {}); }
 

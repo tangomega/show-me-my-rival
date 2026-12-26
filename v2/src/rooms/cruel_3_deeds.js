@@ -129,7 +129,7 @@
 
   function* kneel(S) {
     var k = S.kit, P = S.P, V = S.V, o = S.o, Q, i, l, h, to, x = S.mid + XV, five = o.form === 5 && R.Limbs, ring = 0;
-    O.up = 7; O.add = null; Q = X.on(S); O.riv = 'none'; X.cam(S, 1, S.mid, 3); if (R.Scenes.nfight.stage === S) R.Scenes.nfight.hud = false; P.hidden = false; delete o.slit; k.play(P, 'idle', 0.3); P.flip = false;
+    O.up = 7; O.add = null; Q = X.on(S); O.riv = 'none'; X.cam(S, 1, S.mid, 3); if (R.Pale.scene().stage === S) R.Pale.scene().hud = false; P.hidden = false; delete o.slit; k.play(P, 'idle', 0.3); P.flip = false;
     if (five) {
       // nobody holds the pillars any more. Each goes over by itself, and the ring they carried comes down, and the farther it comes down the smaller it is: it was only ever this large
       l = o.limbs; h = o.head; to = R.Limbs.to; V.hidden = true; [o.hand, o.hand2].forEach(function (a) { if (a && a.on) to(a, { y: -420 }, 0.5); });
@@ -153,7 +153,7 @@
     };
   }
   function wait(S, dt) {
-    var Q = S.palescene, u, v, i; if (!Q || Q.wt === undefined) return; v = Q.wt; u = Q.wt += dt * (v < 4 && R.Scenes.nfight.choosing ? 3 : 1); function at(t) { return v < t && u >= t; }
+    var Q = S.palescene, u, v, i; if (!Q || Q.wt === undefined) return; v = Q.wt; u = Q.wt += dt * (v < 4 && R.Pale.scene().choosing ? 3 : 1); function at(t) { return v < t && u >= t; }
     if (at(0.25)) sfx('mask_off', 0.6, 0.5); for (i = 0; i < 5; i++) if (at(1.2 + i * 0.3)) sfx('tick', 1.5 + (i & 1) * 0.2, 0.1 + i * 0.02); if (at(3.05)) sfx('tick', 0.7, 0.5); if (at(3.95)) sfx('string', 0.4, 0.4);
     if (Q.eye && u > 4) look(S, Q, ease((u - 4) / 2.6)); for (i = 0; i < 6; i++) if (at(4.5 + i * 0.24)) { tw(Q.dz[WHICH[i]], 'lit', lit(i), 0.3, 'out'); sfx('stone', 0.42 + i * 0.05, 0.4); }
     if (u > 7.5 && M.floor(u / 1.7) !== M.floor(v / 1.7) && u < 16) sfx('tick', 0.36, 0.25);
@@ -278,7 +278,7 @@
   function* lost(S) {
     var k = S.kit, P = S.P, V = S.V, o = S.o, n0 = o.form || 1, how = String(S.st.last || S.last || 'S').charAt(1) === ':' ? String(S.st.last || S.last).charAt(0) : 'S', Q, i, q, w = { x: 400, a: 0, b: 0 }, D = 20, x = S.mid + 22, X3 = S.mid + 15, small = false, to, hold = 0, sw = null, dz, ph, fo, tiny = null, tp = { x: 0, y: 0 }, HX = [2, 0.86, 1.3, 0.7, 1.12, 1];
     // the picture you lost in goes out, and one door is left. (w: a pier that passes before everything; left of it one place, right of it the next)
-    O.add = null; delete o.slit; Q = X.on(S); P.roll = 0; P.white = P.hurt = 0; if (R.Scenes.nfight.stage === S) { R.Scenes.nfight.line = null; R.Scenes.nfight.hud = false; } X.cam(S, 1, S.mid, 3); q = { k: 0 };
+    O.add = null; delete o.slit; Q = X.on(S); P.roll = 0; P.white = P.hurt = 0; if (R.Pale.scene().stage === S) { R.Pale.scene().line = null; R.Pale.scene().hud = false; } X.cam(S, 1, S.mid, 3); q = { k: 0 };
     function door(p) { var d = x + D - p.cx, u = q.k; X.wall(p); if (u > 0.02) { X.sheet(p, 'great', d - 55 * u, p.fy - 249, 110 * u, 250, 110, 250); X.sheet(p, 'wide', d - 85 * u, p.fy, 170 * u, 100, 170, 100); } }
     function place(p, n) { if (n === 'door') door(p); else if (n === 'box') box(p); else X.raw(p, n); }
     function box(p) {
