@@ -224,7 +224,7 @@
   }), T0 = 0;
   function arena(o) { var a = place(o), b = a.back; a.back = function (g, t, cam, op) { var dt = t - T0; T0 = t; step(o, dt > 0 && dt < 0.2 ? dt : 0); b(g, t, cam, op); }; return a; }
 
-  F.room('scales', { phrases: false, name: 'THE WEIGH HOUSE', arena: arena, who: R.Rig7.BODY && R.Rig7.BODY.scales ? 'scales' : 'r1', span: [178, 182], mid: X, near: 56, far: 72, walkSpeed: 26, music: 'nave',
+  F.room('scales', { phrases: false, name: 'THE WEIGH HOUSE', arena: arena, who: R.Rig7.BODY && R.Rig7.BODY.scales ? 'scales' : 'r1', span: [178, 182], mid: X, near: 56, far: 72, walkSpeed: 26, music: 'altar1',
     options: function () { RIDE = []; AIR = []; return { panP: 0, panR: 0, listP: [], listR: [], tilt: 0, sw: 0, sv: 0, beamY: 104, yP: 34, yR: 34, tipP: 0, tipR: 0, swP: 0, swR: 0, cutP: 0, cutR: 0, offP: 0, offR: 0, rubble: 0, point: 0, pv: 0, bell: 99, side: 1, crack: 0, lit: 1, snap: 0, fly: null, falls: [], heap: [], due: null, mine: false, work: 0 }; },
     text: {
       look: 'HE COUNTS WHAT LIES IN YOUR PAN.', says: '"IT IS EXACT."',
