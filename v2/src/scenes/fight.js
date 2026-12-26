@@ -49,13 +49,13 @@
       var mo = { depth: def.depth || 3, skill: 1 - (def.sloppy || 0), tremble: def.tremble || 0 };
       var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : (def.choose ? def.choose(F, G.rng, mo) : R.Mind.choose(F, G.rng, mo));
       sc.sealed = sealed.slot; G.saveFight(F, sealed.slot);
-      sc.choice = null; sc.picking = true; sc.pickT = E.real || 0; var t0 = Date.now();
+      sc.choice = null; sc.facts = null; sc.picking = true; sc.pickT = E.real || 0; var t0 = Date.now();
       yield function () { return sc.choice !== null; };
       sc.picking = false;
       if (def.aside && !R.BEATS[sc.choice]) { yield* def.aside(sc, sc.choice); sc.view = see(F); continue; }      // something of the form's own that is no blow (the liar: the call); his sealed blow stays
       var ms = Date.now() - t0, pk = sc.choice, before = { p: { pos: F.p.thrown, left: leftOf(F, 'p') }, r: { pos: F.r.thrown, left: leftOf(F, 'r') } };
       if (def.before) { var alt = def.before(sc, pk, sealed); if (alt) { pk = alt.p; sealed.slot = alt.r; } }      // a form may act between the pick and the exchange (the duel: he lets go)
-      sc.view = Rule.clone(see(F));
+      sc.view = Rule.clone(see(F)); sc.facts = Rule.clone(sc.view);      // the numbers stay as you chose them until the blow has been played
       var res = Rule.resolve(F, pk, sealed.slot);
       sc.sealed = null; sc.pressed = null; G.saveFight(F, null);
       before.p.k = res.p.k; before.p.slot = res.p.slot; before.r.k = res.r.k; before.r.slot = res.r.slot;
@@ -126,7 +126,10 @@
   function* lessons(res) {
     var seen = R.Save.data.seen;
     if (sc.F.over || sc.def.lessons === false) return;      // a fight whose blows do no damage teaches none of this
-    if (!seen.ramp) {
+    if (Rule.live(sc.F, 'p') === 1 && sc.F.cfg.letGo && !seen.letgo) {
+      seen.letgo = true;
+      yield* card(['ONE BLOW LEFT', 'THROW IT: IT HITS HARDEST. OR LET IT GO AND THROW ANOTHER KIND FROM A FRESH HAND, FOR 1.', 'HE MAY DO THE SAME.'], { head: true, tap: true });
+    } else if (!seen.ramp) {
       seen.ramp = true;
       yield* card(['THE NUMBERS GREW', 'THE LONGER YOU KEEP A BLOW, THE HARDER IT HITS. THE LAST OF THE SIX HITS HARDEST.'], { head: true, tap: true });
     } else if (res.p.k === res.r.k && !seen.tie) {
@@ -135,9 +138,6 @@
     } else if (res.torn && !seen.tear) {
       seen.tear = true;
       yield* card(['TORN', 'A HIT OF ' + sc.F.cfg.tearAt + ' OR MORE TEARS THE BLOW THE LOSER THREW. BOTH BLOWS OF THAT KIND HIT 1 LESS.'], { head: true, tap: true });
-    } else if (Rule.live(sc.F, 'p') === 1 && sc.F.cfg.letGo && !seen.letgo) {
-      seen.letgo = true;
-      yield* card(['ONE BLOW LEFT', 'THROW IT: IT HITS HARDEST. OR LET IT GO AND THROW ANOTHER KIND FROM A FRESH HAND, FOR 1.', 'HE MAY DO THE SAME.'], { head: true, tap: true });
     } else if (sc.F.p.thrown === 0 && sc.F.turn > 0 && !seen.refill) {
       seen.refill = true;
       yield* card(['A FRESH HAND', 'ALL YOUR BLOWS ARE BACK, AND THE NUMBERS START LOW AGAIN.'], { head: true, tap: true });
@@ -191,7 +191,7 @@
       var so = { W: sc.rect.w, H: sc.rect.h, pal: R.Pal, place: def.place || {} };
       var lib = R.Beats && R.Beats.stage && !args.plain && !R.Game.plain && def.look;
       if (lib) so.place = def.look;
-      sc.wide = 0; sc.wideK = 0; sc.floors = null; if (R.Grit) R.Grit.use('');
+      sc.facts = null; sc.wide = 0; sc.wideK = 0; sc.floors = null; if (R.Grit) R.Grit.use('');
       sc.stage = lib && def.classic && !args.flat && R.Classic && R.Classic.ready(def.classic) ? R.Classic.stage(sc, def.classic) : lib ? R.Beats.stage(so) : R.Stage0.stage(so);
       if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       if (R.Karma && R.Karma.dress && R.Game.run) R.Karma.dress(sc.stage, R.Game.run.endings);      // his body carries the kills and betrayals so far
@@ -217,11 +217,12 @@
       if (sc.cover) { sc.cover(g, sc); }
       if (sc.hud) {
         var vw = def.view ? def.view(sc.view) : sc.view;
-        R.Hud.his(g, vw, sc.lag.r, Rule, def.hud);
+        var fa = sc.facts ? (def.view ? def.view(sc.facts) : sc.facts) : null;
+        R.Hud.his(g, vw, sc.lag.r, Rule, def.hud, fa);
         var dy = sc.stage.classic ? Math.round(sc.wideK * sc.wideK * (3 - 2 * sc.wideK) * 108) : 0;
         if (sc.stage.classic) D.rect(g, 0, E.H - 105 + dy, E.W, 105, 1);
         R.Hud.yours(g, vw, sc.lag.p, Math.min(E.H - 104 + dy, E.H - 14));
-        if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY + dy, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
+        if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY + dy, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule, fa);
         if (sc.line && !sc.cardLines) { var ls = R.Font.wrap(sc.line, E.W - 8), li, ly; ly = r.y + r.h; if (sc.stage.classic) { ly = Math.min(E.H - 104 + dy, E.H - 14) - 1; if (R.Hud.line && R.Hud.line(g, ls, ly)) ls = []; for (li = 0; li < ls.length; li++) { var lw = R.Font.width(ls[li]) + 6; D.rect(g, (E.W - lw) >> 1, ly - 2 - (ls.length - li) * 10, lw, 11, 1); } } else D.rect(g, 0, r.y + r.h - 2 - ls.length * 10, E.W, ls.length * 10 + 2, 1); for (li = 0; li < ls.length; li++) R.Font.draw(g, ls[li], E.W >> 1, ly - ls.length * 10 + li * 10, 10, { align: 'center' }); }
       } else if (!sc.cover && !sc.stage.classic) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
       if (R.Book && R.Book.drawFight && def.bookSay !== false) R.Book.drawFight(g, sc);

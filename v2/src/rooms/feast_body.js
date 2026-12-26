@@ -3,20 +3,12 @@
 //             and a long fork with two prongs. He SITS IN EVERY CLIP: the shared clips are taken over from the first game (chest, arms and steel move as there, the hips stay in the
 //             chair) and the chair rocks with him (feast_place.js). What is in the bottle is his health: dark, and it swings half a second late
 //   'feast2'  what was in the chair: no higher than you, the same coat too long for him, the same mask too large, knife and fork as long as he is. All shared clips, on his feet
-// His own clips, for both bodies (contact frame c). Seated reach is measured from V.x
-//   carve    6  c 3   the knife goes up behind the chair's back, all the way over, down along the cloth           point at 86, on the table
-//   sweep    6  c 3   the knife flat across the table from behind, right through                                   point at 84, 16 high
-//   spear    6  c 3   the fork, drawn back past his ear, and out                                                   prongs at 84, 26 high
-//   pin      5  c 2   the fork straight down in front of him: what is under it stays there                         prongs at 46, on the table, holds the last frame
-//   pullup   6  c 3   both hands go down to the cloth, take it, and drag it to his chest                           hands at 44 -> 14
-//   cross    5  c 1   knife and fork crossed before him: he catches what comes; holds                              crossing at 34, 44 high
-//   offer    5  -     the open hand comes out, palm up, the knife behind the back; holds                           hand at 48, 34 high
-//   drink    6  -     he tips himself back and all that is in him runs to the neck, and back
-//   wipe 6, tap 6, listen 5, point 5   between blows
+// His own clips, for both bodies (seated reach from V.x): carve 86, down along the cloth; sweep 84, 16 high; spear 84, 26 high; pin 46, holds; pullup hands 44 -> 14;
+// cross 34, 44 high, holds; offer 48, 34 high, holds; drink; wipe, tap, listen, point between blows
 // R.Art.feastHost = { level: 0..1 how full he is }
 (function (R) {
   'use strict';
-  R.FeastKit = R.FeastKit || {};                                      // filled in feast_place.js; made here because this file is the first of the room
+  R.FeastKit = R.FeastKit || {};  // filled in feast_place.js; made here because this file is the first of the room
   if (!R.Rig7 || !R.Rig7.visage) return;
   var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, V7 = G.POSE.rival, CL = P7.cloth, BO = P7.bone, NI = P7.night, ST = P7.steel, SO = P7.stone;
   var OPT = R.Art.feastHost = { level: 0.92 }, INK = NI[0], BIG = true, Z = 1, NOW = null;
@@ -30,7 +22,7 @@
   // ---------------------------------------------------------------- the bottle
   var BOT = [-9.6, -5, 9.6, -5, 11, -2, 11, 13, 9, 19, 4.4, 23, 3.2, 26, 2.7, 43, 3.9, 43, 3.9, 46.4, -3.9, 46.4, -3.9, 43, -2.7, 43, -3.2, 26, -4.4, 23, -9, 19, -11, 13, -11, -2], LV = 10, SL = 0, WA = 0;
   function half(y) { return y < -2 ? 9.6 + (y + 5) * 0.46 : y < 13 ? 11 : y < 19 ? 11 - (y - 13) * 0.34 : y < 23 ? 9 - (y - 19) * 1.15 : y < 26 ? 4.4 - (y - 23) * 0.4 : y < 43 ? 2.9 : 3.9; }
-  function botSh(x, y) {                                               // edges and one long light: glass. Above what is in it one looks through
+  function botSh(x, y) {  // edges and one long light: glass. Above what is in it one looks through
     var w = half(y), a = M.abs(x), up = x * WA + y, t; if (y > 24) return y > 43 ? (x < -1 ? BO[3] : ST[1]) : x < -1.4 ? BO[3] : INK; if (a > w - 1.5 || y < -3.6) return BO[5]; if (x < -w + 5 && x > -w + 2.6 && y > -1 && y < 17) return BO[5]; if (x > w - 3.4 && x < w - 2 && y > 2 && y < 9) return BO[4];
     t = LV + SL * x; if (up < t) return up > t - 1.6 ? BO[5] : INK; return (x + y * 0.6 + 40) % 7 < 3 ? BO[4] : ST[3];
   }
@@ -55,10 +47,10 @@
   // ---------------------------------------------------------------- the bib: his scarf, tucked in under the mask
   function none() { return 0; }
   var BP = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], BC = [0, 0, 0], NAP = [-3, -1.4, 3, -1.4, 3.4, 1.6, -3.4, 1.6];
-  function bib(K) {                                                    // two corners at the shoulders of the glass, one that swings
-    var q = K.bib, n = q.C * (q.N - 1), w = BIG ? 10.6 : 6, y = BIG ? 23 : 13, x = (BIG ? 5 : 2) * FX, ex = (q.x[n] + q.x[n + 1]) / 2, ey = (q.y[n] + q.y[n + 1]) / 2, m = q.C * (q.N >> 1), mx = (q.x[m] + q.x[m + 1]) / 2, my = (q.y[m] + q.y[m + 1]) / 2;
+  function bib(K) {  // two corners at the shoulders of the glass, one that swings
+    var q = K.bib, n = q.C * (q.N - 1), w = BIG ? 10.6 : 8, y = BIG ? 23 : 13, x = (BIG ? 5 : 2) * FX, ex = (q.x[n] + q.x[n + 1]) / 2, ey = (q.y[n] + q.y[n + 1]) / 2, m = q.C * (q.N >> 1), mx = (q.x[m] + q.x[m + 1]) / 2, my = (q.y[m] + q.y[m + 1]) / 2;
     at(x - w, y - 3, Q0); BP[0] = Q0[0]; BP[1] = Q0[1]; at(x, y + 2, Q0); BP[2] = Q0[0]; BP[3] = Q0[1]; at(x + w, y - 2, Q0); BP[4] = Q0[0]; BP[5] = Q0[1]; BP[6] = mx + w * 0.62; BP[7] = my; BP[8] = ex; BP[9] = ey; BP[10] = mx - w * 0.62; BP[11] = my;
-    BC[0] = mx; BC[1] = my; C.next(); C.poly(BP, bibSh, 0, 0, 0); at(x, y + 1, Q0); C.next(); C.poly(NAP, CL[3], Q0[0], Q0[1], TA, BIG ? 1.5 : 0.9, BIG ? 1.3 : 0.9);
+    BC[0] = mx; BC[1] = my; C.next(); C.poly(BP, bibSh, 0, 0, 0); at(x, y + 1, Q0); C.next(); C.poly(NAP, CL[3], Q0[0], Q0[1], TA, BIG ? 1.5 : 1.3, BIG ? 1.3 : 1.2);
   }
   function bibSh(x, y) { var u = (x - BC[0]) * FX, v = y - BC[1]; return M.abs(u + 3 + v * 0.1) < 0.8 || M.abs(u - 4 - v * 0.12) < 0.8 ? CL[2] : u > 6 ? CL[3] : CL[4]; }
   function bibAt(K, o) { frameOnly(K); at((BIG ? 5 : 2) * FX, BIG ? 25 : 13, o); o[2] = 6; }
@@ -68,13 +60,13 @@
   // ---------------------------------------------------------------- the mask: it hangs on a string before the neck of the bottle, and swings a little late, too
   var PROF = [2.9, 4, 4.7, 5, 5, 4.9, 4.6, 4.2, 3.5, 2.6, 1.5], MB = new Uint8Array(40 * 48);
   function mask(K) {
-    var yaw = C.near(0, (BIG ? 30 : 29) + K.look), D = C.D, k = BIG ? 1.24 : 1.02, a = C.step(K.r * 0.8 + TA * 0.4, 8), s = M.sin(yaw * RAD), r = a * RAD, m = yaw < 0 ? -1 : 1, side = M.abs(yaw) > 62, w = M.round((side ? 7.4 : 10) * k * D), h = M.round(14 * k * D), t = M.max(1, M.round(0.7 * k * D)), x, y, l, q, c, e, n, hx = K.head[0], hy = K.head[1];
+    var yaw = C.near(0, (BIG ? 30 : 29) + K.look), D = C.D, k = BIG ? 1.24 : 1.16, a = C.step(K.r * 0.8 + TA * 0.4, 8), s = M.sin(yaw * RAD), r = a * RAD, m = yaw < 0 ? -1 : 1, side = M.abs(yaw) > 62, w = M.round((side ? 7.4 : 10) * k * D), h = M.round(14 * k * D), t = M.max(1, M.round(0.7 * k * D)), x, y, l, q, c, e, n, hx = K.head[0], hy = K.head[1];
     if (M.abs(yaw) > 108) return; w = M.min(39, w); h = M.min(47, h);
     for (y = 0; y < h; y++) { l = PROF[M.min(10, y / h * 11 | 0)] * (side ? 0.76 : 1) * k * D; for (x = 0; x < w; x++) { q = x + 0.5 - w / 2; if (m < 0) q = -q; MB[y * w + x] = M.abs(q) > l ? 0 : q < -l + t || y >= h - t ? BO[2] : q < -l + 2 * t && y > h * 0.4 ? BO[3] : BO[5]; } }
     c = M.floor(w / 2 + m * (side ? 1.6 : 1.5) * k * D); e = M.round(h * 0.4); n = M.round(2.8 * k * D);
     function row(x0, y0, n0, col, th) { var i, j, X; for (j = 0; j < th; j++) for (i = 0; i < n0; i++) { X = m > 0 ? x0 + i : 2 * c - x0 - i; if (X >= 0 && X < w && y0 + j < h && MB[(y0 + j) * w + X]) MB[(y0 + j) * w + X] = col; } }
     row(c - n - t, e, n, INK, t); row(c - n - 2 * t, e + t, 2 * t, INK, t); if (!side) { row(c + t, e, n - (m > 0 ? 0 : 0), INK, t); row(c + n, e + t, t, INK, t); } row(c, e + 2 * t, t, BO[3], M.round(1.8 * k * D)); row(c - M.round(1.4 * k * D), M.round(h * 0.75), M.round(3 * k * D), BO[1], t);
-    if (BIG) row(c + 2 * t, 0, t, INK, M.round(h * 0.2));                                          // one crack, from the string
+    if (BIG) row(c + 2 * t, 0, t, INK, M.round(h * 0.2));  // one crack, from the string
     C.next(); C.line(hx - 3 * k, hy + 7 * k, K.neck[0] - 5 * Z, K.neck[1] + 3 * Z, BO[1], 1); C.stamp(MB, w, h, hx + s * M.cos(r), hy + s * M.sin(r), a);
   }
   // ---------------------------------------------------------------- arms: a sleeve wide enough for two, a napkin for a cuff, a white glove
@@ -92,7 +84,7 @@
   function knife(K) { var k = K.L / 40, f = M.cos(K.s * RAD) < 0 ? -1 : 1; if (K.L < 2) return; C.next(); C.poly(HAFT, INK, K.grip[0], K.grip[1], K.s, 0.8, 0.9 * f); C.next(); C.poly(KNIFE, knifeSh, K.grip[0], K.grip[1], K.s, k, (BIG ? 1.1 : 0.9) * f); }
   var FA = 60;
   function forkAngle(K) { var a = M.atan2(K.handF[1] - K.elF[1], K.handF[0] - K.elF[0]) / RAD; return K.u[2] > 0.5 ? K.u[0] : a + K.u[0]; }
-  function fork(K) {                                                   // u: [angle, 1 no fork, 1 the angle is the world's and not the arm's]
+  function fork(K) {  // u: [angle, 1 no fork, 1 the angle is the world's and not the arm's]
     var a, c, s, x = K.handF[0], y = K.handF[1], k = BIG ? 1 : 0.62; if (K.u[1] > 0.5) return; a = FA = C.step(forkAngle(K), 5); c = M.cos(a * RAD); s = M.sin(a * RAD);
     C.next(); C.cap(x - c * 12 * k, y - s * 12 * k, 1.1, x + c * 32 * k, y + s * 32 * k, 0.9, STEEL); var i, q; C.next(); for (i = -1; i < 2; i += 2) { q = 3.7 * i * (BIG ? 1 : 0.8); C.line(x + c * 32 * k, y + s * 32 * k, x + c * 36 * k - s * q, y + s * 36 * k + c * q, BO[5], 2); C.cap(x + c * 36 * k - s * q, y + s * 36 * k + c * q, 1, x + c * 54 * k - s * q * 0.9, y + s * 54 * k + c * q * 0.9, 0.7, STEEL); }
   }
@@ -165,7 +157,7 @@
   function live(big) {
     return function (P, s, a) {
       var t = s.time, i, c, r = 0, b, w, S = R.FeastKit, q; NOW = s;
-      if (a.clip === 'idle' || a.clip === 'walk') {                    // he breathes in the shoulders, his weight goes slowly round, the fork keeps time by itself
+      if (a.clip === 'idle' || a.clip === 'walk') {  // he breathes in the shoulders, his weight goes slowly round, the fork keeps time by itself
         b = 0.5 - 0.5 * M.cos(t * 1.7); w = M.sin(t * 0.83); q = M.sin(t * 0.83 - 0.8); if (big) { P[2] += 2.4 * q; P[3] += 1.7 * b; P[0] += 0.8 * w; P[4] += 0.7 * b; P[11] += 1.7 * q; P[12] += 1.6 * b; P[14] += 4 * q; P[16] += 1.6 * w; P[17] += 1.2 * b; P[20] += 5 * q - 2 * b; P[32] += 5 * M.sin(t * 1.3); P[24] += 7 * M.sin(t * 0.41); } else { P[2] += 0.8 * q; P[3] += 0.7 * b; P[20] += 4 * q; P[11] += 0.8 * q; P[14] += 6 * w; P[17] += 0.8 * b; }
         s.drawn -= 0.03; s.rest = 0; }
       // the chair rocks: all of him turns about the leg it stands on
@@ -188,7 +180,7 @@
     scale: [1, 0.9], face: 46, shoulder: 5.4, hipw: 2, drop: 2.4, arm: [8.4, 8.8], leg: [7.2, 7.4], ankle: 1.8, blade: 27, head: [6.4, 1.6], armw: [2.4, 2, 1.6], legw: [1.8, 1.4, 1.2], solid: [6, 6, 2.6], smearW: 8,
     cloth: [
       { id: 'coat', C: 13, N: 7, th: [86, 300], pin: 'neck', top: [3.4, 5], drop: 2, yoke: [6.4, 8.4, 5, 0], hem: [12, 13], len: function (th) { return 18 + 9 * (0.5 - 0.5 * M.cos(th * RAD)); }, mem: 0.03, air: 2.4, col: coatCol, sub: 2, follow: 0.3 },
-      { id: 'bib', chain: true, N: 6, len: 10, w: 5, dir: [0.04], ph: 0, air: 2, mem: 0.1, at: bibAt, col: none, solid: false },
-      { id: 'end', chain: true, N: 8, len: 22, w: 4, wid: function (v) { return 2.4 + 1.8 * v; }, dir: [-1.2], ph: 0, air: 3, weight: 130, flutter: 2, mem: 0.03, at: endAt, col: endCol, solid: false }]
+      { id: 'bib', chain: true, N: 6, len: 13, w: 8, dir: [0.04], ph: 0, air: 2, mem: 0.1, at: bibAt, col: none, solid: false },
+      { id: 'end', chain: true, N: 8, len: 34, w: 6, wid: function (v) { return 4 + 2.6 * v; }, dir: [-1.2], ph: 0, air: 3, weight: 130, flutter: 2, mem: 0.03, at: endAt, col: endCol, solid: false }]
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

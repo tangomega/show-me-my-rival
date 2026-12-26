@@ -17,7 +17,7 @@
     worth: function (F, s, k) { var h = N.weight(F, s, k) / 6 + 0.4; return takes(F, s, k) ? h + 0.9 + 0.5 * has(F, s) + (F.dish[k] ? 0.4 + 0.5 * has(F, other(s)) : 0) : h; },
     cards: function () { return [[['THE FEAST', 'A BLOW THAT HITS FOR 3 OR MORE TAKES THE DISH OF ITS KIND, EVEN FROM HIM. ALL THREE WIN.', 'HE EATS BY THE SAME RULE.']]]; },
     fact: function (F, k) { return N.ends(F, 'p', k) ? ['ENDS IT', true] : !takes(F, 'p', k) ? ['HITS ' + N.weight(F, 'p', k), false] : [F.dish[k] ? 'STEAL IT' : 'TAKE DISH', true]; },
-    foot: function (F) { var w = N.weight(F, 'p'), q = has(F, 'r') === 2 ? KS.filter(function (k) { return F.dish[k] !== 'r'; })[0] : null; return q ? 'HITS TAKE ' + w + '. HE LACKS ONLY ' + WORD[q] : w < NEED ? 'HITS TAKE ' + w + '. TOO LIGHT FOR A DISH' : 'A HIT NOW TAKES ' + w; },
+    foot: function (F) { var w = N.weight(F, 'p'), q = has(F, 'r') === 2 ? KS.filter(function (k) { return F.dish[k] !== 'r'; })[0] : null; return q ? 'HITS ' + w + '. HE LACKS ONLY ' + WORD[q] : w < NEED ? 'HITS ' + w + '. TOO LIGHT FOR A DISH' : 'A HIT NOW TAKES ' + w; },
     told: function (r, F, head) { var d = r.dish, me = r.won === 'p'; return head + '. ' + (me ? 'HE LOSES ' : 'YOU LOSE ') + r.dmg + (!d ? '' : '. ' + (me ? d.from ? 'YOU STEAL THE ' : 'YOU TAKE THE ' : d.from ? 'HE STEALS THE ' : 'HE TAKES THE ') + WORD[d.k] + ' DISH'); },
     top: function (g, F, y, sc, U) {
       var S = R.Soot, i, k; R.NightRooms.row(g, F, y, sc, U);

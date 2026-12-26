@@ -143,15 +143,25 @@
     Q.you = 'p'; k.play(P, 'wd_snatch', 0.4, 1, 2); k.go(P, X(-STAND + 6), 0.12, k.eOut); sfx('string', 0.5, 0.9); k.punch(0.06); buzz([20]); yield 0.3;      // the other strap has come up, and you have it
     // level again, up to the lip, two pulls
     k.play(P, 'wd_strain'); k.go(P, X(-STAND), 0.5, k.eIO); k.go(V, X(STAND), 0.6, k.eIO); box(Q, 1, 18, PI / 2 - 0.16, 0.42); sfx('string', 0.56, 0.6); yield 0.46; box(Q, 0, -4, PI / 2, 0.42); sfx('string', 0.68, 0.6); W.clods(c, 0, 4, 60); yield 0.4;
-    k.play(P, 'wd_hold'); k.play(V, 'wd_bear'); tw(V, 'lean', 0, 0.5); tw(V, 'fill', 0.5, 0.9); sfx('gust', 0.7, 0.35); sfx('curtain', 0.8, 0.4); tw(Q, 'sway', 1, 0.8); cam(S, 1.26, c, 3); o.look = c; yield 0.9; S.wdt = 0;
+    k.play(P, 'wd_hold'); k.play(V, 'wd_bear'); tw(V, 'lean', 0, 0.5); tw(V, 'fill', 0.5, 0.9); sfx('gust', 0.7, 0.35); sfx('curtain', 0.8, 0.4); tw(Q, 'sway', 1, 0.8); cam(S, 1.26, c, 3); o.look = c; yield 0.5; S.wdt = 0;
   }
-  // the box does not hang still, and he gets a little less
+  // The box does not hang still while you think. By turns: it slips on his side; it slips on yours; somebody knocks in it; they throw down a first handful of earth. And he gets a little less
   function wait(S, dt) {
-    var Q = S.wd, t = S.wdt || 0, n; if (!Q) return; S.wdt = t + dt; S.V.fill = 0.5 + M.sin(S.wdt * 1.3) * 0.025; n = M.floor(S.wdt / 2.1); if (n !== M.floor(t / 2.1)) { sfx('string', 0.4 + (n & 1) * 0.05, 0.22); R.WakeBox.clods(Q.c + (n & 1 ? HW : -HW), 1, 2, 5); }
+    var Q = S.wd, t = S.wdt || 0, n, u, k = S.kit, P = S.P, V = S.V, W = R.WakeBox, d; if (!Q) return; S.wdt = t + dt; d = Q.d; n = M.floor(S.wdt / 1.8); u = S.wdt - n * 1.8; t -= n * 1.8;
+    function at(s) { return t < s && u >= s; } function X(v) { return Q.c + d * v; }
+    if (!Q.slip) V.fill = 0.5 - M.min(0.1, n * 0.012) + M.sin(S.wdt * 1.3) * 0.025;
+    switch (n % 4) {
+      case 0: if (at(0.5)) { Q.slip = true; box(Q, 3, 9, PI / 2 + 0.36, 0.13, 'in'); sfx('string', 1.2, 0.6); k.play(V, 'wd_haul', 0.4); k.go(V, X(STAND - 11), 0.14, k.eOut); tw(V, 'fill', 0.72, 0.12); k.shake(2); W.clods(X(HW), 1, 7, 10); k.puff(X(HW + 8), -d * 30, false); }
+        if (at(0.9)) { box(Q, 0, 3, PI / 2 + 0.12, 0.3); sfx('string', 0.6, 0.6); k.go(V, X(STAND - 4), 0.3, k.eIO); } if (at(1.35)) { box(Q, 0, -4, PI / 2, 0.36); k.go(V, X(STAND), 0.36, k.eIO); k.play(V, 'wd_bear'); tw(V, 'fill', 0.5, 0.4); sfx('string', 0.7, 0.5); } break;
+      case 1: Q.slip = false; if (at(0.4)) { box(Q, -3, 8, PI / 2 - 0.34, 0.13, 'in'); sfx('string', 1.3, 0.6); k.play(P, 'wd_snatch', 0.4, 1, 2); k.go(P, X(-STAND + 10), 0.14, k.eOut); k.shake(2); W.clods(X(-HW), 1, 7, 10); k.puff(X(-HW - 6), d * 30, false); buzz([15]); }
+        if (at(0.8)) { k.play(P, 'wd_strain'); box(Q, 0, 2, PI / 2 - 0.1, 0.34); k.go(P, X(-STAND + 3), 0.34, k.eIO); sfx('string', 0.6, 0.6); } if (at(1.3)) { box(Q, 0, -4, PI / 2, 0.34); k.go(P, X(-STAND), 0.34, k.eIO); k.play(P, 'wd_hold'); } break;
+      case 2: [0.4, 0.66, 0.92].forEach(function (s, i) { if (at(s)) { box(Q, i & 1 ? 2 : -2, -9, PI / 2 + (i & 1 ? 0.08 : -0.08), 0.05, 'out'); sfx('stone', 1.2 - i * 0.1, 0.6); sfx('land', 1.3 - i * 0.12, 0.5); k.shake(1.2); if (!i) { k.play(V, 'wd_up', 0.2, 0, 0); W.gasp(0.5); } } if (at(s + 0.08)) box(Q, 0, -4, PI / 2, 0.1, 'in'); }); if (at(1.4)) k.play(V, 'wd_bear'); break;
+      default: if (at(0.3)) { W.gasp(0.35); W.clods(Q.c - 26, W.TOP + 2, 9, 10, 30, 10); } if (at(0.7)) W.clods(Q.c + 28, W.TOP + 2, 9, 10, -30, 10); if (at(0.95)) { sfx('stone', 1.3, 0.4); k.shake(0.8); box(Q, 0, -1, PI / 2 + 0.05, 0.08); } if (at(1.2)) box(Q, 0, -4, PI / 2, 0.4);
+    }
   }
   // the other box, if it lies where the hole opens, goes down with the floor
   function X2(S, c) { var z = S.o.second; if (z.mode === 'stuck' || M.abs(z.x - c) > HW + 17) return; z.mode = 'held'; z.job = null; tw(z, 'y', 420, 0.7, 'in'); tw(z, 'a', z.a + 0.7, 0.4, 'in'); sfx('clank', 0.5, 0.5); }
-  function begin(S) { var Q = S.wd, k = S.kit; k.halt(S.P); k.halt(S.V); S.P.free = S.V.free = true; S.V.y = S.P.y = 0; tw(Q, 'sway', 0.2, 0.5); return Q; }
+  function begin(S) { var Q = S.wd, k = S.kit; k.halt(S.P); k.halt(S.V); S.P.free = S.V.free = true; S.V.y = S.P.y = 0; tw(Q, 'sway', 0.2, 0.5); box(Q, 0, -4, PI / 2, 0.24); k.play(S.P, 'wd_hold'); k.play(S.V, 'wd_bear'); k.go(S.P, Q.c - Q.d * STAND, 0.24, k.eIO); k.go(S.V, Q.c + Q.d * STAND, 0.24, k.eIO); return Q; }
   function thud(S, v) { var k = S.kit; sfx('land', 0.34, v); sfx('big_bell', 0.36, v * 0.7); sfx('stone', 0.34, v * 0.8); k.shake(3 + 4 * v); k.kick(0, 4 * v); buzz([50]); }
 
   // ================================================================ BREAK: red
@@ -213,7 +223,7 @@
     k.play(P, 'wd_open', 0.6); Q.you = ''; Q.his = ''; Q.yi = 11; pour('betray', P.x + d * 16, -24, 0.09, 0.5); sfx('string', 1.5, 0.9); sfx('lie', 0.8, 0.7); k.hold(0.1); k.punch(0.08); buzz([40]); box(Q, 0, FAR + 30, PI / 2, 0.66, 'in'); yield 0.62; Q.stand = false; Q.deep = null; Q.own = false; o.coffin.hide = true; o.coffin.mode = 'held'; cam(S, 1.24, X(-12), 3); yield 0.5;
     thud(S, 0.8); W.clods(c, -84, 12, 150); k.puff(X(-HW + 4), -d * 30, true); k.puff(X(HW - 4), d * 30, true); tw(ST, 'k', 0.2, 0.3, 'out'); yield 0.4; tw(ST, 'k', 1, 1.5, 'io'); cam(S, 1.08, X(-8), 2); sfx('gust', 0.6, 0.6); yield 0.8;
     // you had not seen that he left the end of his strap round your sleeve
-    o.mourn = M.min(o.mourn, 4); k.play(P, 'wd_rest'); Q.line = { sag: 6 }; yield 0.5; sfx('string', 0.4, 0.7); tw(Q.line, 'sag', 0, 0.08, 'out'); k.play(P, 'wd_tug', 0.6); k.go(P, P.x + d * 3, 0.1, k.eOut); W.clods(X(-HW), 0, 4, 5); buzz([20]); yield 0.5; tw(Q.line, 'sag', 5, 0.5); k.play(P, 'wd_rest'); yield 0.7; sfx('string', 0.34, 0.5); tw(Q.line, 'sag', 0, 0.3, 'out'); yield 0.5; ST.set('betray', 1);
+    o.mourn = M.min(o.mourn, 2); k.play(P, 'wd_rest'); Q.line = { sag: 6 }; yield 0.5; sfx('string', 0.4, 0.7); tw(Q.line, 'sag', 0, 0.08, 'out'); k.play(P, 'wd_tug', 0.6); k.go(P, P.x + d * 3, 0.1, k.eOut); W.clods(X(-HW), 0, 4, 5); buzz([20]); yield 0.5; tw(Q.line, 'sag', 5, 0.5); k.play(P, 'wd_rest'); yield 0.7; sfx('string', 0.34, 0.5); tw(Q.line, 'sag', 0, 0.3, 'out'); yield 0.5; ST.set('betray', 1);
   }
 
   F.on('wake', { kneel: kneel, wait: wait, break: broke, letup: letup, betray: betray });

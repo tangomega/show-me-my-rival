@@ -10,10 +10,10 @@
     // his blow on the anvil: the world rings
     function ring(x, y, v) { k.spark(x, y, 18 + 14 * v | 0, -PI / 2, 2.6, 300 + 80 * v, 23, 21); k.ring(x, y, 24 + 26 * v, 1, 0.2, 23, 4); k.shake(3 + 3 * v); k.kick(0, 4 + 3 * v); k.hold(0.06 + 0.05 * v); S.jolt(0.6 + 0.4 * v); S.flare(0.7 * v, 0.5); A.hot = 1; }
     try {
-      P.free = V.free = true; o.fire = 0.02; SM.heat = 0; S.live.flare = S.live.jolt = 0; P.flip = false; V.flip = true; P.x = P.px = m - 104; V.x = V.px = m + 44; k.pose(V, 'kneel', 1); k.play(V, 'kneel'); V.hidden = true; cam.zf = 1; cam.zt = 1; cam.hold = cam.foc = m; cam.look = 0;
-      k.play(P, 'walk'); k.go(P, m - 50, 2, k.eLin); yield* steps(2, 0.42, 0.7);
+      P.free = V.free = true; o.fire = 0.02; SM.heat = 0; S.live.flare = S.live.jolt = 0; P.flip = false; V.flip = true; P.x = P.px = m - 92; V.x = V.px = m + 44; k.pose(V, 'kneel', 1); k.play(V, 'kneel'); V.hidden = true; cam.zf = 1; cam.zt = 1; cam.hold = cam.foc = m; cam.look = 0;
+      k.play(P, 'walk'); k.go(P, m - 50, 1.5, k.eLin); yield* steps(1, 0.42, 0.7);
       // it breathes in
-      sfx('gust', 0.5, 0.6); tw(o, 'fire', 0.26, 0.55); yield* steps(1, 0.42, 0.7); tw(o, 'fire', 0.07, 0.6); yield* steps(1, 0.42, 0.7); yield 0.32; k.play(P, 'idle', 0.2); yield 0.16;
+      sfx('gust', 0.5, 0.6); tw(o, 'fire', 0.26, 0.55); S.jolt(0.3); yield* steps(1, 0.42, 0.7); tw(o, 'fire', 0.07, 0.5); yield* steps(1, 0.42, 0.7); yield 0.1; k.play(P, 'idle', 0.2); yield 0.1;
       // and out, and this time it stays: there is a face on the heap of slag
       sfx('gust', 0.42, 0.9); sfx('ember', 0.6, 0.8); tw(o, 'fire', 0.5, 0.7); SM.heat = 0.5; S.live.jolt = 0.25; yield 0.2; V.hidden = false; yield 0.14; k.play(P, 'tell_G', 0.2, 0, 1); yield 0.3;
       H.jump(S, 1.75, V.x - 16); sfx('stone', 0.6, 0.7); yield 0.16; k.play(V, 'rise', 0.9, 0, 1); yield 0.3; sfx('eye_open', 0.6, 0.6); k.burst('ash', V.x, -44, 8, PI / 2, 2, 1); yield 0.36;

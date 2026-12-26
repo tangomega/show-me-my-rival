@@ -8,11 +8,13 @@
 //
 // S.o, the options. Set them, the place draws them, and what can move moves by itself:
 //   sign   'S' | 'G' | 'F' | ''     the scar across the moon: what it shows now. A new one opens in half a second
-//   cut    [{ k: 'S', side: 'p' | 'r' }, ...]   bites out of the moon's rim, oldest first, up to five; none of them reaches the scar. 'p' yours: bone edge, on the left. 'r' his: blood edge, on the right. MK.slice does it for you
+//   cut    [{ k: 'S', side: 'p' | 'r' }, ...]   slabs cut off the moon, oldest first, up to five; none of them reaches the scar. 'p' yours: bone edge, left and above. 'r' his: blood edge, on the right. MK.slice does it for you
+//   it follows whoever leaps up into the sky, so he stays black before white
 //   the disc hangs a third of a picture off the middle, behind him: MK.disc = [column, row, radius] as it is now
 //   tall   0..1    how tall he is (three moons: 1). He grows there in half a second. -1 is exactly your size
 //   size   1       radius of the moon, 1 = wider than the picture.   high 0    pixels it stands higher.   Both are eased
 //   line   null | { a: degrees, off: pixels from the middle, k: 0..1 how far the cut has run, gap: pixels the halves have slipped }     one cut straight across the moon (MK.line)
+//   whole  true    from now on no slab comes off: the last blow cuts the moon itself (MK.line)
 //   cloud  0..1    torn black clouds pass before the moon; 1 leaves a few rents.   Eased
 //   side   1 | -1  which way the disc hangs; left out, it follows him
 //   hush   0..1    the scar fades out (it always does far out: two specks need a clean moon)
@@ -28,7 +30,7 @@
 //   MK.touch(S, x, force, petals)   a landing in the flowers: they lie down round x and get up again.   MK.gust(S, v)  one breath of wind over the hill, v -3..3
 //   MK.scatter(S, x, y, n, dir, v)  n white petals from there; dir radians or null for all ways, v units a second
 //   MK.mow(S, x0, x1, dir)          the flowers between are cut and fly.   MK.tear(S, x, w)  the turf breaks open
-//   MK.slice(S, side, k)            the shown scar is cut out: a slice slides off the moon and falls.   *MK.line(S, a, off, sec, gap)  the cut across, then the halves slip
+//   MK.slice(S, side, k)            the shown scar is cut out: a straight slab comes off the moon and hangs there.   *MK.line(S, a, off, sec, gap)  the cut across, then the halves slip
 //   MK.flash(S, x, y, r)            steel on steel, a torn star, 0.12 s.   MK.streak(S, x0, y0, x1, y1, side, w)  a cut in the air; side 'r' blood, else ink with a bone core
 //   MK.at(x, y)                     -> [column, row] where that point of the world is in the picture now (for things of your own in S.fx.back / front)
 //   MK.speck(g, a, column, row, s)  one body drawn small at s (0.2 .. 1) of its size, if you want one somewhere else
@@ -37,7 +39,7 @@
 (function (R) {
   'use strict';
   if (!R.Fort || !R.Grit || !R.Grit.place) return;
-  var M = Math, PI = M.PI, RAD = PI / 180, F = R.Fort, G = R.Grit, KT = G.kit, P7 = R.Pal.R7, INK = KT.INK, W = 180, RAD0 = 98, h = KT.h, st = KT.st, fl = KT.fl, cl = KT.cl, md = KT.md, ROOM = null, MK = R.MoonKit = {};
+  var M = Math, PI = M.PI, RAD = PI / 180, F = R.Fort, G = R.Grit, KT = G.kit, P7 = R.Pal.R7, INK = KT.INK, W = 180, RAD0 = 106, h = KT.h, st = KT.st, fl = KT.fl, cl = KT.cl, md = KT.md, ROOM = null, MK = R.MoonKit = {};
 
   // ================================================================ the moon's own face, made once: 320 x 320 tones for the disc, and the three scars
   var TN = 320, TEX = null, SG = {}, SN = 128;
@@ -64,47 +66,59 @@
   }
 
   // ================================================================ the moon as it is now: painted pixel by pixel, so it can be cut, turned, slipped and any size
-  var BITE = /* side by side: one flank is eaten away, it must not become a cogwheel */ [[0.7, 0.86], [0.8, 1.25], [0.74, 0.8], [0.84, 1.3], [0.78, 1]], CV = null, CG = null, IMG = null, U32 = null, IDX = null, KEY = '', HK = -1, CH = 0, LUT = [], SLOT = { p: [-146, -123, -168, -101, 170], r: [-58, -36, -78, -15, 4] };
+  // The pieces: straight cuts, as a sword makes them. Each slab stands off a little way in the sky and hangs there: at the end the moon is a cut stone. [direction, how far from the middle] of each side's first, second, third
+  var CV = null, CG = null, IMG = null, U32 = null, IDX = null, KEY = '', HK = -1, CH = 0, LUT = [], SLOT = { p: [[-152, 0.73], [-104, 0.74], [166, 0.75], [-60, 0.8], [-180, 0.8]], r: [[-38, 0.62], [2, 0.6], [-76, 0.77], [-20, 0.8], [30, 0.8]] };
   function abgr(c) { var q = R.Pal.rgb[c]; return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }
   function lut(hue) { if (!LUT[hue]) { LUT[hue] = new Uint32Array(12); KT.HUES[hue].forEach(function (c, i) { LUT[hue][i + 1] = abgr(c); }); LUT[hue][8] = abgr(P7.cloth[3]); LUT[hue][9] = abgr(P7.cloth[1]); LUT[hue][10] = abgr(P7.cloth[4]); } return LUT[hue]; }
   var CS = [];                                                      // the slices, ready for the brush
   function slices(o, t) {
-    var n = { p: 0, r: 0 }, i, q, a; CS.length = 0; for (i = 0; o.cut && i < o.cut.length && i < 5; i++) { q = o.cut[i]; a = SLOT[q.side === 'r' ? 'r' : 'p'][n[q.side === 'r' ? 'r' : 'p']++] * RAD; if (q.t0 === undefined || q.t0 > t) q.t0 = q.old ? t - 9 : t; CS.push({ ct: BITE[i][0], cw: BITE[i][1], c: M.cos(a), s: M.sin(a), him: q.side === 'r', t: t - q.t0, i: i }); }
+    var n = { p: 0, r: 0 }, i, q, a, z, k; CS.length = 0; for (i = 0; o.cut && i < o.cut.length && i < 5; i++) {
+      q = o.cut[i]; z = q.side === 'r' ? 'r' : 'p'; a = SLOT[z][n[z]++]; if (q.t0 === undefined || q.t0 > t) q.t0 = q.old ? t - 9 : t; k = t - q.t0; z = (i & 1 ? -1 : 1) * 0.055 * cl((k - 0.12) / 1.1);
+      CS.push({ ct: a[1], c: M.cos(a[0] * RAD), s: M.sin(a[0] * RAD), him: q.side === 'r', run: cl(k / 0.09), off: k < 0.12 ? 0 : M.round(12 * (1 - M.pow(1 - cl((k - 0.12) / 0.6), 3)) + 3 * cl(k / 6)), rc: M.cos(z), rs: M.sin(z), k: k < 1.5 ? M.floor(k * 30) : 99, t: k });
+    }
   }
+  MK.wide = function (L, r) { return L && !(L.k < 1) ? (L.gap || 0) * 0.42 * r / RAD0 : 0; };      // half of how far the two halves stand apart
+  // Blows run through it. MK.jolt(S, x, y, v, d): a ring goes out over its face from there, the whole disc jumps d's way and swells for a moment. A dash does not wipe it out either: its own face smears (A.rk)
+  MK.jolt = function (S, x, y, v, d) { A.j = { t: 0, v: v || 1, d: d || 0, x: x, y: y }; };
   function moon(p, cx, cy, r) {
-    var g = p.g, o = p.o, H = M.min(R.Engine.H, 480), v = p.v, key, i, x, y, dx, dy, d2, u, w, q, c, tn, a = A.turn, ca, sa, r2, y0, y1, h0, x0, x1, o0, S = G.stroke, FL = G.flake, sg, sk, k = TN / 2 / r, L = o.line, la, lb, ld, lk, lw, lg, jx = v * 37, jy = v * 53, f, s, X, Y, au, av, off, slid, kk, cd = A.cloud, cdx, thr, edge, ss;
+    var g = p.g, o = p.o, H = M.min(R.Engine.H, 480), v = p.v, key, i, x, y, dx, dy, d2, u, w, q, c, tn, a = A.turn, ca, sa, r2, y0, y1, h0, x0, x1, o0, S = G.stroke, FL = G.flake, sg, sk, k = TN / 2 / r, L = o.line, la, lb, ld, lk, lw, lg, W1 = A.j, wx, wy, wr, wa, rk = A.rk > 0.15 ? M.round(5 + 24 * A.rk) : 0, ru = A.ru, ed, out, k2, lo = 0, jx = v * 37, jy = v * 53, f, s, X, Y, au, av, kk, cd = A.cloud, cdx, thr, edge, ss;
     if (!CV) { CV = document.createElement('canvas'); CG = CV.getContext('2d'); }
     if (CV.height !== H) { CV.width = W; CV.height = H; IMG = CG.createImageData(W, H); U32 = new Uint32Array(IMG.data.buffer); IDX = new Uint8Array(W * H); KEY = ''; }
-    slices(o, p.t); f = A.sg; key = [cx, cy, r, v, f.now, M.round(f.k * 40), M.round(f.old * 40), M.round(A.sgX * 50), M.round(A.hush * 20), CS.length, L ? [L.a, L.off, L.k, L.gap].join() : '', M.round(cd * 50), CS.some(function (q) { return q.t < 1.7; }) || cd > 0.02 ? p.t : 0].join('|');
+    slices(o, p.t); f = A.sg; key = [cx, cy, r, v, f.now, M.round(f.k * 40), M.round(f.old * 40), M.round(A.sgX * 50), M.round(A.hush * 20), CS.map(function (q) { return [q.k, q.off]; }).join(), rk, L ? [L.a, L.off, L.k, L.gap].join() : '', M.round(cd * 50), W1 || rk || cd > 0.02 ? p.t : 0].join('|');
     if (key !== KEY) {
-      KEY = key; HK = -1; IDX.fill(0); ca = M.cos(a); sa = M.sin(a); y0 = M.max(0, M.floor(cy - r - 40)); y1 = M.min(H - 1, M.ceil(cy + r + 4)); cdx = M.floor(p.t * 14);
-      if (L) { la = M.cos(L.a * RAD); lb = M.sin(L.a * RAD); ld = L.off || 0; lk = (L.k === undefined ? 1 : L.k); lg = lk >= 1 ? L.gap || 0 : 0; }
-      sg = SG[f.now] || SG[f.was]; sk = (SG[f.now] ? f.k : f.old) * cl(1 - FV.f * 2) * (1 - A.hush); ss = SN / 2 / (0.46 * r);
+      KEY = key; HK = -1; IDX.fill(0); ca = M.cos(a); sa = M.sin(a); y0 = M.max(0, M.floor(cy - r - 28)); y1 = M.min(H - 1, M.ceil(cy + r + 28)); cdx = M.floor(p.t * 14);
+      if (L) { la = M.cos(L.a * RAD); lb = M.sin(L.a * RAD); ld = L.off || 0; lk = (L.k === undefined ? 1 : L.k); lg = lk >= 1 ? L.gap || 0 : 0; lo = MK.wide(L, r); }
+      sg = SG[f.now] || SG[f.was]; sk = (SG[f.now] ? f.k : f.old) * cl(1 - FV.f * 2) * (1 - A.hush); ss = SN / 2 / (0.46 * r); if (W1) { au = MK.at(W1.x, W1.y); wx = au[0]; wy = au[1]; wr = W1.t * 430; wa = 6.5 * W1.v * (1 - W1.t / 0.5); }
       for (y = y0; y <= y1; y++) {
-        dy = y - cy; h0 = (r + 12) * (r + 12) - dy * dy; if (h0 <= 0 && !CS.length) continue; h0 = M.sqrt(M.max(h0, 0)); x0 = M.max(0, M.floor(cx - h0 - (CS.length ? 40 : 0))); x1 = M.min(W - 1, M.ceil(cx + h0 + (CS.length ? 40 : 0)));
+        dy = y - cy; h0 = CS.length ? r + 28 : r + 12; h0 = h0 * h0 - dy * dy; if (h0 <= 0 && !CS.length) continue; h0 = M.sqrt(M.max(h0, 0)); x0 = M.max(0, M.floor(cx - h0 - (W1 ? 20 : 0))); x1 = M.min(W - 1, M.ceil(cx + h0 + (W1 ? 20 : 0)));
         for (x = x0, o0 = y * W + x0; x <= x1; x++, o0++) {
-          X = x - cx; Y = dy; q = (((Y | 0) + jy + 512) & 127) * 128 + (((X | 0) + jx + 512) & 127); s = S[q]; f = FL[q]; tn = -1; c = 0;
+          X = x - cx; Y = dy; q = (((Y | 0) + jy + 512) & 127) * 128 + (((X | 0) + jx + 512) & 127); s = S[q]; f = FL[q]; tn = -1; c = 0; ed = 0; out = 0;
+          if (W1) { u = x - wx; w = y - wy; au = M.sqrt(u * u + w * w) + 0.01; q = wr * (0.93 + 0.0011 * S[(((M.atan2(w, u) * 20 | 0) + 512 & 127) * 128) + 40]) + (f - 128) * 0.05; av = 1 - M.abs(au - q) / 15; if (av > 0) { av *= wa; X -= u / au * av; Y -= w / au * av; out = s < 70 ? 0 : au < q ? av > 2.2 && f > 90 ? 1 : 0 : av > 2 + f * 0.012 ? 2 : 0; } }
           if (L && lk > 0) {                                       // one cut, all the way: beyond it the moon has slipped
-            u = -lb * X + la * Y - ld; w = la * X + lb * Y; lw = 1.6 + f / 150; if (w < (lk * 2 - 1) * (r + 14)) { if (M.abs(u) < lw && X * X + Y * Y < (r + 10) * (r + 10)) { IDX[o0] = 1; continue; } if (M.abs(u) < lw + 1.4 && f > 60) c = 7; if (u > 0) { X -= la * lg; Y -= lb * lg - lg * 0.12; } }
+            u = -lb * X + la * Y - ld; w = la * X + lb * Y; lw = 1.6 + f / 150 + lo; if (w < (lk * 2 - 1) * (r + 14)) { if (M.abs(u) < lw && X * X + Y * Y < (r + 10) * (r + 10)) { IDX[o0] = 1; continue; } if (M.abs(u) < lw + 1.4 && f > 60) c = 7; if (u > 0) { X -= la * lg - lb * lo; Y -= lb * lg + la * lo; } else { X -= lb * lo; Y += la * lo; } }
           }
-          for (i = 0; i < CS.length; i++) {                        // the slices: a wedge is gone, its edge is his colour or yours; for a second and a half it slides away and falls
-            kk = CS[i]; au = kk.c * X + kk.s * Y; av = -kk.s * X + kk.c * Y; w = (au - r * kk.ct) * kk.cw + (S[(((au | 0) + 512 & 127) * 128) + 7 + i * 20] - 128) * 0.02 * r / RAD0; if (au < r * (kk.ct - 0.06) || kk.t < 0.05 && au < r * 0.95) continue;
-            if (kk.t < 0.2) w *= cl((kk.t - 0.05) / 0.12 * 1.4 - (r - au) / r); if (w <= 0) continue; edge = w - M.abs(av);
-            if (edge > 0) { tn = edge < 2.1 + (f > 170 ? 1 : 0) && au < r - 1 ? kk.him ? (f < 60 ? 9 : 8) : 7 : (s > 238 ? 2 : 1); if (edge > 5 && au < r * (kk.ct + 0.1) && kk.him && f > 200) tn = 9; break; }
-            if (edge > -1.6 && kk.him && f > 90) c = 9;
+          if (CS.length) {                                         // is it still on the moon, or on one of the slabs, or in a gap
+            for (i = 0, kk = null; i < CS.length; i++) { q = CS[i]; au = q.c * X + q.s * Y - r * q.ct; if (q.run < 1) { av = -q.s * X + q.c * Y; if (M.abs(au) < 2.2 && av < (q.run * 2 - 1) * r) { tn = 0; break; } if (M.abs(au) < 4 && av < (q.run * 2 - 1) * r) c = 7; continue; } if (au > -(q.off > 1 ? 0 : 1)) { kk = q; break; } if (au > -2.4 - (f > 170 ? 1 : 0)) ed = q.him ? (f < 60 ? 9 : 8) : 7; }
+            if (tn === 0) { if (X * X + Y * Y < (r + 8) * (r + 8)) IDX[o0] = 1; continue; }
+            if (kk) {
+              ed = 0; for (i = 0, tn = -2; i < CS.length; i++) {
+                q = CS[i]; if (q.run < 1) continue; au = X - q.c * (q.off + r * 0.86); av = Y - q.s * (q.off + r * 0.86); u = au * q.rc + av * q.rs + q.c * r * 0.86; w = av * q.rc - au * q.rs + q.s * r * 0.86; if (u * u + w * w > r * r) continue; au = q.c * u + q.s * w - r * q.ct; if (au < 0) continue;
+                for (av = 0, k2 = 0; k2 < i; k2++) if (CS[k2].c * u + CS[k2].s * w > r * CS[k2].ct) av = 1; if (av) continue; X = u; Y = w; tn = -1; if (au < 2.2 + (f > 190 ? 1 : 0)) ed = q.him ? (f < 60 ? 9 : 8) : 7; break;
+              }
+              if (tn === -2) { if (f > 251 && s > 128 && X * X + Y * Y < (r + 14) * (r + 14)) IDX[o0] = 4; continue; }
+            }
           }
-          if (tn >= 0 || CS.length) for (i = 0; i < CS.length; i++) { kk = CS[i]; if (kk.t > 1.7 || kk.t < 0.12) continue; off = 34 * (1 - M.pow(1 - cl(kk.t / 0.9), 3)); slid = 150 * M.max(0, kk.t - 0.5) * M.max(0, kk.t - 0.5); u = X - kk.c * off; w = Y - kk.s * off - slid; au = kk.c * u + kk.s * w; av = -kk.s * u + kk.c * w; if (au > r * (kk.ct + 0.03) && u * u + w * w < r * r && M.abs(av) < (au - r * kk.ct) * kk.cw - 2) { X = u; Y = w; tn = -1; c = 0; break; } }
-          if (tn >= 0) { if (X * X + Y * Y < (r + (f - 150) * 0.03) * (r + (f - 150) * 0.03)) { if (sg && sk > 0.9 && tn < 3) { u = (X - r * A.sgX) * ss + SN / 2 + 0.5; w = (Y + r * A.sgY) * ss + SN / 2; if (u > 1 && w > 1 && u < SN - 2 && w < SN - 2 && sg[(w | 0) * SN + (u | 0)] + (f - 128) * 0.22 > 134) tn = 6; } IDX[o0] = tn; } continue; }        // the scar goes on over a gap, in bone
           d2 = X * X + Y * Y; thr = r + (f - 170) * 0.02 + (S[((Y * 3 | 0) + 512 & 127) * 128 + ((X * 3 | 0) + 512 & 127)] - 128) * 0.012;
           if (d2 > thr * thr) { if (d2 < (r + 9) * (r + 9) && f > 244 && s > 110) IDX[o0] = 4; continue; }      // torn, and a few flakes of it just outside
+          if (rk) { if (ru) Y -= KT.md((Y | 0) + FL[(((X | 0) + 512 & 127) * 128)] , rk); else X -= KT.md((X | 0) + FL[(((Y | 0) + 512 & 127) * 128)], rk); s = FL[ru ? ((X | 0) + jx + 512 & 127) * 128 + ((Y / 9 | 0) + 512 & 127) : ((Y | 0) + jy + 512 & 127) * 128 + ((X / 9 | 0) + 512 & 127)]; }
           u = X * ca - Y * sa; w = X * sa + Y * ca; i = (((w * k + TN / 2) | 0) * TN + ((u * k + TN / 2) | 0)); tn = TEX[i] || 4;
           if (s > 234) tn = M.max(2, tn - 1); else if (s < 22) tn = tn < 5 ? tn + 1 : 6; if (d2 > (r - 3) * (r - 3) && f > 90) tn = 6;
           if (sg && sk > 0.01) {                                   // the scar it shows. It opens from one end to the other
             u = (X - r * A.sgX) * ss + SN / 2 + 0.5; w = (Y + r * A.sgY) * ss + SN / 2; if (u > 1 && w > 1 && u < SN - 2 && w < SN - 2) { i = sg[(w | 0) * SN + (u | 0)] - (1 - cl(sk * 2.4 - (u + SN - w) / SN * 0.7)) * 128 + (f - 128) * 0.22; if (i > 142) tn = s > 214 && i < 190 ? 1 : 0; else if (i > 122) tn = f > 120 ? 2 : 0; else if (i > 98) tn = 6; }
           }
-          if (c) tn = c - 1;
+          if (out) tn = out === 1 ? M.max(tn ? 3 : 0, tn - 1) : 6; if (c) tn = c - 1;
           if (cd > 0.02) { u = KT.big(x + cdx + 900, y * 3.4 + 200, 46) * 0.66 + KT.big(x + cdx * 1.7 + 300, y * 4 + 700, 15) * 0.34 + (s - 128) * 0.0011; w = 1 - cd * 0.72 + cl((y - cy) / r - 0.05) * 0.5; if (u > w) tn = 0; else if (u > w - 0.05) tn = s > 120 ? 1 : 2; else if (u > w - 0.08) tn = M.min(tn, 3); }
-          IDX[o0] = tn + 1;
+          IDX[o0] = ed && tn > 0 ? ed : tn + 1;
         }
       }
       CH = M.min(H, y1 + 1);
@@ -174,10 +188,11 @@
   };
 
   // ================================================================ what goes on by itself
-  var A = { side: 1, hush: 0, sgX: -0.3, turn: 0, cloud: 0, size: 1, high: 0, sgY: 0.24, sg: { now: '', was: '', k: 0, old: 0 }, gust: 0, wind: 0.25, lt: -1, yp: 0, yv: 0 };
-  function fresh() { A.side = 1; A.hush = 0; A.turn = 0; A.cloud = 0; A.size = 1; A.high = 0; A.sg = { now: '', was: '', k: 0, old: 0 }; A.gust = 0; PET.length = 0; FXS.length = 0; FV.f = 0; FV.hid = false; FV.hold = undefined; FLW.forEach(function (f) { f.b = f.v = 0; }); KEY = ''; if (R.MoonBody) { R.MoonBody.tall = 0; R.MoonBody.hover = 0; } }
+  var A = { side: 1, hush: 0, sgX: -0.3, turn: 0, cloud: 0, size: 1, high: 0, sgY: 0.24, sg: { now: '', was: '', k: 0, old: 0 }, gust: 0, wind: 0.25, lt: -1, yp: 0, yv: 0, j: null, rk: 0, ru: false, fol: 0 };
+  function fresh() { A.side = 1; A.hush = 0; A.turn = 0; A.cloud = 0; A.size = 1; A.high = 0; A.sg = { now: '', was: '', k: 0, old: 0 }; A.gust = 0; A.j = null; A.rk = A.fol = 0; PET.length = 0; FXS.length = 0; FV.f = 0; FV.hid = false; FV.hold = undefined; FLW.forEach(function (f) { f.b = f.v = 0; }); KEY = ''; if (R.MoonBody) { R.MoonBody.tall = 0; R.MoonBody.hover = 0; } }
   function step(p) {
     var o = p.o, S = MK.S, dt = p.t - A.lt, i, j, f, a, d, w, q, c, B = R.MoonBody, n; if (dt === 0) return; if (!(dt > 0) || dt > 0.5) dt = 0.016; A.lt = p.t; dt = M.min(dt, 0.05); function to(v, t, r) { return v + (t - v) * M.min(1, dt * r); }
+    if (A.j && (A.j.t += dt) > 0.5) A.j = null; A.rk = M.max(0, A.rk - dt * 7);
     A.turn += dt * 0.0025; A.hush = to(A.hush, o.hush || 0, 12); if (A.hush < 0.02) A.hush = 0; A.cloud = to(A.cloud, o.cloud || 0, 1.4); A.size = to(A.size, o.size === undefined ? 1 : o.size, 2.4); A.high = to(A.high, o.high || 0, 2.4); A.wind = to(A.wind, o.wind === undefined ? 0.25 : o.wind, 1.5); A.gust *= 1 - M.min(1, dt * 1.6);
     q = A.sg; if ((o.sign || '') !== q.now) { q.was = q.now; q.old = q.k; q.now = o.sign || ''; q.k = 0; } if (q.now) q.k = M.min(1, q.k + dt * 2); q.old = M.max(0, q.old - dt * 4);
     if (B) { w = o.tall === undefined ? 0 : o.tall; if (M.abs(B.tall - w) > 0.004) B.tall += cl(w - B.tall, -dt * 2, dt * 2); else B.tall = w; if (S && S.busy) B.hover = M.max(0, B.hover - dt * 12); }
@@ -185,6 +200,7 @@
     if (o.side) A.side = to(A.side, o.side, 1.6); else if (S && S.P && !S.busy && !S.over && !S.finish) A.side = to(A.side, S.V.x >= S.P.x ? 1 : -1, 1.6);
     if (S && S.st) {                                                // the camera: up with them; far out
       d = S.floor - 98; w = 0; if (!S.P.gone && (!S.P.hidden || FV.hid)) { n = S.P.y; w = M.max(w, -n - (n - A.yp) - d); A.yp = n; } if (!S.V.gone && (!S.V.hidden || FV.hid)) { n = S.V.y; w = M.max(w, -n - (n - A.yv) - d + 28 + 14 * (B ? M.max(0, B.tall) : 0)); A.yv = n; } w *= 1 - (o.far > 0 ? o.far : 0);
+      n = M.max(S.P.gone || S.P.hidden && !FV.hid ? 0 : 46 - S.P.y, S.V.gone || S.V.hidden && !FV.hid ? 0 : 100 + 30 * (B ? B.tall : 0) - S.V.y) - (S.st.rise || 0) - 136; A.fol = to(A.fol, cl(n, 0, 112), n > A.fol ? 26 : 7);      // it goes up with him: whoever leaps stays before it
       S.st.rise = w - (S.st.rise || 0) < 60 ? w : to(S.st.rise || 0, w, 22);
       if (o.far > 0.01 !== FV.hid) {
         if (!FV.hid) { FV.hid = true; FV.x = o.farX === undefined ? S.mid : o.farX; FV.hold = c.hold; c.hold = FV.x; FV.was = [S.P.hidden, S.V.hidden]; S.P.gone = S.P.hidden; S.V.gone = S.V.hidden; }
@@ -206,7 +222,10 @@
 
   // ================================================================ the place
   // It hangs behind HIM, he is black and needs it; the side where you stand is ink. When you two have changed sides it comes round, slowly, between the blows
-  function moonAt(p) { var f = FV.f, up = MK.S && MK.S.st.rise || 0, y = p.fy - up, u = y - 240, r = M.round(RAD0 * A.size * (1 - f) + 81 * f); A.sgX = -0.3 * A.side * (1 - f); return MK.disc = [90 + M.round((A.side * 31 - (p.cx - 90) * 0.05) * (1 - f)), M.round((y - 78 + (u < 0 ? u * -0.12 : 0) + (up > 0 ? up * 0.05 - M.min(44, up * 0.55) : 0)) * (1 - f) + (y - 69) * f - A.high), r]; }
+  function moonAt(p) {
+    var f = FV.f, up = MK.S && MK.S.st.rise || 0, y = p.fy - up, u = y - 240, j = A.j, e = j ? M.exp(-j.t * 8) * j.v : 0, r = M.round((RAD0 * A.size * (1 - f) + 81 * f) * (1 + 0.06 * e)); A.sgX = -0.27 * A.side * (1 - f);
+    return MK.disc = [90 + M.round((A.side * 32 - (p.cx - 90) * 0.05) * (1 - f) + (j ? j.d * 8 * e * M.cos(j.t * 26) : 0)), M.round((y - 84 + (u < 0 ? u * -0.12 : 0) - A.fol + (up > 0 ? up * 0.05 : 0)) * (1 - f) + (y - 69) * f - A.high - (j ? 3 * e * M.sin(j.t * 30) : 0)), r];
+  }
   function hill(p) {
     var g = p.g, o = p.o, f = FV.f, s = scaleOf(f), x, wx, y, d, c, i, q, z, b, m = p.m, H = R.Engine.H, dark, S = MK.S, B = R.Pal.hex;
     if (p.fy > H + 30 && f < 0.01) return;
@@ -255,8 +274,7 @@
     },
     back: function (p) { view(p); step(p); var q = moonAt(p), g = p.g; KT.fill(g, INK, 0, 0, W, R.Engine.H); moon(p, q[0], q[1], q[2]); var S = MK.S; if (S && S.P && FV.f < 0.02) { ties(p, S.V, true); ties(p, S.P, false); } },
     floor: function (p) { view(p); hill(p); },
-    front: function (p) { view(p); specks(p); before(p); },
-    rush: function (p) { view(p); step(p); var m = p.m; return [m[5], m[4], m[6], m[3], m[2]]; }                      // the smear is the moon's, not the night's: he is black
+    front: function (p) { view(p); specks(p); before(p); }
   });
 
   // ================================================================ tools for the moves
@@ -265,8 +283,8 @@
   MK.touch = function (S, x, force, petals) { var i, f, d; force = force || 1; for (i = 0; i < FLW.length; i++) { f = FLW[i]; d = f.x - x; if (M.abs(d) < 60 * force) f.v += (d < 0 ? -1 : 1) * (1 - M.abs(d) / (60 * force)) * 190 * force * (1 - f.z * 0.6); } if (petals !== 0) MK.scatter(S, x, -2, petals || M.round(9 * force), null, 70 + 50 * force); };
   MK.mow = function (S, x0, x1, dir) { var a = M.min(x0, x1), b = M.max(x0, x1), i, f; (S.o.mown = S.o.mown || []).push([a, b]); for (i = 0; i < FLW.length; i++) { f = FLW[i]; if (f.x > a && f.x < b && f.z < 0.5) MK.scatter(S, f.x, f.y - f.H, 1, dir > 0 ? -0.5 : PI + 0.5, 150); } };
   MK.tear = function (S, x, w) { (S.o.torn = S.o.torn || []).push({ x: x, w: w || 14 }); MK.touch(S, x, 1.2, 14); F.H.stone(S, x, -3, 9, 1); };
-  MK.slice = function (S, side, k) { (S.o.cut = S.o.cut || []).push({ k: k || S.o.sign || 'S', side: side === 'r' ? 'r' : 'p' }); S.o.sign = ''; };
-  MK.line = function* (S, a, off, sec, gap) { var L = S.o.line = { a: a, off: off || 0, k: 0, gap: 0 }, t = 0; sec = sec || 0.2; while (t < sec) { yield 0.016; t += 0.016; L.k = M.min(0.999, t / sec); } L.k = 1; yield 0.16; t = 0; while (t < 0.5) { yield 0.016; t += 0.016; L.gap = M.round((gap === undefined ? 9 : gap) * (1 - M.pow(1 - M.min(1, t / 0.5), 3))); } };
+  MK.slice = function (S, side, k) { if (S.o.whole) { S.o.sign = ''; return; } (S.o.cut = S.o.cut || []).push({ k: k || S.o.sign || 'S', side: side === 'r' ? 'r' : 'p' }); S.o.sign = ''; };
+  MK.line = function* (S, a, off, sec, gap) { var L = S.o.line = { a: a, off: off || 0, k: 0, gap: 0 }, t = 0; sec = sec || 0.2; while (t < sec) { yield 0.016; t += 0.016; L.k = M.min(0.999, t / sec); } L.k = 1; if (gap === 0) return; yield 0.16; t = 0; while (t < 0.5) { yield 0.016; t += 0.016; L.gap = M.round((gap === undefined ? 9 : gap) * (1 - M.pow(1 - M.min(1, t / 0.5), 3))); } };
   MK.far = function* (S, f, sec, x) { var a = S.o.far || 0, t = 0, u; if (x !== undefined) S.o.farX = x; sec = sec || 0.6; while (t < sec) { yield 0.016; t += 0.016; u = M.min(1, t / sec); S.o.far = a + (f - a) * u * u * (3 - 2 * u); } S.o.far = f; };
   MK.jumpFar = function (S, f, x) { if (x !== undefined) S.o.farX = x; S.o.far = f; };
   MK.close = function (S, x, y, z) { S.o.far = FV.f = 0; if (FV.hid) { FV.hid = S.st.empty = false; S.P.hidden = !!S.P.gone; S.V.hidden = !!S.V.gone; S.P.gone = S.V.gone = false; } A.yp = S.P.y; A.yv = S.V.y; S.st.rise = M.max(0, -y - S.floor + 98 + 24); F.H.jump(S, z || 1, x); };
@@ -286,8 +304,10 @@
 
   // ================================================================ the room
   F.room('moon', {
-    name: 'THE BLOOD MOON', arena: place, ink: 'moon', who: R.Rig7.BODY.moon7 ? 'moon7' : 'r1', near: 74, far: 96, walk: R.Rig7.EXTRA.mn_walk ? 'mn_walk' : 'walk', walkSpeed: 26, mid: 180, span: [90, 270], music: 'moon',
-    options: function () { return { sign: 'SGF'[Math.random() * 3 | 0], cut: [], tall: 0, size: 1, high: 0, line: null, cloud: 0, hush: 0, mown: [], torn: [], far: 0, ties: true, shade: 1, wind: 0.25 }; },
+    name: 'THE BLOOD MOON', arena: function (o) {                       // when the stage wants the place to smear, the disc stays where it is: only its face is drawn out, the way the bodies go
+      var Q = place(o), b = Q.back; Q.back = function (g, t, cam, op) { if (G.rush.k > 0) { A.rk = 1; A.ru = M.abs(G.rush.y) > M.abs(G.rush.x); G.rush.k = 0; } b(g, t, cam, op); }; return Q;
+    }, ink: 'moon', who: R.Rig7.BODY.moon7 ? 'moon7' : 'r1', near: 74, far: 96, walk: R.Rig7.EXTRA.mn_walk ? 'mn_walk' : 'walk', walkSpeed: 26, mid: 180, span: [90, 270], music: 'moon',
+    options: function () { return { sign: 'SGF'[Math.random() * 3 | 0], cut: [], tall: 0, size: 1, high: 0, line: null, whole: false, cloud: 0, hush: 0, mown: [], torn: [], far: 0, ties: true, shade: 1, wind: 0.25 }; },
     ready: function (S) { MK.S = S; fresh(); S.P.gone = S.V.gone = false; if (R.MoonLife) R.MoonLife.ready(S); },
     text: {
       look: '"IT ONLY LOOKS AT WHO IS WINNING."', says: '"STAND IN FRONT OF IT. PLEASE."',

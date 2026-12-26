@@ -18,7 +18,7 @@
   }
 
   R.Fights.add({
-    id: 'wake', name: 'THE WAKE', sentence: 'wake', row: 4, hpR: 14, sloppy: 0.1, cfg: { hpP: 16 }, depth: 3, music: 'wake', fallbackMusic: 'boss',
+    id: 'wake', name: 'THE WAKE', sentence: 'wake', row: 4, hpR: 16, sloppy: 0.1, cfg: { hpP: 18 }, depth: 3, music: 'wake', fallbackMusic: 'boss',
     enter: fresh(WK), update: tick(WK), moment: swing,
     look: {
       look: 'wake', form: 'wake',
@@ -43,10 +43,10 @@
       R.Font.draw(g, h === 'p' ? 'YOU CARRY THE COFFIN' : 'HE CARRIES THE COFFIN', 4, y, h === 'p' ? 23 : 18);
     },
     on: function* (sc, res) {
-      var c = evs(res, 'coffin');
+      var c = evs(res, 'coffin'); if (res.over) return;                // the last blow is the picture, nothing after it
       if (c && c.n >= 5) { sc.say(c.to === 'r' ? 'THE COFFIN SWINGS OUT OF THE GRAVE: ' + c.n : 'HE SWINGS THE COFFIN: ' + c.n, 1.3); sfx('deathblow'); R.Engine.shake(5, 0.4); yield 1; }
       else if (c) { sc.say(c.to === 'r' ? 'NOW HE CARRIES IT' : 'NOW YOU CARRY IT', 1); yield 0.7; }
-      else if (res.won && !res.over) { sc.say((res.won === 'p' ? 'A BARE HAND: 1. HE STILL CARRIES IT' : 'A BARE HAND: 1. YOU STILL CARRY IT'), 1); yield 0.7; }
+      else if (res.won && !res.over) { sc.say((res.won === 'p' ? 'HE STILL CARRIES THE COFFIN' : 'YOU STILL CARRY THE COFFIN'), 1); yield 0.7; }
       // it swings out of the grave when YOU land it: at a blow of 4 or more, or once he has lost a third (waiting for half, some fights ended without it)
       if (!res.over && c && c.to === 'r' && (c.n >= 4 || sc.F.r.hp * 3 <= sc.F.r.max * 2) && breakOpen(WK, sc, 'THE STRAP COMES DOWN. THEY ALL LOOK UP')) yield* X.moment(WK, sc, 'wake', 2.6, swing);
     }

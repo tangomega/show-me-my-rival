@@ -47,7 +47,7 @@
       if (e) {
         n = R.Rule.sentences.feast.need(sc.F, e.side); me = e.side === 'p'; sfx('seal', { vol: 0.5 });
         if (n && !FS.broken) { FS.stand = 1; FS.standSide = e.side; breakOpen(FS, sc, ''); }
-        sc.say((me ? (e.from ? 'YOU TAKE HIS ' : 'YOU TAKE THE ') : (e.from ? 'HE TAKES YOUR ' : 'HE TAKES THE ')) + NAME[e.k] + (n ? (me ? '. YOU LACK ONLY THE ' : '. HE LACKS ONLY THE ') + NAME[n] : ''), 1.6); yield n ? 1.5 : 0.9;
+        sc.say((me ? (e.from ? 'YOU TAKE HIS ' : 'YOU TAKE THE ') : (e.from ? 'HE TAKES YOUR ' : 'HE TAKES THE ')) + NAME[e.k] + ' DISH' + (n ? (me ? '. YOU LACK ONLY THE ' : '. HE LACKS ONLY THE ') + NAME[n] : ''), 1.6); yield n ? 1.5 : 0.9;
       }
     }
   });

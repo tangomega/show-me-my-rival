@@ -33,7 +33,7 @@
       if (b && b.side === 'p' && b.left === 1) return ['IT TOLLS', true]; if (b && b.left === 1 && F.tolls.r === NEED - 1) return ['TOO LATE', false];
       return !b || b.left === 1 ? ['HANGS', false] : ['HITS ' + N.weight(F, 'p', k), false];
     },
-    foot: function (F) { var b = F.keep, s = 'HITS FOR ' + N.weight(F, 'p') + '. '; return !b ? s + 'THE BELL IS FREE' : b.side === 'p' ? s + 'HIS ' + WORD[N.ANS[b.k]] + ' STOPS IT' : s + 'YOUR ' + WORD[N.ANS[b.k]] + ' STOPS IT'; },
+    foot: function (F) { var b = F.keep, s = 'HITS ' + N.weight(F, 'p') + '. '; return !b ? s + 'THE BELL IS FREE' : b.side === 'p' ? s + 'HIS ' + WORD[N.ANS[b.k]] + ' STOPS IT' : s + 'YOUR ' + WORD[N.ANS[b.k]] + ' STOPS IT'; },
     told: function (r, F, head) {
       var s = head + '. ' + (r.won === 'p' ? 'HE LOSES ' : 'YOU LOSE ') + r.dmg, t = r.toll;
       if (t) return s + '. ' + (t.side === 'p' ? 'YOUR ' : 'HIS ') + WORD[t.k] + ' TOLLS: ' + t.n + ' OF ' + NEED;
