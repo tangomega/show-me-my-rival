@@ -6,7 +6,7 @@
   var BL = []; (function () { var s = 7; for (var i = 0; i < 26; i++) { s = (s * 73 + 11) % 997; BL.push([4 + i * 7 + (s % 3), 8 + (s % 34), s % 5 === 0 ? 2 : 1]); } })();
   R.Fights.add({
     id: 'kiln', name: 'THE KILN', sentence: 'kiln', row: 3, hpR: 22, sloppy: 0.45, cfg: { hpP: 22 }, bookY: 20, depth: 3, music: 'kiln', fallbackMusic: 'boss',
-    look: 'kiln', enter: X.fresh(KL), update: X.tick(KL), see: X.keepHp,
+    look: 'kiln', classic: 'kiln', enter: X.fresh(KL), update: X.tick(KL), see: X.keepHp,
     // three irons for each fighter: filled is hot. A hot one blinks while he can win with it now
     draw: function (g, sc) {
       var D = R.D, y = sc.rect.y, F = sc.view, S = R.Rule.sentences.kiln, on = (KL.t % 0.8) < 0.5, KS = ['S', 'G', 'F'], i, j, w, k, x, c, h;
@@ -25,7 +25,7 @@
         X.sfx('clang', { vol: 0.8, pitch: 0.8 }); R.Engine.shake(2, 0.2); n = NAME[h.k];
         // a threat only while that kind is still in the hand
         var me = h.side === 'p', who = me ? 'YOUR ' : 'HIS ', has = R.Rule.left(sc.F, h.side, h.k) > 0;
-        sc.say(who + n + ' IS HOT NOW. ' + (has ? 'ONCE MORE AT 3 AND ' + (me ? 'YOU WIN' : 'YOU LOSE') : 'IT STAYS HOT FOR ' + (me ? 'YOUR' : 'HIS') + ' NEXT HAND'), 2.2); yield 1.9;
+        sc.say(who + n + ' IS HOT NOW. ' + (has ? 'ONCE MORE AT 3 AND ' + (me ? 'YOU WIN' : 'YOU LOSE') : 'IT STAYS HOT FOR ' + (me ? 'YOUR' : 'HIS') + ' NEXT HAND'), 2.2); yield sc.stage.classic ? 0.4 : 1.9;      // the line stays while you choose
       }
     },
     place: {
