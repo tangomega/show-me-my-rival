@@ -122,17 +122,18 @@
     for (e = 0; e < 2; e++) { L = e ? 15 : 30; px = X; py = Y; for (n = 0; n < L; n++) { h = p.t * (3 + p.o.sound * 14) - n * 0.32 + e * 2 + i; px += (e ? 0.35 : -0.25) + M.sin(h) * (0.25 + p.o.sound * 0.6) * n / L * 2; py += 1; u = n > L - 5 ? (n & 1 ? 1 : 3) : 2 + n / L * 2.6 + (p.K.h(n, e + p.v * 2, 49) > 0.7 ? 1 : 0); p.K.fill(g, p.m[0], px - 1, py, u + 2, 1); p.K.fill(g, n % 7 < 2 ? c[1] : c[2], px, py, u, 1); } }
   }
 
-  // The breath of the bellows lies behind the two of them, one even grey with a torn upper edge, as high as a man where a man stands: black, bone and brown can all be read on it
-  var BX = [0, 0], BK = [0, 0], bt = 0;
-  function fog(K, c) { return K.sheets(240, 130, function (x, y, v) { var q = x + y * 0.7, s = K.st(q * 0.8 + v * 31 | 0, y * 2.2 - x * 1.1 + v * 17 + 300 | 0), f = K.fl(x + v * 40, y), e = y / 17; if (y < 17 && (s * 0.6 + f * 0.5 > e + 0.12)) return -1; if (y < 17 && s > e * 0.9 + 0.1) return c + 1; q = K.big(q * 0.5 + v * 9, y * 2 - x, 7); return s > 0.8 && q > 0.66 ? c + 1 : s < 0.24 && q < 0.36 ? c - 1 : c; }); }
-  function breath(p) {
-    var S = ST, g = p.g, o = p.o, x, h, j, u, X, dt = p.t - bt, q = p.q.fog[o.note >= 3 ? 1 : 0][p.v].get(p.hue); if (!S) return; bt = p.t; if (!(dt >= 0 && dt < 0.3)) dt = 1;
-    [S.P, S.V].forEach(function (b, j) { if (!b.hidden && M.abs(b.x - BX[j]) > 90) BX[j] = b.x; BX[j] += (b.x - BX[j]) * M.min(1, dt * 14); BK[j] += ((b.hidden ? 0 : M.max(0, 1 + M.min(0, b.y || 0) / 90)) - BK[j]) * M.min(1, dt * 9); });
-    for (x = 0; x < 180; x += 2) {
-      X = x + p.cx; h = 30; for (j = 0; j < 2; j++) { u = (X - BX[j]) / (j ? 52 : 44); h = M.max(h, BK[j] * (j ? 80 : 56) / (1 + u * u * u * u * 2.6)); }
-      h = M.round((h + (p.K.big(X - p.t * 16, 3, 15) - 0.5) * 30 + (p.K.h(X >> 1, p.v, 46) - 0.5) * 7) * o.calm); if (h > 2) g.drawImage(q, p.K.md(X, 240), 0, 2, h, x, p.fy - h, 2, h);
-    }
+  // The low case of the organ stands behind the two of them: worn boards in one even grey, a chipped bone edge on top. Black, bone and brown can all be read on it, and the signs stay free above
+  function fog(K, c) {
+    return K.sheets(240, 58, function (x, y, v) {
+      var s = K.st(x * 1.7 + v * 31 | 0, y * 0.6 + v * 17 + 300 | 0), f = K.fl(x + v * 40, y), q = K.big(x, y * 0.4 + 40, 9), i = x % 40, chip = K.big(x, 7, 6);
+      if (y < 3 && chip > 0.72 || y < 1 && f < 0.4) return -1; if (y < 3) return s > 0.14 ? c + 2 : c + 1; if (y < 5) return 0; if (y < 7) return s > 0.5 ? c : c - 1;
+      if (i < 1 || i < 2 && f > 0.5) return 0; if (i < 4) return s > 0.3 ? c + 1 : c;
+      if (i > 8 && i < 36 && y > 13 && y < 52) { if (i === 9 || y === 14) return f > 0.12 ? c - 1 : c; if (i === 35 || y === 51) return s > 0.3 ? c + 1 : c; }
+      return s > 0.82 && q > 0.6 ? c + 1 : s < 0.2 && q < 0.4 ? c - 1 : c;
+    });
   }
+  function breath(p) { var o = p.o, x, q = p.q.fog[o.note >= 3 ? 1 : 0][p.v].get(p.hue), h = Math.round(58 * o.calm); if (!ST || h < 3) return; for (x = -K240(p); x < 180; x += 240) p.g.drawImage(q, 0, 0, 240, h, x, p.fy - h, 240, h); }
+  function K240(p) { return p.K.md(Math.round(p.cx), 240); }
 
   function drawBack(p) {
     var g = p.g, m = p.m, o = p.o, q = p.q, i, k, x = corner(p.cx), y = p.fy + CY, sx = x - C0, sy = p.fy - UP, a, r, j, w, n, u, b, on; run(p); g.imageSmoothingEnabled = false;

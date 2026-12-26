@@ -55,8 +55,10 @@
   B.crash = function (S, x, n, d) { var i; for (i = 0; i < n; i++) AIR.push({ x: x + (i - n / 2) * 5, y: -18 - i * 5, vx: (d || 0) * (30 + i * 13 % 50) + (i % 3 - 1) * 24, vy: -30 - i * 17 % 60, w: 1 + i % 3, a: 0, va: 3 + i % 4, n: 0 }); };
   // where the pieces lie in a pan: rows of at most 40, the next row on top
   function rows(l) { var out = [], x = 0, y = 0, h = 0, i, r = [], z; function shut() { r.forEach(function (q) { q.x -= x / 2; }); r = []; } for (i = 0; i < l.length; i++) { z = SZ[l[i]] || SZ[1]; if (x + z[0] > 41) { shut(); y += h; x = h = 0; } r.push({ x: x + z[0] / 2, y: y, w: l[i] }); out.push(r[r.length - 1]); x += z[0] + 0.6; h = M.max(h, z[1]); } shut(); return out; }
-  B.drop = function* (S, s, w, x, y, t, k0) {
-    var o = S.o, U = up(s), l = o['list' + U], b = s === 'p' ? S.V : S.P, q, n = 0, f, z, all, dt = 0.02; w = SZ[w] ? w : 1; o.due = null; o.mine = true; o.work = (o.work || 0) + 1; t = t || 0.3; if (x === undefined) x = b.x; if (y === undefined) y = b.y - 52;
+  B.drop = function* (S, s, w, x, y, t, k0, own) {
+    var o = S.o, U = up(s), l = o['list' + U], b = s === 'p' ? S.V : S.P, q, n = 0, f, z, all, dt = 0.02; w = SZ[w] ? w : 1;
+    if (!own && o.paid !== undefined && S.st.clock - o.paid < 1.2) { o.paid = undefined; while (o.work > 0 && n < 1) { yield dt; n += dt; } return; }      // the place was quicker: one blow, one weight
+    o.due = null; o.mine = true; o.work = (o.work || 0) + 1; t = t || 0.3; if (x === undefined) x = b.x; if (y === undefined) y = b.y - 52;
     q = rows(l.concat(w)).pop(); f = { x: x, y: y, w: w, a: 0, k: k0 || 1 }; o.falls.push(f);
     try {
       while (n < t) { yield dt; n += dt; z = M.min(1, n / t); all = B.pan(S, s); f.x = x + (all.x + q.x - x) * z; f.y = y + (all.y - q.y - y) * z * z - M.sin(z * PI) * 26; f.a = z < 0.9 ? M.floor(z * 5) : 0; if (k0) f.k = k0 + (1 - k0) * z; }
@@ -87,7 +89,7 @@
     if (dt > 0) { o.sv = num(o.sv, 0) + (-26 * num(o.sw, 0) - 2.1 * num(o.sv, 0)) * dt; o.sw = num(o.sw, 0) + o.sv * dt; }
     f = (o.panP === 7 ? -1 : o.panR === 7 ? 1 : cl((num(o.panR, 0) - num(o.panP, 0)) * 0.13, -0.8, 0.8)) * num(o.side, 1);
     o.pv = num(o.pv, 0) + ((f - o.point) * 60 - o.pv * 5) * dt; o.point += o.pv * dt; o.yP = panY(o, 'p'); o.yR = panY(o, 'r');
-    if (o.due && (o.due.t -= dt) <= 0 && B.now && B.now.o === o) { q = o.due; o.due = null; B.send(B.now, q.side, q.w); }
+    if (o.due && (o.due.t -= dt) <= 0 && B.now && B.now.o === o) { q = o.due; o.due = null; o.paid = B.now.st.clock; R.Engine.co(B.drop(B.now, q.side, q.w, undefined, undefined, undefined, undefined, true)); }
     for (i = AIR.length - 1; i >= 0; i--) { q = AIR[i]; q.vy += 520 * dt; q.x += q.vx * dt; q.y += q.vy * dt; n = M.floor(q.a); q.a += q.va * dt; if (q.y > 0) { q.y = 0; if (q.n++ < 2 && q.vy > 60) { q.vy *= -0.32; q.vx *= 0.6; q.va *= 0.6; B.sfx(q.w > 1 ? 'clank' : 'clang', 1.1 - q.w * 0.2, 0.45); if (B.now) B.now.kit.shake(q.w * 0.8); } else { AIR.splice(i, 1); q.a = M.round(q.a) & 3; q.r = i; o.heap.push(q); if (o.heap.length > 16) o.heap.shift(); o.rubble = o.heap.length; } } }
     for (i = 0; i < RIDE.length; i++) if (RIDE[i].S.o === o) place1(RIDE[i]);
     if (B.now && B.now.o === o && !B.now.busy && !B.now.st.busy && !B.now.kneeling && !B.now.over || B.now && B.now.o === o && !B.now.kit.cam.zf) { i = B.now.kit.cam; i.zf = WIDE; i.hold = X; }
@@ -241,8 +243,8 @@
   } });
   F.on('scales', {
     start: function (S, f) { B.now = S; sync(S, f); S.o.tilt = want(S.o.panP, S.o.panR); S.o.side = S.P.x <= S.V.x ? 1 : -1; S.kit.cam.zf = WIDE; },
-    before: function (S, f, r) { S.o.mine = false; S.o.due = null; S.kit.cam.zf = 1.2; S.kit.cam.hold = null; },
-    hit: function (S, f, r) { var k = r.won === 'p' ? r.p : r.r; B.now = S; if (r.won && f && f.pan && r.ev && r.ev.indexOf('weight') >= 0 && !S.o.mine) S.o.due = { side: r.won, w: HV[k], t: 0.1 }; },
+    before: function (S, f, r) { S.o.mine = false; S.o.paid = undefined; S.o.due = null; S.kit.cam.zf = 1.2; S.kit.cam.hold = null; },
+    hit: function (S, f, r) { var k = r.won === 'p' ? r.p : r.r; B.now = S; if (r.won && f && f.pan && r.ev && r.ev.indexOf('weight') >= 0 && !S.o.mine) S.o.due = { side: r.won, w: HV[k], t: 0.3 }; },
     turn: function* (S, f, r) {
       var o = S.o, n = 0, q; RIDE = []; if (o.due) { q = o.due; o.due = null; B.send(S, q.side, q.w); } while (o.work > 0 && n < 1.6) { yield 0.05; n += 0.05; }
       o.mine = false; o.fly = null; o.swP = o.swR = o.cutP = o.cutR = o.offP = o.offR = o.tipP = o.tipR = o.snap = 0; o.lit = 1; sync(S, f); q = o.tilt; o.tilt = want(o.panP, o.panR); if (M.abs(q - o.tilt) > 0.01) o.sw = cl(o.sw + q - o.tilt, -1.6, 1.6); if (o.beamY !== 104) tw(o, 'beamY', 104, 0.3);
