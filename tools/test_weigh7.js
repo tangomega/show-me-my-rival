@@ -34,6 +34,13 @@ console.log('== 2. the Page');
   c = C.clone(d); c.p.hp = 10; r = C.resolve(c, 'F', 'G'); eq(c.altar.pick, null, 'without a wound from here there is nothing to close'); { const e = duel(12); e.p.boons = ['keen_edge']; for (const s of [1, 2, 3]) { const f = duel(12); f.altar.ink.p.S = s; eq(C.resolve(f, 'S', 'F').dmgR, s * T.CUT, 'the strokes are the number: ' + s); } }
   d = duel(12, { altar: { fierce: true } }); C.resolve(d, 'S', 'S'); eq([d.altar.ink.p.S, d.altar.ink.r.S], [1, 2], 'a fiercer one keeps two');
 }
+console.log('== 2b. the last question');
+{
+  const d = duel(4, { altar: { play: true } }); d.altar.play = null; d.altar.places = d.altar.places || [2, 3, 5, 6]; d.altar.pick = { id: 4 }; d.p.hp = 10; d.r.hp = 6; ok(W.asks(d) && W.sane(d.altar), 'it asks, and out of a save too');
+  const o = W.odds(d), h = d.p.hp, b = d.r.hp, no = C.clone(d), yes = C.clone(d); W.answer(no, false); eq([no.p.hp - h, no.r.hp - b, no.altar.pick, !!no.altar.now], [o.no.heal, o.no.back, null, false], 'breathe: both get something back');
+  W.answer(yes, true); eq([yes.p.hp, yes.r.hp, yes.altar.now, yes.altar.pick], [h, b, 1, null], 'one more blow: nothing yet');
+  let c = C.clone(yes); C.resolve(c, 'S', 'S'); ok(!c.over, 'a tie goes on'); c = C.clone(yes); C.resolve(c, 'S', 'F'); eq([c.over, c.r.hp], ['p', 0], 'yours ends it'); c = C.clone(yes); C.resolve(c, 'S', 'G'); eq([c.over, c.p.hp], ['r', 0], 'and so does its');
+}
 console.log('== 3. what they leave behind');
 {
   let d = duel(2, { altar: { left: 11 } }); eq(A.left(d, 11), { id: 11, side: null, row: 0, n: 0 }, 'the floor');

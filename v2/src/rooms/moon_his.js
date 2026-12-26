@@ -80,22 +80,14 @@
     k.play(A, 'idle', 0.3); k.play(L, 'tumble', 0.4); k.go(L, in_(L.x + d * 22), 0.3, k.eOut); sfx('land', 1.1, 0.6); MK.touch(S, L.x + d * 12, 1, 10); o.shade = 1; yield 0.42; k.play(L, 'rise', 0.26); S.go(S.mid + d * 12); yield 0.24;
   });
 
-  // He shrinks to your size and does the blow YOU landed last, the very same. Then he grows again, and does the end of it better.
-  function yours() { var q = R.Classic.sets.f_moon.moves, i, b = null; for (i = 0; i < q.length; i++) if (q[i].who === 'p' && !q[i].last && !q[i].heavy && q[i].used > -99 && (!b || q[i].used > b.used)) b = q[i]; return b; }
   function* height(a, b, sec) { var t = 0, u; while (t < sec) { yield 0.016; t += 0.016; u = M.min(1, t / sec); o.tall = R.MoonBody.tall = a + (b - a) * u * (2 - u); } }
+  // He is your size and does what you do, in the same moment, like glass between you. Then you stop. He does not: he grows out of the end of your own movement.
   add('S', 'again', 'r', '', function* (c, A, L, d) {
-    var m = yours(), t0 = o.tall, g, q, t, sl = MK.slice, sg = o.sign, x, go = S.go;
-    try {
-      k.play(A, 'mn_mirror'); k.play(L, 'mn_mirror'); sfx('string', 1.5, 0.4); yield* height(R.MoonBody.tall, -1, 0.16); k.play(A, 'tell_S', 0.16); k.play(L, 'tell_S', 0.16); H.near(S, 1.3, (A.x + L.x) / 2); yield 0.16; H.loose(S);      // two of you
-      if (m) { MK.slice = function () { /* it is not your moon */ }; S.go = function () { }; g = m.fn(c, A, L, d, S); t = -1; while (!(q = g.next()).done) { yield q.value; if (c.done) { t = t < 0 ? 0 : t + (q.value > 0 ? q.value : 0.016); if (t > 0.08) { g.return(); break; } } } lend(S); S.fx.hook = null; S.fx.front.length = S.fx.back.length = 0; k.ts(1); MK.slice = sl; S.go = go; A.free = L.free = false; if (!c.done) H.land(c, S, d); }
-      else {                                                          // you have landed nothing yet: he does what you are doing now, at the same moment, and does not stop where you stop
-        x = (A.x + L.x) / 2; k.play(A, 'dash', 0.1); k.play(L, 'dash', 0.1); k.go(A, x - d * 22, 0.14, k.eIn); k.go(L, x + d * 22, 0.14, k.eIn); yield 0.13; k.cut(A, 'feint', 0.12); k.cut(L, 'feint', 0.12); k.go(A, x - d * 27, 0.2); k.go(L, x + d * 27, 0.2); sfx('whoosh_f', 1.2, 0.6); yield 0.22;
-        k.play(L, 'idle', 0.2); k.cut(A, 'strike', 0.08); k.go(A, x - d * 4, 0.08, k.eIn); yield 0.08; H.land(c, S, d); MK.streak(S, L.x - d * 16, -34, L.x + d * 12, -6, 'r', 4); k.play(L, 'stagger', 0.3); k.go(L, in_(L.x + d * 16), 0.3); yield 0.14;
-      }
-    } finally { MK.slice = sl; S.go = go; o.sign = sg; if (o.tall < t0) o.tall = t0; }
-    o.tall = -1; if (A.y < -2) up(A, 0, 0.1, k.eIn); if (L.y < -2) up(L, 0, 0.1, k.eIn); face(A, L); d = H.sgn(L.x - A.x); k.play(A, 'mn_unfold', 0.3, 1, 3); sfx('string', 0.6, 0.6); k.go(A, L.x - d * 34, 0.24, k.eIO); yield* height(-1, t0, 0.24);      // and now as it should have been
-    put(A, null, 0); L.y = 0; k.play(A, 'tell_S', 0.12, 2, 3); yield 0.12; k.cut(A, 'strike', 0.05); yield 0.05; tap(L, -20, d, 1); sfx('cut_big', 0.9, 0.8); MK.streak(S, L.x - d * 22, -70, L.x + d * 16, -2, 'r', 6); MK.mow(S, L.x + d * 4, L.x + d * 34, d); MK.gust(S, d * 2); scar('S', A);
-    k.play(L, 'launch', 0.24); k.hop(L, in_(L.x + d * 34), 14, 0.26); yield 0.27; thud(L, 0.3); k.play(L, 'crouchland', 0.2, 1, 3); k.play(A, 'idle', 0.3); S.go(S.mid + d * 16); yield 0.24;
+    var t0 = o.tall, x = in_((A.x + L.x) / 2);
+    k.play(A, 'mn_mirror'); k.play(L, 'mn_mirror'); sfx('string', 1.5, 0.4); H.near(S, 1.3, x); yield* height(R.MoonBody.tall, -1, 0.1); k.play(A, 'dash', 0.1); k.play(L, 'dash', 0.1); k.go(A, x - d * 24, 0.13, k.eIn); k.go(L, x + d * 24, 0.13, k.eIn); yield 0.12;
+    k.cut(A, 'feint', 0.1); k.cut(L, 'feint', 0.1); sfx('whoosh_f', 1.2, 0.6); yield 0.1; MK.flash(S, x, -28, 14); sfx('clash_s', 1.8, 0.4); k.go(A, x - d * 30, 0.14); k.go(L, x + d * 30, 0.14); yield 0.05; k.play(L, 'idle', 0.16); k.play(A, 'tell_S', 0.16, 2, 3); sfx('string', 0.6, 0.7); H.near(S, 1.05, x); yield* height(-1, M.min(1, t0 + 0.25), 0.15);      // and now as it should have been
+    k.cut(A, 'strike', 0.06); k.go(A, L.x - d * 38, 0.06, k.eIn); yield 0.06; H.land(c, S, d); k.blood(L.x, -24, 8, H.rad(d, -0.5)); sfx('cut_big', 0.9, 0.8); MK.streak(S, L.x - d * 24, -78, L.x + d * 16, -2, 'r', 6); MK.mow(S, L.x + d * 4, L.x + d * 34, d); MK.gust(S, d * 2); scar('S', A); o.tall = t0;
+    k.play(L, 'launch', 0.24); k.hop(L, in_(L.x + d * 38), 20, 0.3); H.loose(S); yield 0.31; thud(L, 0.4); k.play(L, 'crouchland', 0.2, 1, 3); k.play(A, 'mn_tilt', 0.3); S.go(S.mid + d * 16); yield 0.26;
   });
 
   // ================================================================ G: his Guard beats your Strike
@@ -242,7 +234,7 @@
       try {
         S.busy = true; o.hush = 1; o.side = d; st.breathe(false); P.free = V.free = true; k.halt(P); k.halt(V); V.y = 0; P.y = 0; o.ties = false; P.gone = true; V.flip = d > 0; k.play(V, 'mn_mirror'); if (P.clip !== 'kneel') k.play(P, 'kneel', 0.3); k.play(Q, 'kneel', 0.01); cam.hold = (P.x + V.x) / 2; cam.zf = 1; cam.fast = 4;
         st.each = function (dt) { if (e0) e0(dt); k.step(Q, dt); };
-        st.front = function (g, ox, fy) { if (f0) f0(g, ox, fy); if (!q.on) return; g.save(); g.translate(M.round(Q.x - ox), fy + (q.k < 0 ? 2 : 0)); g.transform(1, 0, q.k < 0 ? 0.3 * -q.k : 0, M.abs(q.k) < 0.06 ? 0.06 : q.k, 0, 0); R.Art.live7(g, Q, 0, 0, st.clock, 1, INK); g.restore(); };
+        st.front = function (g, ox, fy) { if (f0) f0(g, ox, fy); if (!q.on) return; g.save(); g.translate(M.round(Q.x - ox), fy + (q.k < 0 ? 2 : 0)); g.transform(1, 0, q.k < 0 ? 0.3 * -q.k : 0, M.abs(q.k) < 0.06 ? 0.06 : q.k, 0, 0); R.Art.live7(g, Q, 0, 0, st.clock, 1, P7.stone[4]); g.restore(); };      // grey, as shadows are on this hill: black is him
         yield 0.24; sfx('string', 0.36, 0.9); k.play(Q, 'rise', 0.6); k.go(Q, P.x + d * 15, 0.6, k.eIO); for (t = 0; t < 0.6; t += 0.016) { q.k = -1 + 2 * t / 0.6 * (2 - t / 0.6) * 0.999; if (q.k > 1) q.k = 1; yield 0.016; } q.k = 1; MK.touch(S, Q.x, 0.6, 5); k.play(Q, 'idle', 0.2); yield 0.2;      // it stands before you as you used to stand
         Q.flip = d < 0; k.play(Q, 'walk'); k.go(Q, V.x - d * 6, 0.86, k.eLin); k.play(P, 'mh_what', 0.4); P.flip = d < 0; for (t = 0; t < 3; t++) { sfx('step', 0.5 + t * 0.06, 0.4); yield 0.2; }
         k.play(P, 'float'); P.airborne = false; k.lift(P, -26, 0.9, k.eIO); P.airborne = false; sfx('hunt_breath', 0.6, 0.6); yield 0.28; k.play(Q, 'idle', 0.1); yield* height(t0, -1, 0.5); for (t = 0; t < 0.24; t += 0.016) { q.k = 1 - 2 * t / 0.24; yield 0.016; } q.on = false; sfx('lock', 0.7, 0.4);      // it lies down at his boots, and fits
@@ -252,7 +244,7 @@
     },
     // What the moon shows next: another sign after every exchange, never the same twice. And he is as tall as the slices he has cut
     start: function (s, f) { if (f.moon) s.o.sign = f.moon; },
-    hit: function (s, f, r) { var w = r.piece; lend(s); if (w && (w.side === 'p' ? r.p : r.r) !== w.k) { MK.slice(s, w.side, w.k); s.kept = ''; H.sfx('crack', 0.7, 0.4); } },      // he who beat the shown kind: no move cuts for that, so it is done here
+    hit: function (s, f, r) { var w = r.piece, a = r.won === 'r' ? s.P : s.V, b = r.won === 'r' ? s.V : s.P; lend(s); MK.jolt(s, a.x, a.y - 28, H.cl(0.55 + 0.14 * (r.w || r.dmg || 1), 0.6, 1.5), H.sgn(a.x - b.x)); if (w && (w.side === 'p' ? r.p : r.r) !== w.k) { MK.slice(s, w.side, w.k); s.kept = ''; H.sfx('crack', 0.7, 0.4); } },      // he who beat the shown kind: no move cuts for that, so it is done here
     turn: function (s, f) {
       lend(s); var n = 0, i, all = f.cut || []; for (i = o.cut.length; i < all.length; i++) MK.slice(s, all[i].side, all[i].k);      // a piece no move has cut yet
       o.cut.forEach(function (z) { if (z.side === 'r') n++; }); o.tall = M.min(1, n / 3); if (f.moon) o.sign = f.moon; if (n) H.sfx('stone', 1.3, 0.25);

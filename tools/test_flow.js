@@ -710,7 +710,7 @@ function makeMonitor(store) {
       if (d) {
         const row = R.Run.cfg(run, d), heal = ((run.fin7 || {})[run.phase - 1] === 'G' ? (row.heal !== null ? row.heal : R.Run.breath(run, run.phase - 1)) : 0) + (d.p.boons.indexOf('vow_G') >= 0 ? R.Karma.TUNE.REST7 : 0) + (d.altar.soul === 'S' ? R.Karma.TUNE.FELL : 0) + (R.Run.mixed7(run) ? R.Karma.TUNE.MIX_REST[run.phase] : 0);
         mon.phase2Hp = d.p.hp;
-        ok(run.broke7 ? d.p.hp >= Math.max(1, mon.lastDuelHp) : d.p.hp === Math.min(d.p.maxHp, Math.max(d.altar.soul ? 0 : R.Altar.TUNE.LOW, Math.max(1, mon.lastDuelHp) + heal)), () => 'heal at the phase change is wrong: ' + mon.lastDuelHp + ' -> ' + d.p.hp + ' (' + run.boss + ' phase ' + run.phase + ' of ' + (run.form7 || []).join('') + ', expected +' + heal + ', ended ' + JSON.stringify(run.fin7) + ', vow ' + R.Forge.vow(run) + ', boons ' + d.p.boons.join(' ') + ')');
+        ok(run.broke7 ? d.p.hp >= Math.max(1, mon.lastDuelHp) : d.p.hp === Math.min(d.p.maxHp, Math.max(d.altar.soul ? 0 : R.Altar.TUNE[(run.fin7 || {})[run.phase - 1] === 'G' ? 'LOW_G' : 'LOW'], Math.max(1, mon.lastDuelHp) + heal)), () => 'heal at the phase change is wrong: ' + mon.lastDuelHp + ' -> ' + d.p.hp + ' (' + run.boss + ' phase ' + run.phase + ' of ' + (run.form7 || []).join('') + ', expected +' + heal + ', ended ' + JSON.stringify(run.fin7) + ', vow ' + R.Forge.vow(run) + ', boons ' + d.p.boons.join(' ') + ')');
         ok(d.floor === row.floor && d.tension >= d.floor && (d.stance || null) === row.stance && !!d.mimic === row.mimic, () => 'the phase started with the wrong rules: ' + run.boss + ' phase ' + run.phase);
       }
     }
@@ -1367,7 +1367,7 @@ function scriptedReloads() {
   // (f) the boon ledger must list every boon of both fighters, also late in a run
   where = 'scripted:ledger';
   store = makeStore(); page = makePage(store, VIEWS[10]);           // 375x553@2: H = 276, the smallest arena
-  playUntil(page, store, p => p.G.run && p.G.run.duelN === 7 && p.E.sceneName === 'duel' && p.R.Scenes.duel.peek() && p.R.Scenes.duel.peek().input, { what: 'duel 7 input', seed: 41, max: 600000 });
+  playUntil(page, store, p => p.G.run && p.G.run.duelN === 7 && p.E.sceneName === 'duel' && p.R.Scenes.duel.peek() && p.R.Scenes.duel.peek().input && !p.R.Scenes.duel.peek().book, { what: 'duel 7 input', seed: 41, max: 600000 });      // not with the book already open: the bot's own tap on the rule strip opens it, and then this would start in the middle of it
   if (page.G.run && page.G.run.duelN === 7) {
     const seen = new Set(), R = page.R, nameOf = id => ((R.Text.boon[id] || {}).name) || R.Boons.byId[id].name;
     page.keepTexts = true;
@@ -1551,6 +1551,9 @@ function randomTests() {
         page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5);
       } else if (pk && (pk.finish || (pk.input && pk.choosing))) {      // the finishing blow, or how a movement ends
         const b = findBtn(page, MOVE_LABEL['SGF'[G.run.duelN % 3]]);
+        if (b && i % 5 === 0) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
+      } else if (pk && pk.input && G.run.duel && G.run.duel.altar && G.run.duel.altar.pick) {      // a question with two answers: the lower one
+        const b = findBtn(page, 'STRIKE');
         if (b && i % 5 === 0) { page.down(b.x + 5, b.y + 5); page.up(b.x + 5, b.y + 5); }
       } else if (pk && pk.input && pk.order && pk.order.length) {      // the bell: the rest of the three
         const want = ['S', 'G', 'F'].filter(m => pk.order.indexOf(m) < 0)[0], b = want && findBtn(page, MOVE_LABEL[want]);
@@ -2245,9 +2248,9 @@ function sealTraceTests() {
   where = 'sealtrace';
   const t = Date.now(), O = oracle.R.Run;
   const CFGS = [{ name: 'T1 fresh', clock0: 1.804e12 }];
-  [[1, 2, 3, 4], [1, 5, 6, 4], [8, 7, 2, 4], [8, 6, 7, 4]].forEach((form, i) => {      // every movement; the coin on half of them
+  [[1, 2, 3, 4], [1, 5, 6, 4], [8, 7, 2, 4], [8, 6, 7, 4]].forEach((form, i) => {      // every movement; the coin on half of them. The first one's clock is picked so that its scripted player lives to the last movement: move it when the rules change
     const coin = i % 2 === 1;
-    CFGS.push({ name: 'form ' + form.join('') + (coin ? ' coin' : ''), clock0: i ? 1.81e12 + i * 2e10 : 2.28e12, veteran: true, form, memory7: i === 3 ? 'F' : null, pre: coin ? ['coin_of_fools'] : null, coin });
+    CFGS.push({ name: 'form ' + form.join('') + (coin ? ' coin' : ''), clock0: i ? 1.81e12 + i * 2e10 : 2.29e12, veteran: true, form, memory7: i === 3 ? 'F' : null, pre: coin ? ['coin_of_fools'] : null, coin });
   });
   const all = [];
   for (const c of CFGS) {

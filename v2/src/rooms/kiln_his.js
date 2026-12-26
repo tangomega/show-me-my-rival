@@ -125,7 +125,7 @@
   });
 
   // You slip behind the anvil. He does not hit you, he hits the anvil: it goes across the floor with you folded over it, into the slag. Then he hooks it home.
-  add('S', 'anvil', 'r', 'h', function* (c) {
+  add('S', 'anvil', 'r', '', function* (c) {
     var a = o.anvil, i, on = true, w = 0, back = false; H.near(S, 1.35, X - 4); k.play(V, 'tell_S', 0.3, 0, 3); k.go(V, X + 47, 0.34, k.eIO); k.play(P, 'dash', 0.08); P.trail = 0.2; k.go(P, X - 25, 0.2, k.eIO); sfx('dash', 1.1, 0.5); yield 0.2; k.play(P, 'crouchland', 0.14, 1, 3); yield 0.12;      // down behind it: he cannot see you now
     sfx('silence', 1, 0.3); swing('strike', 0.13, 0.4); sfx('whoosh_s', 0.42, 1); yield 0.13; clang(X + 14, -9, 1.2, 0.42); H.land(c, S, -1); sfx('bell', 0.55, 0.9); a.hot = 0.8; k.shake(7); k.kick(-8, 2); S.jolt(1); S.flare(0.8, 0.8); sparks(X + 12, -9, 24, 0.1, 1.2, 330);
     k.play(P, 'kh_over'); acts.push(function (dt) { if (back) { a.x = V.x - 42; if (a.x > X) a.x = X; } if (!on) return; P.x = P.px = a.x - 21; P.y = -1.5; P.airborne = false; w += dt; if (w > 0.022) { w = 0; sparks(a.x - 6, -1, 4, -0.5, 0.8, 210); sparks(a.x + 9, -1, 3, -0.4, 0.6, 180); k.puff(a.x + 14, 30, false); } });
@@ -161,7 +161,7 @@
   });
 
   // He sets the hammer down on your sword and lets go of it. Now you are held by your own blade, and he has both hands free.
-  add('G', 'pinned', 'r', 'h', function* (c) {
+  add('G', 'pinned', 'r', '', function* (c) {
     var h, x; H.near(S, 1.35); k.play(V, 'guard', 0.2, 0, 1); k.cut(P, 'strike', 0.22); P.trail = 0.2; k.go(P, V.x - 72, 0.22, k.eIn); yield 0.22;
     clang(P.x + 28, -28, 0.7, 0.9); k.play(P, 'low', 0.16); swing('strike', 0.17); k.go(P, V.x - 80, 0.14); yield 0.17;
     h = headOf(V); x = h.x; k.hold(0.06); quake(x, 0.55, true); sfx('clang', 0.5, 0.9); yield 0.12;
@@ -187,7 +187,7 @@
   });
 
   // He throws the hammer up between the hanging blades. You look up. He does not. Then what he shook loose comes down, and last of all the hammer, into his hands.
-  add('F', 'sky', 'r', 'h', function* (c) {
+  add('F', 'sky', 'r', '', function* (c) {
     var h, t = 0, T = 1.24, x0, y0, x1, y1, a0, up = true, B; H.near(S, 1.2); k.play(V, 'land', 0.16, 0, 1); k.play(P, 'guard', 0.2, 0, 1); yield 0.16; swing('slash2', 0.15); sfx('whoosh_s', 0.5); yield 0.17;
     h = headOf(V); x0 = h.x; y0 = h.y; a0 = PI - 1.1; letGo(x0, y0, a0); H.near(S, 1, X - 6); sfx('whoosh_f', 0.45); embers(x0, y0, 8, -PI / 2, 1, 2);
     acts.push(function (dt) { if (!up) return false; t += dt; var u = M.min(1, t / T); IRON.x = x0 + (x1 - x0) * u; IRON.y = y0 + (y1 - y0) * u - 4 * 190 * u * (1 - u); IRON.a = a0 - 4 * PI * u; if ((t * 40 | 0) % 2) embers(IRON.x, IRON.y, 1, PI / 2, 2, 0.6); });
@@ -251,7 +251,7 @@
     }
     st.each = function (dt) { if (each) each(dt); run(dt); P.drift = V.drift = 0; }; st.front = function (g, ox, fy) { if (front) front(g, ox, fy); drawCoals(g, ox, fy); if (!W.hang) sword(g, ox, fy); iron(g, ox, fy); if (K) K.draw(g, ox, fy); }; st.behind = function (g, ox, fy) { if (behind) behind(g, ox, fy); if (W.hang) sword(g, ox, fy); };
     try {
-      if (M.abs(a.x - X) > 1) ROOM.home(S); st.top = 'r'; P.flip = false; V.flip = true; i = M.min(P.x, X - 48); H.near(S, 1.25, i + 38); k.play(P, 'rise', 0.5, 0, 2); k.play(V, 'smithWalk'); k.go(V, X + 8, 1.1, k.eIO); step(1.4); sfx('hunt_breath', 0.6, 0.5); yield 0.44; if (P.x < X - 46) { k.play(P, 'walk'); k.go(P, X - 42, 0.6, k.eIO); } H.near(S, 1.15, X - 22); yield 0.2; step(1.4); yield 0.42; H.near(S, 1.35, X - 8); k.play(P, 'tell_S', 0.12, 0, 0);      // you get up. That is all you still can
+      if (M.abs(a.x - X) > 1) ROOM.home(S); st.top = 'r'; P.flip = false; V.flip = true; i = M.min(P.x, X - 48); H.near(S, 1.25, i + 38); k.play(P, 'rise', 0.5, 0, 2); k.play(V, 'smithWalk'); k.go(V, X + 8, 0.86, k.eIO); step(1.4); sfx('hunt_breath', 0.6, 0.5); yield 0.34; if (P.x < X - 46) { k.play(P, 'walk'); k.go(P, X - 42, 0.6, k.eIO); } H.near(S, 1.15, X - 22); yield 0.16; step(1.4); yield 0.36; H.near(S, 1.35, X - 8); k.play(P, 'tell_S', 0.12, 0, 0);      // you get up. That is all you still can
       // the hammer comes down on the point of it, and draws it out of your hand
       swing('strike', 0.16, 0.3); yield 0.16; quake(headOf(V).x, 0.4); clang(headOf(V).x, -4, 0.6, 0.7); W.on = true; W.x = P.x + 22; W.y = -3; W.a = 0; k.play(P, 'kh_empty', 0.01, 0, 0); yield 0.14; k.play(V, 'smithLift', 0.6, 1, 2); k.go(V, X + 44, 0.56, k.eIO); tw(W, 'x', X - 26, 0.3, 'in'); sfx('clash_s', 0.5, 0.8); for (i = 0; i < 4; i++) { sparks(W.x, -1, 4, PI - 0.4, 0.8, 160); yield 0.07; }
       tw(W, 'x', X - 2, 0.2, 'lin'); tw(W, 'y', -TOP - 12, 0.1, 'out'); tw(W, 'a', 2 * PI, 0.22, 'lin'); yield 0.12; tw(W, 'y', -TOP - 1.6, 0.1, 'in'); yield 0.1; W.a = 0; clang(X, -TOP, 0.4, 1.4); k.play(V, 'smithHeavy', 0.46, 1, 3); tw(o, 'fire', 0.9, 0.5); H.near(S, 1.42, X - 2); tw(W, 'heat', 0.7, 0.5); yield 0.4;

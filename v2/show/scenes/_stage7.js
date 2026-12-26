@@ -2021,7 +2021,7 @@
       if (!(yield* st.safe(v.id, v.fn(c, c.W, c.L, c.d)))) { k = c.done; reset(); halt(P); halt(V); lift(P, 0, 0.1, eIn); lift(V, 0, 0.1, eIn); st.flipY = false; st.rise = 0; c.done = k; }
       LEAD = ECHO = null;
       if (!c.done) { c.done = true; if (x.hit) x.hit(); } weigh(c); st.opts.tipx = null;
-      while ((P.y < 0 || V.y < 0) && n++ < 30) yield 0.016;                    // nobody is left in the air by accident
+      while (((P.y < 0 && !P.over) || (V.y < 0 && !V.over)) && n++ < 30) yield 0.016;                    // nobody is left in the air by accident
       k = Math.max(0.62 - (E.time - t0), 0.3 - (E.time - hitT)); if (k > 0) yield k;       // time to have seen it
       if (c.fell && !c.fatal && !x.hang && R.Fell11 && st.act === 11) { k = 0; yield* st.safe('fell', R.Fell11(st, c.fell.who, function (w) { k++; if (x.fell) x.fell(w); })); if (!k && x.fell) x.fell(c.fell.who); st.opts.tilt = 0; st.opts.tipx = null; }      // three steps down. x.hang: he has caught the edge, and _pick7.js goes on
       base = 1; ts(1); cam.hold = null; cam.zf = 0; darkT = 0; P.free = V.free = false; st.busy = false;

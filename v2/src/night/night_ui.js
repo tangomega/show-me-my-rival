@@ -96,13 +96,13 @@
   U.kneelH = 172;
   function crects() { var E = R.Engine, kn = R.Scenes.nfight.kneel, ks = ['break', 'letup', 'betray'].filter(function (k) { return !kn || kn[k]; }), n = ks.length, b = E.H - M.min(10, E.safe.bottom || 0), h = M.max(54, M.min(60, M.floor((E.H - 150) / 3))), i, o = []; U.kneelH = n * h + 10; for (i = 0; i < n; i++) o.push({ k: ks[i], x: 3, y: b - (n - i) * (h + 2), w: 174, h: h }); return o; }
   U.choices = function (g, sc) {
-    var rs = crects(), i, j, b, c = sc.kneel, dn, ls, hue, y, h, t, w; S.slab(g, rs[0].y - 4, 400, true);
+    var rs = crects(), i, j, b, c = sc.kneel, dn, ls, hue, y, h, t, w, q; S.slab(g, rs[0].y - 4, 400, true);
     for (i = 0; i < rs.length; i++) {
       b = rs[i]; dn = sc.pressed === b.k; hue = S.HUE[b.k]; y = b.y + (dn ? 1 : 0); S.paper(g, b.x, y, b.w, b.h, 60 + i, { kind: dn ? 2 : 0, deep: 3 });
-      ls = R.Font.wrap(c[b.k].act, 162).slice(0, 2); t = R.Font.wrap(c[b.k].price, 162).slice(0, 2); w = b.h - (ls.length + t.length) * 9 < 22 ? 15 : 20;      // four rows on a short phone: the heading gives way
-      S.stroke(g, b.x - 3, y, 178, w, hue, hue === 2 ? 4 : 3, 21 + i, true, true); h = S.fit(c[b.k].name, w - 7, 150); if (w < 20) T(g, c[b.k].name, b.x + 9, y + 4, hue === 2 ? INK : WHITE); else S.big(g, c[b.k].name, b.x + 9, y + 3 + ((w - 7 - h) >> 1), h, hue === 2 ? INK : WHITE);
-      j = b.h - w - 1 - (ls.length + t.length) * 9; y += w - (w < 20 ? 1 : 0) + (j > 5 ? 2 : j > 1 ? 1 : 0);
-      for (h = 0; h < ls.length; h++, y += 9) T(g, ls[h], b.x + 7, y, dn ? S.ASH : DEEP); y = b.y + (dn ? 1 : 0) + b.h - 3 - t.length * 9; for (h = 0; h < t.length; h++, y += 9) T(g, t[h], b.x + 7, y, dn ? WHITE : INK);
+      ls = R.Font.wrap(c[b.k].act, 162).slice(0, 2); t = R.Font.wrap(c[b.k].price, 162).slice(0, 2); w = 20; q = b.h - (ls.length + t.length) * 9 < 22 ? 8 : 9;      // four rows on a short phone stand closer; the heading stays as large as the others
+      S.stroke(g, b.x - 3, y, 178, w, hue, hue === 2 ? 4 : 3, 21 + i, true, true); h = S.fit(c[b.k].name, w - 7, 150); S.big(g, c[b.k].name, b.x + 9, y + 3 + ((w - 7 - h) >> 1), h, hue === 2 ? INK : WHITE);
+      j = b.h - w - 1 - (ls.length + t.length) * q; y += w + (j > 5 ? 2 : j > 1 ? 1 : 0);
+      for (h = 0; h < ls.length; h++, y += q) T(g, ls[h], b.x + 7, y, dn ? S.ASH : DEEP); y = b.y + (dn ? 1 : 0) + b.h - 3 - t.length * q; for (h = 0; h < t.length; h++, y += q) T(g, t[h], b.x + 7, y, dn ? WHITE : INK);
     }
   };
 

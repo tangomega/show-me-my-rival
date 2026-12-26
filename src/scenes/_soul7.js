@@ -49,7 +49,7 @@
     api.turn = function* (e) {
       var c = MCOL[e.k];
       if (hunt7.on()) { S.bub = null; api.read(); turnOf = R.Text.rules['half_H' + e.stage]; E.flash(19, 0.12); turning = false; yield* st.quick(hunt7.turn(e.stage)); turnOf = null; return; }
-      turning = true; S.bub = null; k.reset(); k.face(V); k.dark(0.6); sfx(e.k === 'S' ? 'phase2' : e.k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]); k.play(V, e.k === 'S' ? 'rise' : e.k === 'G' ? 'kneel' : 'tell_F', 0.3); yield 0.35;
+      turning = true; if (!(S.bub && (!S.bub.done || S.bub.hold > 1))) S.bub = null;      // what he was saying is not cut off k.reset(); k.face(V); k.dark(0.6); sfx(e.k === 'S' ? 'phase2' : e.k === 'G' ? 'bell' : 'lie', { pitch: 0.8 }); E.buzz([30, 40, 90]); k.play(V, e.k === 'S' ? 'rise' : e.k === 'G' ? 'kneel' : 'tell_F', 0.3); yield 0.35;
       api.read(); turning = false; E.flash(c, 0.16); k.shake(e.k === 'S' ? 5 : 2); k.dark(0); k.ring(V.x, -28, 90, 1, 0.5, c, 5);
       turnOf = R.Text.rules['half_' + e.k + e.stage]; yield* st.quick(R.Turn7(st, e.k, api.steps(e.stage))); turnOf = null;      // three to four seconds, another in every place; a tap ends it (scene7_turns.js)
       if (e.k !== 'G' && e.stage < 5 && !(e.k === 'S' && e.stage === R.Karma.TUNE.SHARED)) word(T.wind, 28);
@@ -209,7 +209,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
     }
     // The last stage of a mixed run: what most of its endings were. Beside the wheel, so it takes no line of its own.
     api.lean = function (g, y) {
-      var a = S.duel.altar, k = A.trait(a), t = k === 'S' ? (a.fury ? T.yours + a.fury : a.rage ? T.its + a.rage : '') : k === 'G' ? T.yieldIn(a.guards) : '';
+      var a = S.duel.altar, k = A.trait(a), t = k === 'S' ? (a.fury ? T.yours + a.fury : a.rage ? T.its + a.rage : '') : k === 'G' && !a.now ? T.yieldIn(a.guards) : '';
       if (t) R.Font.draw(g, t, 176, y + 3, k === 'S' ? (a.fury ? 21 : 19) : MCOL[k], { align: 'right' });
     };
 
@@ -274,7 +274,8 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       if (soul === 'F') { yield* st.quick(R.Kill10(st, api.steps(S.duel.altar.stage))); return; }
       if (slain) { k.play(V, 'death', 0.9, 2); sfx('final_blow', { pitch: 0.6 }); word(T.slain, 19, true); K.say(K.taunt('slain'), true); if (R.Audio) R.Audio.music(null, 0.4); yield 1.8; return; }
       k.reset(); k.face(P); k.face(V); k.cam.fast = 3; k.cam.zf = 1.4; k.play(P, 'bow', 0.5, 0, 1); k.play(V, 'bow', 0.8, 0, 1); sfx('clank', { pitch: 0.8, vol: 0.5 });
-      var t = seen ? '' : K.taunt('down') || ''; word(T.down, 28); if (t) K.say(t, true); k.ring(V.x, -22, 60, 1, 1, 28, 2); yield seen ? 0.7 : Math.max(1.2, 0.3 + t.length * 0.045); S.bub = null; k.cam.zf = 0; k.cam.fast = 6;
+      var told = G.meta.told, t = K.taunt(told && told.down ? 'down2' : 'down') || ''; if (told) told.down = 1;      // the long words once
+      word(T.down, 28); if (t) K.say(t, true); k.ring(V.x, -22, 60, 1, 1, 28, 2); yield seen ? 0.8 : Math.max(1.1, 0.3 + t.length * 0.045); S.bub = null; k.cam.zf = 0; k.cam.fast = 6;
     };
 
     // ---------------------------------------------------------------- the ends

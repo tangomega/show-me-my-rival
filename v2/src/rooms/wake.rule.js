@@ -17,7 +17,7 @@
     foot: function (F) { return (F.coffin === 'p' ? 'YOU CARRY IT' : 'HE CARRIES IT') + '. HIS HITS TAKE ' + N.weight(F, 'r'); },
     told: function (r, F, head) { return head + '. ' + (r.won === 'p' ? 'HE LOSES ' : 'YOU LOSE ') + r.dmg + (r.ev.indexOf('coffin') < 0 ? '' : r.won === 'p' ? '. THE COFFIN IS HIS NOW' : '. THE COFFIN IS YOURS NOW'); },
     top: function (g, F, y, sc, U) {
-      var S = R.Soot, me = F.coffin === 'p', x = me ? 72 : 108, c = me ? S.WHITE : S.HIS; R.NightRooms.row(g, F, y, sc, U);      // the box stands on the side of the one who carries it
+      var S = R.Soot, me = F.coffin === 'p', x = me ? 72 : 108, c = S.WHITE; R.NightRooms.row(g, F, y, sc, U);      // the box stands on the side of the one who carries it
       R.D.poly(g, [x - 3, y, x + 3, y, x + 5, y + 4, x + 3, y + 13, x - 3, y + 13, x - 5, y + 4], c); R.D.rect(g, x - 1, y + 2, 2, 8, S.INK); R.D.rect(g, x - 3, y + 4, 6, 2, S.INK);
     }
   });

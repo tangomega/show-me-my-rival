@@ -92,7 +92,7 @@
   });
 
   // His hammer comes up from below and there is a foot on it. You stand on your head under the great hammer, and push
-  add('S', 'nail', 'h', function* (c, A, L, d, S, k) {
+  add('S', 'nail', '', function* (c, A, L, d, S, k) {
     var x0 = L.x - 6, t;
     H.near(S, 1.2); k.go(L, x0, 0.4, k.eIO); k.cut(L, 'feint', 0.56); k.play(A, 'tell_S', 0.2, 1, 3); k.go(A, x0 - 62, 0.2, k.eOut); yield 0.2;      // the butt pokes at you; you give it nothing
     k.play(A, 'land', 0.14); k.go(A, x0 - 56, 0.14); yield 0.12; k.play(A, 'leap', 0.1); k.puff(A.x, -40, true); k.go(A, x0 - 47, 0.24, k.eIO); k.lift(A, -45, 0.24, k.eOut); yield 0.24;
@@ -117,7 +117,7 @@
   });
 
   // The overhead goes into the floor and stays there. The shaft is a road, and it leads to his face
-  add('G', 'shaftrun', 'h', function* (c, A, L, d, S, k, o) {
+  add('G', 'shaftrun', '', function* (c, A, L, d, S, k, o) {
     var x1 = A.x + 49, h, i;
     k.cut(L, 'smithHeavy', 0.74); k.go(L, x1, 0.66, k.eIO); k.play(A, 'tell_G', 0.6, 0, 3); H.near(S, 1.1); yield 0.6; k.play(A, 'deflect', 0.2, 0, 1); k.go(A, A.x - 15, 0.15, k.eOut); A.skid = 0.2; yield 0.08; h = head(L); sp(h.x, h.y, 10, 2.4, 1, 240); sfx('clash_s', 0.8); yield 0.06;      // you only show it the way down
     h = head(L); quake(S, h.x, 1); o.scars.push(h.x); S.flare(0.8, 0.9); k.hold(0.07); sfx('clang', 0.5, 1); L.t = 870; yield 0.08; H.near(S, 1.3); k.play(A, 'leap', 0.12); k.hop(A, h.x, 14, 0.15, -23); yield 0.15; A.airborne = false; sfx('step', 1.4); sp(h.x, -23, 5, -PI / 2, 2, 120); k.shake(1.2);
@@ -143,7 +143,7 @@
   });
 
   // The blow he guards against never leaves your shoulder. The door goes up; you go in under it, into the oven
-  add('F', 'oven', 'h', function* (c, A, L, d, S, k) {
+  add('F', 'oven', '', function* (c, A, L, d, S, k) {
     var x0 = L.x, q;
     H.near(S, 1.15); k.play(L, 'tell_G', 0.3, 0, 2); k.play(A, 'land', 0.1); yield 0.08; k.play(A, 'leap', 0.12); k.puff(A.x, -50, true); A.trail = 0.3; k.hop(A, x0 - 62, 46, 0.4); yield 0.12; k.play(A, 'air', 0.3, 1, 1); sfx('whoosh_s', 0.7); yield 0.1; k.play(L, 'parry', 0.2, 0, 1); yield 0.17;                       // it is going to come from above. Everybody can see that
     flat(k, A); k.play(A, 'slide'); k.puff(A.x, 0, true); k.go(A, x0 - 38, 0.2, k.eOut); A.skid = 0.2; sfx('dash', 1.2, 0.8); yield 0.13; close(S, x0 - 16); yield 0.04;
@@ -215,13 +215,16 @@
     var x0 = L.x, f0 = M.max(0.6, o.fire), cl = { u: 0 }, h, i, q; H.near(S, 1.1); k.play(L, 'guard', 0.3, 0, 2); k.play(A, 'dash'); A.trail = 0.2; k.go(A, x0 - 62, 0.13, k.eIO); yield 0.14; h = head(L); k.play(A, 'leap', 0.1); k.hop(A, h.x, 12, 0.17, h.y - 11); sfx('leap', 1); yield 0.17;
     clang(S, h.x, h.y - 10, 0.35, -PI / 2); open(S, 1, AX); A.airborne = false; k.play(A, 'air', 0.3, 0, 1); A.trail = 0.4; k.go(A, AX, 0.3, k.eOut); k.lift(A, -168, 0.3, k.eOut); sfx('whoosh_f', 0.7, 1); k.play(L, 'tell_G', 0.4, 0, 3); yield 0.3; put(A, AX, -166); k.play(A, 'crouchland', 0.24, 1, 2); S.jolt(0.7); sfx('clank', 0.6, 1);      // on the great hammer, in the throat of it
     S.fx.front.push(function (g, ox, fy, t) { var x, n, y, W = P7.wood; if (cl.u <= 0) return; n = 41 * cl.u; for (x = -n; x <= n; x += 2) { y = fy - 169 + M.abs(x) * 0.1 + M.sin(x * 0.4 + t * 9) * 1.6; H.rect(g, INK, AX + x - ox, y - 1, 2, 13 + (R.Grit.h(x + 90, 3, 7) * 7 | 0)); H.rect(g, W[(x + 90) % 6 ? 2 : 3], AX + x - ox, y, 2, 6 + (R.Grit.h(x + 90, 5, 7) * 5 | 0)); H.rect(g, W[3], AX + x - ox, y, 2, 1); } });      // your cloak from wall to wall
-    tw(cl, 'u', 1, 0.14, 'out'); sfx('curtain', 0.8, 1); yield 0.16; sfx('gust', 0.4, 1); tw(o, 'fire', 0, 0.55, 'in'); tw(o, 'mist', 1, 0.6); S.live.flare = 0; yield 0.5; sfx('candle_out', 0.6, 1); sfx('silence', 1, 1);
+    tw(cl, 'u', 1, 0.14, 'out'); sfx('curtain', 0.8, 1); yield 0.16; sfx('gust', 0.4, 1); tw(o, 'fire', 0, 0.55, 'in'); tw(o, 'mist', 1, 0.6); S.live.flare = 0; yield 0.34; sfx('candle_out', 0.6, 1); sfx('silence', 1, 1);
     // black. He is still guarding
-    q = 1; S.hook = function () { SM.heat = q; S.live.flare = 0; }; H.jump(S, 1.4, x0 - 8); k.play(L, 'guard', 0.6, 1, 2); yield 0.36; k.play(L, 'tell_F', 0.2, 0, 1); yield 0.2; L.flip = false; sfx('step', 0.5, 0.8); k.play(L, 'guard', 0.6, 0, 2); yield 0.36; sfx('tick', 0.5, 0.8); yield 0.12;      // he looks for you on the wrong side
+    q = 1; S.hook = function () { SM.heat = q; if (q) S.live.flare = 0; }; S.fx.back.push(function (g, ox, fy, t) {      // the light of his oven, on the wall behind him and on the floor
+      var i, n, a, r, b = R.Grit.beat(), h = R.Grit.h, c; if (!q || o.fire > 0.3) return; for (i = 0; i < 150; i++) { a = -h(i, 1, 41) * PI; r = 12 + h(i, 2, 41) * 58 * (0.9 + 0.1 * h(b, 1, 3)); n = 3 + h(i, 3, 41) * 9 * (1 - r / 90); if (h(i, b, 5) < r / 130) continue; c = r < 30 ? E[3] : r < 48 ? E[2] : E[1]; dots(g, [[L.x + M.cos(a) * r, -28 + M.sin(a) * r], [L.x + M.cos(a) * r + n, -28 + M.sin(a) * r - n]], 1.5, c, ox, fy); }
+      for (i = 0; i < 24; i++) { r = (h(i, 4, 41) - 0.5) * 110; H.rect(g, E[M.abs(r) < 26 ? 3 : 2], L.x + r - ox, fy + 1 + h(i, 5, 41) * 12, 5 + h(i, b, 6) * 9, 1); }
+    }); H.jump(S, 1.4, x0 - 8); k.play(L, 'tell_F', 0.2, 0, 1); yield 0.24; L.flip = false; sfx('step', 0.5, 0.8); k.play(L, 'guard', 0.5, 0, 2); yield 0.34; sfx('tick', 0.5, 0.8); yield 0.1;      // he looks for you on the wrong side
     tw(cl, 'u', 0, 0.1); k.play(A, 'fall'); A.x = A.px = x0 - 44; soft(A, x0 - 44, 0, 0.17); A.trail = 0.3; k.line(x0 - 44, -160, x0 - 44, -40, 2, 0.2); yield 0.17; flat(k, A); sfx('step', 1.3, 0.7); k.play(A, 'crouchland', 0.2, 1, 2); yield 0.12; k.play(A, 'iai'); A.trail = 0.3; open(S, 1, AX); zip(S, A, x0 + 40, 0.12, k.eOut); sfx('whoosh_s', 1.2, 1); yield 0.05; k.line(x0 - 130, -27, x0 + 130, -25, 7, 0.5); H.land(c, S, 1); L.flip = false; k.halt(L); k.play(L, 'guard', 0.3, 2, 3); sfx('final_blow', 1, 1); k.hold(0.2); yield 0.3; k.play(A, 'stand'); A.flip = false; yield 0.3;
     // the draught comes back, and the fire with it
-    sfx('gust', 1, 1); tw(o, 'fire', f0, 0.5, 'out'); tw(o, 'mist', 0, 0.9); yield 0.2; H.near(S, 1.2); k.play(L, 'smithWalk'); k.go(L, x0 - 22, 0.8, k.eLin); for (i = 0; i < 4; i++) { h = chest(L); embers(S, h.x - 16, h.y, 3, 2.6, 1, 1.2); if (i & 1) { k.shake(1.6); sfx('step', 0.4, 0.9); } yield 0.2; }
-    k.play(A, 'sheathe7'); k.play(L, 'tell_S', 0.5, 0, 3); sfx('ember', 0.5); yield 0.46; k.hold(0.1); S.flare(1, 1.4); S.jolt(1); H.near(S, 1.05); jet(S, function () { return { x: L.x - 6, y: L.y - 32 }; }, -PI / 2 - 0.4, 104, 1.1); sfx('door_burst', 0.45, 1); k.shake(4); embers(S, L.x - 8, -34, 18, -PI / 2, 2, 3); k.play(L, 'stagger', 0.6, 0, 3); yield 0.5; q = 0; k.play(L, 'kneel'); quake(S, L.x, 0.7); k.burst('ash', L.x, -30, 14, -PI / 2, 1.4, 1.1); H.near(S, 1.25); sfx('silence', 1, 0.6); yield 0.8;
+    sfx('gust', 1, 1); tw(o, 'fire', f0, 0.5, 'out'); tw(o, 'mist', 0, 0.9); yield 0.2; H.near(S, 1.2); k.play(L, 'smithWalk'); k.go(L, x0 - 22, 0.6, k.eLin); for (i = 0; i < 3; i++) { h = chest(L); embers(S, h.x - 16, h.y, 3, 2.6, 1, 1.2); if (i & 1) { k.shake(1.6); sfx('step', 0.4, 0.9); } yield 0.2; }
+    k.play(A, 'sheathe7'); k.play(L, 'tell_S', 0.5, 0, 3); sfx('ember', 0.5); yield 0.46; k.hold(0.1); S.flare(1, 1.4); S.jolt(1); H.near(S, 1.05); jet(S, function () { return { x: L.x - 6, y: L.y - 32 }; }, -PI / 2 - 0.4, 104, 1.1); sfx('door_burst', 0.45, 1); k.shake(4); embers(S, L.x - 8, -34, 18, -PI / 2, 2, 3); k.play(L, 'stagger', 0.6, 0, 3); yield 0.5; q = 0; k.play(L, 'kneel'); quake(S, L.x, 0.7); k.burst('ash', L.x, -30, 14, -PI / 2, 1.4, 1.1); H.near(S, 1.25); sfx('silence', 1, 0.6); yield 0.45;
   });
 
   ROOM.lend('felling', 'driven', 'saddle');      // good as they are, and nowhere else but here

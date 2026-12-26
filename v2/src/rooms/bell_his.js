@@ -184,6 +184,7 @@
       var i; run(dt); if (!u.in) return; u.v += ((-o.bell.a * 1.6 - u.lag) * 60 - u.v * 5) * dt; u.lag += u.v * dt; q = B.at(S, 0, -2); P.x = q[0] + u.lag * 16; P.y = q[1] + u.h; P.airborne = false; i = u.lag * (P.flip ? -1 : 1); if (P.clip === 'bl_hung') P.f0 = P.f1 = i < -0.14 ? 0 : i > 0.14 ? 2 : 1;
     };
     try {
+      if (S.tolled) { q = S.tolled; S.tolled = null; k.play(V, 'idle'); yield 0.3; yield* B.knell(S, q.k, 'r', 3, function () { k.play(P, 'launch', 0.4); k.hop(P, 118, 18, 0.4); P.land = ''; }); k.play(P, 'tumble', 0.4); P.flip = false; yield 0.3; x = P.x; }      // his third toll: that is how it was lost
       H.near(S, 1.3, x + 26); k.play(P, 'rise', 1.1, 0, 1); k.play(V, 'idle'); pend(V, x + 78, 0.9, null, 0, 0, k.eIO); o.rope.x = B.home(S); sfx('hunt_breath', 0.6, 0.5); R.Engine.tween(o, 'dim', 0.12, 1); yield 0.95;
       stop(); k.play(V, 'tell_S', 0.24, 0, 2); pend(V, x + 98, 0.26, 0, 26, 0, k.eOut); sfx('string', 0.5, 0.6); H.near(S, 1.1, x + 24); yield 0.27; stop(); k.cut(V, 'bl_foot', 0.12); pend(V, x - 34, 0.42, 26, 60); V.trail = 0.3; sfx('whoosh_s', 0.6, 1); yield 0.17;
       // one frame at the bottom, and your foot is in his hand

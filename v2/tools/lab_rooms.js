@@ -22,7 +22,7 @@ for (const id in R.NightRooms.defs) {
   if (only && only !== id) continue; const d = R.NightRooms.defs[id]; console.log(id);
   for (let i = 0; i < 2000; i++) { let hp = null; fight(id, 'random', (F, r) => {
     bad(F.p.hp >= 0 && F.r.hp >= 0 && F.p.hp <= F.p.max && F.r.hp <= F.r.max, 'health out of its bar'); bad(!F.over || F.over.winner === 'p' || F.over.winner === 'r', 'over without a winner'); bad(!F.over || r.last, 'over, but not the last');
-    const s = d.told ? d.told(r, F, 'BOTH STRIKE') : ''; bad(s.length > 0 && !/undefined|NaN/.test(s), 'told: ' + s); if (!F.over) { for (const k of N.kinds(F.p.hand)) bad(d.fact(F, k)[0].length <= 10, 'fact too long: ' + d.fact(F, k)[0]); if (d.foot) bad(d.foot(F).length <= 36, 'foot too long'); }
+    const s = d.told ? d.told(r, F, 'BOTH STRIKE') : ''; bad(s.length > 0 && !/undefined|NaN/.test(s), 'told: ' + s); if (!F.over) { for (const k of N.kinds(F.p.hand)) bad(d.fact(F, k)[0].length <= 10, 'fact too long: ' + d.fact(F, k)[0]); if (d.foot) bad(d.foot(F).length <= 31, 'foot too long'); }
     if (id === 'leak') bad(r.ev.indexOf('right') < 0 || r.dmg === 0 && r.won === 'p', 'a right call that hurts'); if (id === 'draught') bad(F.stones >= 0 && (F.stones > 0) === !(F.over && F.over.by === 'fall'), 'stones ' + F.stones); if (id === 'stage') bad(F.acts.p.length < 3 && F.acts.r.length < 3 || !!F.over, 'three kinds and no curtain');
   }); }
   for (const b in bots) { let w = 0, t = 0, by = {}; for (let i = 0; i < n; i++) { const F = fight(id, b); bad(!!F.over, 'a fight without an end'); if (F.over.winner === 'p') w++; t += F.turn; by[F.over.by] = (by[F.over.by] || 0) + 1; }
