@@ -1,0 +1,2 @@
+// What the fortress path knows about this room (src/night/path.rule.js). Its window is drawn in src/night/night_map.js.
+(function (R) { 'use strict'; R.Path.room({ id: 'nave', name: 'THE NAVE', lies: 'hall', want: 'PUSH HIM OUT OF THE GATE', hard: 5, likes: null, gifts: { bread: ['+1 STEP', '+2 STEPS', '1 MORE STEP', '2 MORE STEPS'], coal: ['1 HIT +1', '2 HITS +1', 'ONE BLOW PUSHES 1 STEP MORE', 'TWO BLOWS PUSH 1 STEP MORE EACH'] } }); })(globalThis.RIVAL = globalThis.RIVAL || {});

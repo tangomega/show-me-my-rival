@@ -21,7 +21,7 @@
       F.cut.push({ k: F.moon, side: w }); res.piece = { k: F.moon, side: w, n: has(F, w) }; res.ev.push('piece'); if (res.piece.n >= NEED) F.over = { winner: w, by: 'moon' };
     },
     after: function (F) { if (F.over) return; F.moon = F.next; F.next = draw(F, F.moon); },
-    tie: function (F) { var a = has(F, 'p'), b = has(F, 'r'); if (a === b) { a = F.p.hp; b = F.r.hp; } return a < b ? 'p' : b < a ? 'r' : F.took === 'p' ? 'r' : 'p'; },
+    tie: function (F) { var a = has(F, 'p'), b = has(F, 'r'); if (a === b) { a = R.Night.left(F, 'p'); b = R.Night.left(F, 'r'); } return a < b ? 'p' : b < a ? 'r' : F.took === 'p' ? 'r' : 'p'; },
     ends: function (F, s, k) { return k === F.moon && has(F, s) === NEED - 1; },
     worth: function (F, s, k) { return N.weight(F, s, k) / 6 + 0.4 + (k === F.moon || k === N.ANS[F.moon] && F[other(s)].hand[F.moon] > 0 ? 1.1 + 0.4 * has(F, s) : 0); },
     cards: function () { return [[['THE BLOOD MOON', 'LAND THE KIND THE MOON SHOWS, OR BEAT IT, AND A PIECE OF THE MOON IS YOURS. THREE PIECES WIN.', 'BOTH THROW THE SAME: IT LANDS FOR THE ONE WITH FEWER PIECES.', 'NO HEALTH LEFT ENDS IT TOO.']]]; },

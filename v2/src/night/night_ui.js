@@ -35,6 +35,7 @@
   }
   U.bar = bar;
   U.top = function (g, sc) {
+    function row(l, x, y, c) { l.filter(function (t, j) { return l.indexOf(t) === j; }).slice(0, 3).forEach(function (t, j) { var m = l.filter(function (q) { return q === t; }).length; R.NightThing(g, t, x + j * 18, y, c, INK); if (m > 1) T(g, String(m), x + 12 + j * 18, y + 4, c); }); }      // the things in somebody's hands
     var D = R.D, L = U.layout(), F = sc.view, y = L.top, i, k, x, n, hot; S.slab(g, 0, y + L.topH, false);
     if (F.room === 'nave') ground(g, F, y + 1, sc);
     else if (R.NightRooms.of(F) && R.NightRooms.of(F).top) R.NightRooms.of(F).top(g, F, y, sc, U);
@@ -43,7 +44,7 @@
       if (F.room === 'kiln' || F.room === 'room' || R.NightRooms.of(F)) { S.stroke(g, 163, y, 17, 12, 0, 3, 2, false); S.head(g, 'r', 171, y + 10); bar(g, 113, y + 3, 50, F.r.hp, F.r.max, sc.lag.r, S.ASH, DUST, true); T(g, String(M.max(0, F.r.hp)), 110, y + 4, S.ASH, 'right'); }
       else { T(g, 'TO PULL OUT', 152, y + 4, BONE, 'right'); for (i = 0; i < 3; i++) { x = 157 + i * 7; D.rect(g, x + 1, y + 1, 1, 11, i < F.swords ? WHITE : DEEP); D.rect(g, x, y + 8, 3, 1, i < F.swords ? BONE : DEEP); D.rect(g, x + 1, y + 11, 1, 1, i < F.swords ? BONE : DEEP); } }
     }
-    y += 18; T(g, 'HE HOLDS', 3, y + 3, GREY);
+    y += 18; n = R.NightThing ? F.r.has : []; T(g, n.length ? 'HAS' : 'HE HOLDS', 3, y + 3, GREY); row(n, 22, y + 1, HIS); if (R.NightThing && F.p.has.length) { S.stroke(g, 0, y + 16, 24 + 18 * F.p.has.filter(function (t, j) { return F.p.has.indexOf(t) === j; }).length, 14, 0, 0, 9, false, true); T(g, 'YOU', 3, y + 20, GREY); row(F.p.has, 22, y + 18, WHITE); }
     for (i = 0; i < 3; i++) {
       k = KS[i]; x = 62 + i * 40; n = F.r.hand[k]; hot = F.r.glow.indexOf(k) >= 0;
       if (F.room === 'hunt' && F.open.indexOf(k) >= 0) { S.stroke(g, x - 6, y - 1, 40, 13, 0, 5, 6, false, true); S.sign(g, k, x, y, 11, INK); S.cuts(g, x + 15, y + 1, n, 9, INK, DUST, 3); continue; }
@@ -63,7 +64,9 @@
     return ['HITS ' + N.weight(F, 'p', k), false];
   }
   // And who lands it if he throws the same.
-  function same(F, k) { var d = R.NightRooms.of(F), t = d && d.same ? d.same(F, k) : null; if (t) return t; t = R.Night.tie(F, k); return !(F.r.hand[k] > 0) ? ['NO TIE', false] : [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
+  function same(F, k) {
+    var d = R.NightRooms.of(F), t; if (F.r.hand[k] > 0 && R.Night.tie(F, k) !== R.Night.plainTie(F, k)) return R.Night.tie(F, k) === 'p' ? ['YOUR COIN', true] : ['HIS COIN', false];      // a coin turns it round, and is spent
+    t = d && d.same ? d.same(F, k) : null; if (t) return t; t = R.Night.tie(F, k); return !(F.r.hand[k] > 0) ? ['NO TIE', false] : [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
   U.hand = function (g, sc) {
     var D = R.D, N = R.Night, L = U.layout(), F = sc.view, bs = rects(L), i, b, n, dn, f, fg, glow, m, y, dy = sc.slide || 0, w, s, hot;
     g.save(); if (dy) g.translate(0, dy);

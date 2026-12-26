@@ -53,14 +53,14 @@
     line: function (x0, y0, x1, y1, t, th, th1) { var dx = x1 - x0, dy = y1 - y0, l = M.sqrt(dx * dx + dy * dy) || 1, n = M.ceil(l), i, q, a = th || 1, b = th1 === undefined ? a : th1; for (i = 0; i <= n; i++) { q = a + (b - a) * i / n; this.rect(x0 + dx * i / n - q / 2, y0 + dy * i / n - q / 2, M.max(1, q), M.max(1, q), t); } return this; },
     // a pointed window standing on y, half as wide as hw, its straight side s high
     arch: function (cx, y, hw, s, t, r) { var i, j, x, d; r = r || hw * 1.7; for (j = 0; j < s + r * 1.2; j++) for (i = -M.ceil(hw); i <= hw; i++) { x = M.abs(i); d = j < s ? hw - x : r - M.sqrt((x + r - hw) * (x + r - hw) + (j - s) * (j - s)); if (d > 0) this.rect(cx + i, y - 1 - j, 1, 1, t); } return this; },
-    // v: which laying. o: { warp: how far a line wanders (1), dry: false for flat tones, sx: how much the strokes are drawn out }
+    // v: which laying. o: { warp: how far a line wanders (1), dry: false for flat tones, sx: how much the strokes are drawn out, part: [x, y, w, h] only this piece of a large plate, without a seam to the next }
     ink: function (v, o) {
-      o = o || {}; var w = this.w, h = this.h, a = this.a, b = new Int8Array(w * h), x, y, k = o.warp === undefined ? 1 : o.warp, X, Y, t, q = v * 37, z = o.seed || 0;
-      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      o = o || {}; var w = this.w, h = this.h, a = this.a, U = o.part || [0, 0, w, h], x0 = U[0], y0 = U[1], x1 = M.min(w, x0 + U[2]), y1 = M.min(h, y0 + U[3]), n = x1 - x0, b = new Int8Array(n * (y1 - y0)), x, y, k = o.warp === undefined ? 1 : o.warp, X, Y, t, q = v * 37, z = o.seed || 0;
+      for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) {
         X = M.round(x + (big(x + q, y + z, 5, 11) - 0.5) * 2.6 * k + (fl(x + q, y + z) - 0.5) * 1.7 * k); Y = M.round(y + (big(x + z, y + q, 5, 12) - 0.5) * 2.2 * k + (fi(x + z, y + q) - 0.5) * 1.1 * k); X = X < 0 ? 0 : X >= w ? w - 1 : X; Y = Y < 0 ? 0 : Y >= h ? h - 1 : Y;
-        t = a[Y * w + X]; b[y * w + x] = t < 0 ? -1 : o.dry === false ? t : brush(t, st(x + v * 17 + z, y + v * 29), fl(x + v * 40 + z, y));
+        t = a[Y * w + X]; b[(y - y0) * n + x - x0] = t < 0 ? -1 : o.dry === false ? t : brush(t, st(x + v * 17 + z, y + v * 29), fl(x + v * 40 + z, y));
       }
-      return new Sheet(w, h, b);
+      return new Sheet(n, y1 - y0, b);
     }
   };
 
@@ -164,5 +164,5 @@
     }), M.round(x), M.round(y));
   };
   // n of 2 blows still held: two cuts of a pen; a spent one is only a dot
-  S.cuts = function (g, x, y, n, h, c, off, th) { for (var i = 0, j; i < 2; i++) { g.fillStyle = R.Pal.hex[i < n ? c : off]; if (i < n) for (j = 0; j < h; j++) g.fillRect(x + i * (th + 3) + M.round((h - j) * 0.22), y + j, j === 0 || j === h - 1 ? M.max(1, th - 1) : th, 1); else g.fillRect(x + i * (th + 3), y + h - 2, th, 2); } };
+  S.cuts = function (g, x, y, n, h, c, off, th) { var i, j, m = M.max(2, n), d = m > 2 ? M.max(3, th) : th + 3; if (m > 2) th = M.max(1, th - 2); for (i = 0; i < m; i++) { g.fillStyle = R.Pal.hex[i < n ? c : off]; if (i < n) for (j = 0; j < h; j++) g.fillRect(x + i * d + M.round((h - j) * 0.22), y + j, j === 0 || j === h - 1 ? M.max(1, th - 1) : th, 1); else g.fillRect(x + i * d, y + h - 2, th, 2); } };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

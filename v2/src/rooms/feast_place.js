@@ -317,7 +317,7 @@
     var o = S.o, L = o.ware, i, w, n = 0, sh = S.st.cam.sh, on = 0, all = 0; if (o.hang > 0) { o.hang -= dt; return; }
     if (sh > 2.4 && sh > (o.sh || 0) + 0.8) K.hop(S, (S.P.x + S.V.x) / 2, 90, 26 + sh * 15); o.sh = sh;
     for (i = L.length - 1; i >= 0; i--) {
-      w = L[i]; if (w.k === 'candle' || w.k === 'sticks') { all++; if (w.lit) on++; }
+      w = L[i]; if (!w) continue; if (w.k === 'candle' || w.k === 'sticks') { all++; if (w.lit) on++; }
       if (!w.vy && !w.vx && w.y === 0) continue; w.vy += 520 * dt; w.x += w.vx * dt; w.y += w.vy * dt; w.a += w.va * dt; if (w.y < (w.top || 0)) w.top = w.y;
       if (w.x < X0 || w.x > X1) { if (w.y > 200) L.splice(i, 1); w.out = true; continue; }
       if (w.y >= 0 && w.vy > 0 && !w.out) {

@@ -1,6 +1,6 @@
 // Dev-only: a seat for a test player who cannot hold a phone. It keeps one game open and answers each press with what was said and a picture.
 //   node v2/tools/night/seat.js serve <port> <out dir> [seed]       keeps the game open
-//   node v2/tools/night/seat.js <port> <press>                       S G F | bet let eat burn yield | break letup betray | kiln out | ok (tap) | look
+//   node v2/tools/night/seat.js <port> <press>                       S G F | bet let eat burn yield | break letup betray | up down whole lastdoor | ok (tap) | look
 // Every press writes <out>/NNN-screen.png (the screen now) and, when something moved, <out>/NNN-moves.png (up to 12 moments on the way, left to right).
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), a = process.argv.slice(2);
@@ -10,15 +10,15 @@ const pw = require(require('child_process').execSync('npm root -g').toString().t
   const b = await pw.chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }); let n = 0, err = '', busy = Promise.resolve();
   p.on('pageerror', e => { err += e.stack + '\n'; }); fs.mkdirSync(out, { recursive: true });
   await p.addInitScript(() => { window.__now = 1000; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.now = () => window.__now; const t = Date.now(); Date.now = () => t + window.__now; });
-  await p.goto('file://' + path.resolve(__dirname, '../../night.html') + '?seed=' + seed); await p.waitForTimeout(500);
+  await p.goto('file://' + (process.env.PAGE || path.resolve(__dirname, '../../night.html')) + '?seed=' + seed); await p.waitForTimeout(500);
   await p.evaluate(() => {
     const R = RIVAL, E = R.Engine, c = () => document.getElementById('game'); window.said = []; let last = null, card = null;
     const small = () => { const k = document.createElement('canvas'), s = c(); k.width = 240; k.height = Math.round(240 * s.height / s.width); k.getContext('2d').drawImage(s, 0, 0, k.width, k.height); return k; };
     window.state = () => { const S = R.Scenes, n = E.sceneName, f = S.nfight; if (E.trans || E.fading) return null;
-      if (n === 'title') return ['ok', 'mute']; if (n === 'nmap') return S.nmap.gone ? null : S.nmap.s.open.slice(); if (n === 'nfile') return S.nfile.t > 8 ? ['ok'] : null; if (n === 'npage') return S.npage.t > 1.5 ? ['ok'] : null; if (n === 'nmask') return S.nmask.ask ? ['ok'] : null;
+      if (n === 'title') return ['ok', 'mute']; if (n === 'nmap') return S.nmap.gone ? null : S.nmap.s.open.slice(); if (n === 'npath') { const q = S.npath; return q.gone ? null : q.far && q.o.far ? null : q.card ? ['ok'] : q.o.end ? ['ok'] : q.last ? ['lastdoor'] : ['up', 'down', 'whole']; } if (n === 'nfile') return S.nfile.t > 8 ? ['ok'] : null; if (n === 'npage') return S.npage.t > 1.5 ? ['ok'] : null; if (n === 'nmask') return S.nmask.ask ? ['ok'] : null;
       if (n === 'nfight') { if (f.cardLines) return ['ok']; if (f.choosing) return ['break', 'letup', 'betray'].filter(q => f.kneel[q]); if (f.picking) return R.Night.kinds(f.F.p.hand).concat(f.more.map(m => m.id)); } return null; };
     window.press = k => { const S = R.Scenes, n = E.sceneName, f = S.nfight, q = state() || []; if (q.indexOf(k) < 0) return 'you cannot press that now. You can press: ' + q.join(' '); window.shots = []; window.idle = 0; window.still = 0;
-      if (n === 'title') S.title.press('go'); else if (n === 'nmap') S.nmap.leave(k); else if (n === 'nfight' && 'SGF'.indexOf(k) < 0 && !f.cardLines && !f.choosing) { const L = R.NightUI.layout(), m = f.more, i = m.map(x => x.id).indexOf(k), w = 176 / m.length; f.down(2 + (i + 0.5) * w, L.more + 6); f.up(2 + (i + 0.5) * w, L.more + 6); }
+      if (n === 'title') S.title.press('go'); else if (n === 'nmap') S.nmap.leave(k); else if (n === 'npath') S.npath.key({ up: '1', down: '2', whole: 'w', lastdoor: '1', ok: 'x' }[k]); else if (n === 'nfight' && 'SGF'.indexOf(k) < 0 && !f.cardLines && !f.choosing) { const L = R.NightUI.layout(), m = f.more, i = m.map(x => x.id).indexOf(k), w = 176 / m.length; f.down(2 + (i + 0.5) * w, L.more + 6); f.up(2 + (i + 0.5) * w, L.more + 6); }
       else S[n].key({ break: '1', letup: '2', betray: '3' }[k] || k); return ''; };
     window.go = N => { for (let i = 0; i < N; i++) { window.__now += 1000 / 60; const f = window.__raf; window.__raf = null; E.paused = false; if (f) f(window.__now); window.idle++; window.still = state() ? (window.still || 0) + 1 : 0; const sc = E.scene || R.Scenes[E.sceneName], F = R.Scenes[E.sceneName] || {}; if (F.line && F.line !== last) { said.push(F.line); last = F.line; } if (!F.line) last = null; if (F.cardLines && F.cardLines !== card) { card = F.cardLines; said.push('CARD: ' + card.join(' / ')); }
       if (idle % 12 === 0 && shots.length < 400) shots.push(small()); if (still > 50) return true; } return false; };

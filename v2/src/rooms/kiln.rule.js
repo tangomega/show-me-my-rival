@@ -5,7 +5,7 @@
   var WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
   R.NightRooms.add('kiln', {
     fight: { hp: 20, hpMax: 20, hpR: 20, hpRMax: 20 },
-    cards: function () { return [[['THE KILN', 'A HIT OF 3 OR MORE MAKES ITS KIND GLOW. LAND A GLOWING KIND AGAIN, AND THE OTHER FALLS.', 'BOTH THROW THE SAME: IT LANDS FOR THE ONE WITH LESS HEALTH.']]]; },
+    cards: function () { return [[['THE KILN', 'A HIT OF 3 OR MORE MAKES ITS KIND GLOW. LAND A GLOWING KIND AGAIN, AND THE OTHER FALLS.', 'BOTH THROW THE SAME: IT LANDS FOR THE ONE WHO HAS LOST MORE HEALTH.']]]; },
     ends: function (F, side, k) { return F[side].glow.indexOf(k) >= 0; },
     fact: function (F, k) { return F.p.glow.indexOf(k) >= 0 ? ['FELLS HIM', true] : ['HITS ' + R.Night.weight(F, 'p', k), false]; },
     told: function (r, F, head) {

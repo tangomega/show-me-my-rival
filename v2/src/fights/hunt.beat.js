@@ -42,7 +42,7 @@
     if (!st) st = R.Stage.create({
       sfx: function (n, q) { audio(function (A) { A.sfx(n, q); }); },
       getArena: function () { AR.y = 0; AR.h = E.H; return AR; },
-      getFloorY: function () { return Math.max(E.lay.floorY, E.H - 100); }
+      getFloorY: function () { return HS.floor || Math.max(E.lay.floorY, E.H - 100); }
     });
     return st;
   }
@@ -51,24 +51,31 @@
   // The stage's clock is the scene's own update, with the same dt and in the same order as in the first game
   // (coroutines first, then the scene), so every hit-stop and slow motion of a beating is what it was.
   function* show(sc, o, body) {
-    var E = R.Engine, s = stage(), was = { cover: sc.cover, hud: sc.hud, update: sc.update, picking: sc.picking, line: sc.line, shake: E.shake }, SH = { mag: 0, t: 0, dur: 1 }, warm = 8, T = { q: false, held: null, pin: false, skip: true, t0: 0, jump: false }, out, inked = false;
+    var E = R.Engine, s = stage(), was = { cover: sc.cover, hud: sc.hud, update: sc.update, picking: sc.picking, line: sc.line, shake: E.shake }, SH = { mag: 0, t: 0, dur: 1 }, S0 = sc.stage, HM = R.HuntMoves, own = !!(S0 && S0.st && HM && R.HuntPlace && o.own !== false), warm = own ? 0 : 8, T = { q: false, held: null, pin: false, skip: true, t0: 0, jump: false }, out, inked = false;
     HS.busy = true; HS.state = 'in';
     try {
       ACT.shed = SWAP.shed = sc.F && sc.F.swords !== undefined ? 6 - sc.F.swords : undefined;      // a fight that counts the swords in his back shows that many
-      s.setAct(8, o.swap ? SWAP : ACT); s.skip = false;
-      if (o.flip) { s.p.x = s.p.px = 130; s.r.x = s.r.px = 50; s.p.flip = true; s.r.flip = false; }
-      R.Hands7.bare(s, !!o.bare); R.Art.bareYou7 = !!o.bare;                              // bare hands: no sword in his hand (k8b) nor in yours
+      // The Hunt's own stages (own): the beating begins where the two of them stand, in the stage's own picture, and ends on the same two marks. Nothing black between.
+      if (own) {
+        HS.floor = sc.floors ? sc.floors[1] : 0; HS.st = s; HS.swap = !!o.swap; s.setAct(8, { souls: 40, k: 0.55, karma: HM.opts.karma, swap: !!o.swap }); [[s.p, o.swap ? S0.V : S0.P], [s.r, o.swap ? S0.P : S0.V]].forEach(function (q) { q[0].x = q[0].px = q[1].x; q[0].y = 0; q[0].flip = q[1].flip; }); s.cam.foc = S0.st.cam.foc; s.cam.hold = null; s.cam.zf = 0;
+        s.marks = { p: S0.mid + (o.swap ? 42 : -42), r: S0.mid + (o.swap ? -42 : 42), mid: S0.mid, land: function () { if (o.film !== undefined) R.HuntPlace.scar(o.film); } };
+      } else s.setAct(8, o.swap ? SWAP : ACT); s.skip = false;
+      if (o.flip && !own) { s.p.x = s.p.px = 130; s.r.x = s.r.px = 50; s.p.flip = true; s.r.flip = false; }
+      R.Hands7.bare(s, !!o.bare); if (o.bare && s.p.who === 'k8') { s.p.who = 'k8b'; s.kit.play(s.p, 'idle'); } R.Art.bareYou7 = !!o.bare;                              // bare hands: no sword in his hand (k8b) nor in yours
       sc.picking = false; sc.line = null; sc.hud = false; sc.taps = 0;
       // No black strips when the picture shakes: under it lies the frame before, a little larger. The engine's own shake
       // moves the whole screen and leaves its edges bare, so while a beating plays E.shake is taken here and the picture
       // is moved inside the screen instead, over the same underlay.
+      if (o.shed !== undefined) s.opts.shed = o.shed;
       sc.cover = function (g) {
-        if (warm > 0 || !inked) { g.fillStyle = '#000'; g.fillRect(0, 0, E.W, E.H); } else { try { g.drawImage(g.canvas, 0, 0, E.W, E.H, -6, -6, E.W + 12, E.H + 12); } catch (e) { g.fillStyle = '#000'; g.fillRect(0, 0, E.W, E.H); } }
+        if (o.shed !== undefined) R.Art.shed8 = o.shed;                                    // how many swords have left his back
+        if (own && !inked) { /* the page behind is painted whole at once */ } else if (warm > 0 || !inked) { g.fillStyle = '#000'; g.fillRect(0, 0, E.W, E.H); } else { try { g.drawImage(g.canvas, 0, 0, E.W, E.H, -6, -6, E.W + 12, E.H + 12); } catch (e) { g.fillStyle = '#000'; g.fillRect(0, 0, E.W, E.H); } }
         if (warm > 0) return;
         var k = SH.t > 0 ? Math.max(1, Math.round(SH.mag * SH.t / SH.dur)) : 0, dx = k ? ((Math.random() * (2 * k + 1)) | 0) - k : 0, dy = k ? ((Math.random() * (2 * k + 1)) | 0) - k : 0;
         if (SH.t > 0) SH.t -= 1 / 60;
-        g.save(); g.translate(dx, dy); try { s.draw(g); } finally { g.restore(); } inked = true;
-        if (o.hint && HS.state === 'on' && E.time - T.t0 < 3) { g.fillStyle = '#000'; g.fillRect(E.W - 66, E.H - 13, 66, 13); R.Font.draw(g, o.hint, E.W - 33, E.H - 10, 10, { align: 'center' }); }
+        g.save(); g.translate(dx, dy); try { s.draw(g); } finally { g.restore(); } inked = true; if (own && !s.wild) R.HuntPlace.front(g, 0, E.H);
+        if (o.hint && HS.state === 'on' && (!T.can || T.can())) {      // it stands there for as long as a tap does something
+          g.fillStyle = '#000'; g.fillRect(E.W - 66, E.H - 13, 66, 13); R.Font.draw(g, o.hint, E.W - 33, E.H - 10, 10, { align: 'center' }); }
       };
       E.shake = function (px, sec) { SH.mag = Math.min(6, px > 0 ? px : 0); SH.dur = SH.t = sec > 0 ? sec : 0; };
       sc.update = function (dt) {
@@ -82,7 +89,7 @@
       out = yield* body(s, T);
       return out;
     } finally {
-      HS.state = ''; HS.busy = false; R.Art.bareYou7 = false;
+      HS.state = ''; HS.busy = false; R.Art.bareYou7 = false; HS.floor = 0; HS.st = null; HS.swap = false; s.marks = null;
       pummel(false); E.timeScale = 1;
       try { if (s.huntEnd) s.huntEnd.clear(); s.skip = false; s.long = false; } catch (e) { /* the picture is given back all the same */ }
       audio(function (A) { if (A.place) A.place(null); });
@@ -121,8 +128,8 @@
   HS.beat = function* (sc, n, o) {
     o = o || {}; n = n | 0; if (n < 0 || n > 5) n = 0;
     var times = o.swap ? 1 : (shown[n] = (shown[n] || 0) + 1), flip = o.flip === undefined ? !!(o.short && times % 2 === 0) : !!o.flip;
-    var E = R.Engine, res = { braced: null, kicked: null, skipped: false, sec: 0 }, pin = !!o.pin && n > 3, ask = !!o.brace && !pin && !o.dead;
-    yield* show(sc, { bare: o.bare === undefined ? n > 3 : !!o.bare, flip: flip, swap: !!o.swap }, function* (s, T) {
+    var E = R.Engine, res = { braced: null, kicked: null, skipped: false, sec: 0 }, b, pin = !!o.pin && n > 3, ask = !!o.brace && !pin && !o.dead;
+    yield* show(sc, { bare: o.bare === undefined ? n > 3 : !!o.bare, flip: flip, swap: !!o.swap, shed: o.shed, film: n }, function* (s, T) {
       var t0 = E.time, b = null, was = HS.seen(n), ctl = { t: 0, jumped: false, until: o.until || 0 }, c = { m: o.m || 'S', dead: !!o.dead, short: !!o.short, pin: pin ? 1 : 0, hit: function () { if (E.buzz) E.buzz([30]); }, say: function () {} };
       if (ask) {
         res.braced = false;
@@ -139,7 +146,7 @@
         if (b && !b.past) return function () { return !!(b.winding || b.open || b.past); };
         return never;
       };
-      try { yield* drive(s, s.beat(n, c), ctl); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, beating ' + n + ': ' + (e && e.stack || e)); } finally { pummel(false); T.held = null; HS.brace = null; }
+      try { if (o.swap && s.marks && R.HuntChase && R.HuntChase.mine) yield* R.HuntChase.mine(s, n); yield* drive(s, s.beat(n, c), ctl); if (o.swap && s.marks && R.HuntChase && R.HuntChase.last7) yield* R.HuntChase.last7(s, n); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, beating ' + n + ': ' + (e && e.stack || e)); } finally { pummel(false); T.held = null; HS.brace = null; }
       res.skipped = !!ctl.jumped; res.sec = E.time - t0;
       if (!res.skipped && res.sec >= 3 && !o.swap) mark(n);
       if (pin && !o.dead) {                                                            // the ground counts: one press in time (never inside quick)
@@ -149,9 +156,12 @@
       }
       yield 0.1;
     });
+    if (o.swap && sc.stage && R.HuntMoves && R.HuntPlace) { b = sc.stage; R.HuntMoves.place(b); b.busy = true; b.V.down = true; b.kit.pose(b.V, 'slam', 4); b.kit.play(b.P, 'stand'); }      // he stays where you have put him until the next picture comes
     return res;
   };
 
+  HS.fell = function () { var s = R.Save && R.Save.data && R.Save.data.seen; return !!(s && (s['hunt.fallS'] || s['hunt.fallG'] || s['hunt.fallF'])); };
+  // The first of the three that is seen is played in full. After that each has a short form of its own (c.short, about 5 seconds): the blow, you leaving his hand, the end of it, what stays
   HS.fall = function* (sc, m, o) {
     m = m === 'G' || m === 'F' ? m : 'S'; o = o || {};
     // Bare hands: no sword is drawn in this stage, so his last blow is the count itself. Nobody is asked: ONE, TWO, THREE.
@@ -165,16 +175,19 @@
       return;
     }
     HS.fallBare = false;
-    // The first time in full. After that a tap goes to its last 4 seconds (its length is kept from the first time).
-    var seen = R.Save && R.Save.data && R.Save.data.seen, key = 'hunt.fall' + m, any = !!(seen && (seen['hunt.fallS'] || seen['hunt.fallG'] || seen['hunt.fallF'])), len = seen && +seen[key] || (any ? FALL[m] : 0), ctl = { t: 0, jumped: false };      // one fall watched in full: a tap goes to the last 4 seconds of any of the three
-    HS.fallLen = len;
-    yield* show(sc, { bare: false, hint: len > 5 ? 'TAP: SKIP' : '' }, function* (s, T) {
-      ctl.jump = function () { if (!T.jump) return null; T.jump = false; if (!(len > 5) || ctl.jumped || ctl.t >= len - 4) return null; return function (t) { return t >= len - 4; }; };
+    // The first time: after 6 seconds a tap ends it. Later: always.
+    var seen = R.Save && R.Save.data && R.Save.data.seen, again = HS.fell(), cutOff = false, ctl = { t: 0, jumped: false };
+    HS.fallLen = again ? 5 : FALL[m];
+    yield* show(sc, { bare: false, hint: 'TAP: SKIP' }, function* (s, T) {
+      T.can = function () { return again ? true : ctl.t > 6; };
+      ctl.jump = function (t) {
+        var tap = T.jump; T.jump = false; if (!tap || !T.can()) return null; cutOff = true; return never;
+      };
       pummel(true);
-      try { yield* drive(s, s.huntEnd.fall({ m: m, dead: true, pin: 0, hit: function () {}, say: function () {} }), ctl); } finally { pummel(false); }
-      if (seen && !ctl.jumped && ctl.t > 5) { seen[key] = Math.round(ctl.t * 10) / 10; keep(); }
-      HS.fallSec = ctl.t; HS.fallJumped = ctl.jumped;
-      yield 0.6;
+      try { yield* drive(s, s.huntEnd.fall({ m: m, short: again, dead: true, pin: 0, hit: function () {}, say: function () {} }), ctl); } finally { pummel(false); }
+      if (seen && !again && ctl.t > 5) { seen['hunt.fall' + m] = Math.round(ctl.t * 10) / 10; keep(); }
+      HS.fallSec = ctl.t; HS.fallJumped = cutOff;
+      if (!cutOff || !again) yield 0.4;
     });
   };
 
