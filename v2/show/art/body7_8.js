@@ -35,7 +35,7 @@
     bar(x - dx * a, y - dy * a, x, y, M.round(D) + w, WHITE); bar(x + dx, y + dy, x + dx * 8.6, y + dy * 8.6, t, c); bar(x - dy * q, y + dx * q, x + dy * q, y - dx * q, t, c);
   }
   // when he holds the blade out behind him (F), the fan stands higher and the sash falls lower: nothing lies on the steel
-  var PUT = new Float32Array(30), LOW = { launch: 1, tumble: 1, rise: 1, slam: 1, death: 0 };
+  var PUT = new Float32Array(30), LOW = { launch: 1, tumble: 1, rise: 1, slam: 1, w2_pinned: 1, w2_hand: 1, w2_kick: 1, slide: 1, death: 0 };
   function six(K) {
     var i, q, a, dx, dy, U = K.U, F = K.F, m = M.max(-1, M.min(1, K.cos * 1.7)), sg = m < 0 ? -1 : 1, x, y, r, n = 0, o, base = R.Art.shed8, gone = base + (K.u[0] > 5.9 ? 6 : K.u[0]) / 6 * (6 - base); FAN.n = 0;
     loose(K); if (K.clip === 'death') R.Art.gone8 = M.max(base, M.floor(gone + 0.02)); if (R.Art.last8 && K.clip !== 'death' || gone > 5.98) return;
