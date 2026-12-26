@@ -135,6 +135,14 @@
   K.round = function (g, c, x, y, r) { if (r < 13) return false; var k = c === P.night[0] ? 'ink' : c === P.cloth[4] ? 'red' : c === P.bone[4] || c === P.bone[5] ? 'bone' : null; if (!k) return false; K.sun(g, x, y, r, k); return true; };
   // A picture that is made of these sheets has its strokes already: the brush of the lens goes over it only lightly, so that the two bodies stay whole
   var mine = false, hand = R.Lens7 && R.Lens7.hand; if (R.Lens7) R.Lens7.hand = function (q, v) { if (hand) hand(q, v); if (mine && q.brush) q.brush = 0.22; mine = false; };
+  // a piece of a page in a frame of its own. ox, oy: which piece
+  K.patch = function (g, n, x, y, w, hh, ox, oy) { var s = sheet(n), c = dim(g, s.get(0)), sx = M.round(md(ox || 0, M.max(1, s.w - w))), sy = M.round(md(oy || 0, M.max(1, s.h - hh))); w = M.min(M.round(w), s.w); hh = M.min(M.round(hh), s.h); if (w > 0 && hh > 0) { mine = true; g.drawImage(c, sx, sy, w, hh, M.round(x), M.round(y), w, hh); } };
+  // a puff of dust, torn. light: 0 soot, 1 stone, 2 bone
+  var PUFF = {}; K.puff = function (g, i, x, y, r, light) {
+    r = r < 5 ? 4 : r < 8 ? 7 : r < 13 ? 11 : r < 20 ? 17 : r < 29 ? 25 : 34; light = light || 0; i = i % 3; var k = r * 9 + i * 3 + light, c = PUFF[k], w = r * 2 + 6;
+    if (!c) c = PUFF[k] = S.from(w, w, function (X, Y) { var dx = X - w / 2, dy = (Y - w / 2) * 1.25, a = M.atan2(dy, dx), d = M.sqrt(dx * dx + dy * dy), q = r * (0.62 + 0.5 * big((M.cos(a) + 2) * 4, (M.sin(a) + 2) * 4 + i * 9, 1.3, 59)) + (fl(X + i * 30, Y) - 0.5) * 3, s = st(X + i * 20, Y), l = dx + dy < -r * 0.25; if (d > q || s > 0.93 && d > q * 0.6) return -1; return light === 2 ? (l ? 6 : s > 0.5 ? 5 : 4) : light ? (l ? 4 : s > 0.5 ? 3 : 2) : l && d > q - 3 ? 3 : s > 0.8 ? 2 : s > 0.5 ? 1 : 0; }).get(0);
+    g.drawImage(c, M.round(x - w / 2), M.round(y - w / 2));
+  };
   // broken pieces
   var BIT = []; K.chunk = function (g, i, x, y, light) {
     i = (i % 12) + (light ? 12 : 0); var c = BIT[i], w, k = i % 12; if (!c) { w = 5 + k * 2; c = BIT[i] = S.from(w, w, function (X, Y) { var a = M.atan2(Y - w / 2, X - w / 2), r = M.hypot(X - w / 2 + 0.5, Y - w / 2 + 0.5), q = w * (0.28 + 0.24 * G.h(M.floor(a * 1.4 + 9), k, 58)); return r > q ? -1 : light ? (X + Y < w * 0.8 ? 6 : 4) : X + Y < w * 0.75 && r > q - 2 ? 4 : st(X + k * 9, Y) > 0.8 ? 2 : 0; }).get(0); }

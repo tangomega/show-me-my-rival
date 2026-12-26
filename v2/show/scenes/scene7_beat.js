@@ -339,21 +339,26 @@
       function lean(i) { var o = T[i], t = o.t - 0.2; if (o === LAST || t < 0) return 0; return M.min(1.5, 3.4 * t * t, 0.24 + 1.25 * lean(i + 1)); }      // each rests on the next, until that one gives
       // rows and rows of windows between two heights. at(v, u): where it is
       function lights(g, o, u0, u1, at) { var q = 1, u, v, p, k = o.i * 97; while (q * 22 * Z < 6) q *= 2; for (u = M.ceil(u0 / 22 / q) * 22 * q + 5; u + 10 * q < u1; u += 22 * q) for (v = 8 * q; v + 6 * q < o.w; v += 15 * q) { if (noise(k + u * 1.7 + v * 5.3) < 0.42) continue; p = at(v, u); if (p[0] > -20 && p[0] < 200 && p[1] > -20 && p[1] < H + 20) box(g, WHITE, p[0], p[1] - 10 * q * Z, M.max(1, 6 * q * Z), M.max(1, 10 * q * Z)); } }
+      // the side of a house: soot with strokes in it, a bone edge where the light comes from, and now and then a pipe or a ladder of bricks
+      function wall(g, o, x, y, w, h) {
+        var i, q, n = M.min(26, M.ceil(h / 9)), y0 = M.max(-6, y), h0 = M.min(H + 6, y + h) - y0; if (h0 < 1) return; box(g, G3, x, y0, M.max(1, 2.4 * Z), h0); box(g, G1, x + w * 0.62, y0, w * 0.38, h0); box(g, G2, x + w - M.max(0.5, Z), y0, M.max(0.5, Z), h0); if (w < 9) return;
+        for (i = 0; i < n; i++) { q = noise(o.i * 31 + i); box(g, q > 0.75 ? G2 : Q.steel[1], x + w * (0.06 + 0.8 * noise(o.i * 17 + i * 3)), y + h * ((i + q) / n), w * (0.05 + 0.14 * q), M.max(0.5, Z * 0.8)); } box(g, INK, x + w * 0.62, y0, M.max(0.5, Z), h0);
+      }
       function tower(g, o) {
         var k = road(o.x + o.w / 2) - 6, x = X(o.x), w = o.w * Z, l, i, cs, sn; function up(v, u) { return [x + v * Z, Y(u)]; }
         if (o === LAST) for (i = 0; i < 6; i++) box(g, INK, x + (6 + i * 10) * Z, Y(o.h + 26 * (i + 1)), w - (12 + i * 20) * Z, 27 * Z);
-        if (o.t < 0) { if (x < 200 && x + w > -20) { box(g, INK, x, Y(o.h), w, o.h * Z); lights(g, o, 0, o.h, up); } return; }
-        box(g, INK, x, Y(k), w, k * Z); lights(g, o, 0, k - 8, up); for (i = 0; i < 7; i++) box(g, INK, x + i * w / 7, Y(k + noise(i + o.i * 7) * 15), w / 7, 16 * Z);
+        if (o.t < 0) { if (x < 200 && x + w > -20) { box(g, INK, x, Y(o.h), w, o.h * Z); if (SH) wall(g, o, x, Y(o.h), w, o.h * Z); lights(g, o, 0, o.h, up); } return; }
+        box(g, INK, x, Y(k), w, k * Z); if (SH) wall(g, o, x, Y(k), w, k * Z); lights(g, o, 0, k - 8, up); for (i = 0; i < 7; i++) box(g, INK, x + i * w / 7, Y(k + noise(i + o.i * 7) * 15), w / 7, 16 * Z);
         l = lean(o.i); cs = M.cos(l); sn = M.sin(l); k += 52;
         function tip(v, u) { v -= o.w; u -= k; return [x + w + (v * cs + u * sn) * Z, Y(k) - (u * cs - v * sn) * Z]; }
         var q = [tip(0, k), tip(0, o.h), tip(o.w, o.h), tip(o.w, k)]; plank(g, INK, [].concat.apply([], q)); lights(g, o, k + 6, o.h, tip); for (i = 0; i < 7; i++) { q = tip(i * o.w / 7, k); box(g, INK, q[0], q[1] - 3, w / 7 + 1, noise(i + o.i * 5) * 14 * Z + 3); }
-        if (l > 0.05) for (i = 0; i < 9; i++) box(g, i % 3 ? INK : G3, x + w * noise(i) * 1.3, Y(k * noise(i + o.i) * M.max(0, 1 - o.t)), 3 + 14 * Z * noise(i + 5), 3 + 10 * Z * noise(i + 8));
+        if (l > 0.05) for (i = 0; i < 9; i++) { if (SH) { SH.chunk(g, (i + (Z < 0.4 ? 0 : 4)) % 12, x + w * noise(i) * 1.3, Y(k * noise(i + o.i) * M.max(0, 1 - o.t)), i % 4 === 0); if (i % 2) SH.puff(g, i, x + w * noise(i + 3) * 1.2, Y(k * 0.9 * noise(i + o.i + 5)), 8 + 24 * Z * noise(i), i % 3); } else box(g, i % 3 ? INK : G3, x + w * noise(i) * 1.3, Y(k * noise(i + o.i) * M.max(0, 1 - o.t)), 3 + 14 * Z * noise(i + 5), 3 + 10 * Z * noise(i + 8)); }
       }
       function town(g) {
-        var i, x, y; box(g, WHITE, 0, 0, 180, H); disc(g, RED, 128, H * 0.2, 34, H);
-        for (i = 0; i < 16; i++) { x = ((i * 29 - ex * 0.05 * (0.4 + Z)) % 400 + 400) % 400 - 60; y = 30 + noise(i + 60) * 90 * (0.5 + Z * 0.5); box(g, G3, x, M.min(by, H) - y, 20, y); }
-        if (fast) for (i = 0; i < 22; i++) { x = ((noise(i) * 460 - yx * (0.9 + noise(i + 3) * 0.5)) % 460 + 460) % 460 - 140; box(g, i % 4 ? G3 : INK, x, noise(i + 50) * H, 50 + noise(i + 8) * 90, i % 4 ? 1 : 2); }
-        if (by < H) { box(g, PAPER, 0, by, 180, H - by); box(g, INK, 0, by, 180, 3); for (i = 0; i < 9; i++) box(g, i % 3 ? G3 : INK, ((noise(i + 60) * 340 - yx * Z) % 340 + 340) % 340 - 80, by + 9 + i * i * 1.2, 60, 1 + i / 4); }
+        var i, x, y; if (SH) { SH.page(g, 'day'); SH.tile(g, 'smoke', yx * 0.05, 40); disc(g, RED, 128, H * 0.2, 34, H); SH.strip(g, 'far', yx * 0.1, by + 4); SH.strip(g, 'far', yx * 0.16 + 170, by + 26); if (Z > 0.5) SH.strip(g, 'town', yx * 0.4, by + 2); if (fast) SH.tile(g, 'streak', yx * 1.1, 0); } else { box(g, WHITE, 0, 0, 180, H); disc(g, RED, 128, H * 0.2, 34, H); }
+        if (!SH) for (i = 0; i < 16; i++) { x = ((i * 29 - ex * 0.05 * (0.4 + Z)) % 400 + 400) % 400 - 60; y = 30 + noise(i + 60) * 90 * (0.5 + Z * 0.5); box(g, G3, x, M.min(by, H) - y, 20, y); }
+        if (fast && !SH) for (i = 0; i < 22; i++) { x = ((noise(i) * 460 - yx * (0.9 + noise(i + 3) * 0.5)) % 460 + 460) % 460 - 140; box(g, i % 4 ? G3 : INK, x, noise(i + 50) * H, 50 + noise(i + 8) * 90, i % 4 ? 1 : 2); }
+        if (by < H && SH) SH.strip(g, 'ground', yx * Z, by); else if (by < H) { box(g, PAPER, 0, by, 180, H - by); box(g, INK, 0, by, 180, 3); for (i = 0; i < 9; i++) box(g, i % 3 ? G3 : INK, ((noise(i + 60) * 340 - yx * Z) % 340 + 340) % 340 - 80, by + 9 + i * i * 1.2, 60, 1 + i / 4); }
         for (i = 0; i < T.length; i++) tower(g, T[i]);
         for (x = M.max(-60, ex - 100 / Z), y = 9 / Z; x < yx; x += y) { i = M.min(yx, x + y); bar(g, RED, X(x), Y(road(x) + 16), X(i), Y(road(i) + 16), M.max(3, 13 * Z)); } for (x = M.max(-60, ex - 100 / Z); x < yx; x += y) { i = M.min(yx, x + y); bar(g, WHITE, X(x), Y(road(x) + 16), X(i), Y(road(i) + 16), M.max(1, 4 * Z)); }
         if (wait) box(g, RED, X(LAST.x + 70), Y(road(LAST.x) + 50), 7, 10);      // somebody has come in before you
@@ -369,7 +374,7 @@
       yield* run(s ? 0.1 : 0.3, function (u) { a = -u * 0.14; }); sfx('whoosh_f', 0.5, 1); K.pose(V, 'straight', 2); yield* run(0.13, function (u) { a = K.eOut(u); });
       // 2. the body: it lands, and behind you there is a wall
       K.pose(P, 'gutted', 1); a = 0;
-      shot(function (g) { var i, k; Z = 1.9; ex = 0; by = H * 0.78; box(g, WHITE, 0, 0, 180, H); disc(g, RED, 40, H * 0.2, 34, H); box(g, PAPER, 0, by, 180, H); box(g, INK, 0, by, 180, 3); tower(g, { i: 0, x: 26, w: 130, h: 700, t: -1 }); for (i = 0; i < 9; i++) { k = (i - 4) * 0.33; bar(g, i & 1 ? WHITE : RED, 140, by - 60, 140 + M.cos(k) * 90 * a, by - 60 + M.sin(k) * 120 * a, 2); } cut(g, P, 118 + a * 8, by, 1.9, null, WHITE, 0, true); cut(g, V, 30 + a * 5, by, 1.9, null, WHITE, 0, false); });
+      shot(function (g) { var i, k; Z = 1.9; ex = 0; by = H * 0.78; box(g, WHITE, 0, 0, 180, H); disc(g, RED, 40, H * 0.2, 34, H); if (SH) SH.strip(g, 'far', 0, by + 3); box(g, PAPER, 0, by, 180, H); box(g, INK, 0, by, 180, 3); tower(g, { i: 0, x: 26, w: 130, h: 700, t: -1 }); if (SH) SH.spark(g, 128, by - 58, 70 + 60 * a, 1); for (i = 0; i < 9; i++) { k = (i - 4) * 0.33; bar(g, i & 1 ? WHITE : RED, 140, by - 60, 140 + M.cos(k) * 90 * a, by - 60 + M.sin(k) * 120 * a, 2); } cut(g, P, 118 + a * 8, by, 1.9, null, WHITE, 0, true); cut(g, V, 30 + a * 5, by, 1.9, null, WHITE, 0, false); });
       sh = 15; pop(112, H * 0.78 - 58, 80, RED); sfx('final_blow', 0.7, 1); sfx('hit', 0.5, 1); K.hold(s ? 0.08 : 0.16); yield* run(s ? 0.06 : 0.16, function (u) { a = u; });
 
       // 3. through it, and the next, and the next; and the picture draws back, in one breath, until it has all of them
@@ -380,10 +385,12 @@
         // 4. He is running down what falls. It does not fall fast enough
         var off = 0, sl = 0.62, hop = 0, px = 215, py = 0; K.play(V, 'sprint'); V.trail = 0; sfx('dash', 0.5, 1);
         shot(function (g) {
-          var i, k, x, u, v, y0 = H * 0.6, t = M.tan(sl), cs = M.cos(sl), sn = M.sin(sl), q; box(g, PAPER, 0, 0, 180, H); disc(g, RED, 60, H * 0.22, 46, H);
-          for (i = 0; i < 26; i++) { x = ((noise(i) * 460 - off * (0.8 + noise(i + 3))) % 460 + 460) % 460 - 140; box(g, i % 4 ? G3 : INK, x, noise(i + 50) * H, 60 + noise(i + 8) * 90, i % 4 ? 1 : 2); }
+          var i, k, x, u, v, y0 = H * 0.6, t = M.tan(sl), cs = M.cos(sl), sn = M.sin(sl), q; if (SH) { SH.page(g, 'noon'); disc(g, RED, 60, H * 0.22, 46, H); SH.tile(g, 'smoke', off * 0.2, 20); SH.strip(g, 'far', off * 0.3, H * 0.62); SH.strip(g, 'town', off * 0.5, H * 0.75); SH.tile(g, 'streak', off * 1.6, 50); } else { box(g, PAPER, 0, 0, 180, H); disc(g, RED, 60, H * 0.22, 46, H); }
+          if (!SH) for (i = 0; i < 26; i++) { x = ((noise(i) * 460 - off * (0.8 + noise(i + 3))) % 460 + 460) % 460 - 140; box(g, i % 4 ? G3 : INK, x, noise(i + 50) * H, 60 + noise(i + 8) * 90, i % 4 ? 1 : 2); }
           bar(g, RED, 190, py - 8, px, py, 9); bar(g, WHITE, 190, py - 7, px, py, 3); cut(g, P, px, py + 24, 1.3, null, WHITE, -off * 0.02, true);
           for (x = 0; x < 180; x += 2) { u = ((off + (x - 90) / cs) % 420 + 420) % 420; if (u > 352) continue; box(g, INK, x, y0 - (x - 90) * t - (u > 330 ? noise(M.floor(u / 5)) * 16 : 0), 2, H); }
+          if (SH) for (x = 0; x < 180; x += 2) { u = ((off + (x - 90) / cs) % 420 + 420) % 420; if (u > 330) continue; u = y0 - (x - 90) * t; box(g, WHITE, x, u, 2, 2); box(g, G2, x, u + 3 + noise(M.floor((off + x) / 9)) * 3, 2, 1); }
+          if (SH) for (i = 0; i < 12; i++) { u = ((noise(i) * 400 - off) % 400 + 400) % 400 - 200; SH.chunk(g, i, 90 + u * cs, y0 - u * sn - 6 - noise(i + 4) * 40, i % 4 === 0); }
           for (k = M.floor((off - 300) / 34); k < (off + 300) / 34; k++) { u = k * 34; if (((u % 420) + 420) % 420 > 318) continue; u -= off; for (v = 0; v < 6; v++) if (noise(k * 13 + v * 5) > 0.4) { q = function (a, b) { return [90 + (u + a) * cs + (v * 26 + 12 + b) * sn, y0 - (u + a) * sn + (v * 26 + 12 + b) * cs]; }; plank(g, WHITE, q(0, 0).concat(q(17, 0), q(17, 11), q(0, 11))); } }
           for (i = 0; i < 4; i++) bar(g, i & 1 ? INK : RED, -6, y0 + (96 - 6) * t - 20 - i * 14, 74, y0 + 16 * t - 22 - hop - i * 13, i & 1 ? 1 : 2);
           cut(g, V, 90, y0 - hop + 2, 2.1, null, WHITE, -sl * 0.75, false);
@@ -395,14 +402,14 @@
       } else yx = LAST.x;
       // 6. close, and from below: he is there, he has turned round, and his hand is already on its way
       K.pose(V, 'uppercut', 1); a = 0; sfx('hunt_heart', 0.7, 1, { rate: 0 });
-      if (!s) { shot(function (g) { box(g, INK, 0, 0, 180, H); for (var i = 0; i < 8; i++) box(g, WHITE, i % 4 * 52 - 20 + a * 8, i < 4 ? 14 : 84, 34, 52); cut(g, V, 112 - a * 12, H * 0.45 + 170 - a * 26, 4.8, null, RED, 0, true); }); yield* run(0.24, function (u) { a = u; if (u > 0.75) K.pose(V, 'uppercut', 2); }); }
+      if (!s) { shot(function (g) { box(g, INK, 0, 0, 180, H); for (var i = 0; i < 8; i++) if (SH) { SH.patch(g, 'day', i % 4 * 52 - 20 + a * 8, i < 4 ? 14 : 84, 34, 52, i * 20, 90 + i * 17); box(g, INK, i % 4 * 52 - 4 + a * 8, i < 4 ? 14 : 84, 2, 52); } else box(g, WHITE, i % 4 * 52 - 20 + a * 8, i < 4 ? 14 : 84, 34, 52); cut(g, V, 112 - a * 12, H * 0.45 + 170 - a * 26, 4.8, null, RED, 0, true); }); yield* run(0.24, function (u) { a = u; if (u > 0.75) K.pose(V, 'uppercut', 2); }); }
 
       // 7. up. A house cut open from top to bottom, and in every storey somebody lived
       var FH = 58, NF = 30, y = 0, eye = 0, z = 1.6, hit = 0, seen = 0, B = [];
       function room(g, k, y0) {                  // y0: its floor
         var h = FH * z, l = 90 - 58 * z, W = 116 * z, on = k % 3 !== 1, bg = on ? PAPER : INK, c = on ? INK : PAPER, q = noise(k + 6) > 0.5 ? 1 : -1, i;
         function b(col, x, y, w, h) { box(g, col, 90 + (q > 0 ? x : -x - w) * z, y0 - (y + h) * z, w * z, h * z); }
-        box(g, INK, l - 4, y0 - h, W + 8, h + 1); box(g, bg, l, y0 - h + 3 * z, W, h - 3 * z); b(c, 8 - 58, 26, 10, 16); b(bg, 10 - 58, 28, 6, 12);
+        box(g, INK, l - 4, y0 - h, W + 8, h + 1); if (SH && on) SH.patch(g, k & 1 ? 'day' : 'noon', l, y0 - h + 3 * z, W, h - 3 * z, k * 23, k * 41); else if (SH) SH.patch(g, 'pit', l, y0 - h + 3 * z, W, h - 3 * z, k * 23, 60 + k * 41); else box(g, bg, l, y0 - h + 3 * z, W, h - 3 * z); b(c, 8 - 58, 26, 10, 16); b(bg, 10 - 58, 28, 6, 12);
         i = k % 8; if (i === 0) { b(c, 18, 0, 38, 9); b(c, 52, 0, 4, 20); b(c, 44, 9, 8, 5); b(RED, 20, 9, 22, 4); }      // a bed, and who is in it
         if (i === 1) { b(c, 22, 14, 30, 3); b(c, 25, 0, 2, 14); b(c, 47, 0, 2, 14); b(c, 36, 34, 1, 24); b(WHITE, 31, 30, 11, 5); }      // a table under a lamp
         if (i === 2) { b(c, 24, 0, 30, 28); b(bg, 24, 12, 26, 2); b(c, 18, 11, 8, 3); b(c, 10, 0, 6, 9); }      // a piano
@@ -411,10 +418,10 @@
         if (i === 5) { b(c, 22, 3, 32, 13); b(bg, 25, 12, 26, 4); b(c, 50, 16, 2, 14); b(c, 44, 28, 8, 2); }
         if (i === 6) { b(c, 38, 0, 3, 20); b(c, 30, 18, 19, 10); b(c, 34, 26, 11, 10); b(c, 18, 0, 6, 12); }
         if (i === 7) { b(c, 40, 0, 8, 16); b(c, 41, 16, 6, 7); b(c, 34, 8, 8, 3); b(c, 46, 0, 3, 24); }      // one who sits, and has not heard it
-        i = B[k]; if (i === undefined) box(g, on ? INK : PAPER, l, y0 - h, W, 3 * z); else { box(g, on ? INK : PAPER, l, y0 - h, (40 - 6 * noise(k)) * z, 3 * z); box(g, on ? INK : PAPER, 90 + 20 * z, y0 - h, 38 * z, 3 * z); if (i < 0.5) for (j = 0; j < 8; j++) box(g, j % 3 ? RED : c, 90 + (noise(j + k) - 0.5) * (34 + i * 210) * z, y0 - h - (noise(j + 4) * 200 * i - 420 * i * i) * z, 3 + noise(j) * 7, 3 + noise(j + 2) * 6); }
+        i = B[k]; if (i === undefined) box(g, on ? INK : PAPER, l, y0 - h, W, 3 * z); else { box(g, on ? INK : PAPER, l, y0 - h, (40 - 6 * noise(k)) * z, 3 * z); box(g, on ? INK : PAPER, 90 + 20 * z, y0 - h, 38 * z, 3 * z); if (i < 0.5) for (j = 0; j < 8; j++) if (SH) SH.chunk(g, j + 2, 90 + (noise(j + k) - 0.5) * (34 + i * 210) * z, y0 - h - (noise(j + 4) * 200 * i - 420 * i * i) * z, j % 3 === 0); else box(g, j % 3 ? RED : c, 90 + (noise(j + k) - 0.5) * (34 + i * 210) * z, y0 - h - (noise(j + 4) * 200 * i - 420 * i * i) * z, 3 + noise(j) * 7, 3 + noise(j + 2) * 6); }
       }
       function house7(g) {
-        var k, y0, i, base = H * mix(0.84, 0.62, M.min(1, eye / 200)); box(g, WHITE, 0, 0, 180, H); disc(g, RED, 150, H * 0.3 + eye * 0.01, 30, H); for (i = 0; i < 14; i++) box(g, i % 4 ? G3 : INK, i & 1 ? 0 : 150, ((noise(i) * 500 + eye * 1.3) % 500) - 60, 30, i % 4 ? 2 : 5);
+        var k, y0, i, base = H * mix(0.84, 0.62, M.min(1, eye / 200)); box(g, WHITE, 0, 0, 180, H); if (SH) { SH.tile(g, 'smoke', 20, -eye * 0.3); SH.sun(g, 158, H * 0.3 + eye * 0.01, 30, 'red'); SH.strip(g, 'far', 60, base + eye * 0.5 + 3); SH.tile(g, 'rain', 0, -eye * 1.6); } else disc(g, RED, 150, H * 0.3 + eye * 0.01, 30, H); if (!SH) for (i = 0; i < 14; i++) box(g, i % 4 ? G3 : INK, i & 1 ? 0 : 150, ((noise(i) * 500 + eye * 1.3) % 500) - 60, 30, i % 4 ? 2 : 5);
         for (k = M.max(0, M.floor((eye - 140 / z) / FH) - 1); k < NF; k++) { y0 = base - (k * FH - eye) * z; if (y0 < -4) break; if (y0 - FH * z < H) room(g, k, y0); }
         y0 = base + eye * z; if (y0 < H) { box(g, INK, 0, y0, 180, 4); box(g, PAPER, 0, y0 + 4, 180, H); }
         k = base - (NF * FH - eye) * z; if (k > -20) for (i = 0; i < 5; i++) box(g, INK, 90 - (60 - i * 11) * z, k - (i + 1) * 9 * z, (120 - i * 22) * z, 9 * z + 1);
@@ -427,30 +434,32 @@
       // 8. out of the roof. From above: the city is a coin, somebody has dropped it, and you are what goes up
       K.play(P, 'undone'); a = 0; w = 0; sfx('glass_storm', 0.5, 1); sfx('gust', 0.7, 1);
       function coin(g) {
-        var r = 14 + 130 * M.pow(1 - a, 3), cy = H * 0.66, i, j, k, q, py = mix(cy, H * 0.36, K.eOut(a)); box(g, WHITE, 0, 0, 180, H); disc(g, INK, 90, cy, r + 2, H); disc(g, PAPER, 90, cy, r, H);
+        var r = 14 + 130 * M.pow(1 - a, 3), cy = H * 0.66, i, j, k, q, py = mix(cy, H * 0.36, K.eOut(a)); if (SH) { SH.page(g, 'high'); SH.tile(g, 'smoke', 100, 60 + a * 40); disc(g, INK, 90, cy, r + 9 - a * 5, H); } else box(g, WHITE, 0, 0, 180, H); disc(g, INK, 90, cy, r + 2, H); disc(g, PAPER, 90, cy, r, H);
         for (i = -7; i < 7; i++) for (j = -7; j < 7; j++) if (M.hypot(i + 0.5, j + 0.5) < 6.8) { k = r / 7; q = noise(i * 9 + j); box(g, q > 0.12 ? INK : RED, 90 + i * k, cy + j * k, k * (0.5 + q * 0.4), k * (0.5 + noise(i + j * 7) * 0.4)); }
-        for (i = 0; i < 15; i++) { q = i * 2.4; k = (r + 10 + noise(i) * 40) * (1 + a * 0.3); j = 24 + noise(i + 9) * 34; box(g, i % 3 ? G3 : INK, 90 + M.cos(q) * k - j / 2, cy + M.sin(q) * k, j, 4); box(g, i % 3 ? G3 : INK, 90 + M.cos(q) * k - j / 4, cy + M.sin(q) * k - 4, j / 2, 4); }
+        if (SH) for (i = 0; i < 15; i++) { q = i * 2.4; k = (r + 10 + noise(i) * 60) * (1 + a * 0.3); SH.puff(g, i, 90 + M.cos(q) * k, cy + M.sin(q) * k, 9 + noise(i + 9) * 22, i % 3); }
+        else for (i = 0; i < 15; i++) { q = i * 2.4; k = (r + 10 + noise(i) * 40) * (1 + a * 0.3); j = 24 + noise(i + 9) * 34; box(g, i % 3 ? G3 : INK, 90 + M.cos(q) * k - j / 2, cy + M.sin(q) * k, j, 4); box(g, i % 3 ? G3 : INK, 90 + M.cos(q) * k - j / 4, cy + M.sin(q) * k - 4, j / 2, 4); }
         for (i = 0; i < 12; i++) bar(g, RED, mix(90, 84, i / 12), mix(cy, py, i / 12), mix(90, 84, (i + 1) / 12), mix(cy, py, (i + 1) / 12), 1 + i * 0.7); cut(g, P, 84, py + 30 * a, 0.4 + 1.5 * a, null, WHITE, -1.2 + a * 1.6, true);
         if (w) for (i = 0; i < 40; i++) box(g, INK, i * 4.5, 0, 5, w * (H * 0.46 + noise(i) * 50));      // a shadow: from above, where nobody can be
       }
       shot(coin); yield* run(s ? 0.24 : 0.7, function (u) { a = u; }); sfx('hunt_silence', 1, 1); K.play(P, 'float'); if (!s) yield* run(0.2, function (u) { w = u; });
       // 9. he can be. Both hands, one fist
       K.pose(V, 'axe', 1); a = 0;
-      shot(function (g) { box(g, INK, 0, 0, 180, H); disc(g, WHITE, 90, H * 0.36, 70 + a * 14, H); for (var i = 0; i < 16; i++) box(g, i % 4 ? G1 : RED, noise(i) * 220 - 40, (noise(i + 5) * H + a * 200) % H, 40, 2); cut(g, V, 104, H * 0.62 + 130 + a * 24, 3.7 + a * 0.5, null, RED, 0, false); });
+      shot(function (g) { box(g, INK, 0, 0, 180, H); if (SH) { SH.page(g, 'space'); SH.orb(g, 'moon', 90, H * 0.36, 76); SH.tile(g, 'rain', 0, -a * 200); } else disc(g, WHITE, 90, H * 0.36, 70 + a * 14, H); if (!SH) for (var i = 0; i < 16; i++) box(g, i % 4 ? G1 : RED, noise(i) * 220 - 40, (noise(i + 5) * H + a * 200) % H, 40, 2); cut(g, V, 104, H * 0.62 + 130 + a * 24, 3.7 + a * 0.5, null, RED, 0, false); });
       yield* run(s ? 0.12 : 0.42, function (u) { a = u; });
       // the one drawing of it. gd: with your arm before it, and so it is white
-      var gd = yield* brace(c); K.pose(V, 'axe', 2); if (!gd) K.pose(P, 'bentback', 2); shot(function (g) { var i, q; box(g, gd ? WHITE : RED, 0, 0, 180, H); for (i = 0; i < 26; i++) { q = i * PI / 13 + noise(i) * 0.1; bar(g, i % 3 ? INK : WHITE, 112 + M.cos(q) * (74 + noise(i + 4) * 30), H * 0.52 + M.sin(q) * (74 + noise(i + 4) * 30), 112 + M.cos(q) * 260, H * 0.52 + M.sin(q) * 260, 1 + i % 4); } cut(g, P, 126, H * 0.68, 2.2, gd ? null : WHITE, INK, gd ? 0 : 0.5, true); cut(g, V, 58, H * 0.6, 2.4, INK, WHITE, 0.15, false); });
+      var gd = yield* brace(c); K.pose(V, 'axe', 2); if (!gd) K.pose(P, 'bentback', 2); shot(function (g) { var i, q; if (SH) SH.burst(g, 112, H * 0.52, gd ? 0 : 1, 2); else box(g, gd ? WHITE : RED, 0, 0, 180, H); if (!SH) for (i = 0; i < 26; i++) { q = i * PI / 13 + noise(i) * 0.1; bar(g, i % 3 ? INK : WHITE, 112 + M.cos(q) * (74 + noise(i + 4) * 30), H * 0.52 + M.sin(q) * (74 + noise(i + 4) * 30), 112 + M.cos(q) * 260, H * 0.52 + M.sin(q) * 260, 1 + i % 4); } cut(g, P, 126, H * 0.68, 2.2, gd ? null : WHITE, INK, gd ? 0 : 0.5, true); cut(g, V, 58, H * 0.6, 2.4, INK, WHITE, 0.15, false); });
       if (gd) { yield* ring(112, H * 0.52, 1); V.who = who; yield* back('drop', s, 0, 1); return; }
       sh = 16; sfx('final_blow', 0.5, 1); sfx('thunder', 0.5, 1); K.hold(s ? 0.16 : 0.26); yield* run(0.05);
 
       // 10. down. The tower opens like wood
       var dn = 0, out = 0, bw = 34; K.play(P, 'undone'); K.play(V, 'aerial', 0.1, 3, 3);
       shot(function (g) {
-        var b = M.round(H * 0.86), th = b - 34, i, q, k, y, sf, t = mix(-6, th, dn), hw; box(g, WHITE, 0, 0, 180, H); disc(g, RED, 38, H * 0.2, 24, H);
+        var b = M.round(H * 0.86), th = b - 34, i, q, k, y, sf, t = mix(-6, th, dn), hw; box(g, WHITE, 0, 0, 180, H); disc(g, RED, 38, H * 0.2, 24, H); if (SH) { SH.strip(g, 'far', 30, b + 2); SH.strip(g, 'town', 200, b + 2); }
         for (i = 0; i < 15; i++) { k = 12 + noise(i + 2) * 34; if (i > 4 && i < 10) k *= 0.4; q = noise(i + 20) * 14 - 7; plank(g, i % 3 ? INK : G2, [i * 13 - 7, b, i * 13 - 7 + q, b - k, i * 13 + 5 + q, b - k * 0.75, i * 13 + 5, b]); }
-        for (i = 0; i < th; i++) { y = 34 + i; hw = i < 26 ? 8 + M.floor(i / 5) * 5 : bw; k = M.max(0, t - i) / th; sf = 1.5 * (k > 0) + 62 * k * k + out * (th - i) * 0.55; y += out * out * (th - i) * 0.35; if (y > b) continue; for (q = -1; q < 2; q += 2) { box(g, INK, 90 + q * sf - (q < 0 ? hw : 0), y, hw, 1.5); if (i > 32 && i % 9 < 4 && i < th - 10) for (k = 0; k < 3; k++) if (noise(M.floor(i / 9) * 7 + k + q * 4) > 0.35) box(g, WHITE, 90 + q * (sf + 5 + k * 10) - (q < 0 ? 4 : 0), y, 4, 1.5); } }
+        for (i = 0; i < th; i++) { y = 34 + i; hw = i < 26 ? 8 + M.floor(i / 5) * 5 : bw; k = M.max(0, t - i) / th; sf = 1.5 * (k > 0) + 62 * k * k + out * (th - i) * 0.55; y += out * out * (th - i) * 0.35; if (y > b) continue; for (q = -1; q < 2; q += 2) { if (SH) box(g, q < 0 ? PAPER : G2, 90 + q * (sf + hw) - (q < 0 ? 1.5 : 0), y, 1.5, 1.5); box(g, INK, 90 + q * sf - (q < 0 ? hw : 0), y, hw, 1.5); if (i > 32 && i % 9 < 4 && i < th - 10) for (k = 0; k < 3; k++) if (noise(M.floor(i / 9) * 7 + k + q * 4) > 0.35) box(g, WHITE, 90 + q * (sf + 5 + k * 10) - (q < 0 ? 4 : 0), y, 4, 1.5); } }
         box(g, INK, 0, b, 180, 3); box(g, PAPER, 0, b + 3, 180, H); y = 34 + t; bar(g, RED, 90, 0, 90, y, 7); bar(g, WHITE, 90, 0, 90, y, 2);
         if (out < 0.05) { for (i = 0; i < 10; i++) box(g, i % 3 ? INK : RED, 90 + (noise(i + M.floor(clock * 30)) - 0.5) * 60, y - noise(i + 3) * 44, 3 + i % 4, 3 + i % 3); cut(g, P, 90, y, 0.75, null, WHITE, 0, true); cut(g, V, 88, y - 22, 0.75, null, WHITE, 0.9, false); }
+        else if (SH) for (i = 0; i < 26; i++) { k = (i - 13) * 9 * M.sqrt(out) + noise(i) * 9; q = 44 * M.sin(M.min(1, out * 1.4) * PI * 0.8) * (1.3 - M.abs(i - 13) / 14) * noise(i + 5); SH.puff(g, i, 90 + k, b - q, 10 + 26 * noise(i + 3) * out + 6, i % 3 === 0 ? 0 : i % 3); if (i % 3 === 0) SH.chunk(g, i, 90 + k * 1.6, b - q * 2.4 - 20 * out, i & 1); }
         else for (i = 0; i < 13; i++) { k = (i - 6) * 15 * out; q = 26 * M.sin(M.min(1, out * 1.4) * PI * 0.8) * (1.2 - M.abs(i - 6) / 7); box(g, i & 1 ? G3 : WHITE, 84 + k, b - q, 15, q); }
       });
       sfx('whoosh_f', 0.35, 1); u0 = -1; yield* run(s ? 0.34 : 0.62, function (u) { dn = M.pow(u, 1.6); sh = 3 + u * 5; if (M.floor(u * 6) !== u0) { u0 = M.floor(u * 6); sfx(u0 & 1 ? 'glass_storm' : 'stone', 0.9 - u0 * 0.08, 1); } });
@@ -466,8 +475,8 @@
       sfx('big_bell', 0.5, 1); sfx('gust', 0.5, 1); yield* run(s ? 0.38 : 0.7, function (u) { a = u * (0.45 + 0.4 * u); sh = 9 * (1 - u) + 2; });
       // 12. and from where nobody hears it
       a = 0; sfx('hunt_silence', 1, 1); shot(function (g) {
-        var R0 = 104 - a * 12, cx = 90, cy = H * 0.6, i, j, q, t = 0.62, r, x, y, zz; box(g, INK, 0, 0, 180, H); for (i = 0; i < 70; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, noise(i + 70) * H, i % 11 ? 1 : 2, i % 11 ? 1 : 2); disc(g, RED, 26, H * 0.12, 13, H); disc(g, PAPER, cx, cy, R0, H);
-        for (i = 0; i < 13; i++) { q = (i - 6) * R0 / 6.6; r = M.sqrt(R0 * R0 - q * q); j = noise(i + 2) * r - r * 0.7; box(g, G3, cx + j, cy + q, (r - M.abs(j)) * (0.5 + noise(i)), 3); }
+        var R0 = 104 - a * 12, cx = 90, cy = H * 0.6, i, j, q, t = 0.62, r, x, y, zz; box(g, INK, 0, 0, 180, H); for (i = 0; i < 70; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, noise(i + 70) * H, i % 11 ? 1 : 2, i % 11 ? 1 : 2); if (SH) { SH.page(g, 'space'); SH.sun(g, 26, H * 0.12, 14, 'red'); SH.orb(g, 'earth', cx, cy, 98); R0 = 98; } else { disc(g, RED, 26, H * 0.12, 13, H); disc(g, PAPER, cx, cy, R0, H); }
+        if (!SH) for (i = 0; i < 13; i++) { q = (i - 6) * R0 / 6.6; r = M.sqrt(R0 * R0 - q * q); j = noise(i + 2) * r - r * 0.7; box(g, G3, cx + j, cy + q, (r - M.abs(j)) * (0.5 + noise(i)), 3); }
         for (j = 0; j < 3; j++) { r = a * 2.5 - j * 0.24; if (r < 0.04) continue; for (i = 0; i < 120; i++) { q = i * PI / 60; x = M.sin(r) * M.cos(q); y = M.sin(r) * M.sin(q) * M.sin(t) + M.cos(r) * M.cos(t); zz = M.cos(r) * M.sin(t) - M.sin(r) * M.sin(q) * M.cos(t); if (zz > 0) box(g, j === 1 ? INK : RED, cx + x * R0 - 2, cy - y * R0 - 2, 5 - j, 5 - j); } }
         q = cy - M.cos(t) * R0; disc(g, INK, cx, q, 2 + 3 * M.min(1, a * 5), H); for (i = 0; i < 9; i++) { j = i * 0.7; bar(g, INK, cx, q, cx + M.cos(j) * 14 * M.min(1, a * 4), q + M.sin(j) * 9 * M.min(1, a * 4), 1); }
       });
@@ -476,11 +485,11 @@
       // 13. dust. One window has a light on
       var lamp = 1, air = 1; K.pose(P, 'slam', 4); K.play(V, 'stand'); sfx('gust', 0.5, 0.5);
       shot(function (g) {
-        var gy = M.round(H * 0.68), i, k, x, y; box(g, PAPER, 0, 0, 180, H); disc(g, RED, 48, H * 0.2, 30, H); for (i = 0; i < 20; i++) { k = 3 + noise(i + 40) * 14; box(g, G3, i * 9, gy - k, 10, k); }
+        var gy = M.round(H * 0.68), i, k, x, y; box(g, PAPER, 0, 0, 180, H); disc(g, RED, 48, H * 0.2, 30, H); if (SH) { SH.strip(g, 'far', 40, gy + 4); SH.strip(g, 'ruin', 0, gy + 2); } else for (i = 0; i < 20; i++) { k = 3 + noise(i + 40) * 14; box(g, G3, i * 9, gy - k, 10, k); }
         for (i = 0; i < 9; i++) { k = 118 - i * i * 1.1 + noise(i + 3) * 22; box(g, INK, 64 + i * 7, gy - k, 7.5, k); } box(g, lamp ? WHITE : G1, 84, gy - 92, 13, 18); box(g, INK, 90, gy - 92, 1, 18); box(g, INK, 84, gy - 84, 13, 1);      // what is left of the highest one
         box(g, WHITE, 0, gy, 180, H); box(g, INK, 0, gy, 180, 3); for (i = 0; i < 24; i++) { k = 3 + noise(i) * 11; box(g, i % 3 ? INK : G2, noise(i + 30) * 190 - 6, gy - k * 0.5 + (i & 1) * (8 + noise(i + 8) * 70), k, k * 0.6); } for (i = 0; i < 7; i++) bar(g, INK, 52, gy + 5, 52 + (i - 3) * 27, gy + 14 + (i % 3) * 16, 1.5);
         cut(g, P, 54, gy + 3, 1.7, null, WHITE, 0, false); cut(g, V, 124, gy + 3, 1.7, null, WHITE, 0, true);
-        for (i = 0; i < 34; i++) { k = (noise(i + 60) * 1.5 + 0.1) * air; if (k < 0.12) continue; x = noise(i + 80) * 220 - 40 + (1 - air) * 30 * (i & 1 ? 1 : -1); y = gy - noise(i + 11) * 170 + (1 - air) * 40; box(g, i % 3 ? G3 : WHITE, x, y, 54 * k, 26 * k); box(g, i % 3 ? G3 : WHITE, x + 8 * k, y - 8 * k, 34 * k, 8 * k); }
+        for (i = 0; i < 34; i++) { k = (noise(i + 60) * 1.5 + 0.1) * air; if (k < 0.12) continue; x = noise(i + 80) * 220 - 40 + (1 - air) * 30 * (i & 1 ? 1 : -1); y = gy - noise(i + 11) * 170 + (1 - air) * 40; if (SH) { SH.puff(g, i, x + 20 * k, y, 24 * k, i % 3); continue; } box(g, i % 3 ? G3 : WHITE, x, y, 54 * k, 26 * k); box(g, i % 3 ? G3 : WHITE, x + 8 * k, y - 8 * k, 34 * k, 8 * k); }
       });
       yield* run(s ? 0.22 : 0.85, function (u) { air = 1 - u * 0.8; }); lamp = 0; sfx('tick', 0.5, 1); yield* run(s ? 0.16 : 0.42, function (u) { air = 0.2 * (1 - u); });
       V.who = who; yield* back('drop', s);
