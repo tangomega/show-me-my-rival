@@ -72,6 +72,6 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
   const log = await p.evaluate(() => ({ log: K.log, au: K.au, k: K.k })); fs.writeFileSync(path.join(J.out, 'log.json'), JSON.stringify(log));
   function sheet(a, z, cols, rows, name) { const n = cols * rows, fs1 = []; for (let i = 0; i < n; i++) { let k = Math.round(a + (z - a) * i / Math.max(1, n - 1)); k -= k % cap; const f = path.join(J.out, 'f' + String(k).padStart(5, '0') + '.jpg'); if (fs.existsSync(f)) fs1.push("file '" + f + "'"); } fs.writeFileSync(J.out + '/l.txt', fs1.join('\n')); cp.execSync(`ffmpeg -v error -y -f concat -safe 0 -i ${J.out}/l.txt -vf "scale=200:-1:flags=area,tile=${cols}x${rows}:padding=2" -frames:v 1 ${J.out}/${name}`); }
   if (J.sheet) sheet(J.sheet[0] * 60, Math.min(log.k, J.sheet[1] * 60), J.sheet[2] || 8, J.sheet[3] || 3, 'sheet.png');
-  if (J.sheets) log.log.forEach((q, i) => { if (q.length > 3) sheet(q[0], q[3], 8, 3, 'blow' + i + '_' + q[4].replace(/\W/g, '-') + '.png'); });
+  if (J.sheets) log.log.forEach((q, i) => { if (q.length > 3 && q[4]) sheet(q[0], q[3], 8, 3, 'blow' + i + '_' + q[4].replace(/\W/g, '-') + '.png'); });
   console.log(JSON.stringify(log.log), log.k, err.slice(0, 2500) || 'ok'); await b.close();
 })();

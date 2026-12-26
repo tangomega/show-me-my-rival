@@ -17,7 +17,7 @@
     worth: function (F, s, k) { var h = N.weight(F, s, k) / 4 + 0.4, d = STONES - F.stones; return k === 'G' ? h + (F.edge === s ? 1 : -1) * (0.8 + d * 0.8) : h + (F.edge !== s ? 0.8 + d * 0.8 : 0); },
     cards: function () { return [[['THE DRAUGHT', 'A STRIKE OR A FEINT ON THE ONE AT THE EDGE BREAKS A STONE. WITH THE THIRD STONE HE FALLS.', 'A GUARD THAT LANDS TURNS THE WIND: THEN THE OTHER ONE STANDS AT THE EDGE.', 'YOU START AT THE EDGE.']]]; },
     fact: function (F, k) { return k === 'G' ? F.edge === 'p' ? ['HIM: EDGE', true] : ['YOU: EDGE', false] : F.edge === 'r' ? F.stones <= 1 ? ['HE FALLS', true] : ['STONE, ' + N.weight(F, 'p', k), true] : ['HITS ' + N.weight(F, 'p', k), false]; },
-    foot: function (F) { return F.edge === 'p' ? F.stones <= 1 ? 'LAST STONE, AND YOU STAND ON IT' : 'YOU ARE AT THE EDGE. GUARD TURNS IT' : 'HE IS AT THE EDGE. GUARD SAVES HIM'; },
+    foot: function (F) { return F.edge === 'p' ? F.stones <= 1 ? 'YOU STAND ON THE LAST STONE' : 'YOUR EDGE. A GUARD TURNS IT' : 'HIS EDGE. A GUARD SAVES HIM'; },
     told: function (r, F, head) {
       var s = head + '. ' + (r.won === 'p' ? 'HE LOSES ' : 'YOU LOSE ') + r.dmg; if (r.ev.indexOf('turn') >= 0) return s + '. THE WIND TURNS: ' + (F.edge === 'p' ? 'YOU ARE' : 'HE IS') + ' AT THE EDGE';
       return r.ev.indexOf('stone') < 0 ? s : s + (F.stones <= 0 ? '. THE LAST STONE GOES' : '. A STONE BREAKS');
