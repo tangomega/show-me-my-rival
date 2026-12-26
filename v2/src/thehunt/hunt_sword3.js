@@ -4,7 +4,7 @@
 //   and one more phrase for every cell in which a sword can be won
 (function (R) {
   'use strict';
-  var M = Math, PI = M.PI, Q = R.Pal.R7, INK = Q.night[0], G1 = Q.stone[2], G2 = Q.stone[4], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
+  var M = Math, PI = M.PI, Q = R.Pal.R7, INK = Q.night[0], G1 = Q.steel[0], G2 = Q.stone[4], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
   var U = R.HuntEnd7.pen, clamp = U.clamp, mix = U.mix, noise = U.noise, box = U.box, bar = U.bar, disc = U.disc;
   var T = R.HuntSword, H = T.kit, add = T.add, eye = H.eye, run = H.run, mark = H.mark, star = H.star, broken = H.broken, page = H.page, man = H.man, bold = H.bold, scratch = H.scratch, step = H.step, fly = H.fly, blot = H.blot, lands = T.lands, both = T.both, B = T.pk;
 
@@ -86,7 +86,7 @@
   SHR.stare = function* (S, k, P, V, f) {
     var st = S.st, t = 0, dir = -f, s = S.n * 7; k.sfx('hunt_breath', 0.7, 1, { near: 2 }); k.play(V, 'stand', 0.05); yield 0.08;
     st.wild = function (g, h) {
-      var cy = M.round(h * 0.5), z = 6 + 1.6 * t, i, a, y0 = cy + 50 * z, late = t > 0.35; g.save(); g.imageSmoothingEnabled = false; box(g, INK, 0, 0, 180, h); for (i = 0; i < 26; i++) { a = noise(s + i) * h; scratch(g, i % 6 ? G1 : DARK, -5, a, 185, a + (noise(s + i * 3) - 0.5) * 40, 1 + (i % 3), s + i); }
+      var cy = M.round(h * 0.5), z = 6 + 1.6 * t, i, a, y0 = cy + 50 * z, late = t > 0.35; g.save(); g.imageSmoothingEnabled = false; R.HuntSheets.page(g, 'low'); R.HuntSheets.tile(g, 'smoke', s * 9 + t * 40, 0); for (i = 0; i < 26; i += 3) { a = noise(s + i) * h; scratch(g, i % 6 ? G1 : DARK, -5, a, 185, a + (noise(s + i * 3) - 0.5) * 40, 1 + (i % 3), s + i); }
       man(g, S, V, 90 + (late ? -dir * 14 : dir * 26), y0, z, 0, late ? dir < 0 : dir > 0, WHITE, null);      // first he looks away from you
       i = cy + 62 + (late ? 2 : 0); a = dir > 0 ? 185 : -5; bar(g, INK, a, i + 30, 90 - dir * 10, i, 22); bar(g, WHITE, a, i + 30, 90 - dir * 10, i, 15); bar(g, G2, a, i + 36, 90 - dir * 10, i + 5, 4); g.restore(); return true;
     };
@@ -241,7 +241,7 @@
     var k = S.kit, st = S.st, x = S.mid, i, lit = 0, F = [['strike', 3, 'guard', 1, -21, 0, 21, 0], ['aerial', 3, 'uppercut', 2, 14, -58, -14, 0], ['slide', 2, 'axe', 2, -18, 0, 17, -44], ['spincut', 3, 'slash2', 2, 22, 0, -22, 0]], q = F[0], s = S.n * 9; k.play(A, 'tell_F', 0.16, 0, 3); k.play(L, 'tell_F', 0.16, 0, 3); eye(S, 1.5, x, 8); yield 0.16;
     k.sfx('hunt_silence', 1, 1); k.sfx('silence', 1, 0.8); st.wild = function (g, h) {
       var y = M.round(h * 0.6), j, a, z = 1.8, X = function (u) { return 90 + (u - x) * z; }; g.save(); g.imageSmoothingEnabled = false; box(g, INK, 0, 0, 180, h); if (!lit) { for (j = 0; j < 3; j++) { a = noise(s + j + i * 5); box(g, j ? G1 : RED, 40 + a * 100, y - 40 + noise(s + j * 3 + i) * 50, 12, 1); } g.restore(); return true; }
-      box(g, G1, 0, y, 180, 1); for (j = 0; j < 22; j++) { a = j * PI / 11 + noise(s + j + i); scratch(g, j % 4 ? G2 : RED, 90 + M.cos(a) * 34, y - 60 + M.sin(a) * 34, 90 + M.cos(a) * (70 + 90 * noise(j + i * 7)), y - 60 + M.sin(a) * (70 + 120 * noise(j + i * 7)), 1 + j % 3, s + j); }
+      R.HuntSheets.spark(g, 90, y - 60, 150, i); R.HuntSheets.strip(g, 'pitch', i * 60, y); for (j = 0; j < 22; j += 2) { a = j * PI / 11 + noise(s + j + i); scratch(g, j % 4 ? G2 : RED, 90 + M.cos(a) * 34, y - 60 + M.sin(a) * 34, 90 + M.cos(a) * (70 + 90 * noise(j + i * 7)), y - 60 + M.sin(a) * (70 + 120 * noise(j + i * 7)), 1 + j % 3, s + j); }
       bold(g, S, S.V, X(S.V.x), y + S.V.y * z, z, WHITE, null); bold(g, S, S.P, X(S.P.x), y + S.P.y * z, z, WHITE, RED); for (j = 0; j < 7; j++) { a = j * 0.9 + noise(s + j); bar(g, WHITE, 90, y - 60, 90 + M.cos(a) * 26, y - 60 + M.sin(a) * 26, 3); } g.restore(); return true;
     };
     yield 0.16; for (i = 0; i < 4; i++) { q = F[i]; k.halt(A); k.halt(L); A.airborne = L.airborne = true; k.pose(A, q[0], q[1]); k.pose(L, q[2], q[3]); A.x = A.px = x + d * q[4]; A.y = q[5]; L.x = L.px = x + d * q[6]; L.y = q[7]; A.flip = A.x > L.x; L.flip = !A.flip; lit = 1; k.sfx('clash_s', 0.8 + i * 0.12, 1); k.sfx('clang', 1.1, 0.6); k.shake(3); yield 0.12; lit = 0; k.sfx('whoosh_s', 0.9 + i * 0.1, 0.6); yield 0.09 - i * 0.012; }

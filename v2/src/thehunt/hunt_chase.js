@@ -12,15 +12,18 @@
   R.HuntChase = { next: null, last: [], start: start };
   function start() {
   var M = Math, PI = M.PI, HM = R.HuntMoves, PL = R.HuntPlace, U = PL.pen, C = R.HuntChase;
-  var INK = U.INK, G1 = U.G1, G2 = U.G2, G3 = U.G3, PAPER = U.PAPER, WHITE = U.WHITE, RED = U.RED, DARK = U.DARK, box = U.box, bar = U.bar, poly = U.poly, disc = U.disc, noise = U.noise, mix = U.mix, clamp = U.clamp, sfx = HM.sfx;
+  var INK = U.INK, SH, G1 = R.Pal.R7.steel[0], G2 = R.Pal.R7.stone[4], G3 = R.Pal.R7.bone[3], PAPER = U.PAPER, WHITE = U.WHITE, RED = U.RED, DARK = U.DARK, bar = U.bar, poly = U.poly, noise = U.noise, mix = U.mix, clamp = U.clamp, sfx = HM.sfx;
+  // whole pages, grounds and suns come from the painted sheets (hunt_sheets.js)
+  function box(g, c, x, y, w, h) { if (w > 179 && SH.box(g, c, x, y, w, h)) return; U.box(g, c, x, y, w, h); }
+  function disc(g, c, x, y, r) { if (r > 12 && SH.round(g, c, x, y, r)) return; U.disc(g, c, x, y, r); }
   function eIn(u) { return u * u; } function eOut(u) { u = 1 - u; return 1 - u * u * u; } function eIO(u) { return u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); }
   function part(u, a, b) { return clamp((u - a) / (b - a), 0, 1); }
 
   // ================================================================ a picture that runs: q.x q.y q.z the eye, q.p and q.v the two of them ({ x, y, f: looks left, hide, turn, c: one colour }), bits and cuts in the air
   function film(S) {
-    var st = S.st, k = S.kit, E = R.Engine, q = { S: S, k: k, st: st, x: 0, y: 0, z: 1.2, low: 0.62, sh: 0, t: 0, fl: 0, lamp: 0, H: 360, bits: [], cuts: [], p: { x: 0, y: 0, f: true }, v: { x: 60, y: 0, f: true }, foot: 0, step: 0 };
+    SH = R.HuntSheets; var st = S.st, k = S.kit, E = R.Engine, q = { S: S, k: k, st: st, x: 0, y: 0, z: 1.2, low: 0.62, sh: 0, t: 0, fl: 0, lamp: 0, H: 360, bits: [], cuts: [], p: { x: 0, y: 0, f: true }, v: { x: 60, y: 0, f: true }, foot: 0, step: 0 };
     q.X = function (x) { return 90 + (x - q.x) * q.z; }; q.Y = function (y) { return q.H * q.low + (y - q.y) * q.z; };
-    q.show = function (fn) { st.wild = function (g, h) { q.H = h; g.save(); g.imageSmoothingEnabled = false; if (q.sh > 0.4) g.translate(M.round((noise(q.t * 71) - 0.5) * 2 * q.sh), M.round((noise(q.t * 53 + 9) - 0.5) * 2 * q.sh)); try { fn(g, h); } finally { g.restore(); } return true; }; };
+    q.show = function (fn) { SH.shot(); st.wild = function (g, h) { q.H = h; g.save(); g.imageSmoothingEnabled = false; if (q.sh > 0.4) g.translate(M.round((noise(q.t * 71) - 0.5) * 2 * q.sh), M.round((noise(q.t * 53 + 9) - 0.5) * 2 * q.sh)); try { fn(g, h); } finally { g.restore(); } return true; }; };
     q.run = function* (sec, fn) {
       var t = 0, t0, d; while (t < sec) {
         if (fn) fn(M.min(1, t / sec), d || 0); t0 = E.time; yield 0; d = M.max(0, E.time - t0); t += d; q.t += d; q.sh *= M.pow(0.0006, d); q.fl -= d; q.lamp = M.max(0, q.lamp - d * 3.4);
@@ -51,12 +54,10 @@
   function* reel(S, body) { var q = film(S); HM.free(S); S.P.trail = S.V.trail = 0; S.P.white = S.V.white = 0; S.P.y = S.V.y = 0; try { yield* body(q, S.kit, S.P, S.V); } finally { q.end(); S.kit.ts(1); } }
 
   // ---------------------------------------------------------------- the city that runs past
-  function rows(g, q, p, tone, gap, w0, h0, seed, base) {                       // one depth of houses, without end
-    var i, n, x, a = M.floor((q.x * p - 140) / gap), b = M.ceil((q.x * p + 140) / gap), s = 1 + (q.z - 1) * p; for (i = a; i <= b; i++) { n = ((i % 11) + 11) % 11 + seed; x = 90 + (i * gap + noise(n) * gap * 0.4 - q.x * p) * s; U.house(g, n, w0 + M.floor(noise(n + 3) * 3) * 6, h0 + M.floor(noise(n + 6) * 5) * 18, tone, x, q.H * q.low + base - q.y * p * 0.6, s); }
-  }
   function back(g, q) {
     if (q.fl > 0) { box(g, RED, 0, 0, 180, q.H); return; }
-    U.sky(g, q.H, q.t * 3, true, 126, q.H * q.low - 60); rows(g, q, 0.1, 3, 31, 20, 230, 200, 180); rows(g, q, 0.28, 2, 74, 28, 250, 220, 190);
+var y = q.H * q.low - q.y * 0.6; SH.page(g, 'noon'); SH.tile(g, 'mist', q.t * 60 + q.x * 0.05, 0); disc(g, RED, 126, q.H * q.low - 60, 21, 5);
+    SH.strip(g, 'far', q.x * 0.1, y + 30 * q.z); SH.strip(g, 'town', q.x * 0.28, y + 60 * q.z); U.box(g, INK, 0, y + 60 * q.z - 1, 180, q.H);
     var i, x; for (i = 0; i < 9; i++) { x = ((noise(i + 7) * 300 + -q.x * 1.8 * (0.6 + i % 3 * 0.3)) % 300 + 300) % 300 - 60; box(g, i % 3 ? G3 : INK, x, noise(i + 21) * q.H * q.low, 24 + i % 4 * 14, 1); }      // the air itself
   }
   // roofs: [x left, x right, y, seed]
@@ -128,7 +129,7 @@
     q.show(function (g) {
       var i, a, b, x, j, n0, t0, y0 = q.Y(-74), y1 = q.Y(0), f = q.fl > 0; box(g, f ? RED : G3, 0, 0, 180, q.H); a = M.floor((q.x - 90) / W); 
       for (n0 = 1; n0 < 4; n0++) {                                             // the storeys over it
-        t0 = q.Y(-92 * n0 - 74); box(g, f ? DARK : G2, 0, t0, 180, 74 * q.z); if (f) continue;
+        t0 = q.Y(-92 * n0 - 74); if (f) continue; box(g, G1, 0, t0, 180, 74 * q.z);
         for (i = a * 2 - 2; i < a * 2 + 8; i++) { x = q.X(i * W / 2 + 14); box(g, noise(i + n0 * 31) > 0.7 ? PAPER : G3, x, t0 + 16 * q.z, 24 * q.z, 34 * q.z); box(g, G2, x + 11 * q.z, t0 + 16 * q.z, 2, 34 * q.z); box(g, G1, x + 30 * q.z, t0 + noise(i + n0) * 50, 8, 1); }
         for (i = a - 1; i < a + 4; i++) box(g, INK, q.X(i * W + n0 * 31), t0, 8 * q.z, 74 * q.z); box(g, WHITE, 0, t0 + 74 * q.z, 180, 1);
       }
@@ -204,7 +205,7 @@
   RUN.dark.strobe = function* (q, k, P, V, c) {
     var on = 0, n = 0, z = 0.4, o = {}, i, t, side = 1, p = q.p, v = q.v; night(q, V); k.play(P, 'sprint'); k.play(V, 'stand', 0.05); q.dark = true;
     q.show(function (g, h) {
-      var hy = h * 0.42, i, y, x; V.map7 = on ? null : U.DIM; box(g, on ? PAPER : INK, 0, 0, 180, h); if (on) { box(g, G3, 0, hy, 180, h); box(g, INK, 0, hy, 180, 1); for (i = 0; i < 20; i++) box(g, G3, noise(i + n) * 190 - 20, noise(i + 9) * hy, 10 + noise(i) * 40, 1); }
+      var hy = h * 0.42, i, y, x; V.map7 = on ? null : U.DIM; box(g, on ? PAPER : INK, 0, 0, 180, h); if (on) { SH.strip(g, 'town', n * 47, hy + 4); SH.strip(g, 'pitch', n * 60, hy); road(g, hy, h); }
       for (i = 0; i < 14; i++) { t = (noise(i) + q.t * 1.7) % 1; t *= t; y = hy + t * (h - hy); x = 90 + (noise(i + 5) - 0.5) * 60 * (1 + t * 6); box(g, G1, x, y, 4 + t * 40, 1 + t * 2); }                        // the ground comes past
       if (n && n < 6) { x = 90 + [0, 16, -20, 14, -6, 0][n]; y = hy + 8 + z * 62; if (on) q.fig(g, V, x, y, z, n & 1, n > 2 ? WHITE : null, n < 3 ? INK : null); }
       x = 90 + M.sin(q.t * 9) * 5; q.fig(g, P, x, h * 0.9 + M.abs(M.sin(q.t * 19)) * -6, 2.3, M.sin(q.t * 9.5) > 0, on ? WHITE : G2);
@@ -250,15 +251,18 @@
 
   // ================================================================ HOW IT BEGINS
   // The first of all pictures. He walks. Every time you blink he is nearer. Then you blink once more
+  // the road itself: bone, torn at both edges, from the black sun down to you
+  function edge(i, s) { var n = i / 5, k = M.floor(n); return mix(noise(k + s), noise(k + s + 1), n - k) * 34 + noise(i + s * 3) * 5; }
+  function road(g, hy, h) { var i, y, a, w, l = [], r = []; for (i = 0; i <= 40; i++) { a = i / 40; y = hy + a * (h - hy); w = 26 + a * 96; l.push(90 - w - edge(i, 11) * (0.3 + a), y); r.push(y, 90 + w + edge(i, 71) * (0.3 + a)); } poly(g, PAPER, l.concat(r.reverse())); box(g, WHITE, 0, hy, 180, 1); }
   HM.enter.road = function* (S) {
     yield* reel(S, function* (q, k, P, V) {
       var z = 0.13, lid = 1, gone = 0, sh = 0, i, Z = [0.13, 0.24, 0.46, 0.95, 2.1], shut = 0; k.play(V, 'stalk', 0.05); k.play(V, 'walk'); k.play(P, 'turnaway', 0.01, 3, 3); k.pose(P, 'turnaway', 3);
       q.show(function (g, h) {
-        var hy = M.round(h * 0.4), i, a, y, x, X, Y; box(g, PAPER, 0, 0, 180, h); for (i = 0; i < 18; i++) box(g, G3, ((noise(i) * 240 + q.t * (3 + i % 4 * 2)) % 240) - 40, noise(i + 40) * (hy - 20), 14 + noise(i + 9) * 46, 1);
-        disc(g, RED, 90, hy - 16, 49, 4); disc(g, INK, 90, hy - 16, 45, 9); for (i = 0; i < 9; i++) box(g, G1, 60 + noise(i) * 30, hy - 50 + i * 6, 10 + noise(i + 2) * 24, 1); box(g, PAPER, 0, hy, 180, h); box(g, INK, 0, hy, 180, 1);
+        var hy = M.round(h * 0.4), i, a, y, x, X, Y; SH.page(g, 'day'); g.save(); g.beginPath(); g.rect(0, 0, 180, hy); g.clip(); SH.tile(g, 'smoke', 60 - q.t * 7, 30); g.restore();
+        disc(g, RED, 90, hy - 16, 49, 4); disc(g, INK, 90, hy - 16, 45, 9); SH.strip(g, 'pitch', 20, hy); road(g, hy, h);
         for (i = 0; i < 2; i++) bar(g, G3, 90 + (i ? 3 : -3), hy + 2, 90 + (i ? 1 : -1) * 130, h, 1); for (i = 0; i < 30; i++) { a = noise(i + 300); a *= a; y = hy + 5 + a * (h - hy); box(g, i % 4 ? G3 : G2, noise(i + 330) * 200 - 10, y, 4 + 50 * a, a > 0.4 ? 2 : 1); }
         if (!gone) { X = 90 + M.sin(q.t * 2) * z; Y = hy + 1 + z * (h - hy) * 0.33; g.save(); g.beginPath(); g.rect(0, Y, 180, h); g.clip(); g.translate(X, Y); g.transform(1, 0, 0.12, -2.6, 0, 0); g.scale(z, z); R.Art.live7(g, V, 0, 0, q.st.clock, 1, INK); g.restore(); q.fig(g, V, X, Y, z, true, z > 0.3 ? WHITE : null, z < 0.3 ? INK : null); }      // before him his shadow, long before he is there
-        if (gone && sh > 0) { g.save(); g.translate(86, h * 1.02); g.transform(1, 0, 0.1, 1.5 * sh, 0, 0); g.scale(3.4, 3.4); R.Art.live7(g, V, 0, 0, q.st.clock, 1, G2); g.restore(); }                                                                             // it falls on the road from behind you
+        if (gone && sh > 0) { g.save(); g.translate(86, h * 1.02); g.transform(1, 0, 0.1, 1.5 * sh, 0, 0); g.scale(3.4, 3.4); R.Art.live7(g, V, 0, 0, q.st.clock, 1, INK); g.restore(); }                                                                             // it falls on the road from behind you
         q.fig(g, P, 62, h * 0.93, 2.6, false, WHITE);
         if (shut > 0) { a = h * 0.5 * shut; box(g, INK, 0, 0, 180, a); box(g, INK, 0, h - a, 180, a + 1); if (shut > 0.8) { U.halo(g, DARK, 90, hy - 16, 47, 2); if (!gone) { X = 90; Y = hy + 1 + z * (h - hy) * 0.33; q.fig(g, V, X, Y, z, true, null, RED); } for (i = 0; i < 9; i++) box(g, i % 3 ? G1 : DARK, 20 + noise(i + 60) * 130, h * 0.2 + noise(i + 70) * h * 0.6, 10 + noise(i) * 24, 1); } /* what stays behind closed lids */ for (i = 0; i < 18; i++) if (shut < 1) { box(g, INK, i * 10, a, 6, noise(i) * 9); box(g, INK, i * 10 + 3, h - a - noise(i + 5) * 6, 6, 8); } }
       });
@@ -277,9 +281,9 @@
       var off = 0, i, wall = 0, face = 0, look = -40, lit = 24, p = q.p, v = q.v, N = 24, burst = 0; p.x = 128; p.f = true; q.x = 60; q.z = 1; q.y = 0; k.play(P, 'sprint'); k.play(V, 'stand', 0.05); v.hide = true;
       function win(i) { return [150 - (i % 6) * 23, -148 + M.floor(i / 6) * 34]; }
       q.show(function (g, h) {
-        var i, w, X, Y, y = q.Y(0), a = q.X(-3), f = q.fl > 0; q.y = look; y = q.Y(0); back(g, q); box(g, INK, a, 0, q.X(172) - a, y); box(g, WHITE, a - 1, 0, 1, y); for (i = 0; i < 60; i++) box(g, G1, a + 3 + noise(i) * 160 * q.z, noise(i + 80) * y, 4 + noise(i + 2) * 9, 1);
+        var i, w, X, Y, y = q.Y(0), a = q.X(-3), f = q.fl > 0; q.y = look; y = q.Y(0); back(g, q); g.save(); g.beginPath(); g.rect(a, 0, q.X(172) - a, y); g.clip(); SH.page(g, 'pit'); g.restore(); box(g, WHITE, a - 1, 0, 1, y); for (i = 0; i < 60; i++) box(g, G1, a + 3 + noise(i) * 160 * q.z, noise(i + 80) * y, 4 + noise(i + 2) * 9, 1);
         for (i = -6; i < N; i++) { w = win(i < 0 ? i + 6 : i); X = q.X(w[0] - 8); Y = q.Y(w[1] - (i < 0 ? 34 : 0)); box(g, G1, X - 1, Y - 1, 13 * q.z + 2, 19 * q.z + 2); box(g, i >= off ? (f ? WHITE : PAPER) : INK, X, Y, 13 * q.z, 19 * q.z); if (i === N - 1 && wall) { g.save(); g.beginPath(); g.rect(X, Y, 13 * q.z, 19 * q.z); g.clip(); q.fig(g, V, X + (7 - 1.5 * face) * q.z, Y + (54 + 9.7 * face) * q.z, q.z * (0.9 + 0.12 * face), true, null); g.restore(); if (face > 0.5) { box(g, RED, X - 2, Y - 3, 13 * q.z + 4, 2); box(g, RED, X - 2, Y + 19 * q.z + 1, 13 * q.z + 4, 2); } } else box(g, INK, X + 6 * q.z, Y, 1, 19 * q.z); if (i !== N - 1 || !wall) box(g, INK, X, Y + 8 * q.z, 13 * q.z, 1); }
-        U.roof(g, 0, 180, M.round(y), h - y, 40, WHITE); if (burst) { w = win(N - 1); X = q.X(w[0]); Y = q.Y(-20); poly(g, f ? RED : G3, [X - 22, Y - 34, X - 4, Y - 44, X + 16, Y - 32, X + 26, Y - 8, X + 14, Y + 20, X - 20, Y + 21, X - 30, Y - 4]); } q.two(g, WHITE); q.air(g);
+        U.roof(g, 0, 180, M.round(y), h - y, 40, WHITE); if (burst) { w = win(N - 1); X = q.X(w[0]); Y = q.Y(-20); if (f) SH.spark(g, X, Y - 8, 90, 1); poly(g, f ? RED : G3, [X - 22, Y - 34, X - 4, Y - 44, X + 16, Y - 32, X + 26, Y - 8, X + 14, Y + 20, X - 20, Y + 21, X - 30, Y - 4]); } q.two(g, WHITE); q.air(g);
       });
       yield* q.run(0.55, function (u, d) { p.x = mix(150, 30, u); q.x = mix(96, 74, u); q.feet(d, false); }); k.play(P, 'skid', 0.2); p.f = false; yield* q.run(0.2, function (u) { p.x = 30 - 14 * eOut(u); }); k.play(P, 'stand', 0.2); sfx('hunt_breath', 1, 0.9, { left: 0.4 }); yield* q.run(0.45);      // out of breath. Nobody behind you
       sfx('hunt_silence', 1, 0.8); for (i = 0; i < 4; i++) { off = [2, 5, 9, 12][i]; sfx('hunt_step', 1, 0.7, { near: 0 }); sfx('tick', 0.5, 0.8); yield* q.run(0.34 - i * 0.05); }
@@ -296,7 +300,7 @@
       var state = 0, u0 = 0, bx = 0, i, hx = [0, 0, 0, 0, 0, 0], big = 0, x = 0; k.play(V, 'stand', 0.05); k.pose(P, 'turnaway', 3); q.dark = true;
       q.show(function (g, h) {
         var hy = M.round(h * 0.6), i, r = 60; V.map7 = state === 0 ? null : U.DIM; box(g, state === 0 ? PAPER : INK, 0, 0, 180, h);
-        if (state === 0) { for (i = 0; i < 24; i++) box(g, G3, noise(i) * 220 - 40, noise(i + 40) * hy, 14 + noise(i + 9) * 46, 1); disc(g, RED, 90, hy - 78, r + 3, 4); disc(g, WHITE, 90, hy - 78, r, 9); box(g, INK, 0, hy, 180, h); if (u0 > 0) wedge(g, INK, 90 + 74, hy - 78 - 74, mix(164, 16, u0), mix(hy - 152, hy - 4, u0), 9); q.fig(g, V, 90, hy, 1, true, WHITE); q.fig(g, P, 90, h * 0.96, 2.2, false, WHITE); return; }
+        if (state === 0) { SH.tile(g, 'smoke', 20 - q.t * 6, 0); disc(g, RED, 90, hy - 78, r + 3, 4); disc(g, WHITE, 90, hy - 78, r, 9); SH.strip(g, 'ruin', 90, hy + 3); box(g, INK, 0, hy, 180, h); if (u0 > 0) wedge(g, INK, 90 + 74, hy - 78 - 74, mix(164, 16, u0), mix(hy - 152, hy - 4, u0), 9); q.fig(g, V, 90, hy, 1, true, WHITE); q.fig(g, P, 90, h * 0.96, 2.2, false, WHITE); return; }
         U.halo(g, RED, 90, hy - 78, r, 1, function (a) { return a > u0 || noise(M.floor(a * 90)) > 0.93; });
         if (state === 2) { for (i = 0; i < 6; i++) box(g, i % 2 ? RED : WHITE, bx + noise(i + q.t * 9) * 20, hy + 60 - noise(i + q.t * 13) * 14, 3, 1); box(g, DARK, bx, hy + 62, 210 - bx, 1); }
         if (state < 3) q.fig(g, P, 90, h * 0.96, 2.2, false, G2); if (state === 3) { V.map7 = U.DIM; q.fig(g, V, 112 - 8 * big, h * 0.96 + 118, 5, true, null); q.fig(g, P, 40, h * 0.96, 2.2, big > 0.5, G2); }
@@ -410,7 +414,7 @@
       yield* B.run(0.2, function (u) { o = eOut(u); }); K.pose(V, 'strike', 1); yield* B.run(0.07, function (u) { x = u; }); K.pose(V, 'strike', 2); K.pose(P, 'bentback', 1); hit = 0.4; B.quake(13); sfx('cut_big', 0.6, 1); sfx('final_blow', 0.7, 1); HM.buzz([60]); K.hold(0.12); yield* B.run(0.26, function (u) { hit = 0.4 + 0.6 * eOut(u); });
     }];
   C.mine = function* (st, n) {
-    var B = st.beat.pen, K = st.kit, H = 360, V = st.r, P = st.p, w = 0, x = 0, bare = R.Art.bareYou7, sc = R.Scenes.hfight, at = sc && sc.o ? sc.o.i : 0; K.reset(); if (BLOWS[at]) { yield* BLOWS[at](st, B, K, V, P); B.gone(); return; } sfx('hunt_silence', 1, 1);
+    SH = R.HuntSheets; var B = st.beat.pen, K = st.kit, H = 360, V = st.r, P = st.p, w = 0, x = 0, bare = R.Art.bareYou7, sc = R.Scenes.hfight, at = sc && sc.o ? sc.o.i : 0; K.reset(); if (BLOWS[at]) { yield* BLOWS[at](st, B, K, V, P); B.gone(); return; } sfx('hunt_silence', 1, 1);
     function rays(g, c, c2, cx, cy, r0) { for (var i = 0; i < 26; i++) { var q = i * PI / 13 + noise(i + n) * 0.16; wedge(g, i % 3 ? c : c2, cx + M.cos(q) * 300, cy + M.sin(q) * 300, cx + M.cos(q) * (r0 + noise(i) * 34), cy + M.sin(q) * (r0 + noise(i) * 34), 7 + i % 4 * 2); } }
     K.pose(V, 'guard', 1); K.pose(P, 'stagger', 1);
     B.paint(function (g, h) {                                               // the hood lifts. It fills the page, as his mask did
@@ -426,7 +430,7 @@
   };
   var ENDS = [['uppercut', 2, 'launch', 1, 62, 0.74, 100, 0.6], ['aerial', 3, 'undone', 1, 88, 0.42, 92, 0.76], ['kick', 2, 'launch', 1, 56, 0.68, 102, 0.63], ['strike', 2, 'bentback', 2, 58, 0.62, 108, 0.72], ['uppercut', 2, 'flung', 1, 58, 0.74, 106, 0.62], ['kick', 2, 'bentback', 2, 50, 0.67, 108, 0.65]];
   C.last7 = function* (st, n) {
-    var B = st.beat.pen, K = st.kit, H = 360, V = st.r, P = st.p, e = ENDS[n] || ENDS[0], w = 0, neg = 0, cx = (e[4] + e[6]) / 2; K.reset(); V.hidden = P.hidden = false; K.pose(V, e[0], e[1]); K.pose(P, e[2], e[3]);
+    SH = R.HuntSheets; var B = st.beat.pen, K = st.kit, H = 360, V = st.r, P = st.p, e = ENDS[n] || ENDS[0], w = 0, neg = 0, cx = (e[4] + e[6]) / 2; K.reset(); V.hidden = P.hidden = false; K.pose(V, e[0], e[1]); K.pose(P, e[2], e[3]);
     B.paint(function (g, h) {
       var i, q, z = 2.6 + 0.12 * w, cy; H = h; cy = H * (e[5] + e[7]) / 2 - 40; box(g, neg ? RED : WHITE, 0, 0, 180, H); for (i = 0; i < 34; i++) { q = i * PI / 17 + noise(i + n * 5) * 0.14; wedge(g, i % 4 ? INK : neg ? WHITE : RED, cx + M.cos(q) * 330, cy + M.sin(q) * 330, cx + M.cos(q) * (78 + noise(i + 2) * 44), cy + M.sin(q) * (78 + noise(i + 2) * 44), 5 + i % 3 * 4); }
       B.cut(g, P, e[6] + 6 + 5 * w, H * e[7], z, neg ? null : RED, neg ? WHITE : INK, 0.12 * w, true); B.cut(g, V, e[4] - 4, H * e[5], z, neg ? null : INK, WHITE, 0, false); U.burst(g, INK, cx + 8, cy, 21, 3); U.burst(g, WHITE, cx + 8, cy, 17, 3);
