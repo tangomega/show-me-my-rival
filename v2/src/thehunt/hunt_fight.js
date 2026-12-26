@@ -13,11 +13,11 @@
     if (F.both) {
       if (F.over && F.over.both) return 'BOTH FALL. HE GETS UP';
       if (r.won === 'x') return 'BOTH ' + a + (has('sword') && has('stab') ? '. ONE IN EACH OF YOU' : has('sword') ? '. ONE GOES INTO HIM' : has('stab') ? '. ONE GOES INTO YOU' : '. IT IS RED FOR BOTH NOW');
-      if (r.won === 'p') return 'YOUR ' + a + ' BEATS ' + b + (has('sword') ? '. A SWORD GOES INTO HIM' : '') + (has('arm') ? '. HIS ' + k + ' IS RED NOW' : '');
-      return 'HIS ' + b + ' BEATS ' + a + (has('stab') ? '. A SWORD GOES INTO YOU' : '') + (has('open') ? '. YOUR ' + k + ' IS RED NOW' : '');
+      if (r.won === 'p') return 'YOUR ' + a + ' BEATS ' + b + (has('sword') ? '. A SWORD GOES INTO HIM' : '') + (has('arm') && !F.over ? '. HIS ' + k + ' IS RED NOW' : '');
+      return 'HIS ' + b + ' BEATS ' + a + (has('stab') ? '. A SWORD GOES INTO YOU' : '') + (has('open') && !F.over ? '. YOUR ' + k + ' IS RED NOW' : '');
     }
-    if (r.won === 'p') return (r.same ? 'BOTH ' + a : 'YOUR ' + a + ' BEATS ' + b) + (has('sword') ? '. ONE SWORD LESS' : has('hold') ? '. HE IS DOWN' : r.back > 0 ? '. HE STOPS. HIS HIT TAKES 1' : '. HE FEELS NOTHING' + '');
-    return (r.same ? 'BOTH ' + a : 'HIS ' + b + ' BEATS ' + a) + '. YOU LOSE ' + r.dmg + (has('loose') ? '. HE IS UP. YOUR ' + NAME[r.was.held] + ' STAYS RED' : '') + (has('open') && !(has('loose') && r.was.held === r.k) ? '. YOUR ' + k + ' IS RED' + (F.p.hand[r.k] ? ' NOW' : ', NEXT HAND') : '');
+    if (r.won === 'p') return (r.same ? 'BOTH ' + a : 'YOUR ' + a + ' BEATS ' + b) + (has('sword') ? '. ONE SWORD LESS' : has('hold') ? '. HE IS DOWN' : r.back > 0 ? '. HE STOPS. HIS HIT TAKES 1' : r.heal ? '. YOU BREATHE. +1 HEALTH' : '. HE FEELS NOTHING' + '');
+    return (r.same ? 'BOTH ' + a : 'HIS ' + b + ' BEATS ' + a) + '. YOU LOSE ' + r.dmg + (has('loose') ? '. HE IS UP. YOUR ' + NAME[r.was.held] + ' STAYS RED' : '') + (has('open') && !F.over && !(has('loose') && r.was.held === r.k) ? '. YOUR ' + k + ' IS RED' + (F.p.hand[r.k] ? ' NOW' : ', NEXT HAND') : '');
   }
   // What the two of you do in this very moment, as far as it has been seen: first what he has learnt about you, then what you have about him
   function strip() {
@@ -51,7 +51,7 @@
         if (r.won === 'r' && !F.over && !F.both && sc.films < 1 && (sc.o.again || 0) < 3 && (r.dmg >= 5 || (r.dmg >= 3 && F.hp <= 4))) { sc.films++; yield 0.3; yield* film(); }
       }
       if (F.over) break;
-      sc.wide = 0; sc.view = N.clone(F); sc.lag = F.hp; if (e.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!r.run && !seen('hand')) { yield 0.5; yield* card(['NEW HANDS', 'WHEN ONE OF YOU HAS ONE KIND LEFT, BOTH HOLD SIX AGAIN.' + (F.both ? '' : ' HIS HITS START AT 1.')]); } }
+      sc.wide = 0; sc.view = N.clone(F); sc.lag = F.hp; if (e.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!r.run && !seen('hand')) { yield 0.5; yield* card(['NEW HANDS', 'WHEN ONE OF YOU HAS ONE KIND LEFT, BOTH HOLD SIX AGAIN.' + (F.both ? '' : ' HIS HIT TAKES 2 AGAIN.')]); } }
     }
     yield* finish(r);
   }

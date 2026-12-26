@@ -35,7 +35,7 @@ for (const file of files) {
   let code = fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').replace(/<\/(script)/gi, '<\\/$1');
   parts.push('// ---- ' + path.relative(path.resolve(v2, '..'), file) + ' ----\n' + code.replace(/\s+$/, '') + '\n');
 }
-const shell = fs.readFileSync(path.join(src, 'shell.html'), 'utf8').replace(/\r\n?/g, '\n').replace('SHOW ME MY RIVAL 2.0</title>', 'Show Me My Rival: the Hunt</title>');
+const shell = fs.readFileSync(path.join(src, 'shell.html'), 'utf8').replace(/\r\n?/g, '\n').replace('SHOW ME MY RIVAL 2.0</title>', 'Show Me My Rival: the Hunt</title>\n<meta name="claude:search" content="A playable pixel-art boss fight for phone and computer, tall screen. You throw Strike, Guard or Feint against a hunter with swords in his back, through five stages: a road, a city, bare hands, the dark, and a last stage where the hunt turns. Black, bone and red, with heavy music and long animated beatings.">');
 if (shell.split(MARK).length !== 2) { console.error('build: v2/src/shell.html must contain exactly one ' + MARK); process.exit(1); }
 const out = HEADER + shell.replace(MARK, () => parts.join(';\n'));
 const outPath = outArg ? path.resolve(process.cwd(), outArg) : path.join(v2, 'hunt.html');

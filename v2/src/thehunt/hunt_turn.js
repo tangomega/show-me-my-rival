@@ -68,7 +68,7 @@
   T.place = function (g, v) {
     var box = W.box, noise = W.noise, V = v.st.r, P = v.st.p, n = v.S && v.S.turn || { p: 0, r: 0 }, lv = Math.max(n.p, n.r), all = n.p + n.r, t, i, j, x, y, l, a, u, e, sx = 90 - v.cx * 0.06, sy = v.fy - 62, r = 68, hz = v.fy - 12, row, wild, d = V.x > P.x ? -1 : 1, X;
     // you choose: the sky goes dark behind the two of you, in two steps, and whatever flies in it stands still
-    i = R.Scenes.hfight; i = i && i.picking && !(v.S && v.S.busy) && all > 0 ? 1 : 0; DIM = clamp(DIM + (i ? 1 : -1) * v.dt * 5, 0, 1); WIND += v.dt * (1 - DIM); t = WIND; var SKY = DIM > 0.6 ? all > 3 ? W.G1 : W.G2 : DIM > 0.2 ? W.G2 : WHITE, EDGE = DIM > 0.2 ? DARK : RED, CORE = DIM > 0.6 ? Q.cloth[1] : EDGE, VEIN = DIM > 0.2 ? NIGHT : W.PAPER;
+    i = R.Scenes.hfight; i = i && i.picking && !(v.S && v.S.busy) && all > 0 ? 1 : 0; DIM = clamp(DIM + (i ? 1 : -1) * v.dt * 5, 0, 1); WIND += v.dt * (1 - DIM); t = WIND; var SKY = DIM > 0.2 ? W.PAPER : WHITE, EDGE = RED, CORE = RED, VEIN = DIM > 0.2 ? SKY : W.PAPER;
     for (i = 0; i < 4; i++) BRK[i] += ((lv >= [1, 3, 4, 5][i] ? 1 : 0) - BRK[i]) * Math.min(1, v.dt * 3.4); wild = BRK[3]; box(g, NIGHT, 0, 0, 180, v.fy + v.bot);
     if (lv) for (i = 0; i < 8 + lv * 5; i++) { x = ((noise(i) * 220 - t * (3 + lv * lv * 2.4 + i % 3 * 3)) % 220 + 220) % 220 - 20; box(g, W.G1, x, noise(i + 7) * (hz - 10), 6 + i % 5 * (4 + lv * 2), 1); }
     if (BRK[1] < 0.02) {

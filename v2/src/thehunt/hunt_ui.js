@@ -44,7 +44,7 @@
     if (!U.can(F, k)) return ['NO CHANCE', false];
     if (F.held) return o ? ['OUT + DOWN', true] : ['SWORD OUT', false];
     if (F.both) return o ? ['SWORD IN', true] : F.his.indexOf(k) >= 0 ? ['NOTHING', false] : ['ARMS HIM', false];
-    return o ? [F.grip ? 'HE FALLS' : 'HURTS HIM', true] : [(F.up || 0) > 0 ? 'STOPS HIM' : 'NOTHING', false];
+    return o ? [F.grip ? 'HE FALLS' : 'HURTS HIM', true] : [(F.up || 0) > 0 ? 'STOPS HIM' : F.hp < F.max ? '+1 HEALTH' : 'NOTHING', false];
   }
   // Is there a blow of his that this one beats, or a tie that is yours?
   U.can = function (F, k) { var h = R.Hunt.seen(F); return h.q > 0 || h[R.Hunt.BEATS[k]] > 0 || h[k] > 0 && R.Hunt.tie(F, k) !== 'r'; };

@@ -31,12 +31,12 @@
   R.Scenes.htitle = page(function (g) { var H = E.H, on = S && (S.F || S.i > 0) && !S.end; T(g, 'THE HUNT', H * 0.3, 10, 3); R.D.rect(g, 40, Math.round(H * 0.3) + 32, 100, 2, 18); T(g, 'STRIKE BEATS FEINT', H * 0.5, 7); T(g, 'FEINT BEATS GUARD', H * 0.5 + 12, 7); T(g, 'GUARD BEATS STRIKE', H * 0.5 + 24, 7); T(g, on ? 'GO ON: ' + R.HuntStages[S.i].name : 'HE IS COMING', H * 0.7, 21, 1); T(g, 'TAP', H * 0.7 + 16, 23); if (on) T(g, 'START AGAIN', H - 24, 6); },
     function (x, y) { var on = S && (S.F || S.i > 0) && !S.end; if (on && y < E.H - 40) G.go(S.i, S.F); else G.fresh(0); });
   function T2(g, y, q) { R.Font.draw(g, q.falls ? q.falls === 1 ? 'FELL ONCE' : 'FELL ' + q.falls + ' TIMES' : q.blows ? 'STOOD' : 'NOT PLAYED', 172, y, q.falls ? 18 : q.blows ? 10 : 5, { align: 'right' }); }
-  // The last page: what you did at the end, and the whole hunt as marks, one row a stage: a mark for every blow, red for every time you fell there
+  // The last page: what you did at the end, and the whole hunt as marks, one row a stage: a mark for every blow, and how often you fell there
   var LAST = { S: ['NOTHING WAS BEHIND IT.', 'YOU WANTED TO SEE HIS FACE.'], G: ['ONLY YOU ARE PANTING.', 'YOU STOPPED BEFORE HE DID.'], F: ['SOMETHING STARTS TO WALK.', 'YOU TURNED YOUR BACK ON HIM.'] };
   R.Scenes.hend = page(function (g) {
-    var H = E.H, y = Math.round(H * 0.14), l = LAST[S.end] || ['', ''], i, j, q, n, t = this.t * 90, runs = 0; T(g, l[0], y, 10); T(g, l[1], y + 14, 7); y += 38;
-    for (i = 0; i < 5; i++) { q = S.log[i]; runs += q.runs; R.Font.draw(g, R.HuntStages[i].name, 8, y, 7, {}); n = Math.min(54, q.blows); for (j = 0; j < n && t > 0; j++, t--) R.D.rect(g, 8 + j * 3, y + 10, 2, 8, 10); T2(g, y, q); y += 27; }
-    T(g, S.turns + ' BLOWS, ' + (S.falls === 1 ? '1 FALL' : S.falls + ' FALLS') + (runs ? ', RAN ' + (runs === 1 ? 'ONCE' : runs + ' TIMES') : ''), y + 6, 7); T(g, 'AGAIN', Math.max(y + 32, H * 0.82), 21, 2);
+    var H = E.H, y = Math.round(H * 0.14), l = LAST[S.end] || ['', ''], i, j, q, n, t = this.t * 260, runs = 0; T(g, l[0], y, 10); T(g, l[1], y + 14, 7); y += 38;
+    for (i = 0; i < 5; i++) { q = S.log[i]; runs += q.runs; R.Font.draw(g, R.HuntStages[i].name, 8, y, 7, {}); n = Math.min(54, q.blows - q.runs); for (j = 0; j < n && t > 0; j++, t--) R.D.rect(g, 8 + j * 3, y + 10, 2, 8, 10); T2(g, y, q); y += 27; }
+    T(g, (S.turns - runs) + ' BLOWS, ' + (S.falls === 1 ? '1 FALL' : S.falls + ' FALLS') + (runs ? ', RAN ' + (runs === 1 ? 'ONCE' : runs + ' TIMES') : ''), y + 6, 10); T(g, 'EACH MARK IS ONE BLOW', y + 18, 7); T(g, 'AGAIN', Math.max(y + 40, H * 0.82), 21, 2);
   }, function () { G.fresh(0); });
 
   G.boot = function () {

@@ -2,11 +2,12 @@
 // He is the hunter, you are hunted. Both hold six blows, two of each kind, seen by both.
 //   The hunter's blow that lands takes health, 1, 2, 3, 4, 5 through a hand, and OPENS its kind.
 //   The hunted can hurt the hunter only with an open kind: that pulls one sword out of his back and closes the kind again.
-//   Any other blow the hunted lands stops the hunter: his hits start at 1 again.
+//   Any other blow the hunted lands stops the hunter: his next hit takes 1. If it takes 1 already, the hunted gets 1 health back.
+//   New hands: his first hit takes 2.
 //   The same blow from both: an open kind is the hunted's, a closed one the hunter's. So nobody is ever left standing.
 //   One of the two has one kind left: both hold new hands, and hits start at 1 again.
 // What the stages add (each is one sentence on the screen):
-//   road n   RUN, n times: his blow hits air, both hold new hands and hits start at 1 again. But every open kind is closed.
+//   road n   RUN, n times: his blow hits air and both hold new hands. But every open kind is closed, and his hits do not start again.
 //   grip     bare hands: an open kind only throws the hunter down. The sword comes out if he does not land his next blow; if he does, the kind that threw him is open again.
 //   only     just the kind that hit you last is open; a hit with another kind closes the one before.
 //   dark     he holds six blows, one to three of each kind, and two of them you do not see.
@@ -28,7 +29,7 @@
 
   function vis(F) { var h = clone(F.r.hand), i; for (i = 0; F.hid && i < F.hid.length; i++) h[F.hid[i]]--; return h; }
   function deal(F, g) {
-    var a, i; F.p.hand = { S: 2, G: 2, F: 2 }; F.r.hand = { S: 2, G: 2, F: 2 }; F.hid = null; F.t = 0; F.up = 0;
+    var a, i; F.p.hand = { S: 2, G: 2, F: 2 }; F.r.hand = { S: 2, G: 2, F: 2 }; F.hid = null; F.t = 0; F.up = 1;
 if (F.dark) { a = KS.slice(); i = Math.floor(rnd(g) * 4); if (i < 3) { a = a.splice(i, 1).concat(a.splice(Math.floor(rnd(g) * a.length), 1)); F.r.hand[a[0]]++; F.r.hand[a[1]]--; } F.hid = []; for (i = 0; i < 2; i++) { a = kinds(vis(F)); F.hid.push(a[Math.floor(rnd(g) * a.length)]); } }
   }
   // o: { stage, hp (yours), swords, road, grip, dark, both: n (swords you can take), habits: [[moment, kind]], hold, seen }
@@ -80,7 +81,7 @@ if (F.dark) { a = KS.slice(); i = Math.floor(rnd(g) * 4); if (i < 3) { a = a.spl
     G.p.hand[a]--; G.r.hand[b]--;
     if (w === 'p') { if (o) G.open.splice(G.open.indexOf(a), 1); if (F.held) { G.swords--; G.held = o ? a : null; } else if (o) { if (F.grip) G.held = a; else G.swords--; } else G.up = 0; if (G.swords <= 0) return 0; }
     else { G.hp -= weight(F); if (G.hp <= 0) return 0; if (F.held) { G.held = null; if (G.open.indexOf(F.held) < 0) G.open.push(F.held); } if (F.only) G.open = []; if (G.open.indexOf(b) < 0) G.open.push(b); }
-    if (kinds(G.p.hand).length < 2 || kinds(G.r.hand).length < 2) { G.p.hand = { S: 2, G: 2, F: 2 }; G.r.hand = { S: 2, G: 2, F: 2 }; G.t = G.up = 0; }
+    if (kinds(G.p.hand).length < 2 || kinds(G.r.hand).length < 2) { G.p.hand = { S: 2, G: 2, F: 2 }; G.r.hand = { S: 2, G: 2, F: 2 }; G.t = 0; G.up = 1; }
     return think(G, n).v;
   }
   // The last stage thought through to its end, once: what every position is worth to you (0..1). About half a second of work, so it can be asked for in slices:
@@ -147,7 +148,7 @@ if (F.dark) { a = KS.slice(); i = Math.floor(rnd(g) * 4); if (i < 3) { a = a.spl
     note(F, k, h); F.road--; spend(F, 'r', k); F.res = null; F.last = { p: null, r: k, won: null, run: true };
     if (F.open.length) { F.open = []; res.ev.push('forgot'); }
     if (F.road <= 0) res.ev.push('end');
-    F.now = null; F.late = 0; deal(F, g); F.hands++; res.ev.push('hand'); return res;
+    F.now = null; F.late = 0; h = F.up; deal(F, g); F.up = Math.max(1, h); F.hands++; res.ev.push('hand'); return res;
   }
   // One exchange. a: the player's kind.
   function resolve(F, a, g) {
@@ -160,7 +161,7 @@ if (F.dark) { a = KS.slice(); i = Math.floor(rnd(g) * 4); if (i < 3) { a = a.spl
     } else if (w === 'p') {
       if (F.held) { F.held = null; pull(); if (!F.over && isOpen(F, k)) { close(k); F.held = k; res.ev.push('hold'); } }
       else if (isOpen(F, k)) { close(k); if (F.grip) { F.held = k; res.ev.push('hold'); } else pull(); }
-      else { res.back = F.up; F.up = -1; res.ev.push('dull'); }
+      else { res.back = F.up; if (!F.up && F.hp < F.max) { F.hp++; res.heal = 1; } F.up = -1; res.ev.push('dull'); }
     } else {
       res.dmg = Math.min(F.hp, weight(F)); F.hp -= res.dmg; if (F.held) { if (!isOpen(F, F.held)) F.open.push(F.held); F.held = null; res.ev.push('loose'); }
       if (F.only && F.open.length && !isOpen(F, k)) { F.open = []; res.ev.push('forgot'); }
