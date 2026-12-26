@@ -500,7 +500,8 @@
   var PH = { i: 0, j: 0, u: 0 };
   function phase(a, d) {
     var t = a.t, n, q, i;
-    if (a.seg > 0) { n = a.f1 - a.f0 + 1; q = n * t / (a.seg * 1000); i = q | 0; if (i >= n - 1) { PH.i = PH.j = a.f0 + n - 1; PH.u = 0; } else { PH.i = a.f0 + i; PH.j = PH.i + 1; PH.u = q - i; } return PH; }
+    if (a.seg > 0) { n = a.f1 - a.f0 + 1; q = M.max(0, n * t / (a.seg * 1000)); i = q | 0; if (i >= n - 1) { PH.i = PH.j = a.f0 + n - 1; PH.u = 0; } else { PH.i = a.f0 + i; PH.j = PH.i + 1; PH.u = q - i; } return PH; }
+    if (t < 0) t = d.loop ? d.total + t % d.total : 0;      // a clip that runs backwards (down a ladder)
     if (t >= d.total) { if (d.loopFrom && d.tail > 0) t = d.total - d.tail + (t - d.total) % d.tail; else if (d.loop) t %= d.total; else { PH.i = PH.j = d.n - 1; PH.u = 0; return PH; } }
     n = a.pre > 0 && a.t < a.pre ? 19 * a.rate : 0;              // the world may stop on the very tick before the blow: the blow is there one tick early, whole
     if (n && a.pre - a.t <= n) { PH.i = PH.j = d.contact >= 0 ? d.contact : 0; PH.u = 0; return PH; }

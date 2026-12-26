@@ -2,7 +2,7 @@
 (function (R) {
   'use strict';
   if (!R.Path || !R.Path.room) return;
-  R.Path.room({ id: 'scales', name: 'THE WEIGH HOUSE', lies: 'hall', want: 'EXACTLY SEVEN', hard: 4, likes: null, late: null, window: function (p, L, D) {
+  R.Path.room({ id: 'scales', name: 'THE WEIGH HOUSE', lies: 'hall', want: 'FILL YOUR PAN TO EXACTLY 7', hard: 4, likes: null, late: null, window: function (p, L, D) {
     p.rect(1, 1, 40, 39, 0); 
     for (var i = 1, h, r; i < 41; i++) { h = 88 - Math.sqrt(84 * 84 - (i - 34) * (i - 34)) + 2; r = (i * 7 % 5) / 4; p.rect(i, h + r, 1, 9, D); p.rect(i, h + 8 + r, 1, 31 - h, L); if (i % 5 === 1) p.rect(i, h, 2, i < 21 ? 7 : 3, 0); }      // a slice of the dial, its marks
     p.line(21, 10, 13, 6, 0, 2); p.poly([3, 14, 20, 7, 23, 6, 39, 3, 39, 5.5, 23, 11, 20, 11.5, 3, 17], 0); p.rect(20, 0, 3, 8, 0);      // the pointer, the beam

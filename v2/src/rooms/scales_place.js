@@ -89,7 +89,7 @@
     if (dt > 0) { o.sv = num(o.sv, 0) + (-26 * num(o.sw, 0) - 2.1 * num(o.sv, 0)) * dt; o.sw = num(o.sw, 0) + o.sv * dt; }
     f = (o.panP === 7 ? -1 : o.panR === 7 ? 1 : cl((num(o.panR, 0) - num(o.panP, 0)) * 0.13, -0.8, 0.8)) * num(o.side, 1);
     o.pv = num(o.pv, 0) + ((f - o.point) * 60 - o.pv * 5) * dt; o.point += o.pv * dt; o.yP = panY(o, 'p'); o.yR = panY(o, 'r');
-    if (o.due && (o.due.t -= dt) <= 0 && B.now && B.now.o === o) { q = o.due; o.due = null; o.paid = B.now.st.clock; R.Engine.co(B.drop(B.now, q.side, q.w, undefined, undefined, undefined, undefined, true)); }
+    if (o.due && (o.due.t -= dt) <= 0 && B.now && B.now.o === o) { q = o.due; o.due = null; o.paid = B.now.st.clock; R.Engine.co(function () { return B.drop(B.now, q.side, q.w, undefined, undefined, undefined, undefined, true); }); }
     for (i = AIR.length - 1; i >= 0; i--) { q = AIR[i]; q.vy += 520 * dt; q.x += q.vx * dt; q.y += q.vy * dt; n = M.floor(q.a); q.a += q.va * dt; if (q.y > 0) { q.y = 0; if (q.n++ < 2 && q.vy > 60) { q.vy *= -0.32; q.vx *= 0.6; q.va *= 0.6; B.sfx(q.w > 1 ? 'clank' : 'clang', 1.1 - q.w * 0.2, 0.45); if (B.now) B.now.kit.shake(q.w * 0.8); } else { AIR.splice(i, 1); q.a = M.round(q.a) & 3; q.r = i; o.heap.push(q); if (o.heap.length > 16) o.heap.shift(); o.rubble = o.heap.length; } } }
     for (i = 0; i < RIDE.length; i++) if (RIDE[i].S.o === o) place1(RIDE[i]);
     if (B.now && B.now.o === o && !B.now.busy && !B.now.st.busy && !B.now.kneeling && !B.now.over || B.now && B.now.o === o && !B.now.kit.cam.zf) { i = B.now.kit.cam; i.zf = WIDE; i.hold = X; }
