@@ -78,8 +78,10 @@
     for (i = 0; i < 6; i++) { yield i < 3 ? 0.17 : 0.1; o.lit[[5, 0, 4, 1, 3, 2][i]] = 0; sfx('step', 0.5 - i * 0.04, 0.8); }
     yield 0.42;                                                                            // black, and nothing in it but the ring and the hand
     k.go(A, x - d * 58, 0.1, k.eIn); k.cut(A, 'strike', 0.09); sfx('whoosh_h', 0.6); yield 0.09;
-    doors(1); H.land(c, S, d); k.halt(L); L.x = x + d * 8; k.play(L, 'slam'); o.scars.push([x - 20, 16], [x - 6, 24]); bits(x, -2, 16, d); k.shake(6); k.kick(0, 8); sfx('guard_break', 0.5); sfx('land', 0.5);
-    k.hold(0.1); yield 0.55; k.play(A, 'c_glide', 0.3); yield 0.3;
+    o.lit[1] = 1; H.land(c, S, d); k.halt(L); L.x = x + d * 8; k.play(L, 'slam'); o.scars.push([x - 20, 16], [x - 6, 24]); bits(x, -2, 16, d); k.shake(6); k.kick(0, 8); sfx('guard_break', 0.5); sfx('land', 0.5);
+    k.hold(0.1); yield 0.36; o.scars.push([d > 0 ? x - 34 : x, 34]); sfx('stone', 0.6, 0.6);      // it does not lift the hand: it draws you in under it, and behind the two of you the doors come back
+    k.go(A, A.x - d * 40, 0.8, k.eIO); k.go(L, L.x - d * 38, 0.8, k.eIO); for (i = 0; i < 6; i++) { yield 0.12; o.lit[[1, 2, 0, 3, 4, 5][i]] = 1; sfx('step', 0.7 + i * 0.05, 0.4); }
+    yield 0.2; k.play(A, 'idle', 0.7); yield 0.3; k.play(L, 'tumble', 0.4, 0, 4); k.go(L, L.x + d * 30, 0.4, k.eOut); yield 0.4;
   });
 
   // G. It lets your sword in between its ribs and shuts them; then it lifts you by that sword, turns you over, and sets you down on your head like a thing it is putting away

@@ -10,7 +10,7 @@
   if (!R.Fort || !R.Art.pale7) return;
   var F = R.Fort, O = R.Art.pale7, M = Math, A = R.Pale = { all: [], turns: {}, of: null }, set = R.Classic.sets.f_cruel;
   // x: where it stands from the middle, px: where you stand, zf: the camera (1 = widest, the room is 180 wide)
-  A.FORMS = { 1: { x: 54, px: -54, clip: 'idle', zf: 0 }, 2: { x: 52, px: -56, clip: 'c_still', zf: 1.1 }, 3: { x: 26, px: -46, clip: 'c_hang', zf: 1.06 }, 4: { x: 50, px: -58, clip: 'idle', zf: 1.1 }, 5: { x: 60, px: -22, clip: 'c_still', zf: 1 } };
+  A.FORMS = { 1: { x: 54, px: -54, clip: 'idle', zf: 0 }, 2: { x: 52, px: -56, clip: 'c_still', zf: 1.1 }, 3: { x: 8, px: -44, clip: 'a_hang', zf: 1.06 }, 4: { x: 50, px: -58, clip: 'idle', zf: 1.1 }, 5: { x: 60, px: -22, clip: 'c_still', zf: 1 } };
   A.add = function (forms, cell, id, who, flags, fn) { var n = set.moves.length, m; F.add('cruel', cell, id, who, flags, fn); m = set.moves.pop(); if (set.moves.length === n) A.all.push({ forms: forms, m: m }); };
   A.want = function (S) { if (A.of) return A.of(S); var sc = R.Scenes.nfight, f = sc && sc.stage === S && sc.F; if (!f) return S.o.form || 1; return M.max(1, M.min(5, 1 + M.floor((f.r.max - M.max(0, f.r.hp)) / f.r.max * 5))); };
   A.body = function (n) { O.legs = n === 2 ? 0 : 1; O.dark = n === 4 ? 1 : 0; O.lone = n === 5 ? 'none' : false; O.up = 7; O.add = null; };
@@ -18,7 +18,7 @@
   function put(S, a, him) { var n = S.o.form, f = A.FORMS[n], k = S.kit; k.halt(a); a.hidden = a.free = a.sink = a.airborne = a.down = false; a.land = ''; a.y = 0; a.over = false; a.x = a.px = S.mid + (him ? f.x : f.px); a.flip = !!him; if (him && n === 3) { a.over = true; a.y = -S.o.ceil; } if (him && n === 4) S.o.door = a.x + 6; k.play(a, him ? f.clip : 'idle', 0); }
   A.form = function (S, n) { S.o.form = n; if (n === 3) S.o.ceil = 138; A.body(n); A.moves(n); put(S, S.V, true); };
   A.stance = function* (S, sec) {
-    var n = S.o.form, f = A.FORMS[n], k = S.kit, P = S.P, V = S.V, x = S.mid + f.px, X = S.mid + f.x, t, s, wait = 0;
+    var n = S.o.form, f = A.FORMS[n], k = S.kit, P = S.P, V = S.V, x = S.mid + f.px, X = S.mid + f.x, t, s, wait = 0; if (n === 5) { k.cam.zf = 1; k.cam.hold = S.mid; }
     if (P.down || /tumble|slam|launch|kneel|flung/.test(P.clip)) { k.play(P, 'rise'); yield 0.3; } P.y = 0; P.airborne = false; P.over = false;
     if (n === 3 ? !V.over || M.abs(V.y + S.o.ceil) > 2 : V.over || V.y < -1) put(S, V, true);      // a move brings it back to its place in sight of you; this is only the net under it
     s = M.abs(P.x - x); if (s > 5) { t = M.min(sec || 0.5, s / 110); k.play(P, s > 40 ? 'dash' : 'walk', 0.1); P.flip = x < P.x; k.go(P, x, t, k.eIO); wait = t; }

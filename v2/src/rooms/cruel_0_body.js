@@ -45,7 +45,7 @@
   function bone(a, b, ra, rb, m, g0, g1) {
     var dx = b[0] - a[0], dy = b[1] - a[1], L = M.sqrt(dx * dx + dy * dy) || 1, x0, y0, x1, y1; dx /= L; dy /= L; g0 = g0 || 0; g1 = g1 || 0; if (L < g0 + g1 + 1) return;
     x0 = a[0] + dx * g0; y0 = a[1] + dy * g0; x1 = b[0] - dx * g1; y1 = b[1] - dy * g1; L -= g0 + g1;
-    C.next(); C.cap(x0, y0, ra * 0.62, x1, y1, rb * 0.62, m); C.cap(x0, y0, ra, x0 + dx * L * 0.16, y0 + dy * L * 0.16, ra * 0.72, m); C.cap(x1 - dx * L * 0.14, y1 - dy * L * 0.14, rb * 0.72, x1, y1, rb, m);
+    C.next(); C.cap(x0, y0, ra * 0.82, x0 + dx * L * 0.55, y0 + dy * L * 0.55, (ra + rb) * 0.36, m); C.cap(x0 + dx * L * 0.55, y0 + dy * L * 0.55, (ra + rb) * 0.36, x1, y1, rb * 0.86, m);      // no knobbed ends: a splinter, not a bone from a drawing of bones
   }
 
   // ---------------------------------------------------------------- the skeleton after the rig: folded, cut, moved
@@ -84,7 +84,7 @@
   }
   // the way the cage looks: ahead, or backwards if the waist was betrayed
   function rib(K, i, f) {
-    var u = 0.2 + i * 0.17, S = spine(u), d = is(3, 'F') ? -1 : 1, w = (9 + 6.4 * M.sin(M.min(1, u * 1.05) * M.PI * 0.8)), Fx = K.F[0] * d, Fy = K.F[1] * d, Ux = K.U[0], Uy = K.U[1], o = RIBS, m = f ? pit : near, z = f ? 1.6 : -0.4, p = [], q = (i - 2) * 7, j, r;
+    var u = 0.2 + i * 0.17, S = spine(u), d = is(3, 'F') ? -1 : 1, w = [1, 0.8, 1.16, 0.92, 0.7][i] * (9 + 6.4 * M.sin(M.min(1, u * 1.05) * M.PI * 0.8)), Fx = K.F[0] * d, Fy = K.F[1] * d, Ux = K.U[0], Uy = K.U[1], o = RIBS, m = f || (i === 1 || i === 4) && RIBS < 0.3 ? pit : near, z = f ? 1.6 : -0.4, p = [], q = (i - 2) * 7, j, r;
     function pt(a, b, c, e) { a += (c - a) * o; b += (e - b) * o; p.push([S[0] + Fx * a + Ux * (b + z), S[1] + Fy * a + Uy * (b + z)]); }
     pt(w * 0.62, 2.4, 10, 3 + q * 0.3); pt(w * 1.04, -1.4, 21, 5 + q); pt(w * 0.94, -5.4, 31, 2 + q * 1.5); pt(w * 0.55, -7.6, 38, -5 + q * 1.6);
     r = f ? 1 : 1.5; C.next(); C.cap(S[0], S[1], r + 0.3, p[0][0], p[0][1], r, o > 0.4 ? m : pit); for (j = 0; j < 3; j++) C.cap(p[j][0], p[j][1], r - j * 0.16, p[j + 1][0], p[j + 1][1], j === 2 ? 0.5 : r - (j + 1) * 0.16, j + o * 5 > 0.9 ? m : pit);           // shut, only the tips of its fingers are lit
@@ -95,7 +95,7 @@
     SP[0] = v * v * a[0] + 2 * u * v * (b[0] * 2 - (a[0] + c[0]) / 2) + u * u * c[0]; SP[1] = v * v * a[1] + 2 * u * v * (b[1] * 2 - (a[1] + c[1]) / 2) + u * u * c[1]; return SP;
   }
   var PEL = [-6, 4.4, -3, 5.4, 2, 4, 6.4, 5, 5, -1, 2.6, -4.4, 0, -2, -2.4, -4.6, -5.4, -1];
-  function pelSh(x, y) { return y > 3 && x < 2 ? B2 : INK; }
+  function pelSh(x, y) { return INK; }
   function trunk(K) {
     var i, u, S, d = is(3, 'F') ? -1 : 1, a = M.atan2(K.U[1], K.U[0]) / RAD - 90, x, y, p = [];
     if (RIBS < 0.8) {                                               // the inside: a hole, blacker than the room
