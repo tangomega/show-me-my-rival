@@ -51,7 +51,7 @@
       R.Art.live7(g, a, 0, 0, st.clock, col === undefined || col === null ? 0 : 1, col); g.restore(); a.flip = f;
     }
     // ink outside that line: so it stands before light and before dark, and two bodies that touch stay two
-    function halo(g, a, x, y, z, turn, flip) { for (var i = 0; i < 4; i++) fig(g, a, x + (i & 1 ? 1.5 : -1.5), y + (i > 1 ? 1.5 : -1.5), z, INK, turn, flip); }
+    function halo(g, a, x, y, z, turn, flip) { for (var i = -1; i < 2; i += 2) fig(g, a, x + i * 2, y + i * 1.5, z, INK, turn, flip); }
     // the same with a line of the other colour round it, where it stands before something of its own
     function cut(g, a, x, y, z, col, line, turn, flip) { if (SH && line !== INK && col !== WHITE) halo(g, a, x, y, z, turn, flip); for (var i = 0; i < 4; i++) fig(g, a, x + (i === 0) - (i === 1), y + (i === 2) - (i === 3), z, line, turn, flip); fig(g, a, x, y, z, col, turn, flip); }
     function paint(fn) { if (R.HuntSheets) R.HuntSheets.shot(); st.wild = function (g, h) { H = h; g.save(); g.imageSmoothingEnabled = false; if (sh) g.translate(M.round((noise(clock * 71) - 0.5) * 2 * sh), M.round((noise(clock * 53 + 9) - 0.5) * 2 * sh)); fn(g, h); g.restore(); return true; }; }
@@ -495,7 +495,7 @@
       V.who = who; yield* back('drop', s);
     }
 
-    var LIST = [up, down, out, skyline], pen = { brace: brace, ring: ring, run: run, paint: paint, fig: fig, cut: cut, pop: pop, spill: spill, fx: fx, big: big, gone: gone, begin: begin, back: back, rises: rises, sun: sun, house: house, box: box, bar: bar, disc: disc, noise: noise, clamp: clamp, mix: mix,
+    var LIST = [up, down, out, skyline], pen = { plank: plank, spikes: spikes, halo: halo, brace: brace, ring: ring, run: run, paint: paint, fig: fig, cut: cut, pop: pop, spill: spill, fx: fx, big: big, gone: gone, begin: begin, back: back, rises: rises, sun: sun, house: house, box: box, bar: bar, disc: disc, noise: noise, clamp: clamp, mix: mix,
       quake: function (n) { sh = n; }, wipe: function () { pops.length = bits.length = 0; }, dir: function () { return d; }, now: function () { return clock; }, hand: function (b) { BLOW = b ? FIST : STEEL; } }, k0;
     var STEEL = BLOW, FIST = { S: ['straight', 45, 'hit'], G: ['knee', 28, 'gutted'], F: ['uppercut', 26, 'stagger'] };      // with his sword, and without
     for (k0 in R.Beat7.more) LIST[k0] = R.Beat7.more[k0](st, pen);      // beatings from other files (scene7_hands.js): more[n] = function (st, pen) -> function* (c). They end themselves: c.pin true leaves you on your back at his feet

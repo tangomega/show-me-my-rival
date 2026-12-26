@@ -10,7 +10,7 @@
 (function (R) {
   'use strict';
   if (!R.Soot || !R.Grit) return;
-  var M = Math, K = R.HuntSheets = {}, S = R.Soot, G = R.Grit, HUES = S.HUES, big = S.big1, fl = S.fl, st = S.st, A = {}, H0 = 0, order = [], hexs = R.Pal.hex;
+  var M = Math, K = R.HuntSheets = {}, S = R.Soot, G = R.Grit, HUES = S.HUES, big = S.big1, fl = S.fl, st = S.st, A = {}, H0 = 0, hexs = R.Pal.hex;
   function abgr(c) { var q = R.Pal.rgb[c]; return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }
   function md(v, p) { v %= p; return v < 0 ? v + p : v; }
   function rnd(i) { return G.h(i, 77, 5); }
@@ -25,9 +25,11 @@
   Sheet.prototype.paint = function (end) { var a = this.a || (this.a = new Int8Array(this.w * this.h)), w = this.w, x, i; while (this.y < this.h) { i = this.y * w; for (x = 0; x < w; x++) a[i + x] = this.f(x, this.y); this.y++; if (end && performance.now() > end) return false; } return true; };
   Sheet.prototype.get = function (hue) { hue = hue || 0; var c = this.cv[hue], g, d, u, m, i, a; if (c) return c; this.paint(0); a = this.a; c = this.cv[hue] = document.createElement('canvas'); c.width = this.w; c.height = this.h; g = c.getContext('2d'); d = g.createImageData(this.w, this.h); u = new Uint32Array(d.data.buffer); m = HUES[hue].map(abgr); for (i = 0; i < a.length; i++) if (a[i] >= 0) u[i] = m[a[i]]; g.putImageData(d, 0, 0); return c; };
   function h() { return R.Engine.H || 360; }
-  function sheet(n) { if (H0 !== h()) { H0 = h(); A = {}; order = []; } return A[n] || (A[n] = MAKE[n] ? MAKE[n]() : make(n)); }
+  function sheet(n) { if (H0 !== h()) { H0 = h(); A = {}; } return A[n] || (A[n] = MAKE[n] ? MAKE[n]() : make(n)); }
   function make(n) { var q = n.split(':'); return q[0] === 'orb' ? orb(q[1], +q[2]) : MAKE.day(); }
-  K.warm = function (ms, names) { var i, s, e = performance.now() + ms; if (names) { sheet('day'); order = names; } for (i = 0; i < order.length; i++) { s = sheet(order[i]); if (s.y < s.h) { if (!s.paint(e)) return false; s.get(0); return false; } if (performance.now() > e) return false; } return true; };
+  // the sheets that will be wanted, nearest first ('name/1' in red); a few milliseconds at a time while he waits for your choice. -> true: all there
+  var ORDER = 'day noon high low pit space smoke streak rain far town ruin ground pitch burst0 burst1/1 burst1 burst2 burst2/1 burst0/1 limb orb:earth:60 orb:moon:66 orb:earth:98 orb:moon:76 land sea orb:moon:150 orb:moon:112 orb:moon:34 orb:earth:43 soil veil orb:moon:60 orb:earth:62 cellar0 cellar1 cellar2/1 cellar3 cellar4 cellar5/1 dusk mist thick'.split(' '), at = 0;
+  K.warm = function (ms) { var e = performance.now() + ms, q, s; if (H0 !== h()) at = 0; while (at < ORDER.length) { q = ORDER[at].split('/'); s = sheet(q[0]); if (!s.paint(e)) return false; if (!s.cv[+q[1] || 0]) { s.get(+q[1] || 0); at++; return false; } at++; } return true; };
 
   // ---------------------------------------------------------------- the pages
   // light that falls in slanted shafts through soot. o: cx, cy (where it is brightest, 0..1 of the picture), rx, ry, l (how light), id, c (how torn), sh (shafts)
@@ -51,11 +53,17 @@
     // what is left of a town: stumps, a wall with holes, beams
     ruin: function () { return new Sheet(360, 90, function (X, Y) { var y = 90 - Y, i = M.floor(X / 24), u = X % 24, t = 12 + G.h(i, 3, 71) * 62, w = 12 + G.h(i, 4, 71) * 14, q = 6 + pn(X, 1, 9, 40, 72) * 16 + pn(X, 1, 4, 90, 73) * 5, top = t - pn(X, 4, 5, 72, 74) * 22 - (G.h(i, 5, 71) > 0.5 ? u * 0.9 : (24 - u) * 0.9), f = fl(X, Y); if (y < q) return y > q - 2 ? (f > 0.4 ? 3 : 1) : st(X, Y) > 0.9 ? 1 : 0; if (u > w || y > top) return G.h(i, 6, 71) > 0.6 && M.abs(u - w * 0.5 - (y - top) * 0.2) < 0.8 && y < top + 16 ? 0 : -1; if (u > 3 && u < w - 3 && y % 13 > 7 && y < top - 4 && G.h(i * 3 + M.floor(u / 6), M.floor(y / 13), 75) > 0.45 && u % 6 < 4) return -1; return u < 2 ? 3 : st(X, Y) > 0.88 ? 2 : 0; }); },
     // the ground, seen a little from above: stone with a dry light on it, darker towards you
-    ground: function () { return new Sheet(360, 220, function (X, Y) { var s = pn(X + (Y >> 1) * 97, Y >> 1, 15 + Y * 0, 24, 80, 997) * 0.72 + pn(X + (Y >> 1) * 41, Y >> 1, 5, 72, 79, 997) * 0.28, f = fl(X, Y), p = pn(X, Y * 3, 45, 8, 81, 99), c = M.abs(md(X * 1 + pn(X, Y, 15, 24, 82, 99) * 30, 72 * 1) - 36); if (Y < 2) return f > 0.2 ? 0 : 3; if (Y < 4) return s > 0.35 ? 5 : 2; if (c < 0.8 && Y > 6 && f > 0.3) return 0; return s + p * 0.5 + (f - 0.5) * 0.12 > 0.66 + Y / 230 ? (Y < 34 ? 5 : Y < 84 ? 4 : 3) : s > 0.5 + Y / 300 ? 2 : s > 0.36 ? 1 : 0; }); },
+    ground: function () { return new Sheet(360, 220, function (X, Y) { var s = pn(X + (Y >> 1) * 97, Y >> 1, 15 + Y * 0, 24, 80, 997) * 0.72 + pn(X + (Y >> 1) * 41, Y >> 1, 5, 72, 79, 997) * 0.28, f = fl(X, Y), p = pn(X, Y * 3, 45, 8, 81, 99), c = M.abs(md(X * 1 + pn(X, Y, 15, 24, 82, 99) * 30, 72 * 1) - 36); if (Y < 2) return f > 0.2 ? 0 : 3; if (Y < 4) return s > 0.35 ? 5 : 2; if (c < 0.8 && Y > 6 && f > 0.3) return 0; return s + p * 0.5 + (f - 0.5) * 0.12 > 0.62 + Y / 300 ? (Y < 52 ? 5 : Y < 96 ? 4 : 3) : s > 0.5 + Y / 300 ? 2 : s > 0.36 ? 1 : 0; }); },
     // the same ground where no light falls
     pitch: function () { return new Sheet(360, 220, function (X, Y) { var s = st(M.round(X * 0.5) & 127, Y * 5), f = fl(X, Y), p = pn(X, Y * 3, 45, 8, 86, 99); if (Y < 2) return f > 0.3 ? 5 : 2; return s > 0.93 && p > 0.4 ? (f > 0.5 ? 4 : 3) : s + p * 0.4 > 0.95 ? 2 : s > 0.6 ? 1 : 0; }); },
     // the edge of the earth, from so high that it is round. Hangs from its highest point
     limb: function () { return new Sheet(204, 150, function (X, Y) { var x = X - 102, r = 420, e = r - M.sqrt(r * r - x * x), y = Y - e - (fl(X, 9) - 0.5) * 1.5, s = st(X, Y), n, q; if (y < 0) return -1; if (y < 1.5) return 6; if (y < 4) return s > 0.5 ? 4 : 2; n = big(X, y * 3 + 90, 26, 91) * 0.6 + big(X, y * 3, 9, 92) * 0.4; q = big(X * 0.6, y * 4 + 40, 15, 93); if (q > 0.68) return s > 0.3 ? 6 : 5; if (n > 0.52) return tone(0.9 - y / 130, s, fl(X, Y)); return n > 0.49 ? 0 : s > 0.86 ? 3 : s > 0.5 ? 1 : 0; }); },
+    // a country from far above: fields, lanes, a wood; and the sea, black, with a little light on it
+    land: function () { return new Sheet(256, 256, function (X, Y) { var i = M.floor((X + pn(X, Y, 32, 8, 140) * 26) / 32), j = M.floor((Y + pn(X, Y, 32, 8, 141) * 26) / 32), u = md(X + pn(X, Y, 32, 8, 140) * 26, 32), v = md(Y + pn(X, Y, 32, 8, 141) * 26, 32), q = G.h(md(i, 8), md(j, 8), 142), w = pn(X - Y + 256, Y, 32, 8, 143) * 0.55 + pn(X, Y, 8, 32, 144) * 0.25 + (q < 0.3 ? 0.2 : 0), s = st(X, Y), f = fl(X, Y); if (w > 0.62) return f > 0.75 ? 2 : s > 0.5 ? 1 : 0; if (w > 0.59) return 3; if (u < 1 || v < 1) return f > 0.25 ? 2 : 5; if (q > 0.72) return (X + Y * 2) % 5 < 1.5 ? 3 : 5; if (q > 0.55) return s > 0.6 ? 5 : 4; if (q < 0.16) return s > 0.7 ? 4 : 3; return s > 0.86 ? 6 : s < 0.16 ? 4 : 5; }); },
+    sea: function () { return new Sheet(256, 256, function (X, Y) { var s = pn(X, Y, 16, 16, 150, 256) * 0, a = pn(X + (Y >> 1) * 48, Y >> 1, 16, 16, 151, 128), b = pn(X, Y, 64, 4, 152); s = a + b * 0.45; return s > 1.12 ? 4 : s > 1.0 ? 2 : s > 0.8 ? 1 : 0; }); },
+    // earth cut through: stones, seams, roots; and a shadow with holes in it to lie over anything
+    soil: function () { return new Sheet(256, 256, function (X, Y) { var a = pn(X, Y * 2, 32, 8, 160, 16), b = pn(X, Y, 16, 16, 161), c = pn(X, Y, 8, 32, 162), s = st(X, Y), f = fl(X, Y), y = md(Y + a * 24, 64), l = b * 0.6 + c * 0.4; if (l > 0.66) return l < 0.69 ? 0 : X % 5 < 2 && f > 0.4 ? 4 : s > 0.4 ? 5 : 3; if (y < 2) return f > 0.2 ? 4 : 0; if (y < 5) return 0; return l > 0.5 ? (s > 0.8 ? 3 : 2) : s > 0.86 ? 3 : s > 0.45 ? 1 : 0; }); },
+    veil: function () { return new Sheet(256, 256, function (X, Y) { var v = pn(X - Y + 256, Y, 64, 4, 170) * 0.6 + pn(X, Y, 16, 16, 171) * 0.4; return v + (st(X, Y) - 0.5) * 0.3 < 0.5 ? (st(X, Y) > 0.7 ? 1 : 0) : -1; }); },
     cellar0: function () { return cell(0); }, cellar1: function () { return cell(1); }, cellar2: function () { return cell(2); }, cellar3: function () { return cell(3); }, cellar4: function () { return cell(4); }, cellar5: function () { return cell(5); },
     burst0: function () { return ray(0); }, burst1: function () { return ray(1); }, burst2: function () { return ray(2); }
   };
@@ -135,6 +143,8 @@
   K.round = function (g, c, x, y, r) { if (r < 13) return false; var k = c === P.night[0] ? 'ink' : c === P.cloth[4] ? 'red' : c === P.bone[4] || c === P.bone[5] ? 'bone' : null; if (!k) return false; K.sun(g, x, y, r, k); return true; };
   // A picture that is made of these sheets has its strokes already: the brush of the lens goes over it only lightly, so that the two bodies stay whole
   var mine = false, hand = R.Lens7 && R.Lens7.hand; if (R.Lens7) R.Lens7.hand = function (q, v) { if (hand) hand(q, v); if (mine && q.brush) q.brush = 0.22; mine = false; };
+  // the colour that box and bar draw with becomes a painted one: until the next colour is set. ox, oy: where it hangs
+  var PATS = {}; K.fill = function (g, n, ox, oy, hue) { var c = sheet(n).get(hue), k = n + (hue || 0), p = PATS[k]; if (!p || p.of !== c) { p = PATS[k] = g.createPattern(c, 'repeat'); p.of = c; } if (p.setTransform) p.setTransform(new DOMMatrix([1, 0, 0, 1, M.round(md(ox || 0, c.width)), M.round(md(oy || 0, c.height))])); mine = true; g.fillStyle = p; };
   // a piece of a page in a frame of its own. ox, oy: which piece
   K.patch = function (g, n, x, y, w, hh, ox, oy) { var s = sheet(n), c = dim(g, s.get(0)), sx = M.round(md(ox || 0, M.max(1, s.w - w))), sy = M.round(md(oy || 0, M.max(1, s.h - hh))); w = M.min(M.round(w), s.w); hh = M.min(M.round(hh), s.h); if (w > 0 && hh > 0) { mine = true; g.drawImage(c, sx, sy, w, hh, M.round(x), M.round(y), w, hh); } };
   // a puff of dust, torn. light: 0 soot, 1 stone, 2 bone

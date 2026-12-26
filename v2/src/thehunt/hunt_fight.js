@@ -86,7 +86,7 @@
     shed: function (F) { F = F || sc.F; var i = sc.o.i, before = [0, 2, 5, 7, 9][i], out = F.both ? 0 : F.all - F.swords; M.opts.shed = F.both ? Math.max(0, 6 - F.all + F.swords) : Math.min(6, Math.floor((before + out) * 6 / 9)); },
     tapped: function () { if (sc.taps > 0) { sc.taps = 0; return true; } return false; },
     update: function (dt) {
-      var w = sc.wide, u; sc.stage.update(dt); if (sc.o.i > 1 && !sc.o.F.both) N.brain(3);      // he thinks the last stage through long before it comes
+      var w = sc.wide, u; sc.stage.update(dt); if (R.HuntSheets && (sc.picking || sc.cardLines)) R.HuntSheets.warm(2); if (sc.o.i > 1 && !sc.o.F.both) N.brain(3);      // he thinks the last stage through long before it comes
       if (sc.picking && !sc.cardLines && sc.clock > 0 && sc.choice === null && !sc.pressed) { sc.clock -= dt; sc.clockLeft = sc.clock / 7; if (sc.clock <= 0) late(); } sc.wideK = w > sc.wideK ? Math.min(1, sc.wideK + dt * 5) : Math.max(w, sc.wideK - dt * 4);
       u = sc.wideK; sc.slide = Math.round(u * u * (3 - 2 * u) * U.panelH); if (sc.lag > sc.view.hp) sc.lag = Math.max(sc.view.hp, sc.lag - dt * 14); else sc.lag = sc.view.hp;
     },
