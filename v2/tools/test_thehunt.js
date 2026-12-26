@@ -1,7 +1,7 @@
 // The Hunt's rule (v2/src/thehunt/hunt.rule.js), checked sentence by sentence, and every text that has a fixed place, measured. node v2/tools/test_thehunt.js
 'use strict';
 const path = require('path'), src = path.resolve(__dirname, '../src'), old = path.resolve(__dirname, '../../src');
-for (const f of [old + '/core/rng.js', old + '/art/palette.js', old + '/art/pix.js', old + '/art/font.js', src + '/thehunt/hunt.rule.js', src + '/thehunt/hunt_stages.js']) require(f);
+for (const f of [old + '/core/rng.js', old + '/art/palette.js', old + '/art/pix.js', old + '/art/font.js', path.resolve(__dirname, '../show/art/pal7.js'), src + '/thehunt/hunt.rule.js', src + '/thehunt/hunt_stages.js', src + '/thehunt/hunt_ui.js']) require(f);
 const R = globalThis.RIVAL, N = R.Hunt; let bad = 0, n = 0;
 const ok = (c, s) => { n++; if (!c) { bad++; console.log('WRONG: ' + s); } };
 const at = (i, o) => Object.assign(N.start(Object.assign({ habits: [] }, R.HuntStages[i].rule), R.RNG.create(5)), o || {});
@@ -23,8 +23,13 @@ F = at(1, { open: ['S'] }); turn(F, 'G', 'S'); turn(F, 'S', 'G'); F.t = 0; ok(!N
 F = at(1, { t: 1, up: 1 }); N.wait(F); ok(N.weight(F) === 3, 'waiting makes his hit heavier'); turn(F, 'S', 'G'); ok(F.hp === 10 && F.late === 0, 'once'); F = at(4, { his: [] }); N.wait(F); ok(F.his.length === 1, 'the turn: waiting arms him');
 // Whole stages with random hands: they end, and nothing goes below zero
 for (let s = 1; s <= 60; s++) for (let i = 0; i < 4; i++) { const g = R.RNG.create(s * 9 + i); F = N.start(Object.assign({ habits: N.habits(g) }, R.HuntStages[i].rule), g); let t = 0; while (!F.over && t++ < 600) { N.seal(F, g); ok(F.r.hand[F.now.k] > 0, 'he throws what he holds'); const k = N.kinds(F.p.hand), c = Math.floor(g.next() * (k.length + (N.mayRun(F, 'p') ? 0.3 : 0))); if (c >= k.length) N.run(F, g); else N.resolve(F, k[c], g); ok(F.hp >= 0 && F.swords >= 0 && F.road >= 0 && N.seen(F).S >= 0 && N.seen(F).G >= 0 && N.seen(F).F >= 0, 'counts stay whole'); } ok(!!F.over, 'stage ' + (i + 1) + ' ends'); }
-const w = R.Font.width;
-for (const t of ['SWORD OUT', 'OUT + DOWN', 'NO CHANCE', 'SWORD IN', 'HE FALLS', 'HURTS HIM', 'TIE: YOURS', 'TIE: DEATH', 'STOPS HIM', 'ARMS HIM', 'ARMS HIM']) ok(w(t) <= 55, 'fits a card: ' + t + ' ' + w(t));
-for (const t of ['RUN (2): NEW HANDS', 'RUN (2), LOSE RED', 'NOWHERE TO RUN']) ok(w(t) <= 104, 'fits RUN: ' + t + ' ' + w(t)); for (const t of ['HIT KILLS', 'HIS HIT: 9']) ok(w(t) <= 64, 'fits the corner: ' + t + ' ' + w(t));
-for (const t of ['HIS STRIKE AND GUARD ARE RED', 'EVERY BLOW OF HIS IS RED', 'AFTER HITTING YOU HE STRIKES', 'AFTER HITTING HIM YOU STRIKE', 'HE HAS SEEN IT 12 TIMES', 'BUT HE NOTICED. MAYBE A TRAP']) ok(w(t) <= 176, 'fits a line: ' + t + ' ' + w(t));
+// The texts: every sentence that can come up in 300 hunts, and every rule card, measured
+const w = R.Font.width, U = R.HuntUI, all = {};
+for (let s = 1; s <= 300; s++) { const i = s % 5, g = R.RNG.create(s * 7); F = N.start(Object.assign({ habits: N.habits(g) }, R.HuntStages[i].rule), g); let t = 0; const once = {}; while (!F.over && t++ < 90) { if (i < 4) N.seal(F, g); else F.now = { k: N.kinds(F.r.hand)[Math.floor(g.next() * N.kinds(F.r.hand).length)], by: 'mind', habit: null }; if (i && g.next() < 0.2) { const q = N.wait(F); if (q) all[U.waited(q)] = 'line'; } const y = U.say(F, q => { const z = !once[q]; once[q] = true; return z; }); if (y) all[y.s] = 'say'; const k = N.kinds(F.p.hand), c = Math.floor(g.next() * (k.length + (N.mayRun(F, 'p') ? 0.3 : 0))); for (const q of k) { const f = U.fate(F, q); ok(f.map(z => z[1].join('')).join('').split('').sort().join('') === 'FGS', 'a card names each of his kinds once'); for (const [n, l] of f) for (const z of l) { const v = N.winner(F, q, z); ok(n === (v === 'p' ? 'BEATS' : v === 'r' ? 'LOSES' : 'BOTH'), 'and says who lands: ' + q + z + n); } } all[U.told(c >= k.length ? N.run(F, g) : N.resolve(F, k[c], g), F)] = 'line'; } }
+for (const t in all) { if (all[t] === 'say') ok(w(t) <= 164, 'one line on its scrap: ' + t + ' ' + w(t)); else { const l = U.rows(t); ok(l.length <= 2 && l.every(q => w(q) <= 168), 'a caption of two lines at most: ' + t); } }
+ok(Object.keys(all).length > 60, 'all kinds of sentences came up: ' + Object.keys(all).length);
+ok(w('THIS HURTS HIM NOW') <= 110, 'fits its red stroke'); for (const t of ['STRIKE', 'GUARD', 'FEINT']) ok(w(t) <= 37, 'fits a card: ' + t + ' ' + w(t)); for (const t of ['BEATS', 'LOSES', 'BOTH']) ok(w(t) <= 30, 'fits a card: ' + t + ' ' + w(t));
+for (const t of ['NEW BLOWS', 'LOSE RED', 'NO MORE', 'NOT NOW']) ok(w(t) <= 58, 'fits RUN: ' + t + ' ' + w(t)); ok(w('HIT KILLS') <= 68, 'fits the corner');
+for (const d of R.HuntStages) { const l = U.cardRows([d.name].concat(d.card)); ok(d.card.length <= 2 && l.length <= 5 && !!U.PIC[d.id], 'a rule card is a picture and two short sentences: ' + d.name + ' ' + l.length); }
+if (process.argv[2] === 'texts') console.log(Object.keys(all).sort().join('\n'));
 console.log(bad ? bad + ' of ' + n + ' wrong' : 'the Hunt: all ' + n + ' right'); process.exit(bad ? 1 : 0);
