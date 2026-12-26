@@ -30,6 +30,7 @@ function inPage() {
     do {
       window.__step(1); n++; { const st = sc.stage, now = (sc.cardLines ? 'card' : sc.picking ? 'pick' : st.busy() ? 'stage' : 'wait') + ':' + (sc.line || '').slice(0, 14); if (now !== was) { was = now; log.push((R.Engine.time - t0).toFixed(2) + ' ' + now); } }
       if (sc.cardLines) { sc.taps++; continue; }
+      const pb = R.Duel.picking(sc); if (pb && fr.length % 15 === 14) sc.def.tap(sc, pb[pb.length - 1].x + 5, pb[0].y + 5);      // a choosing stage: the last box after a while
       if (R.Duel.thumbing() === 'r') { th++; sc.held = o.lift ? th > 20 && th < o.lift : th > 20; }
       fr.push(window.__grab());
     } while (!(sc.picking && !sc.cardLines) && !F.over && n < 900);
@@ -132,6 +133,30 @@ function inPage() {
           const fr = window.__ex(pk, rk), n = Math.min(fr.length, Math.round(fr.length * 0.8)); return { url: window.__sheet(window.__pick(fr.slice(0, n), 32), 8, 1), len: (fr.length / 30).toFixed(1), log: (window.__log || []).join(' | ') }; }, m);
         url = r.url; secs = 'seconds: ' + r.len + '\n  ' + r.log;
       }
+    } else if (/^c-/.test(job)) {     // builder C: a stage's end, from the killing blow to the last frame. c-won<1..4>[-S|G|F], c-lost<1..4>[-S|G|F]
+      const m = /^c-(won|lost)(\d)-?([SGF])?/.exec(job), won = m[1] === 'won';
+      page = await open([1, 2, 4, 6][m[2] - 1]);
+      const r = await page.evaluate(a => { const R = RIVAL, sc = R.Scenes.fight, F = sc.F, k = a.k, lose = { S: 'F', G: 'S', F: 'G' }[k], fr = [], log = []; let n = 0, was = '', s, t0;
+        F.room.fell = { p: true, r: true }; F.room.moved = { p: 1, r: 1 }; F[a.won ? 'r' : 'p'].hp = 1; window.__weigh(a.won ? 'p' : 'r', 3, k); s = R.Rule.slotOf(F, 'r', a.won ? lose : k);
+        const raw = R.Rule.resolve; R.Rule.resolve = function (G, pm, rm) { R.Rule.resolve = raw; return raw.call(this, G, pm, s); }; const stage = sc.stage; let done = -1;
+        sc.choice = a.won ? k : lose; t0 = R.Engine.time;
+        while (n++ < 1200 && done < 0) { window.__step(1); if (sc.cardLines) { sc.taps++; continue; } const now = R.Engine.sceneName + (F.over ? ' over' : '') + (sc.hud ? '' : ' ending') + (sc.stage === stage ? '' : ' next'); if (now !== was) { was = now; log.push((R.Engine.time - t0).toFixed(2) + ' ' + now); } fr.push(window.__grab()); if (sc.stage !== stage || R.Engine.sceneName !== 'fight') done = n; }
+        for (let i = 0; i < 12; i++) { window.__step(1); if (R.Engine.sceneName === 'fight') fr.push(window.__grab()); }
+        const f = fr.slice(8), every = 5, pick = f.filter((x, i) => i % every === 0); return { url: window.__sheet(pick, 12, 1), len: (f.length / 30).toFixed(1), n: pick.length, log: log.join(' | '), hud: sc.hud }; }, { won, k: m[3] || 'S' });
+      url = r.url; secs = 'seconds: ' + r.len + ', one picture each 1/6 s (' + r.n + '): ' + r.log;
+    } else if (/^d-/.test(job)) {     // the second round: d-choose-<p|r>-<stage 3|4>[-fell], d-fall-<weight>-<stage>[-alone], d-launch-<S|G|F>-<p|r who is hit>, d-letp
+      const m = job.split('-'), old = { 1: 1, 2: 2, 3: 4, 4: 6 };
+      page = await open(old[+(m[1] === 'letp' || m[1] === 'launch' ? 2 : m[3])]);
+      const r = await page.evaluate(m => { const R = RIVAL, sc = R.Scenes.fight, F = sc.F, out = [], S = sc.stage.st; let log = [], cols = 10, big = null;
+        const up = () => { F.p.hp = F.p.max; F.r.hp = F.r.max; F.room.fell = { p: true, r: true }; };
+        if (m[1] === 'choose') { const he = m[2] === 'r';
+          if (m[4]) { F.p.hp = 16; window.__weigh('r', 2, 'S'); const x = window.__exc('F', 'S', { box: 1 }); window.__pick(x.fr, 60).forEach(f => out.push(f)); log.push((x.fr.length / 30).toFixed(1)); }
+          else for (let i = 0; i < 3; i++) { up(); S.chose = false; const x = window.__exc(he ? 'SGF'[i] : 'FSG'[i], he ? 'FSG'[i] : 'SGF'[i], { box: 2 - i, wait: 20 }), fr = x.fr.slice(Math.max(0, x.from - 3)); log.push((fr.length / 30).toFixed(2)); window.__pick(fr, i ? 20 : 40).forEach(f => out.push(f)); (big = big || []).push(fr[Math.min(fr.length - 1, he ? Math.round(fr.length * 0.62) : (i ? 24 : Math.round(fr.length * 0.5)))]); } }
+        else if (m[1] === 'fall') { if (m[4]) F.room.cuts.p = 1; F.p.hp = Math.min(F.p.hp, +m[2] >= 9 ? 20 : 16); window.__weigh('r', +m[2], 'S'); const fr = window.__ex('F', 'S'), a = Math.round(fr.length * 0.15); window.__pick(fr.slice(a), 80).forEach(f => out.push(f)); log.push((fr.length / 30).toFixed(1)); log = log.concat(window.__log); }
+        else if (m[1] === 'launch') { up(); const s = m[3] === 'p' ? 'r' : 'p', k = m[2], l = { S: 'F', G: 'S', F: 'G' }[k]; window.__weigh(s, 9, k); const fr = window.__ex(s === 'p' ? k : l, s === 'p' ? l : k); fr.slice(54, 114).forEach(f => out.push(f)); }
+        else if (m[1] === 'letp') for (let i = 0; i < 2; i++) { window.__weigh('p', 9, 'S'); window.__step(2); R.Duel.letGo(F, 'p'); sc.view = F; log.push(sc.stage.letGo('p').toFixed(2)); let n = 0; while (sc.stage.busy() && n++ < 200) { window.__step(1); if (n % 2) out.push(window.__grab()); } while (out.length % 10) out.push(out[out.length - 1]); }
+        return { url: window.__sheet(out, cols, 1), big: big && window.__sheet(big, 3, 3), log: log.join(' | ') }; }, m);
+      url = r.url; secs = 'seconds: ' + r.log; if (r.big) save(arg('--pre', '') + job + '-big', r.big);
     } else { console.log('unknown sheet ' + job); continue; }
     save((arg('--pre', '')) + job, url); if (secs) console.log('  ' + secs);
     await page.context().close();

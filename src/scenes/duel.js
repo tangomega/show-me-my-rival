@@ -955,7 +955,8 @@
       }
       if (S.dying > 0) {                         // the arena drains to black in steps
         g.fillStyle = hex(1);
-        g.globalAlpha = Math.floor(S.dying * 4) / 4; g.fillRect(0, L.arenaY, 180, L.arenaH); g.globalAlpha = 1;
+        g.globalAlpha = Math.floor(S.dying * 4) / 4; if (S.room && S.room.wide && S.room.wide() > 0) g.fillRect(0, 0, 180, E.H); else g.fillRect(0, L.arenaY, 180, L.arenaH);      // a wide picture goes dark as a whole
+        g.globalAlpha = 1;
         if (!S.room) drawActor(g, S.pl);
       }
       if (S.forge.t >= 0) R.SceneForge.drawLearn(g, S.forge, L.arenaY, L.arenaH);

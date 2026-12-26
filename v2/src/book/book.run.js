@@ -62,6 +62,7 @@
   B.on('fight.start', function (e) {
     if (!e || !e.F) return;
     var d = data(), last = e.fight === 7 || !!e.form;
+    var df = R.Fights && R.Fights.get(e.room); if (df && df.book === false) return;      // a fight without the book
     if (e.F.book) return;                               // a fight taken up again from the save has its book already
     Book.enter(d.run, e.F);
     if (d.lean) { Book.lean(e.F, d.lean.up, d.lean.down); e.F.book.lean = { up: d.lean.up, down: d.lean.down }; }     // stands until it is aimed anew at a fire

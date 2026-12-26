@@ -33,14 +33,14 @@
   // to: the movement it leads into; pos: its place in the fight (2..4). Returns { id, again } or null, and remembers it.
   function choose(meta, to, pos, form, rng) {
     var al = meta.altar, m = memory(al), at = al.seen, id = null, again, l;
-    if (to === 3 || to === 7) id = at ? oldest(BIG, m, rng) : to === 3 ? 'over' : 'title';
+    if (to === 3 || to === 7) id = at ? oldest(pos > 2 ? BIG : BIG.filter(function (k) { return k !== 'roll'; }), m, rng) : to === 3 ? 'over' : 'title';      // the credits never straight after the first stage: nobody believes them that early
     else if (at && to !== 4 && form.indexOf(3) < 0 && form.indexOf(7) < 0 && m.hud !== at && m.pause !== at && (pos > 2 || rng.chance(0.5))) {
       l = SMALL.filter(function (k) { return m[k] === undefined || at - m[k] >= GAP; });
       id = oldest(l, m, rng);
     }
     if (!id) return null;
-    again = m[id] !== undefined; m[id] = at;
-    return { id: id, again: again, big: BIG.indexOf(id) >= 0 };
+    again = m[id] !== undefined; l = BIG.some(function (k) { return m[k] !== undefined; }); m[id] = at;
+    return { id: id, again: again, short: l, big: BIG.indexOf(id) >= 0 };
   }
 
   // ---------------------------------------------------------------- a scene in a box
@@ -182,21 +182,22 @@
   // ================================================================ on the stage of the seventh fight
   function create(K, st, room) {
     var E = R.Engine, G = R.Game, S = K.S, L = K.L, SK = R.SceneKit, AU = R.Audio, k = st.kit, P = st.p, V = st.r;
-    var F = { on: false, full: false, frozen: false }, view = null, tick = null, B = null, fx = null, crew = [], dark = 0, quick = false, guard = 0, tap = null, undo = null, t = 0;
+    var F = { on: false, full: false, frozen: false }, view = null, tick = null, B = null, fx = null, crew = [], dark = 0, quick = false, guard = 0, tap = null, undo = null, t = 0, haste = 1;
 
     function sfx(n, q) { if (AU) AU.sfx(n, q); }
     function hush(sec) { if (AU) AU.music(null, sec === undefined ? 0.03 : sec); }
     function mask() { return S.rvOpts[0].mask; }
     function cast(who, x, y, z, flip) { var a = body(who, x, y, z, flip, mask()); crew.push(a); return a; }
+    // haste: whoever has seen any of these before gets the pretence in less than half the time; what he does to it is always whole.
     // Before the break a tap ends the wait it falls in. In the break it ends all of it.
-    function* wait(sec) { var until = S.clock + sec; S.tapped = false; yield function () { return S.clock >= until || S.tapped; }; S.tapped = false; }
+    function* wait(sec) { var until = S.clock + sec * haste; S.tapped = false; yield function () { return S.clock >= until || S.tapped; }; S.tapped = false; }
     function* beat(sec) {
       if (quick) return;
       var until = S.clock + sec;
       yield function () { if (S.tapped) { S.tapped = false; if (S.clock > guard) quick = true; } return quick || S.clock >= until; };
     }
     function* fade(to, sec) { E.tween(F, 'dark', to, sec, 'lin'); yield* beat(sec); if (quick) F.dark = to; }
-    function* cut(sec) { away(); F.dark = 0; E.tween(F, 'dark', 1, sec, 'lin'); yield* wait(sec + 0.02); F.dark = 1; }      // out, as every screen of the game goes out
+    function* cut(sec) { away(); F.dark = 0; E.tween(F, 'dark', 1, sec, 'lin'); yield* wait((sec + 0.02) / haste); F.dark = 1; }      // out, as every screen of the game goes out
     function* rise(sec) { E.tween(F, 'dark', 0, sec, 'lin'); yield 0.01; }
     function breaks() { quick = false; S.tapped = false; guard = S.clock + 0.25; hush(); }
     function falls(sec) { k.play(V, 'death'); sfx('final_blow'); return wait(sec); }
@@ -217,7 +218,7 @@
     };
     // o: { to, hp, duel, act, again, line(pool) }
     F.play = function* (id, o) {
-      F.on = true; F.full = false; t = 0; F.dark = 0; quick = false; crew = []; fx = R.FX.create(260); view = function (g) { st.draw(g); };
+      F.on = true; F.full = false; t = 0; haste = o.short ? 0.45 : 1; F.dark = 0; quick = false; crew = []; fx = R.FX.create(260); view = function (g) { st.draw(g); };
       try { yield* ACTS[id](o); } catch (e) { if (typeof console !== 'undefined') console.error(e); }      // a broken joke must not stop the fight
       if (undo) undo(); undo = null;
       if (o.to === 3 && F.full) F.dark = 1;
@@ -231,13 +232,14 @@
     ACTS.over = function* (o) {
       var rec = R.Forge.of(G.run), s = G.run.stats, W7 = null, page = null, c = 0, sl = 0, until, H = E.H, t0;
       yield* falls(0.7); k.play(P, 'victory');
-      if (!o.again) yield* K.sayWait(K.taunt('seventh_false_1'), 0.7);
+      if (!o.again) yield* K.sayWait(K.taunt('seventh_false_1'), 0.3);
       away(); F.full = true; view = function (g) { px(g, 1, 0, 0, W, H); if (t - t0 > 0.3) R.Font.draw(g, SK.ui('seventh_over', 'IT IS OVER'), 90, (H >> 1) - 20, 21, { align: 'center', shadow: 1, scale: 2 }); }; t0 = t;
-      yield* wait(o.again ? 0.7 : 1.2);
+      yield* wait(o.again ? 0.7 : 0.9);
       B = W7 = box('victory', null, G.run, { won: true, again: o.again, rec: rec, hp: o.hp, turns: s.turns || 0, score: G.brain.runScore() || 0, unlocks: [], made: { first: !G.meta.forge.made[rec.key] } });
       view = function (g) { W7.draw(g); }; S.tapped = false;
+      var soon = S.clock + (haste < 1 ? 0.9 : 1.5);      // it is all there at once, as after a tap: sooner for whoever knows it
       until = Infinity;                       // until it stands complete, and then as long as it takes to want AGAIN
-      yield function () { if (S.tapped) { S.tapped = false; W7.down(-1, -1); if (until < Infinity) until = 0; } if (until === Infinity && W7.peek().done) until = S.clock + (o.again ? 0.5 : 1.2); return S.clock >= until; };
+      yield function () { if (until === Infinity && S.clock >= soon) { soon = Infinity; W7.down(-1, -1); } if (S.tapped) { S.tapped = false; W7.down(-1, -1); if (until < Infinity) until = 0; } if (until === Infinity && W7.peek().done) until = S.clock + (o.again ? 0.5 : 0.9) * haste; return S.clock >= until; };
       breaks(); W7.update = function () { }; sfx('screen_cut'); E.buzz([60, 30, 160]); page = E.snapshot();
       view = function (g) { g.drawImage(page, 0, 0); if (sl > 0) streak(g, -4, H * 0.625, -4 + 188 * sl, H * 0.625 - H * 0.27 * sl, 5, 23); };
       yield* beat(0.16); tick = function (dt) { sl = Math.min(1, sl + dt * 14); }; yield* beat(0.09);
@@ -307,7 +309,7 @@
       };
       tick = function (dt) { for (var q = 0; q < bits.length; q++) { bits[q].vy += 620 * dt; bits[q].x += bits[q].vx * dt; bits[q].y += bits[q].vy * dt; bits[q].a += bits[q].va * dt; } };
       yield* rise(0.3);
-      until = S.clock + 3; S.tapped = false;
+      until = S.clock + 3 * haste; S.tapped = false;
       yield function () {                     // the card you want is the one he wants
         if (S.tapped) {
           S.tapped = false; cs = B.peek().cards; j = -1;
@@ -351,7 +353,7 @@
       for (n = 0; n < 400 && !(pos[W1] < H * 0.7); n++) { B.update(0.1); B.draw(scratch, hooks); }      // it has been rolling for a while
       F.full = true;
       view = function (g) {
-        st.draw(g); g.globalAlpha = 0.5 * veil; px(g, 1, 0, 0, W, H); g.globalAlpha = 1;
+        st.draw(g); g.globalAlpha = 0.9 * veil; px(g, 1, 0, 0, W, H); g.globalAlpha = 1;      // the hall goes nearly out behind the names: they are read on black, not on the pews
         px(g, 1, 0, 0, W, L.arenaY); px(g, 1, 0, L.bandY, W, H - L.bandY);
         g.globalAlpha = veil; B.draw(g, hooks);
         px(g, 1, 0, my, W, 27); px(g, 24, 0, my, W, 1); px(g, 24, 0, my + 26, W, 1); R.Font.draw(g, credit, 90, my + 10, 10, CC); g.globalAlpha = 1;

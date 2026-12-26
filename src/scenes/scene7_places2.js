@@ -62,14 +62,14 @@
   } });
 
   // ---------------------------------------------------------------- the Thief, Guard against Guard: nobody takes a step. Every time the light comes back there is less room
-  add({ trick: 'dark', id: 'thief_nearer', cell: 'GG', acts: '3', who: 'x', len: 8, tags: [], fn: function* (c) {
-    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, G = [50, 38, 27, 17, 9], i0 = c.brief ? 3 : 0;
-    cam.fast = 2.4; cam.zf = 0.95; cam.hold = 90; k.go(P, 90 - d * 60, 0.4, k.eIO); k.go(V, 90 + d * 60, 0.4, k.eIO); both('guard', 0.2, 0, 1); yield 0.9;
+  add({ trick: 'dark', id: 'thief_nearer', cell: 'GG', acts: '3', who: 'x', len: 5.2, tags: [], fn: function* (c) {
+    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, G = [48, 37, 28, 20, 13], i0 = c.brief ? 3 : 0, C = ['parry', 'tell_G', 'deflect', 'low', 'lock'];      // no two lights show the same guard
+    cam.fast = 2.4; cam.zf = 0.95; cam.hold = 90; k.go(P, 90 - d * 60, 0.4, k.eIO); k.go(V, 90 + d * 60, 0.4, k.eIO); both('guard', 0.2, 0, 1); yield 0.42;
     for (i = i0; i < 5; i++) {
-      k.black(1); k.sfx('tick', 0.9 - i * 0.1); yield 0.34 + i * 0.05; put(P, 90 - d * G[i]); put(V, 90 + d * G[i]); face(); pose('guard', 1); cam.zf = 1 + i * 0.2; jump(k0 + 0.2 * (i + 1)); k.black(0); yield 0.05; dim(); yield 0.74 - i * 0.06;
+      k.black(1); k.sfx('tick', 0.9 - i * 0.1); yield 0.2; put(P, 90 - d * (G[i] + 5)); put(V, 90 + d * (G[i] + 5)); face(); k.play(P, C[i], 0.4, 0, 2); k.play(V, C[(i + (i < 4 ? 1 + (i & 1) : 0)) % 5], 0.4, 0, 2); k.go(P, 90 - d * G[i], 0.4, k.eOut); k.go(V, 90 + d * G[i], 0.4, k.eOut); cam.zf = 1 + i * 0.2; jump(k0 + 0.2 * (i + 1)); k.black(0); yield 0.05; dim(); yield 0.42 - i * 0.03;
     }
-    yield 0.5; k.go(P, 90 - d * 6, 0.3); k.go(V, 90 + d * 6, 0.3); k.shake(1); yield 0.5;                             // forehead to forehead
-    k.black(1); yield 0.3; k.black(0); k.tink(c, 20, 1.7); k.fire(c); both('stagger', 0.3); k.apart(c, 40, 0.4); cam.zf = 1; cam.hold = null; yield 0.7; st.opts.k = k0;
+    k.go(P, 90 - d * 7 + d * 9, 0.26, k.eIO); k.go(V, 90 + d * 7 + d * 9, 0.26, k.eIO); k.shake(1); yield 0.3; k.go(P, 90 - d * 6, 0.2, k.eIO); k.go(V, 90 + d * 6, 0.2, k.eIO); yield 0.24;                             // forehead to forehead
+    k.black(1); yield 0.16; k.black(0); k.tink(c, 20, 1.7); k.fire(c); both('stagger', 0.3); k.apart(c, 40, 0.4); cam.zf = 1; cam.hold = null; yield 0.7; st.opts.k = k0;
   } });
 
   // ---------------------------------------------------------------- the Thief, Feint against Feint: in every dark they take each other's place, and each other's stance
@@ -84,35 +84,35 @@
   } });
 
   // ---------------------------------------------------------------- the Late Mirror, Strike against Strike: the blades meet, and make no sound. Then the sound
-  add({ id: 'mirror_sound', cell: 'SS', acts: '7', who: 'x', len: 7.8, tags: [], fn: function* (c) {
-    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, s = d, n = c.brief ? 1 : 3, W = [0.55, 0.85, 0];
-    cam.fast = 4; cam.zf = 1; cam.hold = 90; k.go(P, 90 - d * 46, 0.3, k.eIO); k.go(V, 90 + d * 46, 0.3, k.eIO); both('tell_S', 0.3, 0, 3); yield 0.7;
+  add({ id: 'mirror_sound', cell: 'SS', acts: '7', who: 'x', len: 4, tags: [], fn: function* (c) {
+    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, s = d, n = c.brief ? 1 : 3, W = [0.4, 0.55, 0];
+    cam.fast = 4; cam.zf = 1; cam.hold = 90; k.go(P, 90 - d * 46, 0.3, k.eIO); k.go(V, 90 + d * 46, 0.3, k.eIO); both('tell_S', 0.3, 0, 3); yield 0.36;
     for (i = 3 - n; i < 3; i++) {
-      if (i === 2) { cam.zf = 1.5; k.play(P, 'tell_S', 0.3, 0, 3); k.play(V, 'tell_S', 0.3, 0, 3); yield 0.5; k.line(78, -28, 102, -28, 3, 0.14); k.ring(90, -28, 30, 1, 0.24, 28, 3); k.sfx('clash', 1); k.shake(4); jump(1); yield 0.06; dim(); yield 0.7; }      // the third time the clash is there first
+      if (i === 2) { cam.zf = 1.5; k.play(P, 'tell_S', 0.2, 0, 3); k.play(V, 'tell_S', 0.2, 0, 3); yield 0.24; k.line(78, -28, 102, -28, 3, 0.14); k.ring(90, -28, 30, 1, 0.24, 28, 3); k.sfx('clash', 1); k.shake(4); jump(1); yield 0.06; dim(); yield 0.32; }      // the third time the clash is there first
       k.cut(P, i & 1 ? 'slash2' : 'strike', 0.12); k.cut(V, i & 1 ? 'strike' : 'spin', 0.12); P.trail = V.trail = 0.16; k.go(P, 90 - s * 13, 0.12, k.eIn); k.go(V, 90 + s * 13, 0.12, k.eIn); yield 0.14;
-      if (i === 2) { k.fire(c); k.silhouette(26); yield 0.5; break; }
-      yield 0.12; k.go(P, 90 + s * 40, 0.24, k.eOut); k.go(V, 90 - s * 40, 0.24, k.eOut); s = -s; yield 0.26; face(); both('guard', 0.2, 0, 1); yield W[i] - 0.2;
-      k.line(78, -28, 102, -28, 3, 0.14); k.ring(90, -28, 24 + i * 6, 1, 0.24, 28, 3); k.sfx('clash', 0.9 - i * 0.1); k.shake(2 + i); jump(k0 + 0.3 * (i + 1)); yield 0.06; dim(); yield 0.5;
+      if (i === 2) { k.fire(c); k.silhouette(26); yield 0.4; break; }
+      yield 0.06; k.go(P, 90 + s * 40, 0.2, k.eOut); k.go(V, 90 - s * 40, 0.2, k.eOut); s = -s; yield 0.2; face(); both('guard', 0.2, 0, 1); yield W[i] - 0.2;
+      k.line(78, -28, 102, -28, 3, 0.14); k.ring(90, -28, 24 + i * 6, 1, 0.24, 28, 3); k.sfx('clash', 0.9 - i * 0.1); k.shake(2 + i); jump(k0 + 0.3 * (i + 1)); yield 0.06; dim(); yield 0.2;
     }
-    both('stagger', 0.3); k.apart(c, 34, 0.4); cam.zf = 0.95; cam.hold = null; yield 0.6; st.opts.k = k0;
+    both('stagger', 0.3); k.apart(c, 34, 0.36); cam.zf = 0.95; cam.hold = null; yield 0.4; st.opts.k = k0;
   } });
 
   // ---------------------------------------------------------------- the Late Mirror, Guard against Guard: they have both put the sword down. The fight goes on without them
-  add({ id: 'mirror_without', cell: 'GG', acts: '7', who: 'x', len: 8.8, tags: [], fn: function* (c) {
-    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, s = d, n = c.brief ? 3 : 9;
-    cam.fast = 1.8; cam.zf = 0.92; cam.hold = 90; k.go(P, 90 - d * 56, 0.6, k.eIO); k.go(V, 90 + d * 56, 0.6, k.eIO); both('guard', 0.2, 0, 1); yield 0.5; both('low', 0.3); k.sfx('step', 0.6); yield 0.3;
-    // they stand there. And the fight goes on without them: out of each of them steps the one who would have
+  add({ id: 'mirror_without', cell: 'GG', acts: '7', who: 'x', len: 6, tags: [], fn: function* (c) {
+    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, n = c.brief ? 3 : 6;
+    cam.fast = 1.8; cam.zf = 0.92; cam.hold = 90; k.go(P, 90 - d * 56, 0.3, k.eIO); k.go(V, 90 + d * 56, 0.3, k.eIO); both('guard', 0.2, 0, 1); yield 0.3;
+    // they turn it down. And the fight goes on without them: out of each of them steps the one who would have. They walk round it, each to where the other stood
     var T = st.echo, a = T.cast(P.who, P.x, P.flip), b = T.cast(V.who, V.x, V.flip), m = 90, t, u, w, z;
     function near(q, o, clip, sec) { k.cut(q, clip, sec); k.go(q, o.x - (o.x < q.x ? -1 : 1) * (q === a ? 32 : 43), sec, k.eIn); }
     function touch(p) { a.flip = b.x < a.x; b.flip = a.x < b.x; k.tink({ clash: p > 1, W: P, L: V, o: {} }, 6 + p * 5, p, (a.y + b.y) / 2 - 27); k.ring((a.x + b.x) / 2, (a.y + b.y) / 2 - 27, 10 + 9 * p, 1, 0.16, 28, 3); }
-    k.pane(P.x, 0.5); k.pane(V.x, 0.5); k.play(a, 'sprint'); k.play(b, 'dash'); k.go(a, m - d * 24, 0.26, k.eLin); k.go(b, m + d * 24, 0.26, k.eLin); a.trail = b.trail = 0.3; yield 0.18; k.cut(a, 'slash2', 0.06); k.cut(b, 'strike', 0.06); yield 0.06; touch(0.8); yield 0.12;
-    for (i = 9 - n; i < 9; i++) {              // high and low, over and under, all the way across the room and back, between two people who do not move
+    k.pane(P.x, 0.5); k.pane(V.x, 0.5); k.play(a, 'sprint'); k.play(b, 'dash'); k.go(a, m - d * 24, 0.26, k.eLin); k.go(b, m + d * 24, 0.26, k.eLin); a.trail = b.trail = 0.3; k.sfx('step', 0.6); k.walk(P, 90 + d * 56); k.walk(V, 90 - d * 56); yield 0.18; k.cut(a, 'slash2', 0.06); k.cut(b, 'strike', 0.06); yield 0.06; touch(0.8); yield 0.12;
+    for (i = 9 - n; i < 9; i++) {              // high and low, over and under, all the way across the room and back, past two people who are going for a walk
       u = i & 1 ? b : a; w = u === a ? b : a; z = w.x < u.x ? -1 : 1; t = 0.3 - i * 0.012;
       if (i % 3 === 0) { k.play(u, 'leap', 0.1); u.trail = 0.3; k.hop(u, Math.max(40, Math.min(140, w.x + z * 34)), 58, t, 0); k.play(w, 'slide', 0.18); k.go(w, w.x - z * 12, 0.18, k.eLin); yield t * 0.45; k.cut(u, 'aerial', 0.05); k.cut(w, u === a ? 'strike' : 'spincut', 0.05); yield 0.05; touch(0.7); yield Math.max(0.02, t * 0.55 - 0.03); }
       else if (i % 3 === 1) { near(u, w, 'thrust', 0.08); yield 0.08; k.play(w, 'deflect', 0.12); touch(0.5); yield 0.09; near(w, u, 'kick', 0.07); yield 0.07; k.play(u, 'guard', 0.1, 0, 1); touch(0.6); k.go(u, Math.max(40, Math.min(140, u.x - z * 26)), 0.14); yield 0.12; }
       else { k.play(u, 'spin', 0.14); u.trail = 0.2; k.go(u, Math.max(40, Math.min(140, w.x + z * 36)), 0.14, k.eLin); yield 0.1; near(u, w, 'spincut', 0.06); k.cut(w, 'slash2', 0.06); yield 0.07; touch(0.9); yield 0.1; }
     }
-    k.play(a, 'lock', 0.08); k.play(b, 'lock', 0.08); k.go(a, m - d * 21, 0.1); k.go(b, m + d * 21, 0.1); yield 0.1; touch(1.4); jump(1); k.sfx('tick', 0.5); yield 0.07; dim(); yield 0.45; a.flip = !a.flip; b.flip = !b.flip; k.pose(a, 'strike', 2); k.pose(b, 'strike', 2); k.sfx('tick', 0.4); yield 0.75; k.play(P, 'idle'); k.play(V, 'idle'); k.go(P, a.x, 0.4, k.eIO); k.go(V, b.x, 0.4, k.eIO); k.sfx('step', 0.6); yield 0.42; T.dismiss(); k.pose(P, 'strike', 2); k.pose(V, 'strike', 2); k.face(P); k.face(V); k.ring(90, -27, 40, 1, 0.3, 28, 3); yield 0.22;      // they have stopped. They are looking this way
+    k.play(a, 'lock', 0.08); k.play(b, 'lock', 0.08); k.go(a, m - d * 21, 0.1); k.go(b, m + d * 21, 0.1); yield 0.1; touch(1.4); jump(1); k.sfx('tick', 0.5); yield 0.07; dim(); yield 0.12; a.flip = !a.flip; b.flip = !b.flip; k.pose(a, 'strike', 2); k.pose(b, 'strike', 2); k.sfx('tick', 0.4); yield 0.24; k.halt(P); k.halt(V); d = P.x < V.x ? 1 : -1; if (d > 0 !== a.x < b.x) { t = a; a = b; b = t; } both('dash', 0.2); P.trail = V.trail = 0.2; k.go(P, a.x, 0.2, k.eIn); k.go(V, b.x, 0.2, k.eIn); k.sfx('dash', 0.8); yield 0.2; T.dismiss(); k.pose(P, 'strike', 2); k.pose(V, 'strike', 2); k.face(P); k.face(V); k.ring(90, -27, 40, 1, 0.3, 28, 3); yield 0.22;      // they have stopped. They are looking this way
     both('guard', 0.12, 0, 1); k.go(P, 90 - d * 11, 0.14, k.eIn); k.go(V, 90 + d * 11, 0.14, k.eIn); yield 0.14; k.tink(c, 20, 1.6); k.fire(c); k.apart(c, 36, 0.4); cam.zf = 0.95; cam.hold = null; yield 0.7; st.opts.k = k0;
   } });
 

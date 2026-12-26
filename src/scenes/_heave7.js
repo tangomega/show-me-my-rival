@@ -79,7 +79,7 @@
     }
     function breath(g, y, name, n, full, c, take) {
       var i, x = 78; R.Font.draw(g, name, x - 5, y, 9, CR);
-      for (i = 0; i < H.TUNE.FULL; i++) { if (i >= full) break; g.fillStyle = hex(i < n ? i >= n - take ? 23 : c : 4); g.fillRect(x + i * 11, y, 8, 7); if (i >= n) { g.fillStyle = hex(1); g.fillRect(x + i * 11 + 1, y + 1, 6, 5); } }
+      for (i = 0; i < H.TUNE.FULL; i++) { if (i >= full) break; g.fillStyle = hex(i < n ? i >= n - take ? 23 : c : 4); g.fillRect(x + i * 10, y, 8, 7); if (i >= n) { g.fillStyle = hex(1); g.fillRect(x + i * 10 + 1, y + 1, 6, 5); } }
     }
     function over(g) {
       var o, i, j, m, x, y, w, n, dn, can, c, p;
@@ -88,7 +88,7 @@
       o = ask_.o; g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY + L.btnH - L.bandY + 2);
       n = S.press && AMT[S.press] && o.can.indexOf(S.press) >= 0 ? AMT[S.press] : 0;
       breath(g, L.bandY + 5, 'YOU HAVE', o.p, H.TUNE.FULL, 28, n); breath(g, L.bandY + 16, 'IT HAS', o.r, H.TUNE.FULL, 19, 0);
-      R.Font.draw(g, o.can.length < 3 ? 'KEEP 1 BREATH FOR EACH PUSH LEFT' : o.big === o.n ? 'THIS PUSH COUNTS DOUBLE' : o.big > o.n ? 'THE NEXT PUSH COUNTS DOUBLE' : 'KEEP SOME FOR THE LAST PUSH', 90, L.btnY - 16, 9, C2);
+      R.Font.draw(g, o.n === 2 ? 'THEN ALL YOU HAVE LEFT, FOR \u2665-' + H.TUNE.HITS[3] : o.can.length < 3 ? 'KEEP 1 BREATH FOR EACH PUSH LEFT' : 'THE FOUR PUSHES HIT 3, 3, 4 AND 5', 90, L.btnY - 16, 9, C2);
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; x = BX[m]; can = o.can.indexOf(m) >= 0; dn = S.press === m && can ? 1 : 0; y = L.btnY + dn; c = can ? 21 : 5;
         g.fillStyle = hex(c); g.fillRect(x, y, 56, L.btnH); g.fillStyle = hex(3); g.fillRect(x + 1, y + 1, 54, L.btnH - 2); g.fillStyle = hex(1); g.fillRect(x + 2, y + 2, 52, 1);
