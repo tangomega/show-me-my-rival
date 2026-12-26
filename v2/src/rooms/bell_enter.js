@@ -9,12 +9,13 @@
 
   // ---------------------------------------------------------------- the stage, for this room
   function ready(S) {
-    var up0 = S.update, pick0 = S.pick, settle0 = S.settle, st = S.st, V = S.V; S.up = 0; S.life = null; V.stiff = false; V.rope = S.o.rope; V.ank = null; B.S = S; B.due = null; S.was = V.clip;
+    var up0 = S.update, pick0 = S.pick, settle0 = S.settle, st = S.st, V = S.V; S.up = 0; S.down = null; S.life = null; V.stiff = false; V.rope = S.o.rope; V.ank = null; B.S = S; B.due = null;
     function ropes(g, ox, fy) { B.ropes(S, g, ox, fy); }
-    // beaten: the common scene lets him kneel at once. His rope goes first, he falls, and then he kneels, the right way up
-    function floor() { var c = V.clip, D = R.Ringer.DOWN; if (c === S.was) return; if ((c === 'kneel' || c === 'death') && !D[S.was] && !S.o.rope.cut) { if (c === 'kneel') { B.cut(S); V.next = 'kneel'; } else { S.o.rope.cut = 1; V.stiff = true; } } S.was = V.clip; }
     // between the blows he does not walk to and fro as the others do: the common pacing is asked to wait, and life() below moves both
-    S.update = function (dt) { var o = S.over, wait = !S.busy && !o; if (wait) S.over = 'x'; floor(); up0.call(S, dt); floor(); if (wait && S.over === 'x') S.over = o; B.step(S, dt); if (!st.behind) st.behind = ropes; if (CALM[V.clip] && !(V.pre > 0)) V.pre = 0.01; /* every picture is a new one: he swings */ if (wait) life(S, dt); else S.life = null; };
+    S.update = function (dt) { var o = S.over, wait = !S.busy && !o; if (wait) S.over = 'x'; up0.call(S, dt); if (wait && S.over === 'x') S.over = o; B.step(S, dt); if (!st.behind) st.behind = ropes; if (CALM[V.clip] && !(V.pre > 0)) V.pre = 0.01; /* every picture is a new one: he swings */ if (wait) life(S, dt); else S.life = null;
+      // while you think the eye stands a step further off and the bell is let down: all of it is in the picture
+      if (wait) { st.cam.zf = 1.13; S.wide = true; } else if (S.wide) { S.wide = false; if (st.cam.zf === 1.13) st.cam.zf = 0; }
+      o = wait || S.down ? 1 : 0; S.o.low += (o - S.o.low) * M.min(1, dt * (o ? 3 : S.down === 0 ? 3 : 9)); };
     // a blow of this room whenever there is one: the common ones are made for men on their feet
     S.pick = function (cell, side, o) { for (var i = 0, m; i < 9; i++) if ((m = pick0.call(S, cell, side, o))) return m; return null; };
     S.settle = function* () { if (S.finish) return; if (V.y < 0 || S.o.rope.cut || V.stiff) B.hang(S, 0.3); S.P.free = V.free = false; yield* settle0.call(S); };
@@ -24,7 +25,8 @@
   // You do not stand still either: when he comes near you give a step, when he goes you take it back
   function life(S, dt) {
     var k = S.kit, V = S.V, P = S.P, q = S.life, home = B.home(S), o = S.o, w, x; if (!q) { q = S.life = { t: 0, n: 0, next: 1.6, x0: V.x, px: P.x, pt: 0 }; if (V.clip !== 'idle') k.play(V, 'idle', 0); }
-    q.t += dt; w = M.min(1, q.t / 1.2); x = home + (15 + 4 * M.sin(q.t * 0.31)) * M.sin(q.t * 1.85); V.x = V.px = q.x0 + (x - q.x0) * w; V.flip = true; V.vx = 0;
+    q.t += dt; w = M.min(1, q.t / 1.2); x = home + 5 + (11 + 3 * M.sin(q.t * 0.31)) * M.sin(q.t * 1.85);      // beside the bell, not before it
+     V.x = V.px = q.x0 + (x - q.x0) * w; V.flip = true; V.vx = 0;
     if (V.clip !== 'idle' && V.t >= V.def.total) k.play(V, 'idle');
     if ((q.next -= dt) <= 0 && V.clip === 'idle') {
       q.n++; q.next = 2.6 + M.random() * 2.2; w = q.n % 3; if (w === 1) { k.play(V, 'bl_whet'); q.snd = 0.3; } else if (w === 2) { k.play(V, 'spin', 1.5); sfx('string', 0.45, 0.25); } else { k.play(V, 'bl_curl'); sfx('string', 0.4, 0.3); }
@@ -58,7 +60,10 @@
     var o = S.o, he = 1 - FF.r.hp / M.max(1, FF.r.max || 20), you = 1 - FF.p.hp / M.max(1, FF.p.max || 20), up = he * 2.2 - you * 1.1, h; if (!(up < 9)) return; o.rope.x = B.home(S);
     if (M.abs(up - o.up) > 0.05) B.hoist(S, up, 1.1); h = M.round(84 - 12 * M.max(0, he * 1.2 - 0.1)); if (h < 72) h = 72; if (M.abs(h - o.high) > 2 && !o.over) B.lower(S, h, 0.9); o.bell.amp = 0.1 + 0.12 * M.max(he, you); if (r && r.won) B.kick(S, r.won === 'p' ? 0.35 : -0.35);
     if (he >= 0.34) B.stair(S); if (he >= 0.5 && !o.crack) B.break(S, 0.6); if (he >= 0.68) { B.wall(S, 1); if (o.crack < 1) o.crack = 1; }
+    var b = FF.keep, q = o.keep; if (r && r.toll) { B.toll(S, 1); B.kick(S, r.toll.side === 'p' ? 0.9 : -0.9, true); }      // the blow that hangs on the bell, as the rule has it (bell.rule.js)
+    if (!b) B.keep(S, null); else if (!q || q.k !== b.k || q.side !== b.side || q.left < b.left) B.keep(S, b.k, b.left, b.side); else if (q.left > b.left) { q.left = b.left; sfx('clang', 1.8, 0.25); }
   }
+  function hit(S, FF, r) { if (!FF.over || !r.toll) return; S.o.keep = null; B.toll(S, 1.3); B.kick(S, r.toll.side === 'p' ? 1.2 : -1.2, true); }
 
-  F.on('bell', { ready: ready, enter: enter, turn: turn });
+  F.on('bell', { ready: ready, enter: enter, turn: turn, hit: hit, floors: function (L, H) { return [L.y - 18, M.min(H - 52, L.y + 42)]; } });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

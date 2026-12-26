@@ -58,7 +58,7 @@
   yours('bd_reach', [120, 120], { fast: 0.08 }, [rp({ h: [-3, 11], n: [-1, 19.8], b: 0.6, f: [4, 3], g: [-4, -1], a: [-4, 20], r: 8 }), rp({ h: [-2.6, 11.4], n: [1.6, 20], b: 0, f: [6, 6], g: [-6, 1], a: [13.6, 23], r: 8 })]);
   yours('bd_palm', [420, 420], { loop: true, fast: 0.12 }, [rp({ h: [-2.6, 11], n: [0.6, 20], b: 0.2, f: [2, 0], g: [-3, -2], a: [13.6, 23], r: 8 }), rp({ h: [-3.4, 11.2], n: [0, 20.2], b: 0.4, f: [-1, 0], g: [-6, -0.6], a: [13.6, 23], r: 12 })]);
   yours('bd_down', [500], { fast: 0.3 }, [rp({ h: [-2.4, 11], n: [1, 19.8], b: -0.4, f: [2, 0], g: [-2.6, -2], a: [13.6, 23], r: -30 })]);      // you look down at him
-  yours('bd_no', [170, 200, 200, 200, 240], { fast: 0.14 }, [-30, 30, -30, 26, 0].map(function (t) { return rp({ h: [-2.4, 11], n: [1, 19.8], b: -0.4, f: [2, 0], g: [-2.6, -2], a: [13.6, 23], r: -26 + M.abs(t) * 0.2, t: t, y: t * 0.7 }); }));
+  yours('bd_no', [200, 260, 260, 260, 300], { fast: 0.1 }, [-70, 70, -70, 60, 0].map(function (t) { return rp({ h: [-2.4, 11], n: [1 + t * 0.02, 19.8], b: -0.4, f: [2, 0], g: [-2.6, -2], a: [13.6, 23], r: -26 + M.abs(t) * 0.2, t: t, y: t * 0.7 }); }));
   yours('bd_haul', [180, 420], { fast: 0.1 }, [{ h: [-1, 10], n: [1, 18.6], b: 0, f: [2, -1], g: [-3, -3], a: [6, 28.6], o: [8, 29.6], of: 1, fg: 1, r: 4 }, { h: [-7, 9], n: [-3, 17.6], b: 1, f: [-1, -2], g: [-6, -3.4], a: [5, 29], o: [7.4, 30], of: 1, fg: 1, r: 22 }]);
 
   // ================================================================ what is drawn besides the bodies
@@ -107,7 +107,7 @@
   // the colour comes out of one point and goes as far as it is told (1: the whole picture)
   function dye(deed, x, y, k, sec) { ST.hue = ST.DEED[deed]; ST.x = x; ST.y = y; ST.k = 0.001; tw(ST, 'k', k, sec, 'out'); }
   function eye(S, z, x, f) { var c = S.st.cam; c.zf = z; c.hold = x; c.fast = f || 4; }
-  function start(S) { var k = S.kit; S.busy = true; S.pace = null; S.life = null; S.st.breathe(false); S.st.anchor = null; R.Engine.timeScale = 1; S.over = 'p'; S.P.free = S.V.free = true; k.halt(S.P); k.halt(S.V); }
+  function start(S) { var k = S.kit; S.down = 0; S.busy = true; S.pace = null; S.life = null; S.st.breathe(false); S.st.anchor = null; R.Engine.timeScale = 1; S.over = 'p'; S.P.free = S.V.free = true; k.halt(S.P); k.halt(S.V); }
   function walk(S, a, x, sp, name) { var t = M.abs(x - a.x) / sp; S.kit.play(a, name || 'walk'); a.haste = sp / (a === S.P ? 40 : 44); a.flip = x < a.x; S.kit.go(a, at(x), t, S.kit.eLin); return t; }
   function swing(S, a, sec, e) { S.o.bell.still = 1; S.o.bell.v = 0; S.o.bell.lag = S.o.bell.lag || 0; tw(S.o.bell, 'a', a, sec, e || 'io'); }
 
@@ -125,7 +125,7 @@
     k.play(V, 'bd_try'); sfx('step', 0.5, 0.4); yield 0.34; k.go(V, KX + 2, 0.8, k.eIO); sfx('step', 0.42, 0.6); yield 0.36; sfx('step', 0.5, 0.6); yield 0.38; k.play(P, 'guard', 0.2, 0, 1); yield 0.1;
     B().kick(S, 0.45, true); B().toll(S, 0.9); yield 0.16; sfx('land', 0.5, 0.8); k.shake(2.5); k.puff(V.x + 8, 40, true); yield 0.12;
     Q.knives = [{ x: V.x - 21, y: -14, a: 0.4, va: 9, a1: PI, vy: -90, t: S.st.clock }, { x: V.x + 13, y: -16, a: 2, va: -8, a1: 0.05, vy: -60, t: S.st.clock }];
-    k.play(V, 'bd_clap'); k.halt(V); V.x = V.px = KX; yield 0.42; k.play(V, 'bd_ears'); k.play(P, 'stand'); eye(S, 1.55, 164, 2.4); S.bdT = 0; S.bdA = o.bell.a; yield 0.9;
+    k.play(V, 'bd_clap'); k.halt(V); V.x = V.px = KX; yield 0.42; k.play(V, 'bd_ears'); k.play(P, 'stand'); eye(S, 1.1, 172, 2.4); S.down = 1; S.bdT = 0; S.bdA = o.bell.a; yield 0.9;
   }
   // it goes on ringing over him while you think
   function wait(S, dt) {
@@ -184,7 +184,7 @@
   function* betray(S) {
     var k = S.kit, P = S.P, V = S.V, o = S.o, Q, i, r = o.rope, p; start(S); Q = hang(S); yield* palm(S, Q, 0.8); yield 0.2;
     // no, says your head. He lets go of his ears, and looks up at you
-    k.play(P, 'bd_no'); k.play(V, 'bd_open', 1.5); eye(S, 1.15, 160, 2); yield 1.45; k.play(V, 'bd_hope'); sfx('bell', 1.1, 0.25); yield 0.35;
+    k.play(P, 'bd_no'); k.play(V, 'bd_open', 1.6); eye(S, 1.24, 156, 3); yield 0.3; word('"NO."'); yield 1.25; word(null); k.play(V, 'bd_hope'); sfx('bell', 1.1, 0.25); yield 0.35;
     // both hands at the lip, all your weight
     eye(S, 1, 164, 5); Q.rope.on = 0; Q.rope.t0 = S.st.clock; Q.rope.sway = 9; Q.stick = null; p = B().at(S, -44, 2); k.play(P, 'bd_haul'); k.lift(P, p[1] + 35, 0.16, k.eIO); k.go(P, at(p[0] - 7), 0.16, k.eIO); yield 0.16; k.halt(P); Q.stick = [-44, 2]; sfx('yank', 0.6, 0.7); ST.k = 0; swing(S, -0.34, 0.55, 'out'); sfx('string', 0.4, 0.8); sfx('clank', 0.5, 0.5); yield 0.55;
     // he is still looking up
@@ -204,6 +204,7 @@
     yield 0.45; sfx('step', 0.6, 0.5); walk(S, P, 99, 20); yield 0.35; k.play(P, 'stand'); yield 0.45; ST.set('betray', 1);
   }
 
+  function word(t) { var n = R.Scenes && R.Scenes.nfight; if (n) { n.line = t; n.lineC = 0; } }      // what you say is written where his words were
   function* pass(S, n) { var b = S.o.bell, a = b.a, t = 0; while (t < 1.7) { yield 0.03; t += 0.03; if (a * b.a < 0 && t > 0.1) return; a = b.a; } }      // until it goes through the lowest point
 
   F.on('bell', { kneel: kneel, wait: wait, break: breaks, letup: letup, betray: betray });

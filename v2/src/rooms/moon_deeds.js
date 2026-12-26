@@ -91,8 +91,8 @@
     function mine() { if (R.Scenes.nfight.stage === S) return true; st.behind = st.front = st.each = null; st.empty = false; return false; }
     Q.b = st.behind = function (g, ox, fy) { if (mine()) back(S, Q, g, ox, fy); }; Q.f = st.front = function (g, ox, fy) { if (mine()) front(S, Q, g, ox, fy); }; Q.e = st.each = function (dt) { if (mine()) each(S, Q, dt); };
     if (!SH) SH = KT.sheets(260, 130, function (x, y, v) {                // moonlight on grass: long strokes that lie along the slope, close under the crest, thinner further down
-      var a = M.abs(x - 130) / (92 + y * 0.35), s = KT.st(M.round(x * 0.7) + v * 37, y * 2 + v * 21), f = KT.fl(x + v * 19, y + v * 5), n = KT.big(x, y * 2.4, 22), c = 0.16 + y * 0.0034 + a * a * 0.5 - (n - 0.5) * 0.3; if (y < 1) return 5;
-      return s < c ? -1 : s > c + 0.62 ? 6 : f > 0.94 ? 0 : s > c + 0.3 ? 5 : f > 0.4 ? 4 : 3; });
+      var a = M.abs(x - 130) / (92 + y * 0.35), s = KT.st(M.round(x * 0.7) + v * 37, y * 2 + v * 21), f = KT.fl(x + v * 19, y + v * 5), n = KT.big(x, y * 2.4, 22), c = -0.06 + y * 0.0044 + a * a * 0.5 - (n - 0.5) * 0.3; if (y < 1) return 5;                  // a pale sheet round him, torn at its edges: he and his shadow are read against it
+      return s < c ? -1 : s > c + 0.8 ? 6 : s > c + 0.16 ? 5 : f > 0.4 ? 4 : 3; });
     return Q;
   }
   function each(S, Q, dt) {
@@ -111,13 +111,12 @@
   function ragged(g, x, y, rx, ry) { var i, a, q, b = R.Grit.beat(); g.beginPath(); for (i = 0; i <= 56; i++) { a = i / 56 * PI * 2; q = 0.86 + 0.24 * h(i % 56, 3, 31) + 0.05 * h(i % 56, b, 32); g.lineTo(M.round(x + M.cos(a) * rx * q), M.round(y + M.sin(a) * ry * q)); } g.closePath(); }
   // red out of the cut: every thread starts at the line, runs down the face of the moon, and a few of them on down the hill
   function runs(S, Q, p, far) {
-    var g = p.g, f = far, fy = p.fy, u = fy - 240, m = { x: 90 - M.round((p.cx - 90) * 0.05 * (1 - f)), y: (fy - 88 + (u < 0 ? u * -0.46 : 0)) * (1 - f) + (fy - 69) * f, r: 114 * (1 - f) + 81 * f }, L = S.o.line, i, j, x, y, y1, n, w, c, s, e, r = m.r, C = ST.HUES[1], len, a, b; if (!L) return; c = M.cos(L.a * RAD); s = M.sin(L.a * RAD);
-    for (i = 0; i < 34; i++) {
-      a = (i + 0.1 + 0.8 * h(i, 1, 51)) / 34 * 1.9 - 0.95; e = Q.runs - 0.7 * h(i, 2, 51) - (a + 1) * 0.1; if (e <= 0) continue; x = M.round(m.x + c * a * r - s * L.off); y = m.y + s * a * r + c * L.off + 1; if (x < -3 || x > 183 || h(i, 5, 51) < 0.42) continue; b = h(i, 3, 51) * h(i, 4, 51);
-      len = r * (0.12 + 2.1 * b) * (1 - M.exp(-e * e * 1.1)); y1 = y + len; n = M.sqrt(M.max(0, r * r - (x - m.x) * (x - m.x))); if (far > 0.5 && y1 > m.y + n) y1 = M.max(y, m.y + n); if (y > m.y + n) continue;
-      w = 1 + M.floor(5 * b + 1.3 * h(i, 6, 51));
-      for (j = 0; j < w; j++) { n = y1 - (j === 0 || j === w - 1 ? len * 0.35 * h(i, j, 52) : 0); g.fillStyle = hx(j === 0 ? C[1] : j === w - 1 && w > 2 ? C[4] : C[(i + j) % 3 ? 2 : 3]); g.fillRect(x + j - (w >> 1), M.round(y), 1, M.max(1, M.round(M.min(n, fy + 1) - y))); if (n > fy && far < 0.5) for (u = fy; u < n; u += 2) if (h(i * 9 + j, u - fy, 53) > 0.35) box(g, C[2], x + j - (w >> 1) + (x - 90) * (u - fy) * 0.006, u, 1 + (j & 1), 2); }
-      if (len > 14 && y1 < fy) box(g, C[3], x - (w >> 1) - (w > 1 ? 1 : 0), y1 - 2, w + (w > 1 ? 1 : 0), 3);
+    var g = p.g, f = far, fy = p.fy, u = fy - 240, D = MK.disc || [90, fy - 78, 98], m = { x: D[0], y: D[1], r: D[2] }, L = S.o.line, i, q, X, x, y, y1, n, w, c, s, e, r = m.r, C = ST.HUES[1], len, a, b; if (!L) return; c = M.cos(L.a * RAD); s = M.sin(L.a * RAD);
+    // it wells out as a sheet with a ragged hem; a few places give way, thick at the cut and thin below, each with a drop at its end. Column by column
+    for (x = 0; x < 180; x++) {
+      a = (x - m.x + s * L.off) / (c * r); if (a < -1 || a > 1) continue; y = M.round(m.y + s * a * r + c * L.off + 1); X = x - m.x - c * (L.gap || 0); n = s * (L.gap || 0) + M.sqrt(M.max(0, r * r - X * X)); if (y > m.y + n) continue; e = cl(Q.runs * 1.2 - (a + 1) * 0.12); if (X * X + (y - m.y - s * (L.gap || 0)) * (y - m.y - s * (L.gap || 0)) > r * r) continue; len = r * e * (0.05 + 0.13 * KT.big(x * 3 + 40, 9, 26)) + KT.fl(x, 5) * 3 * e; b = 0;
+      for (i = 0; i < 14; i++) { u = (i + 0.2 + 0.6 * h(i, 1, 51)) / 14 * 1.9 - 0.95; w = M.abs((a - u) * c * r + M.sin(i * 3) * 0.4); e = Q.runs - 0.25 - 0.9 * h(i, 2, 51); if (e <= 0 || w > 9) continue; e = r * (0.2 + 1.15 * h(i, 3, 51) * h(i, 7, 51)) * (1 - M.exp(-e * e * 0.9)); q = 0.7 + 3 * h(i, 4, 51) * h(i, 8, 51); u = w <= q ? e - w * w * 0.8 : e * 0.16 * M.log(9 / (w - q + 1)); if (u > len) { len = u; b = w <= q ? 1 : 0; } }
+      y1 = M.min(y + len, m.y + n, fy + 1); if (y1 <= y) continue; g.fillStyle = hx(C[2]); g.fillRect(x, y, 1, M.round(y1 - y)); g.fillStyle = hx(C[1]); g.fillRect(x, y, 1, M.min(M.round(y1 - y), 2 + (KT.fl(x, p.v) * 3 | 0))); if (b && len > 12) { g.fillStyle = hx(C[4]); g.fillRect(x, M.round(y + len * 0.3), 1, M.round(len * 0.3 * h(x, 6, 51))); } g.fillStyle = hx(C[1]); g.fillRect(x, M.round(y1) - 1, 1, 1);
     }
   }
 
@@ -202,12 +201,12 @@
   // ================================================================ BREAK: red. It may look
   function* brk(S) {
     var k = S.kit, P = S.P, V = S.V, o = S.o, Q = hang(S), d, L, full; start(S); d = side(S); S.st.top = 'p'; cam(S, 1.34, V.x - d * 9, 4);
-    yield* walk(S, P, V.x - d * 28, Q.lv + 1, 44); P.flip = d < 0; k.play(P, 'md_take', 0.16, 0, 0); sfx('step', 0.8, 0.3); yield 0.24;
+    yield* walk(S, P, V.x - d * 29, Q.lv + 1, 44); P.flip = d < 0; k.play(P, 'md_take', 0.16, 0, 0); sfx('step', 0.8, 0.3); yield 0.24;
     // his arm is not strong
     cam(S, 1.7, V.x - d * 8, 9); k.play(P, 'md_take', 0.36, 1, 2); k.play(V, 'md_bare', 0.44, 0, 2); sfx('yank', 0.6, 0.6); yield 0.3; sfx('eye_open', 0.42, 1); sfx('string', 0.3, 0.9); tw(Q, 'lit', 1.35, 0.35, 'out'); V.white = 30; MK.gust(S, 3); k.shake(1.5); yield 0.85;
     // one cut
-    cam(S, 1.34, V.x - d * 12, 8); sfx('silence', 1, 1); k.play(P, 'tell_S', 0.5, 0, 3); put(S, P, P.x - d * 6, Q.lp, 0.4); sfx('draw', 0.7, 0.4); yield 0.62;
-    k.cut(P, 'strike', 0.09); put(S, P, V.x - d * 23, Q.lp, 0.09, k.eIn); yield 0.09; sfx('cut_big', 0.6); sfx('deathblow', 0.8, 0.6); MK.streak(S, V.x - d * 26, Q.lv - 30, V.x + d * 26, Q.lv + 2, 'p', 5); V.white = 60; k.hold(0.16); yield 0.03;
+    cam(S, 1.34, V.x - d * 17, 8); sfx('silence', 1, 1); k.play(P, 'tell_S', 0.5, 0, 3); put(S, P, P.x - d * 14, Q.lp, 0.4); sfx('draw', 0.7, 0.4); yield 0.62;
+    k.cut(P, 'strike', 0.09); put(S, P, V.x - d * 34, Q.lp, 0.09, k.eIn); yield 0.09; sfx('cut_big', 0.6); sfx('deathblow', 0.8, 0.6); MK.streak(S, V.x - d * 26, Q.lv - 30, V.x + d * 26, Q.lv + 2, 'p', 5); V.white = 60; k.hold(0.16); yield 0.03;
     // and it goes on
     L = o.line; full = L && L.k >= 1; out(S, 1, V.x); yield 0.12; sfx('screen_cut', 0.5, 1); if (full) { tw(L, 'gap', (L.gap || 0) + 9, 0.3, 'out'); yield 0.3; } else yield* MK.line(S, d > 0 ? 24 : -24, -8, 0.24, 9);
     L = o.line; Q.run = 1; sfx('splash', 0.35, 0.6); sfx('big_bell', 0.4, 0.8); yield 0.85; dye('break', S.st.cam.foc, -72, 1, 1.5); yield 0.75; 
@@ -223,9 +222,9 @@
     var k = S.kit, P = S.P, V = S.V, Q = hang(S), d; start(S); d = side(S); k.play(P, 'sheathe7', 0.7); sfx('sheathe', 0.8, 0.7); yield 0.7;
     yield* before(S, Q, d, 1.5, 'md_wall', 9); yield 0.65; sfx('bell', 0.8, 0.4); sfx('gust', 0.5, 0.3); yield 0.35;
     k.play(V, 'md_lower'); sfx('hunt_breath', 1, 0.4); yield 1; sfx('bow', 0.7, 0.5);
-    k.play(V, 'md_sleep'); put(S, V, V.x - d * 2, Q.lv + 3, 0.8); yield 0.8; MK.touch(S, V.x, 0.5, 5); sfx('step', 0.4, 0.4); yield 0.55;
+    cam(S, 1.5, V.x, 3); k.play(V, 'md_sleep'); put(S, V, V.x - d * 2, Q.lv + 3, 0.8); yield 0.8; MK.touch(S, V.x, 0.5, 5); sfx('step', 0.4, 0.4); yield 0.55;
     // out, as far as it goes. Round you everything turns to gold
-    dye('letup', P.x, -18, 0.05, 0.5); sfx('bell', 1, 0.5); yield 0.35; cam(S, 1, P.x, 5); tw(ST, 'k', 0.16, 0.9); out(S, 0.02, P.x); yield* MK.far(S, 1, 1, P.x); tw(ST, 'y', -60, 0.1); tw(ST, 'k', 1, 1.6); sfx('big_bell', 0.8, 0.5); MK.gust(S, 1.4); yield 1.5;
+    dye('letup', P.x, -18, 0.05, 0.5); sfx('bell', 1, 0.5); yield 0.35; cam(S, 1, P.x, 9); tw(ST, 'k', 0.16, 0.9); out(S, 0.02, P.x); yield* MK.far(S, 1, 1, P.x); tw(ST, 'y', -60, 0.1); tw(ST, 'k', 1, 1.6); sfx('big_bell', 0.8, 0.5); MK.gust(S, 1.4); yield 1.5;
     yield* MK.far(S, 0, 0.8); cam(S, 1.2, V.x, 3); yield 0.8; done(S, Q, 'letup');
   }
 

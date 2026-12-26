@@ -32,11 +32,9 @@
   function rope(S, q) {                                                             // his scarf in your hands. q: { on, sl: slack, hx, hy: your hand }
     S.fx.front.push(function (g, ox, fy, t) { if (!q.on) return; var P = S.P, V = S.V, s = P.flip ? -1 : 1, far = (S.o.far || 0) > 0.4, a = MK.at(P.x + s * q.hx, P.y - q.hy), b = MK.at(V.x + (q.nx || 0), V.y - up(q.ny || 47)); if (!far) thread(g, [a[0] - 1, a[1] + 1], [b[0] - 1, b[1] + 1], 4, [INK], q.sl, t); thread(g, a, b, far ? 1 : 3, RED, q.sl * (far ? 0.4 : 1), t); });
   }
-  function lit(S) {                                                                 // far out they are black before a black scar: round each of them the moon shows through it
-    S.fx.back.push(function (g) { if ((S.o.far || 0) < 0.9 || S.o.line) return; var i, a, p, j, w, n; for (i = 0; i < 2; i++) { a = i ? S.V : S.P; if (a.gone || a.y > -60) continue; p = MK.at(a.x, a.y); for (j = -10; j <= 8; j++) { w = M.sqrt(110 - (j + 1) * (j + 1)) * (0.8 + 0.3 * R.Grit.h(j + 20, i, 7)); n = p[1] - 6 + j; if ((p[0] - 90) * (p[0] - 90) + (n - MK.at(180, 0)[1] + 69) * (n - MK.at(180, 0)[1] + 69) < 4600) sq(g, BONE, p[0] - w, n, w * 2, 1); } } });
-  }
   function sign(S, k) { if (S.o.sign === k) MK.slice(S, 'p', k); }                    // whoever lands the shown kind cuts it out of the moon
   function begin(S, L) { MK = R.MoonKit; LO = L; return S.kit; }
+  function bare(S) { S.o.hush = 1; }                                                 // the scar goes: a last blow needs the whole moon
   function still(S, a) { S.kit.halt(a); a.airborne = false; a.land = ''; }
   function thump(S, x, v) { var k = S.kit; k.ring(x, 0, 30 + 34 * v, 0.2, 0.3, 11, 4); k.shake(2 + 3 * v); k.kick(0, 3 + 5 * v); MK.touch(S, x, 0.9 + v, 8 + M.round(20 * v)); }
   // he has no weight: thrown, he drifts, his feet just over the flowers, and is down at once
@@ -54,22 +52,22 @@
   F.add('moon', 'S', 'shinup', 'p', '', function* (c, A, L, d, S) {
     var k = begin(S, L), top;
     H.near(S, 1.2); k.play(A, 'tell_S', 0.1, 0, 2); k.play(L, 'tell_F', 0.12, 0, 3); yield 0.1; k.cut(L, 'thrust', 0.13); k.go(L, A.x + d * 52, 0.14, k.eIn); yield 0.05; k.play(A, 'low', 0.08, 0, 1); yield 0.08;
-    k.line(L.x - d * 18, -30, L.x - d * 86, -26, 3, 0.16); k.sfx('whoosh_f', 1.2); k.play(A, 'sprint'); k.go(A, L.x - d * 13, 0.09, k.eIn); yield 0.08;
-    k.play(A, 'wallrun'); k.sfx('step', 1.2); k.lift(A, -up(22), 0.09, k.eLin); A.airborne = false; L.white = 8; k.play(L, 'caught', 0.3, 2, 3); k.kick(0, 1); yield 0.09; k.sfx('step', 1.45); k.go(A, L.x - d * 9, 0.08); k.lift(A, -up(40), 0.08, k.eLin); A.airborne = false; yield 0.08;      // the knee, the arm
-    k.sfx('step', 1.7); k.play(A, 'leap', 0.07); top = -up(62) - 26; k.lift(A, top, 0.13, k.eOut); A.airborne = false; k.go(A, L.x - d * 16, 0.13); k.play(L, 'mn_look', 0.3, 0, 1); H.near(S, 1.05); yield 0.1; k.pose(A, 'tell_S', 3); yield 0.05;                                          // he looks up at you, for once
-    k.cut(A, 'aerial', 0.07); k.go(A, L.x - d * 20, 0.07, k.eIn); k.lift(A, -up(40), 0.07, k.eIn); A.airborne = false; yield 0.07; k.slash(L.x - d * 6, -up(46), 36, H.rad(d, 0.7), d, 9, 1, 1); H.land(c, S, d); sign(S, 'S'); k.play(L, 'sinking', 0.16);
+    k.line(L.x - d * 18, -30, L.x - d * 86, -26, 3, 0.16); k.sfx('whoosh_f', 1.2); k.play(A, 'sprint'); k.go(A, L.x - d * 21, 0.09, k.eIn); yield 0.08;
+    k.play(A, 'wallrun'); k.sfx('step', 1.2); k.lift(A, -up(22), 0.09, k.eLin); A.airborne = false; L.white = 8; k.play(L, 'caught', 0.3, 2, 3); k.kick(0, 1); yield 0.09; k.sfx('step', 1.45); k.go(A, L.x - d * 18, 0.08); k.lift(A, -up(40), 0.08, k.eLin); A.airborne = false; yield 0.08;      // the knee, the arm
+    k.sfx('step', 1.7); k.play(A, 'leap', 0.07); top = -up(62) - 26; k.lift(A, top, 0.13, k.eOut); A.airborne = false; k.go(A, L.x - d * 20, 0.13); k.play(L, 'mn_look', 0.3, 0, 1); H.near(S, 1.05); yield 0.1; k.pose(A, 'tell_S', 3); yield 0.05;                                          // he looks up at you, for once
+    k.cut(A, 'aerial', 0.07); k.go(A, L.x - d * 23, 0.07, k.eIn); k.lift(A, -up(40), 0.07, k.eIn); A.airborne = false; yield 0.07; k.slash(L.x - d * 6, -up(46), 36, H.rad(d, 0.7), d, 9, 1, 1); H.land(c, S, d); sign(S, 'S'); k.play(L, 'sinking', 0.16);
     k.play(A, 'kickoff', 0.12, 1, 3); yield 0.05; k.sfx('shove', 1.2, 0.7); k.play(A, 'flip', 0.36, 1, 5); k.hop(A, L.x - d * 58, 18, 0.34); A.land = 'crouchland'; k.play(L, 'crouchland', 0.3, 0, 2); thump(S, L.x, 0.3); yield 0.34; MK.touch(S, A.x, 1); k.sfx('land', 0.9, 0.6);
     k.play(L, 'mn_unfold', 0.4, 1, 3); k.go(L, L.x + d * 18, 0.4, k.eIO); yield 0.36;                                     // folded up by your weight, he has to put himself together again
   });
 
   // He floats up out of your cut. You go after him, and past him; and then there is somebody who has weight, holding on to him
   F.add('moon', 'S', 'millstone', 'p', 'h', function* (c, A, L, d, S) {
-    var k = begin(S, L), x, m; lit(S);
+    var k = begin(S, L), x, m;
     H.near(S, 1.1); k.play(A, 'tell_S', 0.12, 0, 3); k.play(L, 'tell_F', 0.12, 0, 2); yield 0.12; k.cut(A, 'strike', 0.07); k.go(A, L.x - d * 30, 0.08, k.eIn); MK.touch(S, L.x, 0.8, 6); k.play(L, 'leap', 0.08); k.lift(L, -250, 0.62, k.eOut); L.airborne = false; k.go(L, L.x + d * 10, 0.7, k.eLin); yield 0.08;
     MK.mow(S, L.x - d * 18, L.x + d * 26, d); k.sfx('swing', 0.8); k.arc(A, 0, 34, 1); k.play(L, 'mn_float'); yield 0.12; k.play(A, 'crouchland', 0.14, 0, 1); yield 0.13;                                              // your cut only finds the flowers
-    m = L.x; k.play(A, 'leap', 0.1); k.sfx('leap', 0.6); thump(S, A.x, 0.35); k.go(A, m + d * 2, 0.5, k.eLin); k.lift(A, -400, 0.5, k.eOut); A.airborne = false; k.lift(L, -330, 0.5, k.eOut); L.airborne = false; S.st.top = 'p'; yield* MK.far(S, 1, 0.34, m); yield 0.1; k.play(A, 'flip', 0.14, 2, 4); yield 0.12;
-    k.sfx('silence', 1, 0.5); still(S, A); still(S, L); k.play(A, 'my_stomp', 0.1, 0, 1); k.lift(A, -358, 0.07, k.eIn); A.airborne = false; yield 0.07; MK.flash(S, m, -350, 16); k.sfx('yank', 0.8); k.play(L, 'undone', 0.3, 0, 2); k.play(A, 'ride', 0.2, 1, 3); L.flip = d > 0; yield 0.2;
-    S.fx.hook = function () { A.x = L.x - d * 3; A.y = L.y - 24; }; k.sfx('whoosh_s', 0.5); k.go(L, m + d * 14, 0.5, k.eLin); k.lift(L, -10, 0.5, k.eIn); L.airborne = false; yield 0.12; yield* MK.far(S, 0, 0.26, m); H.near(S, 1); yield 0.11;                                     // the whole height of the disc
+    m = L.x; k.play(A, 'leap', 0.1); k.sfx('leap', 0.6); thump(S, A.x, 0.35); k.go(A, m + d * 2, 0.5, k.eLin); k.lift(A, -400, 0.5, k.eOut); A.airborne = false; k.lift(L, -330, 0.5, k.eOut); L.airborne = false; S.st.top = 'p'; yield* MK.far(S, 1, 0.3, m); yield 0.12; k.play(A, 'flip', 0.14, 2, 4); yield 0.08;
+    k.sfx('silence', 1, 0.5); still(S, A); still(S, L); L.y = -300; A.y = -386; A.x = L.x - d * 4; MK.close(S, m, -330, 1.1); k.play(L, 'mn_look', 0.3, 0, 1); k.play(A, 'my_stomp', 0.12, 0, 1); yield 0.1; k.lift(A, -300 - up(46), 0.07, k.eIn); A.airborne = false; yield 0.07; MK.flash(S, L.x, -300 - up(50), 18); k.sfx('yank', 0.8); k.kick(0, 4); k.hold(0.05); k.play(L, 'undone', 0.3, 0, 2); k.play(A, 'ride', 0.2, 1, 3); L.flip = d > 0; k.lift(A, -324, 0.12, k.eIn); A.airborne = false; yield 0.24; MK.jumpFar(S, 1, m);
+    S.fx.hook = function () { A.x = L.x - d * 3; A.y = L.y - 24; }; k.sfx('whoosh_s', 0.5); k.go(L, m + d * 14, 0.42, k.eLin); k.lift(L, -10, 0.42, k.eIn); L.airborne = false; yield 0.12; yield* MK.far(S, 0, 0.22, m); H.near(S, 1); yield 0.07;                                     // the whole height of the disc
     S.fx.hook = null; x = L.x; L.y = 0; still(S, L); still(S, A); H.land(c, S, d); sign(S, 'S'); k.play(L, 'slam', 0.3, 0, 1); A.y = -20; A.x = x - d * 4; k.play(A, 'crouchland', 0.2, 0, 1); MK.tear(S, x, 20); thump(S, x, 1.2); k.sfx('slam', 0.6); k.sfx('stone', 0.6, 0.9); H.stone(S, x, -4, 14, -d); k.hold(0.08); yield 0.2;
     k.play(A, 'flip', 0.34, 1, 5); k.hop(A, x - d * 56, 20, 0.34); A.land = 'land'; k.sfx('leap', 1.2, 0.5); yield 0.16; k.play(L, 'tumble', 0.44, 1, 4); k.go(L, x + d * 22, 0.4, k.eOut); yield 0.42;
   });
@@ -136,8 +134,9 @@
   // ================================================================ THE LAST BLOW
 
   // THE GREAT ONE. Each pushes off the blade of the other, higher and higher, until there are two specks and no sound
+  F.on('moon', { before: function (S) { if (!S.finish) return; var o = S.settle; S.settle = function* () { S.settle = o; var k = S.kit, P = S.P, V = S.V; if (V.clip !== 'kneel') { k.play(V, V.clip === 'mn_perch' ? 'mn_perch' : 'crouchland', 0.3, 1, 2); yield 0.16; k.play(V, 'mn_perch'); } P.flip = V.x < P.x; k.play(P, 'idle', 0.2); if (M.abs(V.x - P.x) < 36) k.go(P, V.x - (V.x < P.x ? -40 : 40), 0.25, k.eIO); yield 0.3; }; } });
   F.add('moon', 'S', 'twospecks', 'p', 'hz', function* (c, A, L, d, S) {
-    var k = begin(S, L), q = S.fx, m = H.cl((A.x + L.x) / 2, 120, 240), i, s, y, h = { on: false, x: 0, y: 0, a: 0, k: 0 }, sh = { r: 0, cut: false }; lit(S);
+    var k = begin(S, L), q = S.fx, m = H.cl((A.x + L.x) / 2, 120, 240), i, s, y, h = { on: false, x: 0, y: 0, a: 0, k: 0 }, sh = { r: 0, cut: false };
     d = 1; A.flip = false; L.flip = true;
     q.front.push(function (g, ox, fy, t) {
       var p, j, w, n, e; if (sh.cut) { sq(g, INK, 0, 0, 180, R.Engine.H); return; }          // between two cameras: one black drawing
@@ -145,44 +144,47 @@
       if (h.on) husk(g, MK.at(h.x, h.y), t, h.a, h.k);
     });
     // 1. close: your boots. The flowers bend before you jump
-    H.jump(S, 1.6, A.x + 14); k.play(A, 'crouchland', 0.5, 0, 1); k.play(L, 'tell_F', 0.5, 0, 3); k.sfx('silence', 1, 0.4); MK.gust(S, -2.4); k.sfx('gust', 0.7, 0.6); yield 0.42;
+    bare(S); H.jump(S, 1.6, A.x + 14); k.play(A, 'crouchland', 0.4, 0, 1); k.play(L, 'tell_F', 0.4, 0, 3); k.sfx('silence', 1, 0.3); MK.gust(S, -2.4); k.sfx('gust', 0.7, 0.6); yield 0.32;
     // 2. both go up, blade against blade, and each time from the blade of the other
-    S.P.free = S.V.free = true; H.near(S, 1, m); k.sfx('leap', 0.6); thump(S, A.x, 0.4); yield* MK.meet(S, 120, 0.3, 58);
+    H.near(S, 1, m); k.sfx('leap', 0.6); thump(S, A.x, 0.4); yield* MK.meet(S, 120, 0.26, 62);
     for (i = 0; i < 3; i++) {
-      y = -130 - i * 72; s = i & 1 ? -1 : 1; k.cut(A, ['strike', 'slash2', 'spincut'][i], 0.09); k.cut(L, ['slash2', 'strike', 'aerial'][i], 0.09); k.go(A, m - s * 21, 0.09, k.eIn); k.go(L, m + s * 21, 0.09, k.eIn); yield 0.09;
+      y = -130 - i * 72; s = i & 1 ? -1 : 1; k.cut(A, ['strike', 'slash2', 'spincut'][i], 0.08); k.cut(L, ['slash2', 'strike', 'aerial'][i], 0.08); k.go(A, m - s * 25, 0.08, k.eIn); k.go(L, m + s * 25, 0.08, k.eIn); yield 0.08;
       H.clang(S, m, y - 26, 0.7 + i * 0.15); k.sfx(['clash_s', 'clang', 'clash_f'][i], 0.8 + i * 0.16); S.st.top = i & 1 ? 'r' : 'p'; yield 0.05; k.play(A, 'kickoff', 0.12, 1, 3); k.play(L, 'mn_float');
-      k.go(A, m + s * 44, 0.3, k.eLin); k.go(L, m - s * 44, 0.3, k.eLin); k.lift(A, y - 72, 0.32, k.eIO); k.lift(L, y - 78, 0.32, k.eIO); A.airborne = L.airborne = false; yield 0.12; k.play(A, 'air'); A.flip = s > 0; L.flip = s < 0; yield 0.2;
+      k.go(A, m + s * 46, 0.24, k.eLin); k.go(L, m - s * 46, 0.24, k.eLin); k.lift(A, y - 72, 0.26, k.eIO); k.lift(L, y - 78, 0.26, k.eIO); A.airborne = L.airborne = false; yield 0.1; k.play(A, 'air'); A.flip = s > 0; L.flip = s < 0; yield 0.15;
     }
-    // 3. as far as the camera goes
+    // 3. as far as the camera goes. Quieter each time
     MK.jumpFar(S, 1, m); k.sfx('gust', 0.5, 0.5);
-    for (i = 0; i < 3; i++) {
-      y = -368 - i * 38; s = i & 1 ? 1 : -1; k.cut(A, i & 1 ? 'slash2' : 'strike', 0.1); k.cut(L, 'strike', 0.1); k.go(A, m - s * 18, 0.11, k.eIn); k.go(L, m + s * 18, 0.11, k.eIn); yield 0.11; MK.flash(S, m, y - 26, 20); if (i < 2) k.sfx('clash_s', 1.4 + i * 0.3, 0.4 - i * 0.22); yield 0.05;      // quieter each time
-      k.go(A, m + s * (54 + i * 14), 0.3, k.eOut); k.go(L, m - s * (54 + i * 14), 0.3, k.eOut); k.lift(A, y - 38, 0.3, k.eOut); k.lift(L, y - 42, 0.3, k.eOut); A.airborne = L.airborne = false; k.play(A, 'air'); k.play(L, 'mn_float'); A.flip = s > 0; L.flip = s < 0; yield 0.22;
+    for (i = 0; i < 2; i++) {
+      y = -390 - i * 50; s = i & 1 ? 1 : -1; k.cut(A, i & 1 ? 'slash2' : 'strike', 0.1); k.cut(L, 'strike', 0.1); k.go(A, m - s * 20, 0.1, k.eIn); k.go(L, m + s * 20, 0.1, k.eIn); yield 0.1; MK.flash(S, m, y - 26, 24); k.sfx('clash_s', 1.4 + i * 0.3, 0.4 - i * 0.22); yield 0.05;
+      k.go(A, m + s * (60 + i * 14), 0.26, k.eOut); k.go(L, m - s * (60 + i * 14), 0.26, k.eOut); k.lift(A, y - 44, 0.26, k.eOut); k.lift(L, y - 48, 0.26, k.eOut); A.airborne = L.airborne = false; k.play(A, 'air'); k.play(L, 'mn_float'); A.flip = s > 0; L.flip = s < 0; yield 0.2;
     }
     // 4. two specks. Nothing sounds
-    k.sfx('silence', 1, 1.6); k.go(A, m - 74, 0.8, k.eIO); k.go(L, m + 74, 0.8, k.eIO); A.flip = false; L.flip = true; yield 0.85;
+    k.sfx('silence', 1, 1.4); k.go(A, m - 74, 0.5, k.eIO); k.go(L, m + 74, 0.5, k.eIO); A.flip = false; L.flip = true; yield 0.6;
     // 5. near: his cloak falls past you, empty. You do not look at it
-    L.gone = true; still(S, L); L.y = A.y; k.halt(A); y = A.y; A.x = m - 16; S.o.far = 0; S.st.rise = -y - S.floor + 98; k.play(A, 'iaidraw', 1.1, 0, 1); sh.cut = true; yield 0.03; sh.cut = false; h.on = true; yield* over(0.95, function (u) { h.y = y - 130 + 215 * u; h.x = A.x + 28 + 9 * M.sin(u * 6); h.a = M.cos(u * 6) * 0.6; }); h.on = false;
-    // 6. one cut. It does not stop at him
-    MK.jumpFar(S, 1, m); L.gone = L.hidden = false; k.play(L, 'aerial', 0.5, 0, 1); A.x = m - 74; L.x = m + 40; L.y = A.y - 70; k.go(L, m + 4, 0.22, k.eIn); k.lift(L, A.y - 6, 0.22, k.eIn); L.airborne = false; yield 0.18; k.cut(A, 'slash2', 0.08); s = A.y; k.go(A, m + 84, 0.1, k.eLin); k.lift(A, s - 62, 0.1, k.eLin); A.airborne = false; yield 0.05;
-    c.fire(); MK.streak(S, m - 150, s + 60, m + 190, s - 92, 'p', 7); k.sfx('screen_cut', 0.8); k.play(L, 'star', 0.4); sign(S, 'S'); yield* MK.line(S, -24, -45, 0.14, 0); k.hold(0.2); yield 0.34;
-    k.sfx('big_bell', 0.5, 0.9); k.sfx('stone', 0.4, 0.8); k.play(A, 'fall'); k.play(L, 'undone'); k.lift(A, s + 70, 0.8, k.eIn); k.lift(L, s + 30, 0.8, k.eIn); A.airborne = L.airborne = false; yield* over(0.8, function (u) { S.o.line.gap = M.round(18 * u * u * (3 - 2 * u)); });                       // the halves slide
+    y = A.y; still(S, L); still(S, A); A.y = y; L.y = 0; A.x = m - 22; sh.cut = true; MK.close(S, m, y, 1.1); L.hidden = true; k.play(A, 'iaidraw', 0.9, 0, 1); yield 0.03; sh.cut = false; h.on = true; yield* over(0.6, function (u) { h.y = y - 120 + 235 * u; h.x = A.x + 38 + 8 * M.sin(u * 6); h.a = M.cos(u * 6) * 0.6; }); h.on = false;
+    // 6. and there he is, in all his length. One cut, near
+    L.hidden = false; L.x = m + 58; L.y = y - 84; MK.close(S, m, y - 26, 1.1); k.cut(L, 'aerial', 0.3); k.go(L, m + 36, 0.17, k.eIn); k.lift(L, y - 8, 0.17, k.eIn); L.airborne = false; k.sfx('whoosh_s', 0.7, 0.6); yield 0.13; S.st.top = 'p'; k.cut(A, 'slash2', 0.07); k.go(A, m - 20, 0.06, k.eIn); yield 0.05;
+    c.fire(); MK.streak(S, m - 120, y + 26, m + 120, y - 72, 'p', 9); k.sfx('screen_cut', 0.8); L.white = 60; k.hold(0.16); k.play(L, 'gutted', 0.3); k.go(A, m + 40, 0.12, k.eOut); yield 0.14;
+    // far: it does not stop at him
+    MK.jumpFar(S, 1, m); A.x = m + 62; A.y = y - 34; L.x = m; L.y = y; k.halt(L); k.play(L, 'star', 0.4); sign(S, 'S'); yield* MK.line(S, -24, -45, 0.16, 0); k.hold(0.16); yield 0.14;
+    k.sfx('big_bell', 0.5, 0.9); k.sfx('stone', 0.4, 0.8); k.play(A, 'fall'); k.play(L, 'undone'); k.lift(A, y + 190, 0.72, k.eIn); k.lift(L, y + 150, 0.72, k.eIn); A.airborne = L.airborne = false; yield* over(0.72, function (u) { S.o.line.gap = M.round(18 * u * u * (3 - 2 * u)); });                       // the halves slide
     // 7. the hill. One shadow grows
-    A.gone = L.gone = true; still(S, A); still(S, L); A.x = m - 16; A.y = L.y = 0; S.o.far = 0; sh.cut = true; yield 0.03; S.st.empty = true; sh.cut = false; H.jump(S, 1, m - 6); k.sfx('silence', 1, 0.6); yield 0.3; k.sfx('hunt_breath', 0.6, 0.4); yield* over(0.62, function (u) { sh.r = 6 + 38 * u * u; if (u > 0.7) MK.gust(S, 0.12); });
+    A.gone = L.gone = true; still(S, A); still(S, L); A.x = m - 16; A.y = L.y = 0; S.o.far = 0; sh.cut = true; yield 0.03; S.st.empty = true; sh.cut = false; H.jump(S, 1, m - 6); k.sfx('silence', 1, 0.5); yield 0.12; k.sfx('hunt_breath', 0.6, 0.4); yield* over(0.5, function (u) { sh.r = 6 + 38 * u * u; if (u > 0.7) MK.gust(S, 0.12); });
     // 8. boots
-    H.jump(S, 1.7, m - 14); S.st.empty = false; A.hidden = A.gone = false; A.tint = INK; A.flip = false; k.play(A, 'my_stomp', 0.1, 1, 1); A.y = -150; k.lift(A, 0, 0.11, k.eIn); A.airborne = false; yield 0.11; still(S, A); A.y = 0; sh.r = 0; k.play(A, 'crouchland', 0.5, 0, 1); k.sfx('slam', 0.6); k.sfx('land', 0.5); thump(S, A.x, 1.3); MK.mow(S, A.x - 26, A.x + 26, 1); k.hold(0.1); yield 0.5;
+    H.jump(S, 1.7, m - 14); S.st.empty = false; A.hidden = A.gone = false; A.tint = INK; A.flip = false; k.play(A, 'my_stomp', 0.1, 1, 1); A.y = -150; k.lift(A, 0, 0.11, k.eIn); A.airborne = false; yield 0.11; still(S, A); A.y = 0; sh.r = 0; k.play(A, 'crouchland', 0.5, 0, 1); k.sfx('slam', 0.6); k.sfx('land', 0.5); thump(S, A.x, 1.3); MK.mow(S, A.x - 26, A.x + 26, 1); k.hold(0.1); yield 0.4;
     // 9. whose? Yours
-    A.tint = 0; k.play(A, 'land', 0.5, 1, 2); k.sfx('sheathe', 0.8, 0.5); yield 0.5; H.near(S, 1.1, m + 10); S.o.tall = R.MoonBody.tall = -1;
+    A.tint = 0; k.play(A, 'land', 0.4, 1, 2); k.sfx('sheathe', 0.8, 0.5); yield 0.32; H.near(S, 1.1, m + 10); S.o.tall = R.MoonBody.tall = -1;
     // 10. the cloak comes down after you, and there is somebody in it again. He is as small as you
-    h.on = true; h.x = m + 44; h.y = -190; h.k = 0; yield* over(0.95, function (u) { h.y = -190 + 162 * u; h.x = m + 40 + 13 * M.sin(u * 8); h.a = M.cos(u * 8) * 0.9; }); yield* over(0.16, function (u) { h.k = u; h.y = -28 + 13 * u; h.a = 0; }); MK.touch(S, h.x, 0.7, 5); k.sfx('curtain_fall', 1.3, 0.5); yield 0.3;
-    L.x = L.px = h.x; L.y = 0; L.gone = L.hidden = false; L.flip = true; h.on = false; k.play(L, 'crouchland', 0.7, 1, 2); k.sfx('hunt_breath', 1, 0.5); yield 0.6; S.o.tall = -1;
+    h.on = true; h.k = 0; yield* over(0.62, function (u) { h.y = -170 + 142 * u; h.x = m + 40 + 13 * M.sin(u * 7); h.a = M.cos(u * 7) * 0.9; }); yield* over(0.14, function (u) { h.k = u; h.y = -28 + 13 * u; h.a = 0; }); MK.touch(S, h.x, 0.7, 5); k.sfx('curtain_fall', 1.3, 0.5); yield 0.12;
+    L.x = L.px = h.x; L.y = 0; L.gone = L.hidden = false; L.flip = true; h.on = false; k.play(L, 'mn_perch', 0.3); k.sfx('hunt_breath', 1, 0.5); yield 0.4; S.o.tall = -1;
   });
 
   // He comes from the rim, with the whole sky behind him. You hold it. Then he gets it back
   F.add('moon', 'G', 'giveback', 'p', 'hz', function* (c, A, L, d, S) {
-    var k = begin(S, L), q = S.fx, m = H.cl(A.x, 130, 210), j = 0.6, w = { on: false, s: 0.24, x: 0, y: 0, u: 0 }, cr = [], i, p, hx, hy; d = 1; A.flip = false; L.flip = true; lit(S);
-    H.near(S, 1); k.play(A, 'tell_G', 0.4, 0, 2); k.go(A, m, 0.3); k.play(L, 'leap', 0.1); MK.touch(S, L.x, 1, 10); k.sfx('leap', 0.45); k.go(L, m + 70, 0.7, k.eOut); k.lift(L, -590, 0.72, k.eOut); L.airborne = false; yield 0.12; k.play(L, 'mn_float'); yield* MK.far(S, 1, 0.42, m); yield 0.2;
-    k.play(L, 'mn_perch', 0.2); k.sfx('silence', 1, 0.7); still(S, L); yield 0.45; k.cut(L, 'aerial', 0.5); L.flip = true; k.sfx('whoosh_s', 0.4); k.go(L, m + 34, 0.42, k.eIn); k.lift(L, -34, 0.42, k.eIn); L.airborne = false; yield 0.16; k.play(A, 'guard', 0.12, 0, 2); yield* MK.far(S, 0, 0.24, m);
+    var k = begin(S, L), q = S.fx, m = H.cl(A.x, 130, 210), j = 0.6, z = bare(S), w = { on: false, s: 0.24, x: 0, y: 0, u: 0 }, cr = [], i, p, hx, hy; d = 1; A.flip = false; L.flip = true;
+    H.near(S, 1); k.play(A, 'tell_G', 0.4, 0, 2); k.go(A, m, 0.3); k.play(L, 'leap', 0.1); MK.touch(S, L.x, 1, 10); k.sfx('leap', 0.45); k.go(L, m + 70, 0.7, k.eOut); k.lift(L, -590, 0.72, k.eOut); L.airborne = false; yield 0.12; k.play(L, 'mn_float'); yield* MK.far(S, 1, 0.42, m); yield 0.1;
+    k.play(L, 'mn_perch', 0.2); k.sfx('silence', 1, 0.7); still(S, L); yield 0.4; MK.close(S, m + 8, 0, 1.7); L.hidden = true; k.play(A, 'tell_G', 0.3, 1, 3); k.sfx('hunt_breath', 1, 0.4); yield 0.36; L.hidden = false; MK.jumpFar(S, 1, m); k.cut(L, 'aerial', 0.5);      // how small he is up there; how small you are down here
+    L.flip = true; k.sfx('whoosh_s', 0.4); k.go(L, m + 34, 0.42, k.eIn); k.lift(L, -34, 0.42, k.eIn); L.airborne = false; yield 0.16; k.play(A, 'guard', 0.12, 0, 2); yield* MK.far(S, 0, 0.24, m);
     still(S, L); L.y = -26; L.x = m + 30; k.pose(L, 'aerial', 3); k.play(A, 'deflect', 0.4, 1, 2); H.clang(S, m + 10, -36, 1.3); k.sfx('clang', 0.45); k.sfx('thunder', 0.8, 0.8); MK.tear(S, m, 24); thump(S, m, 1.4); MK.mow(S, m - 60, m + 60, 1); k.hold(0.12); A.sink = true; k.lift(A, 7, 0.1); A.airborne = false; yield 0.08;                       // up to the knees in the hill
     H.near(S, 1.35, m + 10); k.dark(0.3); q.hook = function () { j = -j; A.x = m + j; L.x = m + 30 - j; }; k.lift(A, 11, 0.6, k.eIO); A.airborne = false; for (i = 0; i < 6; i++) { k.spark(m + 14, -34, 5, -PI / 2, 2.4, 170, 23, 22); H.stone(S, m + (i & 1 ? 14 : -14), -2, 2, i & 1 ? 1 : -1); k.sfx('clash_s', 0.5 + i * 0.05, 0.4); k.shake(1.5); yield 0.1; }
     k.sfx('silence', 1, 0.6); k.dark(0); yield 0.12; q.hook = null; k.cut(A, 'heave', 0.12); k.lift(A, 0, 0.12, k.eIn); A.airborne = false; yield 0.1; A.sink = false; H.land(c, S, d); L.y = -34; k.sfx('door_burst', 0.6); k.sfx('shove', 0.5); k.ring(m + 20, -44, 60, 1, 0.3, 23, 6); H.stone(S, m, -6, 16, 1); H.near(S, 1); k.play(L, 'launch', 0.3, 0, 3); k.lift(L, -230, 0.3, k.eOut); L.airborne = false; k.go(L, m + 24, 0.3); yield 0.16;
@@ -200,13 +202,13 @@
 
   // You do not cut him. You cut what holds him to the ground
   F.add('moon', 'F', 'untied', 'p', 'hz', function* (c, A, L, d, S) {
-    var k = begin(S, L), q = S.fx, r = { on: false, sl: 12, hx: 12, hy: 28 }, m, w = { on: true, u: 0 }; d = 1; A.flip = false; L.flip = true; lit(S);
+    var k = begin(S, L), q = S.fx, r = { on: false, sl: 12, hx: 12, hy: 28 }, m, w = { on: true, u: 0 }; bare(S); d = 1; A.flip = false; L.flip = true;
     m = H.cl(L.x, 170, 230); H.near(S, 1.2); k.play(L, 'guard', 0.3, 0, 2); k.go(L, m, 0.2, k.eIO); k.play(A, 'tell_S', 0.2, 0, 3); k.go(A, m - 56, 0.2, k.eIO); yield 0.24; k.play(A, 'slide'); k.go(A, m - 24, 0.14, k.eLin); k.sfx('dash', 1.2); k.play(L, 'parry', 0.2, 0, 1); yield 0.12; k.cut(A, 'spincut', 0.08); yield 0.07;
     q.back.push(function (g, ox, fy, t) { var i, b, u; if (w.u >= 1) return; for (i = 0; i < 5; i++) { b = MK.at(m - 12 + i * 6, 2); for (u = 0; u < 13 * (1 - w.u); u++) sq(g, INK, b[0] + M.sin(u * 0.5 + t * 20 + i) * (1 + w.u * 5), b[1] - u, 1, 1); } });                                                         // the ends of the threads
     MK.mow(S, m - 32, m + 30, 1); S.o.ties = false; k.slash(m - 4, -5, 34, 0, 1, 7, 0.3, 1); k.sfx('string', 1.5); k.sfx('string', 1.9, 0.7); k.sfx('swing', 0.8); k.hold(0.08); k.play(L, 'guard', 0.4, 2, 1); yield 0.18; k.sfx('string', 0.7, 0.6); k.sfx('silence', 1, 0.6); H.near(S, 1.45, m - 6);
     k.play(L, 'sinking', 0.4, 0, 0); R.Engine.tween(w, 'u', 1, 0.7); yield 0.34; k.play(L, 'lookhands7', 0.9); k.lift(L, -14, 0.8, k.eIO); L.airborne = false; k.play(A, 'land', 0.4); k.sfx('hunt_breath', 0.8, 0.6); yield 0.6;                                                                                               // nothing hurts. He looks down: there is a hand of air under his boots
     H.near(S, 1.05, m); k.play(L, 'my_hang'); k.sfx('gust', 0.6); k.lift(L, -120, 0.7, k.eIn); L.airborne = false; k.go(L, m + 8, 0.7); MK.gust(S, 1); yield 0.24; rope(S, r); k.play(A, 'catch', 0.2, 0, 3); r.on = true; r.sl = 14; k.sfx('steal', 0.8); yield 0.4;
-    k.play(L, 'undone'); R.Engine.tween(r, 'sl', 5, 0.8); k.lift(L, -470, 1.15, k.eOut); L.airborne = false; k.go(L, m + 60, 1.2, k.eIO); S.o.farX = m; yield* MK.far(S, 1, 0.7, m); k.sfx('silence', 1, 1.2); k.play(L, 'star', 0.4); yield 0.6; k.play(L, 'mn_float'); r.sl = 9; k.go(L, m + 34, 0.7, k.eIO); k.lift(L, -480, 0.7, k.eIO); L.airborne = false; yield 0.62;      // a kite
+    k.play(L, 'undone'); R.Engine.tween(r, 'sl', 5, 0.8); k.lift(L, -470, 1.15, k.eOut); L.airborne = false; k.go(L, m + 60, 1.2, k.eIO); S.o.farX = m; yield* MK.far(S, 1, 0.7, m); k.sfx('silence', 1, 1.2); k.play(L, 'star', 0.4); yield 0.3; MK.close(S, L.x, L.y, 1.1); k.play(L, 'lookhands7', 0.5); k.sfx('hunt_breath', 1.1, 0.4); yield 0.5; MK.jumpFar(S, 1, m); k.play(L, 'mn_float'); r.sl = 9; k.go(L, m + 34, 0.7, k.eIO); k.lift(L, -480, 0.5, k.eIO); L.airborne = false; yield 0.4;      // a kite
     r.sl = 0; k.play(A, 'heave', 0.3, 0, 2); k.sfx('string', 0.4); MK.flash(S, m + 14, -20, 9); yield 0.12; k.sfx('yank', 0.5); A.flip = false; k.play(L, 'bentback', 0.3, 0, 2); k.sfx('whoosh_s', 0.5); k.go(L, m + 34, 0.46, k.eLin); k.lift(L, 0, 0.46, k.eIn); L.airborne = false; yield 0.16; yield* MK.far(S, 0, 0.24, m); H.near(S, 1, m); yield 0.06;
     still(S, L); L.y = 0; H.land(c, S, d); sign(S, 'F'); r.ny = 14; k.play(L, 'slam', 0.3, 0, 1); k.sfx('slam', 0.5); k.sfx('stone', 0.5, 0.9); MK.tear(S, L.x, 20); thump(S, L.x, 1.4); H.stone(S, L.x, -4, 16, 1); k.hold(0.12); yield 0.5;
     H.near(S, 1.2, m + 8); r.sl = 7; k.play(L, 'mn_float'); r.ny = 40; k.lift(L, -20, 0.5, k.eIO); L.airborne = false; k.sfx('hunt_breath', 1, 0.5); yield 0.42; k.play(A, 'my_plant', 0.14, 0, 1); yield 0.07; k.play(A, 'my_plant', 0.5, 1, 2); r.hx = 13; r.hy = 2; r.sl = 2; k.sfx('stone', 1.2, 0.8); k.sfx('yank', 1); k.shake(2); k.lift(L, 0, 0.12, k.eIn); L.airborne = false; yield 0.12; still(S, L); L.y = 0; k.play(L, 'kneel', 0.2); r.ny = 24; MK.touch(S, L.x, 0.9, 6); k.sfx('land', 0.8); yield 0.5; r.on = false;      // he wants to go up again. You do not let him

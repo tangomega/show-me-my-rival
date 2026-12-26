@@ -363,9 +363,10 @@
       if (R.Art.feastHost) R.Art.feastHost.level = 0.92; b = st.behind = ghostChair(S); st.tick = function () { if (S.fort && S.fort.id === 'feast') { if (!st.behind) st.behind = b; tick(S); } };
     },
     // the state of the fight, in the place: heavy blows serve a dish; his glass runs low; the cloth tears, the lights go
+    hit: function (S, f, r) { if (f.over && r.dish && S.o.dish[r.dish.k] !== r.won) K.take(S, r.dish.k, r.won); },
     turn: function (S, f, r) {
       var o = S.o, k = r.won === 'p' ? r.p : r.r, a = f.r.hp / (f.r.max || f.r.hpMax || 20), n = 3 - M.ceil(cl(a, 0, 1) * 3), i; if (R.Art.feastHost) R.Art.feastHost.level = 0.14 + 0.78 * cl(a, 0, 1);
-      if (r.won && (r.dmg || 0) >= 3 && o.dish[k] !== r.won) K.take(S, k, r.won);
+      if (f.dish) KIND.forEach(function (q) { if (f.dish[q] && o.dish[q] !== f.dish[q]) K.take(S, q, f.dish[q]); });
       if (n > (o.step || 0)) { o.step = n; K.snuff(S, S.mid + (n & 1 ? -60 : 60), 90); o.dim = M.max(o.dim, n - (o.chand.down ? 0 : 1)); if (o.bare.length < n) K.tear(S, S.mid + (n & 1 ? 34 : -40), 26 + 10 * n); if (n === 2 && !o.chand.down) K.chandelier(S, cl(S.mid + (S.mid > 180 ? -120 : 120), 50, 310)); }
       i = f.p.hp / (f.p.max || f.p.hpMax || 20); if (i < 0.4 && !o.low) { o.low = true; K.snuff(S, S.P.x, 70); }
     }

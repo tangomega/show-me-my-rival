@@ -64,10 +64,10 @@
   // ================================================================ S: his Strike beats your Feint
   // He lets himself back, comes through the lowest point in one frame and cuts you off the floor; and on his way home he cuts you again, because you are still in the air.
   add('S', 'comb', 'r', '', function* (c) {
-    var x = P.x, a; k.play(P, 'tell_F', 0.2, 0, 3); k.go(P, x + 16, 0.26, k.eIO); k.play(V, 'tell_S', 0.24, 0, 2); pend(V, V.x + 26, 0.26, 0, 26, 0, k.eOut); bell(0.36, null, 0.36, 'out'); H.near(S, 1.15, X - 6); sfx('string', 0.6, 0.6); yield 0.2;
+    var x = P.x, a; k.play(P, 'tell_F', 0.2, 0, 3); k.go(P, x + 16, 0.26, k.eIO); k.play(V, 'tell_S', 0.24, 0, 2); pend(V, V.x + 14, 0.26, 0, 26, 0, k.eOut); bell(0.36, null, 0.36, 'out'); H.near(S, 1.15, X - 6); sfx('string', 0.6, 0.6); yield 0.2;
     k.cut(P, 'feint', 0.16); yield 0.08; stop(); k.cut(V, 'strike', 0.13); pend(V, x - 42, 0.36, 26, 40); V.trail = 0.3; sfx('whoosh_s', 0.8, 0.9); yield 0.15;
     H.land(c, S, -1); sfx('cut_big', 1.05, 0.8); k.line(V.x + 34, -4, V.x - 44, -30, 4, 0.16, 23, 19); P.flip = true; k.play(P, 'flung'); k.hop(P, x + 4, 52, 0.66); P.airborne = true; free(0.2); H.near(S, 1, X - 30); yield 0.24;      // up, and he is already behind you
-    V.flip = false; k.play(V, 'tell_S', 0.12, 1, 3); yield 0.08; stop(); k.cut(V, 'slash2', 0.12); pend(V, B.home(S) + 22, 0.4, 40, 24); V.trail = 0.34; sfx('whoosh_f', 0.7, 0.9); yield 0.12;
+    V.flip = false; k.play(V, 'tell_S', 0.12, 1, 3); yield 0.08; stop(); k.cut(V, 'slash2', 0.12); pend(V, B.home(S) + 9, 0.4, 40, 24); V.trail = 0.34; sfx('whoosh_f', 0.7, 0.9); yield 0.12;
     a = P.y; k.halt(P); P.y = a; tap(P.y - 16, 1, true); sfx('screen_cut', 1.2, 0.7); k.line(P.x - 40, P.y - 34, P.x + 44, P.y - 4, 4, 0.16, 23, 19); k.play(P, 'launch', 0.24, 1, 3); P.flip = true; k.go(P, x - 24, 0.26, k.eLin); k.lift(P, 0, 0.26, k.eIn); P.land = ''; yield 0.27;
     crash(P, 0.7); k.play(P, 'tumble', 0.34); k.go(P, x - 40, 0.3, k.eOut); P.skid = 0.2; stop(); home(0.5); k.play(V, 'spin', 0.44); yield 0.34; if (c.fatal) return; up(0.3); yield 0.2;
   });
@@ -133,7 +133,7 @@
   function* part(c, L) {
     H.near(S, 1, X + (L === V ? 20 : -14)); var a = L === P || !c.won, b = L === V || !c.won; if (c.won) H.land(c, S, L === P ? -1 : 1);
     if (a) { P.flip = false; k.play(P, c.won ? 'launch' : 'skid', c.won ? 0.3 : 0); if (c.won) { k.hop(P, S.mid - 74, 14, 0.3); P.land = ''; } else { P.y = 0; k.go(P, S.mid - 60, 0.34, k.eOut); P.skid = 0.3; } } else { k.play(P, 'land', 0.24); P.y = 0; P.airborne = false; k.go(P, S.mid - 48, 0.24, k.eOut); }
-    stop(); if (b) { k.play(V, c.won ? 'launch' : 'tumble', 0.5); pend(V, B.home(S) + (c.won ? 8 : 12), 0.34, null, c.won ? 26 : 14, 0, k.eOut); } else { k.play(V, 'spin', 0.4); pend(V, B.home(S) + 6, 0.4, null, 0, 0, k.eOut); }
+    stop(); if (b) { k.play(V, c.won ? 'launch' : 'tumble', 0.5); pend(V, B.home(S) + (c.won ? -8 : 8), 0.34, null, c.won ? 26 : 14, 0, k.eOut); } else { k.play(V, 'spin', 0.4); pend(V, B.home(S) + 6, 0.4, null, 0, 0, k.eOut); }
     yield 0.32; if (a && c.won) { crash(P, 0.4); k.play(P, 'tumble', 0.3); k.go(P, S.mid - 82, 0.24, k.eOut); } yield 0.1; stop(); home(0.4); if (b) k.play(V, 'bl_swing'); yield 0.24; if (a && c.won && !c.fatal) up(0.28); yield 0.2;
   }
 
@@ -151,7 +151,7 @@
 
   // Nobody strikes, so the bell does. It comes down between you and leans on you, then on him, then on the one who gives way.
   add('GG', 'between', 'x', '', function* (c, L) {
-    var a = X - 62, b = X + 64, s = L === P || !c.won ? 1 : -1, i; H.near(S, 1, X); k.play(P, 'guard', 0.2, 0, 2); k.play(V, 'guard', 0.2, 0, 2); k.go(P, a, 0.24, k.eOut); pend(V, b, 0.26, 0, 4, 0, k.eOut); o.rope.x = b - 2; bell(0.02, 16, 0.3, 'in'); sfx('clank', 0.55, 0.9); yield 0.3;
+    var a = X - 62, b = X + 58, s = L === P || !c.won ? 1 : -1, i; H.near(S, 1, X); k.play(P, 'guard', 0.2, 0, 2); k.play(V, 'guard', 0.2, 0, 2); k.go(P, a, 0.24, k.eOut); pend(V, b, 0.26, 0, 4, 0, k.eOut); o.rope.x = b - 2; bell(0.02, 16, 0.3, 'in'); sfx('clank', 0.55, 0.9); yield 0.3;
     B.toll(S, 0.7); k.shake(3); yield 0.05;
     for (i = 0; i < 3; i++) {                                         // it goes to and fro between two who only stand there
       bell(-s * 0.13 * (i === 1 ? -1 : 1), null, 0.2, 'in'); sfx('gust', 0.8 + i * 0.1, 0.5); yield 0.19; if (i === 2) break;
@@ -160,7 +160,7 @@
     }
     if (!c.won) { c.fire(); B.toll(S, 1); bell(0, 84, 0.5); k.play(P, 'skid', 0.3); k.go(P, a - 14, 0.3); k.shake(3); yield 0.1; stop(); home(0.5); k.play(V, 'land', 0.3); yield 0.4; free(0.3); k.play(P, 'land', 0.2); yield 0.1; return; }
     B.toll(S, 1.2); bell(-s * 0.15, 20, 0.16, 'out'); k.spark(L === P ? a + 10 : b - 12, -28, 18, L === P ? PI : 0, 1.8, 300, 23, 22); H.land(c, S, L === P ? -1 : 1); k.shake(5);
-    if (L === P) { P.flip = false; k.play(P, 'launch', 0.26); k.hop(P, a - 34, 12, 0.24); P.land = ''; k.play(V, 'land', 0.3); yield 0.26; crash(P, 0.5); k.play(P, 'tumble', 0.34); } else { k.play(V, 'launch', 0.4); stop(); pend(V, b + 2, 0.26, null, 34, 6, k.eOut); H.near(S, 1, X + 18); k.play(P, 'land', 0.3); yield 0.26; }
+    if (L === P) { P.flip = false; k.play(P, 'launch', 0.26); k.hop(P, a - 34, 12, 0.24); P.land = ''; k.play(V, 'land', 0.3); yield 0.26; crash(P, 0.5); k.play(P, 'tumble', 0.34); } else { k.play(V, 'launch', 0.4); stop(); pend(V, b - 16, 0.26, null, 34, 6, k.eOut); H.near(S, 1, X + 18); k.play(P, 'land', 0.3); yield 0.26; }
     bell(0, 84, 0.5); stop(); home(0.5); if (L === V) k.play(V, 'tumble', 0.5); yield 0.36; free(0.4); if (L === P && !c.fatal) up(0.28); yield 0.26;
   });
 
@@ -194,7 +194,7 @@
       o.over = 1; q = B.at(S, 0, -2); u.h = P.y - q[1]; u.in = true; sfx('lock', 0.6, 0.9); yield 0.4;
       // three strokes. You are what rings it
       for (i = 0; i < 3; i++) {
-        stop(); k.cut(V, i === 1 ? 'thrust' : 'slash2', 0.1); pend(V, X + 54 - i * 2, 0.1, null, 30, 30, k.eIn); yield 0.1; B.toll(S, 1.3); sfx('big_bell', 0.7 - i * 0.1, 0.9); o.bell.still = 0; o.bell.v = [-0.75, -0.8, -0.7][i]; P.hurt = 0.06; P.white = 20; k.shake(5 - i); k.hold(0.05); R.Engine.tween(o, 'dim', [0.42, 0.72, 1][i], 0.5, 'out'); pend(V, X + 68, 0.4, null, 24, 24, k.eOut); yield [0.62, 0.7, 0.5][i];
+        stop(); k.cut(V, i === 1 ? 'thrust' : 'slash2', 0.1); pend(V, X + 50 - i * 2, 0.1, null, 30, 30, k.eIn); yield 0.1; B.toll(S, 1.3); sfx('big_bell', 0.7 - i * 0.1, 0.9); o.bell.still = 0; o.bell.v = [-0.75, -0.8, -0.7][i]; P.hurt = 0.06; P.white = 20; k.shake(5 - i); k.hold(0.05); R.Engine.tween(o, 'dim', [0.42, 0.72, 1][i], 0.5, 'out'); pend(V, X + 56, 0.4, null, 24, 24, k.eOut); yield [0.62, 0.7, 0.5][i];
       }
       // no light but his mask. He comes down to see
       stop(); k.play(V, 'idle'); pend(V, X + 48, 1.1, null, 14, 14, k.eIO); H.near(S, 1.35, X + 18); sfx('hunt_silence', 1, 0.6); yield 1.2; sfx('bell_far', 0.6, 0.8); yield 0.5;

@@ -80,7 +80,7 @@
 
   // ---------------------------------------------------------------- what is on the stage besides the two of you
   function hang(S, c, d) {
-    var st = S.st, b = S.o.coffin, Q = S.wd = { c: c, d: d, open: 0, bed: 0, heap: 0, crack: 0, own: false, b: { x: c, y: -11, a: d * PI / 2 }, sway: 0, you: '', his: '', sy: 0, sh: 0, yi: 11, tail: 0, stub: 0, stand: false, hats: 0, home: 0, line: null, deep: null, drops: [], t: 0 };
+    var st = S.st, b = S.o.coffin, Q = S.wd = { c: c, d: d, open: 0, bed: 0, heap: 0, crack: 0, own: false, b: { x: c, y: -11, a: d * PI / 2 }, sway: 0, you: '', his: '', sy: 0, sh: 0, yi: 11, tail: 0, stub: 0, stand: false, home: 0, line: null, deep: null, drops: [], t: 0 };
     function gone() { return !R.WakeBox || R.WakeBox.stage() !== S; }
     Q.back = function (g, ox, fy) { if (gone()) { if (st.behind === Q.back) st.behind = null; return; } hole(S, Q, g, ox, fy); };
     Q.over = function (g, ox, fy) { if (gone()) { if (st.front === Q.over) st.front = null; return; } things(S, Q, g, ox, fy); };
@@ -106,14 +106,10 @@
       fill(g, m[0], x + i, fy + top, 1, 100 - top); if (K.h(i, v, 5) > 0.24) fill(g, m[4], x + i, fy + top, 1, 1.5); if (K.h(i, v, 6) > 0.5) fill(g, m[2], x + i, fy + top + 4 + K.h(i, 1, 7) * 16, 1, 3);
     }
   }
-  var HATS = [[133, 18], [228, 20, 1], [120, 15], [243, 17], [106, 19], [260, 15], [93, 14], [272, 18], [78, 17]];      // the ones who came, as wake_place.js has them; the second has an umbrella
   // those who had left come back to the edge. One is there: he belongs to the place again (o.mourn), and the next one is on his way
   function back(S, Q, g, ox, fy, m) {
-    var o = S.o, i, w, x, y, h, s, u, st; for (i = o.mourn; i < 9; i++) {
-      w = HATS[i]; s = w[0] < 180 ? -1 : 1; u = 1.1 + i * 0.24 - (Q.t - Q.home); if (u <= 0) { if (o.mourn === i) o.mourn = i + 1; else u = 0; } if (u > 2.4) continue; x = w[0] + s * u * 26 - ox; h = w[1]; st = M.floor(u * 5) & 1; y = fy - 108 - st;
-      fill(g, m[0], x - 2, y - h * 0.34, 5, h * 0.34 + 4); fill(g, m[0], x - 1, y - h + 6, 3, h); fill(g, m[0], x - 2, y - h + 5, 5, 3); fill(g, m[0], x - 1 - s, y - h, 3, 3); fill(g, m[0], x - 3 + (st ? 1 : -1), y - 1, 3, 3);
-      if (w[2]) { fill(g, m[0], x + 3, y - h - 6, 1, h); fill(g, m[0], x - 5, y - h - 6, 17, 2); fill(g, m[0], x - 2, y - h - 8, 11, 2); }
-    }
+    var o = S.o, W = R.WakeBox, i, w, s, u, st; function bx(X, Y, w, h) { fill(g, m[0], X - ox, fy + Y, w, h); }
+    for (i = o.mourn; i < 9; i++) { w = W.WHO[i]; s = w[0] < 180 ? -1 : 1; u = 1.1 + i * 0.24 - (Q.t - Q.home); if (u <= 0) { if (o.mourn === i) o.mourn = i + 1; else u = 0; } if (u > 2.4) continue; st = M.floor(u * 5) & 1; W.figure(bx, w[0] + s * u * 26, W.TOP - 2 - st, w[1], w[2], -s * 2, true, st, 0, 0); }
   }
   function things(S, Q, g, ox, fy) {
     var W = R.WakeBox, m = ramp(), P = S.P, V = S.V, a = hand(P, Q.yi), dy = Q.deep || 0, b, c, i, q, u, s;
@@ -127,9 +123,6 @@
       for (i = 0; i < 74; i++) { u = Q.c - Q.d * (HW - 5) + Q.d * M.sin(i * 0.09) * Q.line.sag * 0.4 - ox; fill(g, m[0], u - 1.5, fy + i, 3.5, 1); if (i < 60 || i & 2) fill(g, m[i % 9 === 0 ? 3 : 5], u - 0.5, fy + i, 1.5, 1); }
     }
     if (Q.home) back(S, Q, g, ox, fy, m);
-    if (Q.hats > 0) for (i = 0; i < S.o.mourn; i++) {                                                                             // hats: up on the head, then down before the chest, one after the other
-      q = HATS[i]; if (q[2]) continue; s = q[0] < 180 ? 1 : -1; u = cl(Q.hats * 3 - i * 0.22, 0, 1); b = -109 - q[1] + u * 9 - M.sin(u * PI) * 3; a = q[0] + s * (1 + u * 4) - ox; fill(g, m[0], a - 3, fy + b, 7, 1.5); fill(g, m[0], a - 1.5, fy + b - 2.5, 4, 3);
-    }
     for (i = 0; i < Q.drops.length; i++) { q = Q.drops[i]; fill(g, HUES[ST.hue || 1][q.c], q.x - ox, fy + q.y, q.r, q.r + M.abs(q.vy) * 0.014); }
   }
   function box(Q, u, yy, a, sec, e) { tw(Q.b, 'x', Q.c + Q.d * u, sec, e); tw(Q.b, 'y', yy, sec, e); tw(Q.b, 'a', Q.d * a, sec, e); }      // a: PI / 2 level, less: his end is the higher one
@@ -145,7 +138,7 @@
     Q.b.x = b.x; Q.b.y = b.y; Q.b.a = b.a; Q.own = true; b.job = null; Q.his = 'r'; while (M.abs(Q.b.a - d * PI / 2) > PI) Q.b.a -= H.sgn(Q.b.a - d * PI / 2) * PI * 2; box(Q, 0, -11, PI / 2, 0.09, 'in'); yield 0.09;
     sfx('land', 0.4, 1); sfx('guard_break', 0.5, 0.7); sfx('stone', 0.5); k.shake(5); k.kick(0, 5); k.puff(X(-20), -d * 60, true); k.puff(X(20), d * 60, true); W.clods(c, -80, 8, 70); tw(Q, 'crack', 1, 0.3, 'out'); tw(V, 'fill', 0.86, 0.3); k.play(P, 'wd_hold'); k.play(V, 'wd_bear'); tw(V, 'lean', 4, 0.3); buzz([30]); tw(o, 'earth', 0, 0.8); yield 0.34; sfx('stone', 0.8, 0.5); sfx('crack', 0.7, 0.5); k.shake(1.5); W.clods(c, -4, 4, 50); yield 0.24;
     // and the floor of the grave is no floor
-    sfx('door_burst', 0.6); sfx('stone', 0.36); k.shake(6); tw(Q, 'open', 1, 0.2, 'out'); H.stone(S, X(-26), -2, 7, -d); H.stone(S, X(26), -2, 7, d); k.puff(X(-34), -d * 70, true); k.puff(X(34), d * 70, true); box(Q, 7, 40, PI / 2 - 1.05, 0.26, 'in'); Q.sh = 5; k.play(P, 'wd_snatch', 0.1, 0, 0); yield 0.22;
+    sfx('door_burst', 0.6); sfx('stone', 0.36); k.shake(6); tw(Q, 'open', 1, 0.2, 'out'); H.stone(S, X(-26), -2, 7, -d); H.stone(S, X(26), -2, 7, d); k.puff(X(-34), -d * 70, true); k.puff(X(34), d * 70, true); box(Q, 7, 40, PI / 2 - 1.05, 0.26, 'in'); Q.sh = 5; k.play(P, 'wd_snatch', 0.1, 0, 0); X2(S, c); yield 0.22;
     Q.sh = 0; sfx('string', 0.36, 1); sfx('yank', 0.7); k.shake(3); k.play(V, 'wd_haul', 0.5); tw(V, 'lean', 12, 0.1, 'out'); k.go(V, X(STAND - 7), 0.16, k.eOut); tw(V, 'fill', 0.62, 0.3, 'out'); k.puff(X(STAND), d * 20, false); yield 0.14;
     Q.you = 'p'; k.play(P, 'wd_snatch', 0.4, 1, 2); k.go(P, X(-STAND + 6), 0.12, k.eOut); sfx('string', 0.5, 0.9); k.punch(0.06); buzz([20]); yield 0.3;      // the other strap has come up, and you have it
     // level again, up to the lip, two pulls
@@ -156,6 +149,8 @@
   function wait(S, dt) {
     var Q = S.wd, t = S.wdt || 0, n; if (!Q) return; S.wdt = t + dt; S.V.fill = 0.5 + M.sin(S.wdt * 1.3) * 0.025; n = M.floor(S.wdt / 2.1); if (n !== M.floor(t / 2.1)) { sfx('string', 0.4 + (n & 1) * 0.05, 0.22); R.WakeBox.clods(Q.c + (n & 1 ? HW : -HW), 1, 2, 5); }
   }
+  // the other box, if it lies where the hole opens, goes down with the floor
+  function X2(S, c) { var z = S.o.second; if (z.mode === 'stuck' || M.abs(z.x - c) > HW + 17) return; z.mode = 'held'; z.job = null; tw(z, 'y', 420, 0.7, 'in'); tw(z, 'a', z.a + 0.7, 0.4, 'in'); sfx('clank', 0.5, 0.5); }
   function begin(S) { var Q = S.wd, k = S.kit; k.halt(S.P); k.halt(S.V); S.P.free = S.V.free = true; S.V.y = S.P.y = 0; tw(Q, 'sway', 0.2, 0.5); return Q; }
   function thud(S, v) { var k = S.kit; sfx('land', 0.34, v); sfx('big_bell', 0.36, v * 0.7); sfx('stone', 0.34, v * 0.8); k.shake(3 + 4 * v); k.kick(0, 4 * v); buzz([50]); }
 
@@ -198,7 +193,7 @@
     // over the edge like a sheet that somebody spreads, and down
     V.airborne = true; k.lift(V, -9, 0.6, k.eOut); k.go(V, X(3), 0.74, k.eIO); tw(V, 'fill', 1.12, 0.5); yield 0.75; S.st.top = 'p'; sink(S, Q, -9); V.x = X(3); tw(Q, 'deep', DEEP - 21, 1.2, 'io'); tw(V, 'fill', 0, 1.25, 'in'); sfx('curtain', 0.7, 0.4); yield 1.25; sfx('curtain', 1.3, 0.3); k.puff(c, 8, false, DEEP - 22); yield 0.3;
     // up there they take off their hats
-    cam(S, 1, c, 2); o.look = null; Q.hats = 0.001; yield 0.3; tw(Q, 'hats', 1, 1.1, 'lin'); sfx('bell', 0.6, 0.4); yield 1.2;
+    cam(S, 1, c, 2); o.look = null; yield 0.3; tw(o, 'hats', 1, 1.1, 'lin'); sfx('bell', 0.6, 0.4); yield 1.2;
     // and your strap, once
     sfx('string', 0.5, 0.6); tw(Q, 'sy', 0, 0.07, 'out'); k.play(P, 'wd_tug', 0.7); buzz([15]); yield 0.2; tw(Q, 'sy', 5, 0.4, 'out'); yield 0.6; k.play(P, 'wd_rest'); yield 0.4; ST.set('letup', 1);
   }

@@ -42,7 +42,7 @@
   var H4 = [-5.6, -5, -6, -0.6, -5.2, 3, -2.4, 6.4, 0.8, 7.8, 3.4, 6.2, 5.4, 4, 4.8, 1.6, 5.6, -1.6, 4.8, -5, 1, -6.4, -3, -6.4], L4 = [-0.4, 6.8, 2.8, 6, 5.2, 4, 4.2, 1.2, 2.4, 0.8, 1, 3.2];
   var FW = 14, FH = 20, FB = new Uint8Array(FW * FH);
   function mask(K, m, yaw) {                                         // six by nine: a brow, two cuts, a shade where the nose is. No mouth: he has nothing to say that is his own
-    var D = C.D, side = yaw < 60, w = M.min(FW, M.round((side ? 5.4 : 6.4) * D)), h = M.min(FH, M.round(8.6 * D)), x, y, v, q, l, t = M.max(1, M.round(0.62 * D)), e = M.round(h * 0.42), c = side ? w - M.round(1.6 * D) : M.round(w * 0.6), a = K.hr * RAD; FB.fill(0);
+    var D = C.D, side = yaw < 60, w = M.min(FW, M.round((side ? 6.2 : 7) * D)), h = M.min(FH, M.round(9.2 * D)), x, y, v, q, l, t = M.max(1, M.round(0.62 * D)), e = M.round(h * 0.42), c = side ? w - M.round(1.6 * D) : M.round(w * 0.6), a = K.hr * RAD; FB.fill(0);
     for (y = 0; y < h; y++) { v = (y + 0.5) / h * 2 - 1; q = w / 2 * (v < 0 ? 1 : M.sqrt(M.max(0.08, 1 - v * v * 0.86))); l = M.round((w / 2 - q) * (side ? 1.5 : 1)); for (x = l; x < w - (side ? 0 : l); x++) FB[y * w + (m < 0 ? w - 1 - x : x)] = x < l + t && v > 0 ? BO[3] : BO[5]; }
     function eye(x0, n) { for (var i = 0; i < n; i++) for (var j = 0; j < t; j++) { x = x0 + i; if (x < w && x >= 0) FB[(e + j) * w + (m < 0 ? w - 1 - x : x)] = NI[0]; } }
     eye(c - M.round(2.6 * D), M.round(2.2 * D)); if (side) eye(w - t, t); else eye(c + t, M.round(1.8 * D));
@@ -76,7 +76,7 @@
   var LS = null, D37 = new Float32Array(64);
   function live(P, s, a) {
     var B = G.BODY.moon7, k = OPT.tall, f, dh, n, t, i, w, nk = P[3]; size(B, k); f = long(k); for (i = 0; i < P.length; i++) D37[i] = P[i]; LS = s;
-    dh = P[1] * (f - 1); if (a.clip === 'death' || a.clip === 'tumble') dh *= 0.3; n = (f - 1) * 1.4; P[1] += dh; P[3] += dh + n;
+    dh = P[1] * (f - 1); n = (f - 1) * 1.4; if (a.clip === 'death' || a.clip === 'tumble' || a.clip === 'slam' && P[1] < 5) { dh *= 0.3; n *= 0.3; } P[1] += dh; P[3] += dh + n;
     // an arm that is stretched out ahead comes down to you, one that is raised goes up with him, one that lies on the ground stays there
     function up(x, y) { return (dh + n) * (y < 3 ? 0 : 1 - 0.62 * M.max(0, M.min(1, (x - P[0] - 7) / 9)) * M.max(0, M.min(1, 1 - (y - nk) / 8))); }
     w = up(P[11], P[12]); P[17] += P[32] > 0.5 ? w : up(P[16], P[17]); P[12] += w; if (P[27] > 0.5) { P[12] -= w * 0.4; P[26] = P[12] - 3; P[15] = P[26] / B.blade; } else P[26] += w;

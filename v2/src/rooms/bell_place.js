@@ -7,6 +7,7 @@
 //   high    84    how high the bell's mouth is above the boards. 72 is as near as it may hang while he fights, 0 = it stands on the boards. Set by turn as his health goes
 //   over    0     1 = the bell is drawn before the bodies (it comes down over somebody; go out first: k.cam.zf = 1, H.near(S, 1, X), it is 92 wide)           shut  0..1  you are inside it: all is black but a line of light along the boards
 //   keep    null  the blow it keeps: { k: 'S'|'G'|'F', left: 0..2, side: 'p'|'r' }: a white scratch of its sign, one stroke beside it for each time it will still ring, on the half of the bell of the one who landed it
+//   low     0..1  while you think it hangs 22 lower, so that all of it stands in the small picture above the cards; bell_enter.js moves it
 //   crack   0..1  how far the crack has run up the bell                                          toll  a clock: set by BellKit.toll
 //   up      0     storeys (one = 120) the hoist has gone up. The walls run down past you. -1 is the pit, +2 near the light. It moves by itself as the fight goes (turn)
 //   stair   0|1   1 = the stair on the right is broken off                                       wall  0..1  the wall on the right broken open (the town far below, bone sky)
@@ -89,6 +90,7 @@
       if (y < 2) return b < 1.3 ? 0 : s > 0.16 ? 5 : 3; if (y < 10) return b < 1.6 ? 0 : y === 9 ? 0 : s > 0.72 ? 4 : s > 0.5 ? 2 : s < 0.2 ? 1 : 0;
       if (y < 13) return a > 92 ? -1 : 0; if (y < 21 && (a > 66 && a < 82 || a < 9)) return s > 0.6 ? 3 : 0; if (y >= 21 && y < 28 && a < 94) return y < 23 ? (f > 0.3 ? 4 : 0) : s > 0.8 ? 2 : 0; return -1;
     });
+    if (B.shaft) B.shaft();
     q.town = K.sheets(110, 120, function (x, y, v) { var s = K.st(x + v * 9, y + v * 21), r = 74 + M.floor(K.big(M.floor(x / 9), 3, 1.3) * 5) * 4 - (x % 27 < 5 ? 11 : 0) - (K.md(x, 41) < 3 ? 14 : 0); return y > r ? (s > 0.95 ? 3 : 0) : s > 0.86 - M.max(0, 40 - y) * 0.016 ? 5 : s < 0.05 ? 4 : 6; });
     return q;
   }
@@ -98,8 +100,8 @@
   var Z = { k: 1, x: 0 };
   function look() { var q = R.Lens7.state && R.Lens7.state(), w = q && q.gl && !q.dead && q.sw > 90 && q.sw < 180 ? q.sw : 180; Z.k = 180 / w; Z.x = w < 180 ? num(q.sx, 0) : 0; B.k = Z.k; }
   function mx(p, x) { return (x - p.cx - Z.x) * Z.k; }
-  function bellAt(o) { var b = o.bell || {}, a = cl(num(b.a, 0), -1, 1); return { a: a, x: X + M.sin(a) * ARM / Z.k, h: num(o.high, 84) + (ARM - M.cos(a) * ARM) / Z.k }; }
-  function onPage(p, o, plain) { var b = bellAt(o); if (plain) return { a: b.a, x: X + M.sin(b.a) * ARM - p.cx, h: num(o.high, 84) + ARM - M.cos(b.a) * ARM }; return { a: b.a, x: mx(p, b.x), h: b.h * Z.k }; }
+  function bellAt(o) { var b = o.bell || {}, a = cl(num(b.a, 0), -1, 1); return { a: a, x: X + M.sin(a) * ARM / Z.k, h: num(o.high, 84) - num(o.low, 0) * 22 + (ARM - M.cos(a) * ARM) / Z.k }; }
+  function onPage(p, o, plain) { var b = bellAt(o); if (plain) return { a: b.a, x: X + M.sin(b.a) * ARM - p.cx, h: num(o.high, 84) - num(o.low, 0) * 22 + ARM - M.cos(b.a) * ARM }; return { a: b.a, x: mx(p, b.x), h: b.h * Z.k }; }
   function light(p, b) {                                             // the rays: for each strip of four rows what is lit
     var K = p.K, g = p.g, o = p.o, q = p.q, v = p.v, h, y, i, c = mx(p, X), dx = b.x - c, hm = M.max(30, b.h), sc = M.round(num(o.up, 0) * 120), dim = num(o.dim, 0), T = num(o.toll, 9), jolt = T < 0.35 ? (0.35 - T) * 30 : 0, lift = cl(num(o.up, 0), -1, 2.5), in0, in1, ou, u, sh, src;
     var pale = q.pale[v].get(p.hue), low = q.low[v].get(p.hue), dusk = q.dusk[v].get(p.hue), top = p.fy + 6, r1, r2, j;
@@ -110,6 +112,7 @@
       src = M.floor(K.md(p.fy - y + sc, PER) / 4) * 4; src = PER - 4 - src; ou = (90 - h * 0.135 + lift * 5) * (1 - dim); if (ou < 44 * (1 - dim)) ou = 44 * (1 - dim); u = cl(h / hm, 0, 1); in0 = h < hm ? 9 + u * 32 : 0; sh = dx * (1.5 - 0.5 * u);
       r1 = (G.h(y, v, 31) - 0.5) * 4; r2 = (G.h(y, v, 32) - 0.5) * 4; j = 11 + G.h(y, v, 33) * 7 - jolt;
       if (dim > 0.97) continue; if (h >= hm) { strip(dusk, c - ou - j + r1, c + ou + j + r2); strip(pale, c - ou + r1, c + ou + r2); continue; }
+      if (h < 62 + G.h(y, v, 34) * 9 && h > 0) strip(dusk, c - in0 + sh - 4, c + in0 + sh + 4);      // the shadow under the bell is grey near the boards: he is black
       strip(dusk, c - ou - j + r1, c - in0 + sh + 6 + r2); strip(pale, c - ou + r1, c - in0 + sh - 3 + r2 - (jolt | 0)); strip(dusk, c + in0 + sh - 6 + r1, c + ou + j + r2); strip(pale, c + in0 + sh + 3 + r1 + (jolt | 0), c + ou + r2);
     }
   }
@@ -122,7 +125,10 @@
     p.g.drawImage(p.q.bell[i][p.v].get(p.hue), x - BW / 2, y - (BH - 26));
     q = p.K; if (!(o.over && b.h < 60)) for (j = 0; j < 40; j++) { s = y - ARM - 8 - j * 7; if (s < -8) break; q.fill(p.g, m[0], x - M.sin(b.a) * ARM - 3, s - 6, 7, 6); q.fill(p.g, j & 1 ? m[4] : m[3], x - M.sin(b.a) * ARM - 1, s - 6, j & 1 ? 1 : 3, 6); }      // the chain it hangs on
     if (k && SIGN[k.k]) { u0 = k.side === 'r' ? 3 : -25; Z = SIGN[k.k]; for (j = 0; j < Z.length; j++) { scratch(p, b, u0 + Z[j][0] * 0.95 + 0.6, 21 + Z[j][1] * 1.25, u0 + Z[j][2] * 0.95 + 0.6, 21 + Z[j][3] * 1.25, 3, m[6]); } for (j = 0; j < num(k.left, 0); j++) scratch(p, b, (k.side === 'r' ? -8 : 6) + (k.side === 'r' ? -j : j) * 6, 24, (k.side === 'r' ? -6 : 8) + (k.side === 'r' ? -j : j) * 6, 40, 3, m[6]); }
-    if (cr > 0) { Z = [8, 0, 12, 11, 5, 19, 13, 30, 9, 42, 17, 52, 12, 66, 18, 76]; for (j = 0; j + 3 < Z.length; j += 2) if (Z[j + 1] / 76 < cr) { scratch(p, b, Z[j] + 1, Z[j + 1], Z[j + 2] + 1, Z[j + 3], 3, m[0]); scratch(p, b, Z[j], Z[j + 1], Z[j + 2], Z[j + 3], 2, m[6]); if (j & 2 && cr > 0.5) scratch(p, b, Z[j], Z[j + 1], Z[j] - 9, Z[j + 1] + 5, 1, m[5]); } }
+    if (cr > 0) for (j = 0; j < 80 * cr; j++) {                       // a split, open at the rim where a piece has fallen out, and shut before it is at the top. Light stands in it
+      s = j < 6 ? 11 - j * 0.9 : M.max(0.8, 5.4 * (1 - j / (84 * cr))); u0 = 13 + [0, 1, 3, 2, 4, 3, 1, 2, 0, -2, -1, -3, -2, 0][(j / 6 | 0) % 14] * 1.3 + (G.h(j >> 1, 3, 71) - 0.5) * 1.6;
+      scratch(p, b, u0 - s / 2 - 1.5, j - 1, u0 + s / 2 + 1.5, j - 1, 1, m[0]); scratch(p, b, u0 - s / 2, j - 1, u0 + s / 2, j - 1, 1, j < 22 ? m[5] : m[4]); if (j % 17 === 9) { scratch(p, b, u0 + s / 2, j, u0 + s / 2 + 7, j + 5, 1, m[3]); scratch(p, b, u0 - s / 2, j + 3, u0 - s / 2 - 5, j + 9, 1, m[3]); }
+    }
   }
   function drawToll(p, b) {                                          // rings of short strokes, black on the light and white on the dark
     var T = num(p.o.toll, 9), P = num(p.o.tollv, 1), i, r, a, k, x, y, n; if (T > 0.8) return;
@@ -142,8 +148,15 @@
     var z = Z.k > 1 ? Z.k : 180 / num(R.Lens7.state && R.Lens7.state().sw, 180), n = M.round((y1 - y0) * z), i, u, x, y, e = 1 / z; if (!(n > 0) || n > 3000) return;
     for (i = M.max(0, M.round(-y0 * z)); i < n; i++) { u = i / n; x = M.round((x0 + (x1 - x0) * u + M.sin(u * PI) * bow + (hum ? M.sin(i * 0.4 + R.Engine.time * 90) * hum : 0)) * z) / z; y = y0 + i / z; g.fillStyle = R.Pal.hex[m[0]]; g.fillRect(x - 2 * e, y, 5 * e, e); i % 5 < 3 && (g.fillStyle = R.Pal.hex[i % 5 === 1 ? m[6] : m[4]], g.fillRect(x + (i % 5 - 1) * e, y, 2 * e, e)); }
   }
+  // a black man before a black bell: where it is behind him he gets a torn edge of light. Drawn before he is, a little wider than he is
+  function rim(S, g, ox, fy) {
+    var V = S.V, s = !V.hidden && R.Rig7.stateOf(V), P = s && s.P, b, c, n, d = V.flip ? -1 : 1, m, t = M.floor(S.st.clock * 6) % 3; if (!P || S.st.empty) return; b = bellAt(S.o); c = M.cos(b.a); n = M.sin(b.a); m = G.stain.ramp(); g.fillStyle = R.Pal.hex[m[4]];
+    function on(x, y) { var X0 = (x - b.x) * Z.k, Y0 = (y - b.h) * Z.k, u = X0 * c - Y0 * n, w = Y0 * c + X0 * n; return w > -2 ? w < 82 && M.abs(u) < half(M.max(0, w)) - 1 : M.abs(X0) < 34 && y > 8; }
+    function cap(x0, y0, x1, y1, r0, r1) { var l = M.ceil(M.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0))), i, x, y, r; for (i = 0; i <= l; i++) { x = V.x + d * (x0 + (x1 - x0) * i / l); y = y0 + (y1 - y0) * i / l - V.y; r = r0 + (r1 - r0) * i / l + 1.7; if (G.h(i, t, 52) < 0.06 || !on(x, y)) continue; g.fillRect(x - r - ox, fy - y - 1, r * 2, 2); g.fillRect(x - 1 - ox, fy - y - r, 2, r * 2); } }
+    if (M.abs(P[5] - P[0]) + M.abs(P[6] - P[1]) > 23) cap(P[0], P[1], P[5], P[6], 3.2, 1.8); cap(P[0], P[1], P[2], P[3], 4.4, 5.6);
+  }
   B.ropes = function (S, g, ox, fy) {
-    var o = S.o, V = S.V, m = G.stain.ramp(), t = S.st.clock, k = o.yours, a, r, i, w = num(o.bell.v, 0);
+    var o = S.o, V = S.V, m = G.stain.ramp(), t = S.st.clock, k = o.yours, a, r, i, w = num(o.bell.v, 0); rim(S, g, ox, fy);
     if (k && !k.gone) { r = k.on ? S.P : null; a = r ? r.x + (r.flip ? -8 : 8) : k.x + M.sin(t * 1.3) * 3 - w * 7; i = r ? 0 : num(k.h, 14); if (!k.cut) cord(g, m, k.x - ox, fy - 330, a - ox, fy - i, r ? 0 : M.sin(t * 1.3 + 1) * 3, 0); if (!r && !k.cut) { g.fillStyle = R.Pal.hex[m[0]]; g.fillRect(M.round(a - ox) - 3, fy - i - 1, 6, 6); g.fillStyle = R.Pal.hex[m[4]]; g.fillRect(M.round(a - ox) - 2, fy - i, 4, 4); } }
     k = o.rope; if (!k) return; a = k.end || (V.hidden ? null : V.ank); if (k.cut) { a = k.x + M.sin(t * 2.1) * 9 - w * 10; cord(g, m, k.x - ox, fy - 330, a - ox, fy - 92, M.sin(t * 2.1 + 1) * 3, 0); g.fillStyle = R.Pal.hex[m[5]]; for (i = -1; i < 2; i++) g.fillRect(a - ox + i * 1.5, fy - 92, 1, 3 + (i + (t * 6 | 0)) % 3); }
     else if (a) cord(g, m, k.x - ox, fy - 330, a[0] - ox, fy - a[1], num(k.slack, 0) * (18 + M.sin(t * 2) * 3), num(k.hum, 0) * 1.5);
@@ -159,10 +172,18 @@
     if (s > 0) for (y = 0; y < p.fy - 2; y += 4) if (G.h(y, p.v, 81) < s * 1.3) K.fill(p.g, p.m[0], 0, y, 180, 4);
     y = M.round(X - 74 - (p.cx - 90) * 1.8 + M.sin(p.t * 0.9) * 3 - num(o.bell && o.bell.a, 0) * 30 - 90); if (y > -5 && y < 185) for (s = 0; s < 400; s += 5) { K.fill(p.g, p.m[0], y + M.sin(p.t * 0.9 + s * 0.01) * 3 - 2, s, 5, 5); K.fill(p.g, p.m[1], y + M.sin(p.t * 0.9 + s * 0.01) * 3 - 1, s + 1, 2, 2); }      // a rope quite near to you, black
   }
-  var place = R.Grit.place({ id: 'bell', bounds: [92, 268], flakes: 18, wind: 0.1, build: build, back: back, floor: floor, front: front, rush: function (p) { var m = p.m; return [m[0], m[0], m[1], m[3], m[5]]; } });
+  var place = R.Grit.place({ id: 'bell', bounds: [92, 268], flakes: 18, wind: 0.1, build: build, back: back, floor: floor, front: front });
 
-  F.room('bell', { name: 'THE BELL TOWER', arena: place, who: 'ringer', near: 78, far: 92, walk: 'bl_swing', walkSpeed: 40, music: 'bell', span: [158, 202], lamp: [1, 0.96, 0.88],
-    options: function () { return { bell: { a: 0, v: 0, amp: 0.1, lag: 0 }, high: 84, over: 0, shut: 0, keep: null, crack: 0, toll: 9, tollv: 1, up: 0, stair: 0, wall: 0, rope: { x: 219, cut: 0, slack: 0 }, yours: { x: 112, h: 16, cut: 0, on: 0 }, dim: 0, tilt: 0 }; },
+  // when the place smears upright (a fall, a climb) it is the shaft that runs by, pale in the middle, for a black man (B.shaft: bell_yours.js)
+  function tower(o) {
+    var A = place(o), b = A.back; A.back = function (g, t, cam, op) {
+      if (!(G.rush.k > 0) || M.abs(G.rush.y) <= M.abs(G.rush.x) || !B.shaft) { G.rush.k = 0; b(g, t, cam, op); return; }      // sideways nothing smears: the bell stays in the picture
+      var cv = B.shaft()[M.floor(t * 6) % 3].get(0), fy = M.round(op.floorY - num(cam && cam.y, 0)), y = -M.round(K_.md(t * 1500 * (G.rush.y < 0 ? -1 : 1), 240)); look(); for (; y < fy + 60; y += 240) g.drawImage(cv, M.round(90 - num(cam && cam.x, 0)), y); R.Lens7.place(true);
+    }; return A;
+  }
+
+  F.room('bell', { name: 'THE BELL TOWER', arena: tower, who: 'ringer', near: 78, far: 92, walk: 'bl_swing', walkSpeed: 40, music: 'bell', span: [158, 202], lamp: [1, 0.96, 0.88],
+    options: function () { return { bell: { a: 0, v: 0, amp: 0.1, lag: 0 }, high: 84, over: 0, shut: 0, keep: null, low: 0, crack: 0, toll: 9, tollv: 1, up: 0, stair: 0, wall: 0, rope: { x: 219, cut: 0, slack: 0 }, yours: { x: 112, h: 16, cut: 0, on: 0 }, dim: 0, tilt: 0 }; },
     text: { look: 'THE RIGHT WAY UP, FOR THE FIRST TIME.', says: '"IS IT STILL RINGING?"', break: { act: 'CUT THE BEAM.', after: ['THE BELL IS ON THE FLOOR. IT WILL NOT RING AGAIN.'] }, letup: { act: 'STOP THE BELL WITH YOUR HAND.', after: ['IT IS QUIET. HE HEARS THAT IT IS QUIET.'] }, betray: { act: 'SAY NO. THEN SWING IT.', after: ['HE BELIEVED YOU FOR ONE BREATH.'] } } });
 
   // ================================================================ the kit
