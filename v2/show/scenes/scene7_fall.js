@@ -52,7 +52,7 @@
       g = cv.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false;
       box(g, WHITE, 0, 0, 180, H); disc(g, INK, 90, hy - 14, 50);
       for (i = 0; i < 30; i++) { if (i * 7 % 6 < from) continue; k = noise(i + 3) * 26 + (noise(i + 60) > 0.8 ? 26 : 0); x = i * 6.4 - 6; if (M.abs(x - 87) < 24) k *= 0.25; box(g, i % 3 ? INK : G2, x, hy - k, 4 + noise(i + 20) * 7, k + 1); }
-      box(g, PAPER, 0, hy, 180, H - hy); box(g, INK, 0, hy, 180, 1);
+      if (R.HuntSheets) { R.HuntSheets.strip(g, 'pitch', 0, hy); R.HuntSheets.road(g, hy, H, 40, 128); } else box(g, PAPER, 0, hy, 180, H - hy); box(g, INK, 0, hy, 180, 1);
       for (i = 0; i < 2; i++) bar(g, G3, 90 + (i ? 3 : -3), hy + 2, 90 + (i ? 1 : -1) * 118, H, 1);        // the road
       for (i = 0; i < 26; i++) { a = noise(i + 300); a *= a; y = hy + 5 + a * (H - hy); x = noise(i + 330) * 190 - 10; box(g, G3, x, y, 4 + 50 * a, a > 0.4 ? 1 : 0.5); }
       for (k = 5; k >= from; k--) {                                       // the far ones first
@@ -61,6 +61,8 @@
       }
     }
 
+    // how many of his six are not in his back after n of these cuts: some you have pulled out already
+    function left(n) { var o = R.HuntMoves && R.HuntMoves.opts, b = o ? o.shed || 0 : 0; return M.min(6, M.round(b + (6 - b) * n / 6)); }
     var falls = [], n = 0, ux = 0, line = null, blades = [], him = null, you = null, red = 0, flash = 0;
     // the picture as it is: what is above the last cut stands, and what was under it is on its way down
     function shards(g) {
@@ -108,7 +110,7 @@
     }
     // one cut: he, the line through all there is, a moment in which nobody has noticed, and then it slides
     function* sever(k, lead, still, after) {
-      var q = WAY[k]; him.f = q[1] < 0; K.cut(V, q[4], lead); R.Art.shed8 = k + 1; yield* run(lead, function (u, dt) { age(dt); runs(dt, 0.03); });
+      var q = WAY[k]; him.f = q[1] < 0; K.cut(V, q[4], lead); R.Art.shed8 = left(k + 1); yield* run(lead, function (u, dt) { age(dt); runs(dt, 0.03); });
       K.pose(S, q[2], q[2] === 'turnaway' ? 3 : 1); flash = 1; line = { k: k, w: 6 }; blades.push({ x: 90 + q[1] * q[0], y: at(q[0]), z: q[0], t: -still - 0.15 }); sh = 3; sfx('screen_cut', 1.12 - k * 0.07, 1); sfx('cut_big', 0.9 - k * 0.04, 0.8); K.hold(still > 0.2 ? 0.14 : 0.07); yield* run(0.04); flash = 0;
       yield* run(still, function (u, dt) { age(dt); runs(dt, 0.02); line.w = 5 - 4 * K.eOut(u); });
       var was = now; world(k + 1); falls.push({ k: k, cv: was, top: 1, x: 90 + (q[1] + (q[1] > 0 ? 28 : -28)) * q[0], w: 40 * q[0], h: 175 * q[0], t: 0, dx: q[3] < 0 ? 9 : -9, dy: -3, wait: after > 1 ? 0.6 : 0.2 }); falls.push({ k: k, cv: was, t: 0, dx: q[3] < 0 ? -13 : 13, dy: 7, wait: after > 1 ? 0.42 : 0.12 }); ux += q[3] < 0 ? 5 : -5; n = k + 1; line = null; sh = 8 + k; sfx('land', 0.6 - k * 0.04, 1); sfx(['glass_storm', 'bell', 'clank', 'glass_storm', 'thunder', 'final_blow'][k], 0.62, 1); K.hold(0.05);
@@ -130,11 +132,11 @@
       yield* caught(c, 'strike', 40, 'hit');
 
       // 1. You run. It is quiet, and he lets you
-      n = 0; ux = 0; falls = []; blades = []; line = null; red = lift = look = flash = eyeK = 0; gone = foot = 0; clock = 0; R.Art.shed8 = 0; V.trail = P.trail = 0; P.white = 0; K.halt(P); K.halt(V); P.y = V.y = 0;
+      n = 0; ux = 0; falls = []; blades = []; line = null; red = lift = look = flash = eyeK = 0; gone = foot = 0; clock = 0; R.Art.shed8 = left(0); V.trail = P.trail = 0; P.white = 0; K.halt(P); K.halt(V); P.y = V.y = 0;
       him = { x: 34, z: 1.6, y: at(1.6), f: false }; you = { x: 0, y: 0, z: 1, f: false }; flee(0); if (!c.short) world(0); paint(road); sfx('hunt_silence', 1, 1); u0 = 0;
       if (!c.short) { K.play(V, 'stand', 0.05); K.play(P, 'crouchland', 0.6, 2, 4); yield* run(0.8); sfx('hunt_breath', 1, 1, { left: 0.2 }); K.play(P, 'sprint'); }
       if (c.short) {                                                     // seen before: the last cut only. The five are down, and he is behind you
-        for (i = 0; i < 5; i++) blades.push({ x: 90 + WAY[i][1] * WAY[i][0], y: at(WAY[i][0]), z: WAY[i][0], t: 1 }); n = 5; world(5); R.Art.shed8 = 5; him.x = 90 + WAY[4][1] * 0.4; him.z = 0.44; him.y = at(0.44); him.f = true;
+        for (i = 0; i < 5; i++) blades.push({ x: 90 + WAY[i][1] * WAY[i][0], y: at(WAY[i][0]), z: WAY[i][0], t: 1 }); n = 5; world(5); R.Art.shed8 = left(5); him.x = 90 + WAY[4][1] * 0.4; him.z = 0.44; him.y = at(0.44); him.f = true;
       } else {
       yield* run(2.8, function (u, dt) { runs(dt, 0.17); if (u > 0.55 && !u0) { u0 = 1; sfx('hunt_breath', 1, 0.7, { left: 0.4 }); } });
       // 2. The first blade
@@ -179,11 +181,11 @@
     }
 
     api.on = function () { return on; };
-    api.clear = function () { if (!on) return; on = false; st.wild = null; R.Art.shed8 = 0; };
+    api.clear = function () { if (!on) return; on = false; st.wild = null; R.Art.shed8 = left(0); };
     api.fall = function* (c) { if (!S) { S = K.actor(R.Art.body7('r1', 'rival'), 0, true); S.hidden = false; }      // the six dead share one body
                       // broken off, the picture is given back; played out, the last one stays
       var ok = false; on = true;
-      if (!other && R.HuntEnd7.more) other = R.HuntEnd7.more(st, { run: run, fig: fig, cut: cut, paint: paint, caught: caught, quake: function (n) { sh = n; } }); R.Art.shed8 = sh = clock = 0;
+      if (!other && R.HuntEnd7.more) other = R.HuntEnd7.more(st, { run: run, fig: fig, cut: cut, paint: paint, caught: caught, quake: function (n) { sh = n; } }); sh = clock = 0; R.Art.shed8 = left(0);
       try { yield* (other && other[c.m] || play)(c); ok = true; } finally {
         if (!ok) api.clear(); sh = 0; him = you = line = null; K.ts(1); K.halt(P); K.halt(V); P.hidden = V.hidden = false; P.y = V.y = 0; P.white = 0; K.pose(P, 'slam', 4); cam.hold = null; cam.zf = 0; cam.fast = 6;
       }

@@ -205,7 +205,7 @@ var y = q.H * q.low - q.y * 0.6; SH.page(g, 'noon'); SH.tile(g, 'mist', q.t * 60
   RUN.dark.strobe = function* (q, k, P, V, c) {
     var on = 0, n = 0, z = 0.4, o = {}, i, t, side = 1, p = q.p, v = q.v; night(q, V); k.play(P, 'sprint'); k.play(V, 'stand', 0.05); q.dark = true;
     q.show(function (g, h) {
-      var hy = h * 0.42, i, y, x; V.map7 = on ? null : U.DIM; box(g, on ? PAPER : INK, 0, 0, 180, h); if (on) { SH.strip(g, 'town', n * 47, hy + 4); SH.strip(g, 'pitch', n * 60, hy); road(g, hy, h); }
+      var hy = h * 0.42, i, y, x; V.map7 = on ? null : U.DIM; box(g, on ? PAPER : INK, 0, 0, 180, h); if (on) { SH.strip(g, 'town', n * 47, hy + 4); SH.strip(g, 'pitch', n * 60, hy); SH.road(g, hy, h, 26, 122); }
       for (i = 0; i < 14; i++) { t = (noise(i) + q.t * 1.7) % 1; t *= t; y = hy + t * (h - hy); x = 90 + (noise(i + 5) - 0.5) * 60 * (1 + t * 6); box(g, G1, x, y, 4 + t * 40, 1 + t * 2); }                        // the ground comes past
       if (n && n < 6) { x = 90 + [0, 16, -20, 14, -6, 0][n]; y = hy + 8 + z * 62; if (on) q.fig(g, V, x, y, z, n & 1, n > 2 ? WHITE : null, n < 3 ? INK : null); }
       x = 90 + M.sin(q.t * 9) * 5; q.fig(g, P, x, h * 0.9 + M.abs(M.sin(q.t * 19)) * -6, 2.3, M.sin(q.t * 9.5) > 0, on ? WHITE : G2);
@@ -251,15 +251,12 @@ var y = q.H * q.low - q.y * 0.6; SH.page(g, 'noon'); SH.tile(g, 'mist', q.t * 60
 
   // ================================================================ HOW IT BEGINS
   // The first of all pictures. He walks. Every time you blink he is nearer. Then you blink once more
-  // the road itself: bone, torn at both edges, from the black sun down to you
-  function edge(i, s) { var n = i / 5, k = M.floor(n); return mix(noise(k + s), noise(k + s + 1), n - k) * 34 + noise(i + s * 3) * 5; }
-  function road(g, hy, h) { var i, y, a, w, l = [], r = []; for (i = 0; i <= 40; i++) { a = i / 40; y = hy + a * (h - hy); w = 26 + a * 96; l.push(90 - w - edge(i, 11) * (0.3 + a), y); r.push(y, 90 + w + edge(i, 71) * (0.3 + a)); } poly(g, PAPER, l.concat(r.reverse())); box(g, WHITE, 0, hy, 180, 1); }
   HM.enter.road = function* (S) {
     yield* reel(S, function* (q, k, P, V) {
       var z = 0.13, lid = 1, gone = 0, sh = 0, i, Z = [0.13, 0.24, 0.46, 0.95, 2.1], shut = 0; k.play(V, 'stalk', 0.05); k.play(V, 'walk'); k.play(P, 'turnaway', 0.01, 3, 3); k.pose(P, 'turnaway', 3);
       q.show(function (g, h) {
         var hy = M.round(h * 0.4), i, a, y, x, X, Y; SH.page(g, 'day'); g.save(); g.beginPath(); g.rect(0, 0, 180, hy); g.clip(); SH.tile(g, 'smoke', 60 - q.t * 7, 30); g.restore();
-        disc(g, RED, 90, hy - 16, 49, 4); disc(g, INK, 90, hy - 16, 45, 9); SH.strip(g, 'pitch', 20, hy); road(g, hy, h);
+        disc(g, RED, 90, hy - 16, 49, 4); disc(g, INK, 90, hy - 16, 45, 9); SH.strip(g, 'pitch', 20, hy); SH.road(g, hy, h, 26, 122);
         for (i = 0; i < 2; i++) bar(g, G3, 90 + (i ? 3 : -3), hy + 2, 90 + (i ? 1 : -1) * 130, h, 1); for (i = 0; i < 30; i++) { a = noise(i + 300); a *= a; y = hy + 5 + a * (h - hy); box(g, i % 4 ? G3 : G2, noise(i + 330) * 200 - 10, y, 4 + 50 * a, a > 0.4 ? 2 : 1); }
         if (!gone) { X = 90 + M.sin(q.t * 2) * z; Y = hy + 1 + z * (h - hy) * 0.33; g.save(); g.beginPath(); g.rect(0, Y, 180, h); g.clip(); g.translate(X, Y); g.transform(1, 0, 0.12, -2.6, 0, 0); g.scale(z, z); R.Art.live7(g, V, 0, 0, q.st.clock, 1, INK); g.restore(); q.fig(g, V, X, Y, z, true, z > 0.3 ? WHITE : null, z < 0.3 ? INK : null); }      // before him his shadow, long before he is there
         if (gone && sh > 0) { g.save(); g.translate(86, h * 1.02); g.transform(1, 0, 0.1, 1.5 * sh, 0, 0); g.scale(3.4, 3.4); R.Art.live7(g, V, 0, 0, q.st.clock, 1, INK); g.restore(); }                                                                             // it falls on the road from behind you

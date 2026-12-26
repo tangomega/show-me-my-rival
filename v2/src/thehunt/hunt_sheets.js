@@ -28,7 +28,7 @@
   function sheet(n) { if (H0 !== h()) { H0 = h(); A = {}; } return A[n] || (A[n] = MAKE[n] ? MAKE[n]() : make(n)); }
   function make(n) { var q = n.split(':'); return q[0] === 'orb' ? orb(q[1], +q[2]) : MAKE.day(); }
   // the sheets that will be wanted, nearest first ('name/1' in red); a few milliseconds at a time while he waits for your choice. -> true: all there
-  var ORDER = 'day noon high low pit space smoke streak rain far town ruin ground pitch burst0 burst1/1 burst1 burst2 burst2/1 burst0/1 limb orb:earth:60 orb:moon:66 orb:earth:98 orb:moon:76 land sea orb:moon:150 orb:moon:112 orb:moon:34 orb:earth:43 soil veil orb:moon:60 orb:earth:62 cellar0 cellar1 cellar2/1 cellar3 cellar4 cellar5/1 dusk mist thick'.split(' '), at = 0;
+  var ORDER = 'day noon high low pit space smoke streak rain far town ruin ground pitch burst0 burst1/1 burst1 burst2 burst2/1 burst0/1 limb orb:earth:72 orb:moon:72 orb:earth:120 orb:moon:96 land sea orb:moon:168 orb:moon:120 orb:moon:48 orb:earth:48 soil veil orb:earth:96 cellar0 cellar1 cellar2/1 cellar3 cellar4 cellar5/1 dusk mist thick'.split(' '), at = 0;
   K.warm = function (ms) { var e = performance.now() + ms, q, s; if (H0 !== h()) at = 0; while (at < ORDER.length) { q = ORDER[at].split('/'); s = sheet(q[0]); if (!s.paint(e)) return false; if (!s.cv[+q[1] || 0]) { s.get(+q[1] || 0); at++; return false; } at++; } return true; };
 
   // ---------------------------------------------------------------- the pages
@@ -121,7 +121,8 @@
   K.burst = function (g, x, y, hue, v) { mine = true; var c = dim(g, sheet('burst' + (v || 0) % 3).get(hue)), H = h(); x = M.round(M.max(0, M.min(180, x))); y = M.round(M.max(0, M.min(H, y))); g.drawImage(c, x - 180, y - H); };
   // a smaller one of the same kind behind two bodies: a torn patch of light in the dark, r wide
   K.spark = function (g, x, y, r, v) { var i, a, q, n = 30; g.save(); g.beginPath(); for (i = 0; i <= n; i++) { a = i / n * 6.2832; q = r * (i & 1 ? 0.5 : 0.75 + 0.5 * G.h(i, v || 0, 57)); g.lineTo(M.round(x + M.cos(a) * q), M.round(y + M.sin(a) * q)); } g.clip(); K.burst(g, x, y, 0, v || 0); g.restore(); };
-  K.orb = function (g, n, x, y, r) { var c = dim(g, sheet('orb:' + n + ':' + M.max(3, M.round(r))).get(0)); g.drawImage(c, M.round(x - c.width / 2), M.round(y - c.height / 2)); };
+  K.orb = function (g, n, x, y, r) { var q = r < 24 ? M.max(3, M.round(r)) : M.ceil(r / 24) * 24, c = dim(g, sheet('orb:' + n + ':' + q).get(0)), w = M.round(c.width * (r < 24 ? 1 : r / q)); g.drawImage(c, M.round(x - w / 2), M.round(y - w / 2), w, w);      // one that grows is painted at a few sizes only
+  };
   var B = S.beat;
   // a torn disc of any size; round it dry strokes, laid anew eight times a second
   K.disc = function (g, x, y, r, tones, strokes) {
@@ -145,6 +146,12 @@
   var mine = false, hand = R.Lens7 && R.Lens7.hand; if (R.Lens7) R.Lens7.hand = function (q, v) { if (hand) hand(q, v); if (mine && q.brush) q.brush = 0.22; mine = false; };
   // the colour that box and bar draw with becomes a painted one: until the next colour is set. ox, oy: where it hangs
   var PATS = {}; K.fill = function (g, n, ox, oy, hue) { var c = sheet(n).get(hue), k = n + (hue || 0), p = PATS[k]; if (!p || p.of !== c) { p = PATS[k] = g.createPattern(c, 'repeat'); p.of = c; } if (p.setTransform) p.setTransform(new DOMMatrix([1, 0, 0, 1, M.round(md(ox || 0, c.width)), M.round(md(oy || 0, c.height))])); mine = true; g.fillStyle = p; };
+  // a road of bone, torn at both edges, from the edge of the world down to us. w0, w1: half its width there and here
+  function torn(i, q) { var n = i / 5, k = M.floor(n); return (G.h(k, q, 91) * (1 - n + k) + G.h(k + 1, q, 91) * (n - k)) * 34 + G.h(i, q, 92) * 5; }
+  K.road = function (g, hy, H, w0, w1) {
+    var i, u; g.fillStyle = hexs[P.bone[4]]; g.beginPath(); for (i = 0; i <= 40; i++) { u = i / 40; g.lineTo(M.round(90 - w0 - u * (w1 - w0) - torn(i, 1) * (0.3 + u)), hy + u * (H - hy)); } for (; i--;) { u = i / 40; g.lineTo(M.round(90 + w0 + u * (w1 - w0) + torn(i, 2) * (0.3 + u)), hy + u * (H - hy)); } g.closePath(); g.fill();
+    g.fillStyle = hexs[P.bone[5]]; g.fillRect(0, hy, 180, 1);
+  };
   // a piece of a page in a frame of its own. ox, oy: which piece
   K.patch = function (g, n, x, y, w, hh, ox, oy) { var s = sheet(n), c = dim(g, s.get(0)), sx = M.round(md(ox || 0, M.max(1, s.w - w))), sy = M.round(md(oy || 0, M.max(1, s.h - hh))); w = M.min(M.round(w), s.w); hh = M.min(M.round(hh), s.h); if (w > 0 && hh > 0) { mine = true; g.drawImage(c, sx, sy, w, hh, M.round(x), M.round(y), w, hh); } };
   // a puff of dust, torn. light: 0 soot, 1 stone, 2 bone
