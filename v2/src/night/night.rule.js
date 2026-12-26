@@ -63,6 +63,7 @@
   function ends(F, side, k) {
     var o = other(side);
     if (F.room === 'nave') return push(F, side, k, false) >= F[o].steps;
+    if (F.room === 'room') return weight(F, side) >= F[o].hp;       // a room whose own goal is not built yet: health only
     if (F.room === 'kiln') return F[side].glow.indexOf(k) >= 0 || weight(F, side) >= F[o].hp;
     return side === 'p' ? (F.open.indexOf(k) >= 0 || F.coalOn) && F.swords <= 1 : weight(F, 'r') >= F.p.hp;
   }
@@ -125,10 +126,10 @@
           else { F.p.hp = Math.max(0, F.p.hp - res.dmg); if (F.open.indexOf(b) < 0) { F.open.push(b); res.ev.push('open'); } if (F.p.hp <= 0) F.over = { winner: 'r', by: 'hp' }; }
         } else {
           q = w === 'p' ? a : b;
-          if (F[w].glow.indexOf(q) >= 0) { F[l].hp = 0; res.ev.push('white'); F.over = { winner: w, by: 'glow' }; }
+          if (F.room === 'kiln' && F[w].glow.indexOf(q) >= 0) { F[l].hp = 0; res.ev.push('white'); F.over = { winner: w, by: 'glow' }; }
           else {
             F[l].hp = Math.max(0, F[l].hp - res.dmg);
-            if (res.dmg >= HOT) { F[w].glow.push(q); res.ev.push('glow'); }
+            if (F.room === 'kiln' && res.dmg >= HOT) { F[w].glow.push(q); res.ev.push('glow'); }
             if (F[l].hp <= 0) F.over = { winner: w, by: 'hp' };
           }
         }

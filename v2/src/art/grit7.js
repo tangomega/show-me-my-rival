@@ -71,9 +71,13 @@
   // how much is torn off the outline and put on it, of 256
   var TEAR = { soot: [66, 40], ash: [58, 36], cut: [40, 14], rust: [76, 24] };
 
+  // For rooms with an ink of their own: R.Grit.INKS.<name> = f(c, l, f, s, e, w, him) -> colour, R.Grit.TEAR.<name> = [off, on], and R.Grit.PLAIN.<name> = 1 if it is a hand without colour:
+  // then it gets the thin rim, colourless strokes, dulled impact drawings and rare smears, as 'ash' has them
+  G.INKS = INKS; G.TEAR = TEAR; var PLAIN = G.PLAIN = { ash: 1 };
+
   function skin(S, B, K) {
     var ink = INKS[G.style]; if (!ink) return;
-    var b = S.box(), W = S.W, x0 = M.max(18, b[0]), x1 = M.min(W - 19, b[2]), y0 = M.max(3, b[1]), y1 = M.min(S.H - 4, b[3]), I = S.ix, D = S.d(), x, y, o, c, n, bt = beat(), him = B.id !== 'ash7', t = TEAR[G.style], ax, ay, q, u, sp, e, hx = K.head[0] * D + S.X0, hy = S.Y0 - K.head[1] * D, hr = 9 * D, w;
+    var b = S.box(), W = S.W, x0 = M.max(18, b[0]), x1 = M.min(W - 19, b[2]), y0 = M.max(3, b[1]), y1 = M.min(S.H - 4, b[3]), I = S.ix, D = S.d(), x, y, o, c, n, bt = beat(), him = B.id !== 'ash7', t = TEAR[G.style] || TEAR.ash, ax, ay, q, u, sp, e, hx = K.head[0] * D + S.X0, hy = S.Y0 - K.head[1] * D, hr = 9 * D, w;
     if (x1 < x0) return;
     ax = M.round(S.X0 + K.hip[0] * D) - N * 4; ay = M.round(S.Y0 - K.hip[1] * D) - N * 4;
     var jx = (bt % 4) * 37, jy = (bt % 4) * 53;
@@ -82,7 +86,7 @@
       q = ((y - ay) & 127) * N + ((x - ax) & 127); w = RAMP[c] || 'night';
       n = !I[o - 1] || !I[o + 1] || !I[o - W] || !I[o + W]; e = !n && (!I[o - 2 * W] || !I[o - 2] || !I[o + 2]) ;
       if (n && (w === 'night' || LEV[c] < 0.5) && FINE[((y + jy) & 127) * N + ((x + jx) & 127)] < t[0] && M.abs(x - hx) + M.abs(y - hy) > hr) { T[o] = 0; continue; }
-      T[o] = ink(c, LEV[c] || 0, FLAKE[q], STROKE[q], G.style === 'ash' ? !n && (!I[o - 2 * W] || !I[o - 2]) : e && y < hy + 46 * D && !I[o - 2 * W], w, him);
+      T[o] = ink(c, LEV[c] || 0, FLAKE[q], STROKE[q], PLAIN[G.style] ? !n && (!I[o - 2 * W] || !I[o - 2]) : e && y < hy + 46 * D && !I[o - 2 * W], w, him);
     }
     for (y = y0; y <= y1; y++) for (x = x0, o = y * W + x0; x <= x1; x++, o++) I[o] = T[o];
     // lumps of ink outside the line, and dry strokes behind what is fast
@@ -110,7 +114,7 @@
   function tornPlate(o) {
     var X = o.px, W = 180, H = o.h, n = W * H, j, x, y, q, c, b = beat() % 4 * 41; TO = TO || dull(); if (!CP || CP.length < n) CP = new Uint32Array(n); CP.set(X.subarray(0, n));
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-      j = y * W + x; q = FINE[((y + b) & 127) * N + ((x + b) & 127)]; c = CP[j + (q < 56 && x > 2 ? -2 : q > 200 && x < W - 2 ? 2 : 0)]; if (G.style === 'ash' && TO[c]) c = TO[c];
+      j = y * W + x; q = FINE[((y + b) & 127) * N + ((x + b) & 127)]; c = CP[j + (q < 56 && x > 2 ? -2 : q > 200 && x < W - 2 ? 2 : 0)]; if (PLAIN[G.style] && TO[c]) c = TO[c];
       if (c !== TO.ink && STROKE[((y * 2 + b) & 127) * N + ((x * 2) & 127)] < 26) c = TO.ink; X[j] = c;
     }
   }
@@ -119,7 +123,7 @@
     var run = 0, start = -9, end = -9;
     R.Art.hit7.frame = function () { var r = F.apply(this, arguments), o = R.Lens7.over, p = o.paint; if (r && G.style && p && !p.grit) { o.paint = function (V, q) { p(V, q); tornPlate(q); }; o.paint.grit = true; } return r; };
     R.Art.hit7.lights = function () { var r = L.apply(this, arguments), q = R.Lens7.look; if (G.style && q) { var T = R.Engine.time, on = q.drag > 0 ? 1 : 0;
-      if (on && G.style === 'ash' && !run) { if (T - end > 0.3 && T - start < 4.5 && T > start) on = 0; else if (T - end > 0.3) start = T; } if (run && !on) end = T; run = on;      // in the Nave the place gives way to strokes once in a while, not at every dash
+      if (on && PLAIN[G.style] && !run) { if (T - end > 0.3 && T - start < 4.5 && T > start) on = 0; else if (T - end > 0.3) start = T; } if (run && !on) end = T; run = on;      // in the Nave the place gives way to strokes once in a while, not at every dash
       G.rush.k = on; G.rush.x = q.dragX || 0; G.rush.y = q.dragY || 0; q.drag = 0; } return r; };
   })(R.Art.hit7.frame, R.Art.hit7.lights);
 
@@ -132,12 +136,12 @@
     }
   };
 
-  if (R.Art.fx7 && R.Art.fx7.ghosts) (function (F) { R.Art.fx7.ghosts = function () { if (G.style !== 'ash') return F.apply(this, arguments); }; })(R.Art.fx7.ghosts);      // no flat brown shapes behind a run: the dry strokes do that
+  if (R.Art.fx7 && R.Art.fx7.ghosts) (function (F) { R.Art.fx7.ghosts = function () { if (!PLAIN[G.style]) return F.apply(this, arguments); }; })(R.Art.fx7.ghosts);      // no flat brown shapes behind a run: the dry strokes do that
   // In the Nave the strokes of steel have no colour either: the brush's tones (fx7.js) are changed in place and given back elsewhere
   var KEEP = null;
   function strokes(plain) {
     var B = R.Art.fx7 && R.Art.fx7.brush, T = B && B.TONE, k, i, m; if (!T) return; if (!KEEP) { KEEP = {}; for (k in T) KEEP[k] = T[k].slice(); }
     m = [P.bone[5], P.bone[5], P.bone[4], P.bone[3], P.stone[4], P.steel[1]]; for (k in KEEP) for (i = 0; i < KEEP[k].length; i++) T[k][i] = plain && 'SGFXNE'.indexOf(k) >= 0 ? B.pack(m[Math.min(5, i)]) : KEEP[k][i];
   }
-  function use(s) { strokes(s === 'ash'); G.style = INKS[s] ? s : ''; R.Rig7.skin = G.style ? skin : null; }
+  function use(s) { strokes(!!PLAIN[s]); G.style = INKS[s] ? s : ''; R.Rig7.skin = G.style ? skin : null; }
 })(globalThis.RIVAL = globalThis.RIVAL || {});
