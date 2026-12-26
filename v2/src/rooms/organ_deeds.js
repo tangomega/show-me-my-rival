@@ -94,7 +94,7 @@
 
     letup: function* (S) {
       var k = S.kit, P = S.P, V = S.V, o = S.o, Q = start(S), x = V.x, i, kx; Q.k1 = R.Organ.at(x - 40); Q.k2 = Q.k1 + 1; kx = R.Organ.mid(Q.k1); if (Q.k2 === R.Organ.at(x - 2)) Q.k2 = Q.k1;
-      k.play(V, 'og_count'); cam(S, 1.2, x - 28, 4); dark(S, 0.6); o.thin = 1; tw(o, 'calm', 0, 0.6); sfx('organ_die', 1.2, 0.3); yield* walk(S, P, kx - 14, 40); P.flip = false; k.play(P, 'sheathe7', 0.6); sfx('sheathe', 0.9, 0.6); yield 0.5; k.play(P, 'og_hold'); shot(S, 1.55, kx + 16); yield 0.46;
+      k.play(V, 'og_count'); cam(S, 1.2, x - 28, 4); dark(S, 0.6); o.thin = 1; tw(o, 'calm', 0, 0.6); sfx('organ_die', 1.2, 0.3); yield* walk(S, P, kx - 14, 40); P.flip = false; k.play(P, 'sheathe7', 0.6); sfx('lock', 0.9, 0.6); yield 0.5; k.play(P, 'og_hold'); shot(S, 1.55, kx + 16); yield 0.46;
       o.press = [Q.k1]; light(S, 0, 'p'); sfx('organ_G', 0.75, 0.8); dye('letup', kx, 2, 0.07, 0.9); k.play(V, 'og_hear'); yield 1.15;      // you hold it. It does not stop
       k.play(V, 'og_finger'); yield 1; o.press = [Q.k1, Q.k2]; light(S, 1, 'r'); sfx('organ_G', 0.75, 0.8); sfx('organ_F', 0.5, 0.7); k.punch(0.05); tw(ST, 'k', 0.26, 1.2, 'out'); yield 1.1;      // one finger, on the next. It is a chord
       cam(S, 1.1, kx + 12, 1.6); k.play(V, 'og_four'); k.play(P, 'og_four'); Q.t = 0; Q.duet = 1; yield 0.8; light(S, 2, 'p'); sfx('organ_S', 1, 0.6); tw(ST, 'k', 0.5, 0.8, 'out'); yield 0.8; light(S, 3, 'r'); sfx('organ_full', 1, 0.8); Q.wave = 0.01; tw(Q, 'wave', 1, 1); tw(ST, 'k', 1, 1.4, 'out'); cam(S, 1, kx + 14, 1.2); yield 2; ST.set('letup', 1); yield 0.4;      // and now it is a piece for four hands. The keys further off go along with it
@@ -102,7 +102,7 @@
 
     betray: function* (S) {
       var k = S.kit, P = S.P, V = S.V, o = S.o, Q = start(S), x = V.x, i;
-      k.play(P, 'sheathe7', 0.6); sfx('sheathe', 1, 0.5); cam(S, 1.35, x - 26, 4); k.play(V, 'og_give'); Q.baton = 'v'; dark(S, 0.7); yield 0.7; yield* walk(S, P, x - 46, 34); k.play(P, 'og_up', 0.2, 0, 0); yield 0.2; Q.baton = 'p'; sfx('steal', 1.4, 0.5); k.play(P, 'og_up'); k.play(V, 'og_rise'); sfx('step', 0.6, 0.6); yield 0.75;      // he gives it to you. He stands up for it
+      k.play(P, 'sheathe7', 0.6); sfx('lock', 1, 0.5); cam(S, 1.35, x - 26, 4); k.play(V, 'og_give'); Q.baton = 'v'; dark(S, 0.7); yield 0.7; yield* walk(S, P, x - 46, 34); k.play(P, 'og_up', 0.2, 0, 0); yield 0.2; Q.baton = 'p'; sfx('steal', 1.4, 0.5); k.play(P, 'og_up'); k.play(V, 'og_rise'); sfx('step', 0.6, 0.6); yield 0.75;      // he gives it to you. He stands up for it
       cam(S, 1.1, x - 22, 3); k.play(P, 'og_beat'); tw(P, 'x', x - 66, 0.4); k.play(V, 'og_go');
       for (i = 0; i < 3; i++) { light(S, i, i & 1 ? 'r' : 'p'); R.Organ.chord(S, 'SGF'[i], 0.9); R.Organ.key(S, x - 20, true); k.punch(0.05); k.shake(1.5); tw(V, 'x', x - 4 - i * 3, 0.3, 'out'); yield 0.8; }      // one. two. three. He has never been led before
       k.play(P, 'og_up', 0, 1, 1); k.play(P, 'og_up'); k.play(V, 'og_wait'); o.hush = 1; o.sound = 0; sfx('silence', 1, 1); k.hit.hush(3, 0.02); shot(S, 1.35, x - 32); dye('betray', x - 34, -44, 0.05, 1); yield 1.3; sfx('tick', 0.6, 0.6); tw(ST, 'k', 0.16, 0.6); yield 0.5;      // and it stays up there

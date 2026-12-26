@@ -128,7 +128,7 @@
     var x, i;
     k.play(L, 'sprint'); L.trail = 0.3; k.go(L, 180 + d * 18, 0.22, k.eIn); sfx('dash', 1, 0.6); k.play(A, 'land', 0.2, 0, 0); eye(1.15, 180); yield 0.2; k.cut(L, 'strike', 0.12); x = L.x; yield 0.04; k.play(A, 'leap', 0.1); tread(0.4); sfx('leap', 0.45); k.go(A, x, 0.4, k.eOut); k.lift(A, -84, 0.3, k.eOut); up(24, 7); A.trail = 0.3; yield 0.09;
     k.spark(x - d * 22, -2, 10, -PI / 2, 2, 200); sfx('clank', 0.8, 0.6); sfx('whoosh_f', 0.9, 0.5); yield 0.2; k.play(L, 'guard', 0.14, 0, 1); k.play(A, 'sh_bell', 0.1, 0, 0); sfx('silence', 1, 0.2); yield 0.16;
-    up(0, 12); k.lift(A, 0, 0.12, k.eIn); A.x = A.px = x; yield 0.12; A.airborne = false; A.y = 0; L.hidden = true; k.halt(L); L.x = x; sfx('slam', 0.6); sfx('land', 0.4); k.shake(5); k.kick(0, 7); k.hit.dust(x, 0, 1.2); k.hit.slabs(x, 1, 0.8); eye(1.55, x, 9); k.play(A, 'sh_bell', 0.3, 0, 1); yield 0.24;
+    up(0, 12); k.lift(A, 0, 0.12, k.eIn); A.x = A.px = x; yield 0.12; A.airborne = false; A.y = 0; L.hidden = true; k.halt(L); L.x = x; sfx('stone', 0.6); sfx('land', 0.4); k.shake(5); k.kick(0, 7); k.hit.dust(x, 0, 1.2); k.hit.slabs(x, 1, 0.8); eye(1.55, x, 9); k.play(A, 'sh_bell', 0.3, 0, 1); yield 0.24;
     S.fx.front.push(function (g, ox, fy) { if (!L.hidden) return; var j = M.floor(st.clock * 7) & 1 ? 1 : -1, i, n = 13 + M.round(M.sin(st.clock * 31) * 3), y; for (i = 0; i < n; i++) { y = fy - 3 - i * 0.35; rect(g, INK, x + j * (15 + i) - ox, y - 2, 2, 5); rect(g, i < 4 ? Q.wood[4] : Q.bone[5], x + j * (15 + i) - ox, y - 1, 1, i < 4 ? 3 : 2); } });      // your sword, out under the hem, now here, now there
     for (i = 0; i < 2; i++) { A.hurt = 0.08; sfx('step', 1.6, 0.5); sfx('hit', 1.5, 0.2); k.shake(0.8); yield 0.13 - i * 0.03; }      // you, in there
     k.play(A, 'sh_bell', 0.06, 2, 2); yield 0.04; strike(c, L, d); L.hidden = true; A.hurt = 0.5; sfx('big_bell', 0.72, 1.1); sfx('toll', 1, 0.7); eye(1.2, x, 12);
@@ -157,7 +157,7 @@
     k.play(A, 'walk'); A.flip = d > 0; k.go(A, rx + d * 14, 0.22, k.eLin); yield 0.16; tread(); k.play(A, 'leap', 0.12); k.hop(A, rx, 12, 0.22, B.pan(S, 'r').y); yield 0.22; offA = seat(A, 'r'); A.flip = d < 0; k.play(A, 'stand'); sfx('clank', 0.6, 0.9); tilt(1, 0.4, 'io'); up(14, 4); yield 0.24; sfx('string', 0.6, 0.5); yield 0.16; sfx('land', 0.6, 0.6); sfx('tick', 0.6, 0.6); k.shake(1.5);
     eye(1.6, rx + d * 6, 12); up(0, 9); k.play(A, 'sy_up', 0.2); yield 0.24; sfx('silence', 1, 0.3); k.play(A, 'sc_count'); A.haste = 2.4; sfx('tick', 0.7, 0.8); yield 0.14; sfx('tick', 0.8, 0.8); yield 0.16; eye(1, 180, 14);      // up there you hold your guard against nobody
     offA(); k.play(A, 'walk'); k.go(A, rx + d * 26, 0.2, k.eLin); x = L.x; sfx('step', 0.7, 0.8); yield 0.1; tilt(-1, 0.17, 'in'); up(-4, 12); sfx('clank', 0.8, 0.8); leave(); L.airborne = true; L.y = -68; k.play(L, 'star'); k.lift(L, -76, 0.1, k.eOut); yield 0.1; sfx('whoosh_s', 0.5, 0.8); k.lift(L, 0, 0.13, k.eIn); yield 0.12;
-    strike(c, L, d); thud(L, 1); sfx('slam', 0.7, 0.9); sfx('clang', 0.4, 0.8); L.y = -3; k.play(L, 'slam', 0.05, 1, 1); k.go(A, 180 - d * 34, 0.4, k.eLin); yield 0.1;
+    strike(c, L, d); thud(L, 1); sfx('stone', 0.7, 0.9); sfx('clang', 0.4, 0.8); L.y = -3; k.play(L, 'slam', 0.05, 1, 1); k.go(A, 180 - d * 34, 0.4, k.eLin); yield 0.1;
     tilt(0.3, 0.3, 'out'); k.play(L, 'slam', 0.2, 2, 3); k.halt(L); k.hop(L, px - d * 22, 26, 0.32); sfx('string', 0.9, 0.5); yield 0.3; put(1, A.x + d * 12, -26, 0.3); thud(L, 0.3); k.play(A, 'idle', 0.3); k.play(L, 'tumble', 0.3); k.go(L, L.x - d * 6, 0.2); yield 0.3; k.play(L, 'land', 0.24); yield 0.2;      // and the pan tips you out behind it
   });
 
@@ -182,9 +182,9 @@
       try {
         P.x = P.px = px + d * 66; k.play(P, 'walk'); k.go(P, px, 1.5, k.eLin); eye(1.15, 150, 9); for (i = 0; i < 3; i++) { sfx('step', 0.7, 0.6); yield 0.42; } sfx('clank', 0.35, 0.5); R.Engine.tween(o, 'lit', 1, 1.6, 'io'); eye(1, 180, 3); up(34, 3); yield 0.3; k.play(P, 'stand'); yield 0.35;
         for (i = 0; i < 4; i++) { R.Engine.tween(o, 'beamY', [290, 214, 152, 104][i], i < 3 ? 0.3 : 0.2, 'in'); sfx('string', 0.4 + i * 0.06, 0.5); if (i === 2) up(10, 3); yield i < 3 ? 0.3 : 0.2; sfx('clank', 0.8 - i * 0.12, 0.6 + i * 0.13); k.shake(1.5 + i); if (i < 3) yield 0.36 - i * 0.07; }      // chain, stop, chain, stop
-        sfx('slam', 0.5, 1); sfx('land', 0.4, 1); k.kick(0, 8); k.shake(6); k.hit.dust(V.x, 0, 1.3); up(0, 4); k.play(V, 'land', 0.3); k.play(P, 'guard', 0.2, 0, 1); yield 0.9;
+        sfx('stone', 0.5, 1); sfx('land', 0.4, 1); k.kick(0, 8); k.shake(6); k.hit.dust(V.x, 0, 1.3); up(0, 4); k.play(V, 'land', 0.3); k.play(P, 'guard', 0.2, 0, 1); yield 0.9;
         eye(1.16, 184, 4); k.play(V, 'stand'); yield 0.6; off(); V.airborne = false; V.y = 0; k.play(V, 'walk'); k.go(V, x1, 0.5, k.eLin); yield 0.2; tread(0.35);
-        eye(1, 180, 11); tilt(-1, 0.3, 'in'); sfx('clank', 0.6, 1); sfx('whoosh_s', 0.4, 0.9); yield 0.12; k.play(P, 'flip', 0.36); P.trail = 0.3; k.hop(P, x0 + 4 * -d, 22, 0.36); sfx('leap', 1.1, 0.8); yield 0.18; sfx('slam', 0.6, 1); k.shake(6); k.kick(0, 6); k.hit.dust(px, 0, 1.2); k.hit.slabs(px, 1, 0.7); k.play(V, 'stand'); yield 0.2; k.play(P, 'crouchland', 0.4, 1, 4);      // where you stood
+        eye(1, 180, 11); tilt(-1, 0.3, 'in'); sfx('clank', 0.6, 1); sfx('whoosh_s', 0.4, 0.9); yield 0.12; k.play(P, 'flip', 0.36); P.trail = 0.3; k.hop(P, x0 + 4 * -d, 22, 0.36); sfx('leap', 1.1, 0.8); yield 0.18; sfx('stone', 0.6, 1); k.shake(6); k.kick(0, 6); k.hit.dust(px, 0, 1.2); k.hit.slabs(px, 1, 0.7); k.play(V, 'stand'); yield 0.2; k.play(P, 'crouchland', 0.4, 1, 4);      // where you stood
         o.tilt = 0; o.sw = -1; o.sv = 4; for (i = 0; i < 4; i++) { sfx('string', 0.7 - i * 0.05, 0.45 - i * 0.08); yield 0.26; }
         k.play(V, 'heave', 0.3, 0, 1); yield 0.2; o.sw = o.sv = 0; sfx('clang', 0.5, 0.9); sfx('bell_far', 0.7, 0.8); k.shake(2); k.play(P, 'idle', 0.3); yield 0.7; k.play(V, 'idle', 0.3); k.go(P, x0, 0.3); yield 0.4;      // one touch, and it hangs level
       } finally { o.lit = 1; o.beamY = 104; if (V.x !== x1) V.x = x1; P.x = x0; o.tilt = o.sw = o.sv = 0; tidy(P, V, e0, f0); V.flip = d < 0; P.flip = d > 0; k.halt(P); k.halt(V); }
@@ -198,10 +198,10 @@
       o.scrap = true; st.each = each; st.front = front;
       mine(); k.halt(P); k.halt(V); P.free = V.free = true; P.y = V.y = 0; P.airborne = V.airborne = false; P.flip = d > 0; if (P.clip !== 'kneel') k.play(P, 'kneel', 0.4); eye(1.1, 180, 3);
       // he hooks your pan down to the floor and drags you in by the hood
-      V.flip = d < 0; k.play(V, 'walk'); t = M.abs(P.x - d * 42 - V.x) / 60; k.go(V, P.x - d * 42, t, k.eLin); for (i = 0; i < 2; i++) { tread(); yield M.max(0.15, t / 2); } k.play(V, 'heave', 0.3, 0, 1); sfx('yank', 0.5, 0.9); tilt(-1, 0.4, 'io'); yield 0.36; sfx('slam', 0.7, 0.8); k.shake(3); yield 0.14;
+      V.flip = d < 0; k.play(V, 'walk'); t = M.abs(P.x - d * 42 - V.x) / 60; k.go(V, P.x - d * 42, t, k.eLin); for (i = 0; i < 2; i++) { tread(); yield M.max(0.15, t / 2); } k.play(V, 'heave', 0.3, 0, 1); sfx('yank', 0.5, 0.9); tilt(-1, 0.4, 'io'); yield 0.36; sfx('stone', 0.7, 0.8); k.shake(3); yield 0.14;
       k.play(P, 'caught', 0.3, 1, 2); k.play(V, 'hurl', 0.5, 0, 2); sfx('yank', 0.8, 0.8); k.hop(P, px, 16, 0.4); yield 0.4; thud(P, 0.4); seat(P, 'p'); k.play(P, 'sh_sit'); P.flip = d > 0; yield 0.3;
       // he lets go, and you are up under the beam at once
-      k.play(V, 'stand'); tilt(o.panR ? 1 : 0.6, 0.26, 'in'); up(14, 4); yield 0.24; sfx('clank', 0.5, 1); sfx('slam', 0.6, 0.7); k.shake(4); yield 0.42;
+      k.play(V, 'stand'); tilt(o.panR ? 1 : 0.6, 0.26, 'in'); up(14, 4); yield 0.24; sfx('clank', 0.5, 1); sfx('stone', 0.6, 0.7); k.shake(4); yield 0.42;
       V.flip = d > 0; k.play(V, 'walk'); k.go(V, rx + d * 34, 0.7, k.eLin); tread(); yield 0.36; tread(); yield 0.34; V.flip = d > 0; k.cut(V, 'uppercut', 0.14); yield 0.14;
       if (o.listR.length) yield* B.tip(S, 'r'); else yield 0.3;      // all of it, out
       o.sw = o.sv = 0; o.tilt = o.panR ? 1 : H.cl(o.tilt, -1, 1); k.play(V, 'stand'); tilt(-0.9, 1.1, 'io'); up(0, 2); eye(1.06, 176, 2); for (i = 0; i < 4; i++) { sfx('string', 0.8 - i * 0.08, 0.35); yield 0.27; } sfx('bell_far', 0.9, 0.6); k.play(P, 'kneel', 0.5, 1, 2); yield 0.36;
