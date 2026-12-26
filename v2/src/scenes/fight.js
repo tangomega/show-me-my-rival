@@ -152,7 +152,8 @@
       sfx('final_blow'); yield 0.9;
       if (def.outro) yield* def.outro(sc, over);
       if (def.ends !== false) {
-        if (R.Karma && R.Karma.ending) ending = yield* R.Karma.ending(sc, { blow: over.finisher, room: def.id, endings: run ? run.endings.slice() : [] });
+        if (over.told) { ending = { blow: over.finisher, cost: null }; R.Bus.emit('karma.ending', { blow: over.finisher, room: def.id, endings: (run ? run.endings : []).concat(over.finisher), cost: null }); }      // a form's own last scene has already shown what the last blow did
+        else if (R.Karma && R.Karma.ending) ending = yield* R.Karma.ending(sc, { blow: over.finisher, room: def.id, endings: run ? run.endings.slice() : [] });
         else ending = yield* plainEnding(over);
       }
     } else {
@@ -221,7 +222,7 @@
         if (sc.stage.classic) D.rect(g, 0, E.H - 105 + dy, E.W, 105, 1);
         R.Hud.yours(g, vw, sc.lag.p, Math.min(E.H - 104 + dy, E.H - 14));
         if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY + dy, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule);
-        if (sc.line && !sc.cardLines) { var ls = R.Font.wrap(sc.line, E.W - 8), li, ly; ly = r.y + r.h; if (sc.stage.classic) { ly = Math.min(E.H - 104 + dy, E.H - 14) - 1; for (li = 0; li < ls.length; li++) { var lw = R.Font.width(ls[li]) + 6; D.rect(g, (E.W - lw) >> 1, ly - 2 - (ls.length - li) * 10, lw, 11, 1); } } else D.rect(g, 0, r.y + r.h - 2 - ls.length * 10, E.W, ls.length * 10 + 2, 1); for (li = 0; li < ls.length; li++) R.Font.draw(g, ls[li], E.W >> 1, ly - ls.length * 10 + li * 10, 10, { align: 'center' }); }
+        if (sc.line && !sc.cardLines) { var ls = R.Font.wrap(sc.line, E.W - 8), li, ly; ly = r.y + r.h; if (sc.stage.classic) { ly = Math.min(E.H - 104 + dy, E.H - 14) - 1; if (R.Hud.line && R.Hud.line(g, ls, ly)) ls = []; for (li = 0; li < ls.length; li++) { var lw = R.Font.width(ls[li]) + 6; D.rect(g, (E.W - lw) >> 1, ly - 2 - (ls.length - li) * 10, lw, 11, 1); } } else D.rect(g, 0, r.y + r.h - 2 - ls.length * 10, E.W, ls.length * 10 + 2, 1); for (li = 0; li < ls.length; li++) R.Font.draw(g, ls[li], E.W >> 1, ly - ls.length * 10 + li * 10, 10, { align: 'center' }); }
       } else if (!sc.cover && !sc.stage.classic) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
       if (R.Book && R.Book.drawFight && def.bookSay !== false) R.Book.drawFight(g, sc);
       if (def.over && sc.hud) def.over(g, sc);          // drawn over the bars and buttons (the liar's cloth and the hole)

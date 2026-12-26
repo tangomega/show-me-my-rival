@@ -2,6 +2,8 @@
 
 **In soot and bone since 26 December** (look: `LOOK.md`): `v2/src/rooms/liar_a.js` (frame, its head is the manual) to `liar_f.js`. Sheets of any scene: `v2/tools/night/liar_look.js`. By itself: `night.html?room=liar`;
 in fight 7: `index.html?fight=seven&endings=FFFFFF`. The red scarf is always where he really is; the figure before you wears it grey. A won stage now goes into the next room by that room's own way in. The flat drawings below are only the fallback.
+After the unmasking the red line draws you, one stroke for each of the six endings (a kill hacked, a mercy one line, a betrayal two that cross; room names from the run's order), puts his mask on, and the last blow happens to that drawing: cut (and so are you), worn as your scarf, or standing behind you. Then `over.told` tells `scenes/fight.js` to skip the shared ending card.
+When a room of the six comes back next, he stays down under the crack and that room opens (`won` with `hold`).
 
 What stays when the look changes. The drawings in `_liar_stage*.js` are stand-ins in the flat look; the ideas, positions, order
 and times below are the design. Watch it: `node v2/tools/beats/liar_room.js out.png <room> life|enter|lost|won|beat|end`, or

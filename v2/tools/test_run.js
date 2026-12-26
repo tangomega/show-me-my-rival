@@ -39,6 +39,7 @@ async function play(b, what) {
           else if (sc.picking && !sc.cardLines) { const c = R.Mind.choose(sc.view && sc.def.view ? sc.def.view(sc.F) : sc.F, rng, { side: 'p', depth: 2, skill: 0.8 }), x = { S: 30, G: 90, F: 150 }[c.k]; press(sc, x, sc.handY + sc.handH / 2); S.ex++; }
           else if (sc.cardLines) press(sc, 90, 150);
           else if (sc.F.room && sc.F.room.down === 'r' && !sc.F.over) { if (rng.next() < 0.75) { if (sc.down) sc.down(90, 150); hold = 150; } else press(sc, 90, 150); }      // the duel: he is down, a held thumb lifts him, a tap cuts
+          else if (R.Duel && R.Duel.deeds && R.Duel.deeds()) { const q = R.Duel.deeds(), b = q[rng.int(q.length)]; press(sc, b.x + 20, b.y + 10); }      // the duel: what you do when he kneels
           else if (R.Duel && R.Duel.picking && R.Duel.picking(sc)) { const q = R.Duel.picking(sc), b = q[rng.int(q.length)]; if (b) press(sc, b.x + b.w / 2, b.y + b.h / 2); }      // the duel: you choose a blow of his
           else if (sc.cover) { if (sc.cover !== cov) { cov = sc.cover; skip = rng.next() < 0.33; wait = 40; } else if (skip) press(sc, 90, 150); else if (rng.next() < 0.03) press(sc, 90, sc.handY + sc.handH / 2); }
         }

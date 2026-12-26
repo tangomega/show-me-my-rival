@@ -87,14 +87,14 @@
   // his head as large as a house: mask, hood, scarf. 90 x 128, the chin at 74
   function great(far){ // far: behind the paper, where no light falls on it
     return three(90,128,function(x,y,v){
-      var u=x-44.5,a=abs(u),f=K.fl(x+v*29,y),t=K.st(x+v*13,y+v*23),w=27 -(y>42?(y-42)*(y-42)/62:0),q=a/max(1,w),ey,k=K.big(x,y+v*2,9);
+      var u=x-44.5,a=abs(u),f=K.fl(x+v*29,y),t=K.st(x+v*13,y+v*23),b=(y-41)/36,w=27*Math.sqrt(max(0,1-Math.pow(abs(b),b>0?1.9:2.7)))+(K.big(y+90,u>0?7:31,7)-.5)*2,q=a/max(1,w),ey,k=K.big(x,y+v*2,9);
       if(y>78+(k-.5)*9&&y<101+(k-.5)*10-a*.12&&a<41)return t<.16?RED[1]:t>.6?RED[4]:RED[3];
       if(y>95&&u>16&&u<32+k*5)return t<.2?RED[1]:t>.55?RED[4]:RED[3];
-      if(y>5&&y<76&&q<1&&!(y<26&&u*u/729+(y-26)*(y-26)/441>1)){
-        ey=(a-12.5)*(a-12.5)/62+(y-39+(a-12)*.24)*(y-39+(a-12)*.24)/17;if(ey<1)return INK;if(ey<1.5&&t>.5)return B3;
-        if(y>60&&y<62.4&&a<9+k*2)return INK;if(a<1+k&&y>44&&y<53)return B3;
-        if(abs(u+14 -(y-8)*.33 -(k-.5)*7)<.7&&y<33)return INK;
-        if(far)return q>.84&&u>0||u>18+k*5?S4:t<.16?S4:S5;return q>.82&&u>0?(t>.4?P7.bone[2]:B3):t<.13?B3:t<.36?P7.bone[4]:WHITE;
+      if(y>5&&y<77&&q<1){ // the flat mask and nothing else: two thin bows, a short line, a crack. No nose, no cheeks: never a person
+        ey=(a/27-.46)/.34;if(abs(ey)<1&&abs(y-36-6*ey*ey)<3.1*(1-ey*ey*.7))return INK;
+        if(abs(y-62)<.9&&a<6+k*2)return P7.bone[1];
+        if(abs(u+14 -(y-8)*.33 -(k-.5)*7)<.7&&y<27)return INK;
+        if(far)return q>.8&&u>0?(t>.4?P7.bone[2]:B3):t<.07?B3:t<.2?P7.bone[4]:WHITE;return q>.82&&u>0?(t>.4?P7.bone[2]:B3):t<.13?B3:t<.36?P7.bone[4]:WHITE;
       }
       if(u*u/1500+(y-46)*(y-46)/2050<1+(k-.5)*.1)return t>.94?T1:INK;
       return y>84&&a<30+(y-84)*1.6?INK:0;
