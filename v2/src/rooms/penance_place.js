@@ -172,7 +172,7 @@
       if (x1 - u < 1.4) L -= 1.2; if (u - XS[k] < 1.8 + e && d < 60) L += 1.4; if (d < -FRONT + 2) L = f > 0.2 ? 6 : 3; return L > 5.1 ? 6 : L > 4 ? 5 : L > 3 ? 4 : L > 2.1 ? 3 : L > 1.3 ? 2 : L > 0.5 ? 1 : 0;
     }
     if (i >= -2 && d < -FRONT || i < -2) {      // a riser, or the side of the stair
-      k = idx(U - FRONT * LEAN); d = -S0 * mid(k) - yt; if (d >= -FRONT - 1) { d = -Y; if (d > 86) return -1; return s_(K, U, Y, v) < M.max(0, d - 14) / 95 ? (d > 58 ? 2 : 4) : f > 0.9 ? 2 : 0; }
+      k = idx(U - FRONT * LEAN); d = -S0 * mid(k) - yt; if (d >= -FRONT - 1) { d = -Y; if (d > 86) return -1; return s_(K, U, Y, v) < M.max(0, d - 4) / 34 ? (d > 66 ? 2 : f > 0.75 ? 4 : 3) : f > 0.85 ? 2 : 0; }
       d = -d - FRONT; s = brush(U + v * 2, yt + v, 15, 2.4, 9); L = (M.floor(d / 16) & 1) * 12; e = 1 - d / 105; if (d < 4) return s > 0.4 ? 2 : 0; if (d % 16 < 1.2) return s > 0.42 + (1 - e) * 0.35 && f > 0.15 ? (d < 50 ? 3 : 2) : 0; if (K.md(U + L, 29) < 1.2) return f > 0.45 && e > 0.3 ? 2 : 0;
       s = brush(U + v * 3, yt, 24, 1.8, 11); return s > 0.8 + (1 - e) * 0.16 ? (d < 34 ? 2 : 1) : f < 0.03 && e > 0.4 ? 1 : 0;
     }
@@ -243,7 +243,7 @@
 
   var API = { off: off, loose: loose, tuck: tuck, bar: bar, swing: function (S, w, v) { var s = A[w].s; s.S.v += v; s.G.v += v * 0.9; s.F.v += v * 0.75; }, at: function (S, w, k) { if (!k) return { x: A[w].x, y: A[w].y }; var q = hang(w, k); return { x: q.x, y: q.y + SIZE[w] * 0.42 }; }, yoke: yoke, stone: stone, chain: chain, level: level, groundY: groundY, puff: function (x, n) { for (var i = 0; i < (n || 1); i++) A.puff.push({ x: x + (h(i, 7, 2) - 0.5) * 20 * i, t: -0.04 * i, s: M.random() * 999 | 0, r: 6 }); }, step: function (x) { var u = toU(x); return x + (mid(idx(u)) - u) / Z(); }, state: function () { return A; }, live: function () { return ST && R.Engine.frame - A.seen < 3 ? ST : null; }, HALF: HALF, SIZE: SIZE }; F.penance = F.penance || {}; for (var key in API) F.penance[key] = API[key];
 
-  F.room('penance', { phrases: false, name: 'THE PENANCE', arena: arena, who: G7.BODY.penance ? 'penance' : 'r1', span: [90, 290], mid: 118, near: 74, far: 86, walk: G7.BODY.penance ? 'pe_walk' : 'walk', walkSpeed: 24, options: function () { return { bornP: [], bornR: [], frees: false, kindHit: null, yokeP: { S: true, G: true, F: true }, yokeR: { S: true, G: true, F: true }, end: null, climb: 0, slope: SL, yokeUpP: 1, yokeUpR: 1, yokeUpPT: 1, yokeUpRT: 1, tallP: 0, tallR: 0, barP: true, barR: true, yokeHide: null, lit: 999, gloom: 0, quiet: 0 }; }, music: 'room_penance', text: {
+  F.room('penance', { phrases: false, name: 'THE PENANCE', arena: arena, who: G7.BODY.penance ? 'penance' : 'r1', span: [90, 290], mid: 118, near: 74, far: 86, walk: G7.BODY.penance ? 'pe_walk' : 'walk', walkSpeed: 24, options: function () { return { bornP: [], bornR: [], frees: false, kindHit: null, yokeP: { S: true, G: true, F: true }, yokeR: { S: true, G: true, F: true }, end: null, climb: 0, slope: SL, yokeUpP: 1, yokeUpR: 1, yokeUpPT: 1, yokeUpRT: 1, tallP: 0, tallR: 0, barP: true, barR: true, yokeHide: null, lit: 999, gloom: 0, quiet: 0 }; }, music: 'room_wake', text: {
     says: '"I HAVE CARRIED IT SO LONG."',
     break: { act: 'YOU HANG YOUR STONE ON HIM, TOO.', after: ['HE CARRIES YOURS NOW.', 'HE DOES NOT ASK WHY.'] },
     letup: { act: 'YOU LIFT THE BEAM OFF HIS NECK.', after: ['YOU BOTH LISTEN UNTIL IT IS QUIET.', 'HE STANDS UP STRAIGHT.'] },
