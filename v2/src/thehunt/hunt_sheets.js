@@ -51,9 +51,12 @@
     // what is left of a town: stumps, a wall with holes, beams
     ruin: function () { return new Sheet(360, 90, function (X, Y) { var y = 90 - Y, i = M.floor(X / 24), u = X % 24, t = 12 + G.h(i, 3, 71) * 62, w = 12 + G.h(i, 4, 71) * 14, q = 6 + pn(X, 1, 9, 40, 72) * 16 + pn(X, 1, 4, 90, 73) * 5, top = t - pn(X, 4, 5, 72, 74) * 22 - (G.h(i, 5, 71) > 0.5 ? u * 0.9 : (24 - u) * 0.9), f = fl(X, Y); if (y < q) return y > q - 2 ? (f > 0.4 ? 3 : 1) : st(X, Y) > 0.9 ? 1 : 0; if (u > w || y > top) return G.h(i, 6, 71) > 0.6 && M.abs(u - w * 0.5 - (y - top) * 0.2) < 0.8 && y < top + 16 ? 0 : -1; if (u > 3 && u < w - 3 && y % 13 > 7 && y < top - 4 && G.h(i * 3 + M.floor(u / 6), M.floor(y / 13), 75) > 0.45 && u % 6 < 4) return -1; return u < 2 ? 3 : st(X, Y) > 0.88 ? 2 : 0; }); },
     // the ground, seen a little from above: stone with a dry light on it, darker towards you
-    ground: function () { return new Sheet(360, 220, function (X, Y) { var s = st(M.round(X * 0.5) & 127, Y * 5), f = fl(X, Y), p = pn(X, Y * 3, 45, 8, 81, 99), q = 1 + Y / 40, c = M.abs(md(X * 1 + pn(X, Y, 15, 24, 82, 99) * 30, 72 * 1) - 36); if (Y < 2) return f > 0.2 ? 0 : 3; if (Y < 4) return s > 0.35 ? 5 : 2; if (c < 0.8 && Y > 6 && f > 0.3) return 0; return s + p * 0.5 > 0.62 + Y / 190 + 0 * q ? (Y < 30 ? 5 : Y < 80 ? 4 : 3) : s > 0.42 + Y / 260 ? 2 : s > 0.2 ? 1 : 0; }); },
+    ground: function () { return new Sheet(360, 220, function (X, Y) { var s = pn(X + (Y >> 1) * 97, Y >> 1, 15 + Y * 0, 24, 80, 997) * 0.72 + pn(X + (Y >> 1) * 41, Y >> 1, 5, 72, 79, 997) * 0.28, f = fl(X, Y), p = pn(X, Y * 3, 45, 8, 81, 99), c = M.abs(md(X * 1 + pn(X, Y, 15, 24, 82, 99) * 30, 72 * 1) - 36); if (Y < 2) return f > 0.2 ? 0 : 3; if (Y < 4) return s > 0.35 ? 5 : 2; if (c < 0.8 && Y > 6 && f > 0.3) return 0; return s + p * 0.5 + (f - 0.5) * 0.12 > 0.66 + Y / 230 ? (Y < 34 ? 5 : Y < 84 ? 4 : 3) : s > 0.5 + Y / 300 ? 2 : s > 0.36 ? 1 : 0; }); },
     // the same ground where no light falls
     pitch: function () { return new Sheet(360, 220, function (X, Y) { var s = st(M.round(X * 0.5) & 127, Y * 5), f = fl(X, Y), p = pn(X, Y * 3, 45, 8, 86, 99); if (Y < 2) return f > 0.3 ? 5 : 2; return s > 0.93 && p > 0.4 ? (f > 0.5 ? 4 : 3) : s + p * 0.4 > 0.95 ? 2 : s > 0.6 ? 1 : 0; }); },
+    // the edge of the earth, from so high that it is round. Hangs from its highest point
+    limb: function () { return new Sheet(204, 150, function (X, Y) { var x = X - 102, r = 420, e = r - M.sqrt(r * r - x * x), y = Y - e - (fl(X, 9) - 0.5) * 1.5, s = st(X, Y), n, q; if (y < 0) return -1; if (y < 1.5) return 6; if (y < 4) return s > 0.5 ? 4 : 2; n = big(X, y * 3 + 90, 26, 91) * 0.6 + big(X, y * 3, 9, 92) * 0.4; q = big(X * 0.6, y * 4 + 40, 15, 93); if (q > 0.68) return s > 0.3 ? 6 : 5; if (n > 0.52) return tone(0.9 - y / 130, s, fl(X, Y)); return n > 0.49 ? 0 : s > 0.86 ? 3 : s > 0.5 ? 1 : 0; }); },
+    cellar0: function () { return cell(0); }, cellar1: function () { return cell(1); }, cellar2: function () { return cell(2); }, cellar3: function () { return cell(3); }, cellar4: function () { return cell(4); }, cellar5: function () { return cell(5); },
     burst0: function () { return ray(0); }, burst1: function () { return ray(1); }, burst2: function () { return ray(2); }
   };
   function blot(cut, z, light) { return new Sheet(256, 256, function (X, Y) { var x = X - Y + 256, v = pn(x, Y, 64, 4, z) * 0.45 + pn(x, Y, 32, 8, z + 1) * 0.28 + pn(x, Y, 16, 16, z + 2) * 0.17 + pn(x, Y, 8, 32, z + 3) * 0.1 + (fl(X, Y) - 0.5) * 0.05, s = st(X, Y), d = v - cut; if (d < 0) return -1; if (light) return d < 0.02 ? 3 : d < 0.05 ? (s > 0.5 ? 5 : 4) : s > 0.25 ? 6 : 5; return d < 0.012 ? 3 : d < 0.035 ? (s > 0.6 ? 3 : 2) : s > 0.86 ? 2 : s > 0.55 ? 1 : 0; }); }
@@ -65,6 +68,20 @@
       if (k === 0) top += M.max(0, 13 - M.abs(c) * 2.4); else if (k === 1) top = M.abs(c) < w * 0.2 ? top : top * 0.62; else if (k === 2 && M.abs(c) < 0.8) top += 12; else if (k === 3) top -= u * 0.5; else if (k === 4) top = M.abs(c) > w * 0.3 ? top * 0.8 : top;
       if (y > top) return -1; if (t) return y < 14 + f * 10 ? (s > 0.4 ? 4 : 3) : u < 1.6 ? 4 : s > 0.86 ? 4 : s < 0.2 ? 2 : 3;
       if (u < 1.3) return f > 0.3 ? 4 : 0; if (y > top - 1.4) return f > 0.5 ? 3 : 0; if (y > 8 && y < top - 5 && y % 8 > 3 && u > 3 && u < w - 2.5 && u % 5 > 2 && G.h(i * 5 + M.floor(u / 5), M.floor(y / 8), z + 1) > 0.52) return G.h(i, M.floor(y / 8), z + 2) > 0.3 ? 5 : 2; return s > 0.9 ? 1 : 0;
+    });
+  }
+  // Six rooms one under the other, each 210 high, that no one was meant to see: arches and hooks; shelves; the furnace; cisterns and pipes; beds in rows; and roots, or veins
+  function cell(k) {
+    return new Sheet(360, 210, function (X, Y) {
+      var x = X % 180, y = 210 - Y, s = st(X + k * 40, Y + k * 17), f = fl(X, Y + k * 23), a, b, u, v, l, c = pn(X, Y, 45, 8, 100 + k, 99), sh = pn(X - Y + 720, 1, 20, 18, 110 + k, 99);
+      if (y > 198 || y < 3) return y > 198 && s > 0.8 ? 2 : 0;
+      l = 0.36 + (sh - 0.5) * 0.7 + (c - 0.5) * 0.35 - M.abs(x - 90) / 420;
+      if (k === 0) { u = md(x, 60) - 30; a = y < 110 ? 23 - M.abs(u) : 23 - M.sqrt(u * u + (y - 110) * (y - 110)); if (a < 0) return a > -3 ? (s > 0.4 ? 4 : 2) : s > 0.9 ? 2 : s > 0.6 ? 1 : 0; if (M.abs(u) < 0.8 && y > 74 || y > 66 && y < 76 && M.abs(M.sqrt((u - 3) * (u - 3) + (y - 72) * (y - 72)) - 4.5) < 1 && u > -1) return 0; if (y < 26 && M.abs(u - 6) < 9 - y * 0.2) return 0; return tone(l + 0.36, s, f); }
+      if (k === 1) { u = md(x, 45); v = md(y, 27); if (u < 4) return u < 1 ? 4 : 0; if (v < 3) return v > 1.6 ? 4 : 0; a = M.floor((u - 4) / 4.1); b = G.h(a + M.floor(x / 45) * 11, M.floor(y / 27), 120); if (b < 0.16) return tone(l - 0.1, s, f); if (v > 11 + b * 13) return s > 0.8 ? 1 : 0; return (u - 4) % 4.1 < 1 ? 0 : b > 0.93 ? 5 : b > 0.6 ? 3 : b > 0.4 ? 2 : s > 0.7 ? 2 : 1; }
+      if (k === 2) { a = M.sqrt((x - 90) * (x - 90) + (y - 60) * (y - 60) * (y < 60 ? 0.2 : 1)); if (a < 46) return a > 42 ? 0 : tone(1.05 - a / 90 + (f - 0.5) * 0.5 - (y > 60 ? (y - 60) / 90 : 0), s, f); if (a < 54) return s > 0.4 ? 3 : 1; u = md(x + (M.floor(y / 14) & 1) * 13, 26); v = md(y, 14); if (u < 1.4 || v < 1.4) return 0; return tone(l + 0.1 - (a - 54) / 300, s, f) - (a > 110 ? 1 : 0) < 0 ? 0 : M.min(4, tone(l + 0.12 - (a - 54) / 300, s, f)); }
+      if (k === 3) { for (a = 0; a < 4; a++) { b = [18, 58, 128, 166][a]; v = [11, 5, 5, 13][a]; u = x - b; if (M.abs(u) < v + (md(y + a * 30, 64) < 6 ? 3 : 0)) return M.abs(u) > v ? 3 : u < -v * 0.4 ? (s > 0.4 ? 5 : 3) : u < 0 ? 2 : s > 0.9 ? 1 : 0; } if (M.abs(y - 130 - (x - 90) * 0) < 6 && x > 58 && x < 128) return y > 133 ? 4 : s > 0.8 ? 2 : 0; if (y < 34) return s > 0.72 ? 5 : s > 0.5 ? 2 : 0; return tone(l + 0.12, s, f); }
+      if (k === 4) { v = md(y, 66); u = md(x + (M.floor(y / 66) & 1) * 30, 60); if (v < 22 && v > 17 && u > 6 && u < 52) return u < 16 ? 6 : s > 0.3 ? 5 : 3; if (v > 21 && v < 21 + 8 * M.max(0, 1 - M.abs(u - 26) / 19) + (M.abs(u - 13) < 4 ? 4 : 0) && u > 8 && u < 46) return u < 17 ? 5 : s > 0.55 ? 5 : 3; if (v < 34 && (M.abs(u - 6) < 1.2 || M.abs(u - 52) < 1.2 && v < 27)) return 0; if (v < 17 && v > 14 && u > 6 && u < 52) return 0; if (v < 2) return 3; return tone(l + 0.04, s, f); }
+      u = pn(X + M.sin(Y / 17) * 14, Y, 24, 15, 130, 99) - 0.5; v = pn(X, Y + X * 0 + M.sin(X / 21) * 11, 15, 24, 131, 99) - 0.5; a = M.min(M.abs(u), M.abs(v)); if (a < 0.035) return s > 0.3 ? 5 : 3; if (a < 0.07) return 0; if (a < 0.1) return 2; return tone(l + 0.1, s, f);
     });
   }
   // rays, twice as large as the picture, so that the point can be anywhere
@@ -90,10 +107,12 @@
 
   // ---------------------------------------------------------------- how they are shown
   function dim(g, c) { g.imageSmoothingEnabled = false; return c; }
-  K.page = function (g, n, hue) { g.drawImage(dim(g, sheet(n).get(hue)), -12, -12); };      // a hand wider than the picture on every side: it may shake
+  K.page = function (g, n, hue) { mine = true; g.drawImage(dim(g, sheet(n).get(hue)), -12, -12); };      // a hand wider than the picture on every side: it may shake
   K.tile = function (g, n, ox, oy, hue) { var c = dim(g, sheet(n).get(hue)), x, y, H = h(); ox = M.round(md(ox - 12, 256)); oy = M.round(md(oy - 12, 256)); for (y = -oy - 12; y < H + 12; y += 256) for (x = -ox - 12; x < 192; x += 256) g.drawImage(c, x, y); };
-  K.strip = function (g, n, ox, y, hue) { var s = sheet(n), c = dim(g, s.get(hue)), gr = n === 'ground' || n === 'pitch', x = -M.round(md(ox - 12, s.w)) - 12; y = M.round(y) - (gr ? 0 : s.h); if (y > h()) return; for (; x < 192; x += s.w) g.drawImage(c, x, y); if (gr && y + s.h < h()) { g.fillStyle = hexs[HUES[0][0]]; g.fillRect(-12, y + s.h, 204, h()); } };
-  K.burst = function (g, x, y, hue, v) { var c = dim(g, sheet('burst' + (v || 0) % 3).get(hue)), H = h(); x = M.round(M.max(0, M.min(180, x))); y = M.round(M.max(0, M.min(H, y))); g.drawImage(c, x - 180, y - H); };
+  K.strip = function (g, n, ox, y, hue) { var s = sheet(n), c = dim(g, s.get(hue)), gr = n === 'ground' || n === 'pitch' || n === 'limb', x = -M.round(md(ox - 12, s.w)) - 12; y = M.round(y) - (gr ? 0 : s.h); if (y > h()) return; for (; x < 192; x += s.w) g.drawImage(c, x, y); if (gr && y + s.h < h()) { g.fillStyle = hexs[HUES[0][0]]; g.fillRect(-12, y + s.h, 204, h()); } };
+  K.burst = function (g, x, y, hue, v) { mine = true; var c = dim(g, sheet('burst' + (v || 0) % 3).get(hue)), H = h(); x = M.round(M.max(0, M.min(180, x))); y = M.round(M.max(0, M.min(H, y))); g.drawImage(c, x - 180, y - H); };
+  // a smaller one of the same kind behind two bodies: a torn patch of light in the dark, r wide
+  K.spark = function (g, x, y, r, v) { var i, a, q, n = 30; g.save(); g.beginPath(); for (i = 0; i <= n; i++) { a = i / n * 6.2832; q = r * (i & 1 ? 0.5 : 0.75 + 0.5 * G.h(i, v || 0, 57)); g.lineTo(M.round(x + M.cos(a) * q), M.round(y + M.sin(a) * q)); } g.clip(); K.burst(g, x, y, 0, v || 0); g.restore(); };
   K.orb = function (g, n, x, y, r) { var c = dim(g, sheet('orb:' + n + ':' + M.max(3, M.round(r))).get(0)); g.drawImage(c, M.round(x - c.width / 2), M.round(y - c.height / 2)); };
   var B = S.beat;
   // a torn disc of any size; round it dry strokes, laid anew eight times a second
@@ -114,6 +133,8 @@
     if (white) K.strip(g, 'ground', no * 71, y); else if (c === P.night[0] || c === P.steel[0]) K.strip(g, 'pitch', no * 71, y); else return false; return true;
   };
   K.round = function (g, c, x, y, r) { if (r < 13) return false; var k = c === P.night[0] ? 'ink' : c === P.cloth[4] ? 'red' : c === P.bone[4] || c === P.bone[5] ? 'bone' : null; if (!k) return false; K.sun(g, x, y, r, k); return true; };
+  // A picture that is made of these sheets has its strokes already: the brush of the lens goes over it only lightly, so that the two bodies stay whole
+  var mine = false, hand = R.Lens7 && R.Lens7.hand; if (R.Lens7) R.Lens7.hand = function (q, v) { if (hand) hand(q, v); if (mine && q.brush) q.brush = 0.22; mine = false; };
   // broken pieces
   var BIT = []; K.chunk = function (g, i, x, y, light) {
     i = (i % 12) + (light ? 12 : 0); var c = BIT[i], w, k = i % 12; if (!c) { w = 5 + k * 2; c = BIT[i] = S.from(w, w, function (X, Y) { var a = M.atan2(Y - w / 2, X - w / 2), r = M.hypot(X - w / 2 + 0.5, Y - w / 2 + 0.5), q = w * (0.28 + 0.24 * G.h(M.floor(a * 1.4 + 9), k, 58)); return r > q ? -1 : light ? (X + Y < w * 0.8 ? 6 : 4) : X + Y < w * 0.75 && r > q - 2 ? 4 : st(X + k * 9, Y) > 0.8 ? 2 : 0; }).get(0); }

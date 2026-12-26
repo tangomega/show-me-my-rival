@@ -21,7 +21,9 @@
   // the word of the one press, as the pin has it. rim: on any page
   function tap(g, y, t, rim) { var k = rim ? 2 : 1; if (rim) { box(g, INK, 30, y - 10, 120, 34); box(g, WHITE, 32, y - 8, 116, 30); } box(g, RED, 90 - 28 * k, y - 3 * k, 56 * k, 13 * k); R.Font.draw(g, t, 90, y, WHITE, { align: 'center', scale: k }); }
 
+  var SH = null;                                 // the painted sheets of the Hunt (hunt_sheets.js), if the page has them
   function create(st) {
+    SH = R.HuntSheets || null;
     var K = st.kit, P = st.p, V = st.r, cam = K.cam, sfx = K.sfx, sh = 0, pops = [], bits = [], H = 330, d = 1, clock = 0;
 
     // ---------------------------------------------------------------- the means
@@ -35,8 +37,12 @@
     function spill(x, y, n, c, dir, spd, g) { for (var i = 0, a, v; i < n && bits.length < 140; i++) { a = dir + (noise(clock * 91 + i) - 0.5) * 1.5; v = spd * (0.4 + noise(clock * 37 + i * 3) * 0.9); bits.push({ x: x, y: y, vx: M.cos(a) * v, vy: M.sin(a) * v, g: g === undefined ? 200 : g, c: c, s: 1 + (i % 3) * 0.5, life: 0.35 + noise(i + clock) * 0.4 }); } }
     function fx(g) {
       var i, k, b, u, r, a;
-      for (i = 0; i < pops.length; i++) { b = pops[i]; u = b.t / b.life; r = b.r * (0.5 + 0.7 * u); for (k = 0; k < 8; k++) { a = b.ang + k * PI / 4; bar(g, k & 1 ? b.c : WHITE, b.x + M.cos(a) * r * u, b.y + M.sin(a) * r * u, b.x + M.cos(a) * r * (k & 1 ? 1 : 0.7), b.y + M.sin(a) * r * (k & 1 ? 1 : 0.7), M.max(0.5, b.r / 12 * (1 - u))); } }
+      for (i = 0; i < pops.length; i++) { b = pops[i]; u = b.t / b.life; r = b.r * (0.5 + 0.7 * u); if (SH) { spikes(g, b, u, r); continue; } for (k = 0; k < 8; k++) { a = b.ang + k * PI / 4; bar(g, k & 1 ? b.c : WHITE, b.x + M.cos(a) * r * u, b.y + M.sin(a) * r * u, b.x + M.cos(a) * r * (k & 1 ? 1 : 0.7), b.y + M.sin(a) * r * (k & 1 ? 1 : 0.7), M.max(0.5, b.r / 12 * (1 - u))); } }
       for (i = 0; i < bits.length; i++) { b = bits[i]; box(g, b.c, b.x, b.y, b.s, b.s); }
+    }
+    // eleven splinters of light, none like the other, and one or two of them in the colour of the blow; what they knock loose flies on
+    function spikes(g, b, u, r) {
+      var k, a, l, w, c, s; for (c = 0; c < 2; c++) for (k = 0; k < 11; k++) { a = b.ang + k * 0.571 + (noise(k + b.ang * 9) - 0.5) * 0.5; l = r * (0.45 + noise(k * 3 + b.ang * 5) * 0.9); w = M.max(1, b.r * (0.06 + 0.09 * noise(k + b.ang * 7)) * (1 - u * 0.8)) + (c ? 0 : 1.5); s = r * u * 0.8; plank(g, c ? k % 4 === 1 ? b.c : WHITE : INK, [b.x + M.cos(a) * (l + (c ? 0 : 3)), b.y + M.sin(a) * (l + (c ? 0 : 3)), b.x + M.cos(a) * s - M.sin(a) * w, b.y + M.sin(a) * s + M.cos(a) * w, b.x + M.cos(a) * s + M.sin(a) * w, b.y + M.sin(a) * s - M.cos(a) * w]); }
     }
     // a body at any size: feet at x, y. turn: in quarters of a circle or anything between. col: a flat shape
     function fig(g, a, x, y, z, col, turn, flip) {
@@ -44,10 +50,12 @@
       if (turn) { g.translate(0, -24); g.rotate(turn); g.translate(0, 24); }
       R.Art.live7(g, a, 0, 0, st.clock, col === undefined || col === null ? 0 : 1, col); g.restore(); a.flip = f;
     }
+    // ink outside that line: so it stands before light and before dark, and two bodies that touch stay two
+    function halo(g, a, x, y, z, turn, flip) { for (var i = 0; i < 4; i++) fig(g, a, x + (i & 1 ? 1.5 : -1.5), y + (i > 1 ? 1.5 : -1.5), z, INK, turn, flip); }
     // the same with a line of the other colour round it, where it stands before something of its own
-    function cut(g, a, x, y, z, col, line, turn, flip) { for (var i = 0; i < 4; i++) fig(g, a, x + (i === 0) - (i === 1), y + (i === 2) - (i === 3), z, line, turn, flip); fig(g, a, x, y, z, col, turn, flip); }
+    function cut(g, a, x, y, z, col, line, turn, flip) { if (SH && line !== INK && col !== WHITE) halo(g, a, x, y, z, turn, flip); for (var i = 0; i < 4; i++) fig(g, a, x + (i === 0) - (i === 1), y + (i === 2) - (i === 3), z, line, turn, flip); fig(g, a, x, y, z, col, turn, flip); }
     function paint(fn) { if (R.HuntSheets) R.HuntSheets.shot(); st.wild = function (g, h) { H = h; g.save(); g.imageSmoothingEnabled = false; if (sh) g.translate(M.round((noise(clock * 71) - 0.5) * 2 * sh), M.round((noise(clock * 53 + 9) - 0.5) * 2 * sh)); fn(g, h); g.restore(); return true; }; }
-    function big(g, t, x, y, c, s) { for (var i = 0; i < 4; i++) R.Font.draw(g, String(t), M.round(x) + (i === 0) * 2 - (i === 1) * 2, M.round(y) + (i === 2) * 2 - (i === 3) * 2, 1, { align: 'center', scale: s || 3 }); R.Font.draw(g, String(t), M.round(x), M.round(y), c, { align: 'center', scale: s || 3 }); }
+    function big(g, t, x, y, c, s) { if (SH && R.Soot) { var q; t = String(t); s = (s || 3) * 7; for (q = 0; q < 4; q++) R.Soot.big(g, t, M.round(x) + (q & 1 ? 2 : -2), M.round(y) - 3 + (q > 1 ? 2 : -2), s, INK, { align: 'center', dry: 0 }); R.Soot.big(g, t, M.round(x), M.round(y) - 3, s, c, { align: 'center', dry: 0 }); return; } for (var i = 0; i < 4; i++) R.Font.draw(g, String(t), M.round(x) + (i === 0) * 2 - (i === 1) * 2, M.round(y) + (i === 2) * 2 - (i === 3) * 2, 1, { align: 'center', scale: s || 3 }); R.Font.draw(g, String(t), M.round(x), M.round(y), c, { align: 'center', scale: s || 3 }); }
     function gone() { st.wild = null; pops.length = bits.length = 0; sh = 0; }
     function sun(g, x, y, r, rim) { disc(g, rim, x, y, r + 2, H); disc(g, INK, x, y, r, H); }
     // THE HOLD-ON. c.brace = { window: seconds (0.6), asked(): true once for every new tap, done(ok): once, when the beating is over }. Each beating has one moment, before its biggest blow, at which
@@ -124,18 +132,23 @@
     var RW = 3000, TOWN = [], CLOUD = [], i0; for (i0 = 0; i0 < 26; i0++) TOWN.push([(i0 - 13) * 46 + noise(i0) * 30, 14 + noise(i0 + 40) * 24, 20 + noise(i0 + 80) * noise(i0 + 81) * 190]); for (i0 = 0; i0 < 34; i0++) CLOUD.push([(noise(i0 + 7) - 0.5) * 1500, 190 + i0 * i0 * 2.6, 60 + noise(i0 + 19) * 260]);
     function world(g, W) {
       var i, q, x, y, w, k, X = function (x) { return 90 + (x - W.x) * W.z; }, Y = function (y) { return W.cy - (y - W.y) * W.z; }, sp = clamp((W.y - 1300) / 2400, 0, 1), edge = sp * (H + 60) - 30;
-      box(g, WHITE, 0, 0, 180, H);
-      if (sp > 0) for (i = 0; i < 36; i++) { y = edge + (noise(i + 5) - 0.5) * 46 * (1 - sp * 0.4); if (y > 0) box(g, INK, i * 5, 0, 5, y); }      // the sky ends in a ragged edge, and above it there is nothing
-      if (sp > 0.3) for (i = 0; i < 46; i++) { y = noise(i + 200) * H; if (y < edge - 30) box(g, i % 9 ? G2 : WHITE, noise(i + 100) * 180, y, i % 7 ? 0.5 : 1, i % 7 ? 0.5 : 1); }
-      sun(g, 90 - W.x * 0.02, H * 0.34 + W.y * 0.012, 58 - sp * 14, sp > 0.45 ? RED : INK);
-      for (i = 0; i < CLOUD.length; i++) { q = CLOUD[i]; y = Y(q[1]); if (y < -6 || y > H + 6) continue; x = X(q[0]); w = q[2] * W.z; k = M.max(0.5, 5 * M.min(1, W.z * 1.6)); box(g, i % 3 ? G3 : INK, x - w / 2, y, w, k); box(g, i % 3 ? G3 : INK, x - w * 0.3, y - k, w * 0.5, k); box(g, WHITE, x - w * 0.36, y + k, w * 0.8, M.max(0.5, k * 0.4)); }
+      if (SH) { W.s = (W.s || 0) + M.max(0, W.y - (W.py === undefined ? W.y : W.py)) * W.z; W.py = W.y; if (edge < H + 20) SH.page(g, 'high'); if (sp < 0.9) SH.tile(g, 'smoke', 40 + W.x * 0.1, -W.s * 0.45); }
+      else box(g, WHITE, 0, 0, 180, H);
+      if (sp > 0 && SH) { g.save(); g.beginPath(); for (i = -3; i < 60; i++) { y = edge + (noise(i + 5) - 0.5) * 30 + (noise((i >> 2) + 50) - 0.5) * 40; if (y > 0) g.rect(i * 3 + 0, -20, 3, y + 20); } g.clip(); SH.page(g, 'space'); g.restore(); }
+      else if (sp > 0) for (i = 0; i < 36; i++) { y = edge + (noise(i + 5) - 0.5) * 46 * (1 - sp * 0.4); if (y > 0) box(g, INK, i * 5, 0, 5, y); }      // the sky ends in a ragged edge, and above it there is nothing
+      if (sp > 0.3 && !SH) for (i = 0; i < 46; i++) { y = noise(i + 200) * H; if (y < edge - 30) box(g, i % 9 ? G2 : WHITE, noise(i + 100) * 180, y, i % 7 ? 0.5 : 1, i % 7 ? 0.5 : 1); }
+      if (SH) { SH.sun(g, 34 - W.x * 0.02, H * 0.26 + W.y * 0.008, 40 - sp * 14, 'red'); if (sp < 1) SH.tile(g, 'rain', W.x * 0.3, -W.s * 1.7); }
+      else sun(g, 90 - W.x * 0.02, H * 0.34 + W.y * 0.012, 58 - sp * 14, sp > 0.45 ? RED : INK);
+      if (!SH) for (i = 0; i < CLOUD.length; i++) { q = CLOUD[i]; y = Y(q[1]); if (y < -6 || y > H + 6) continue; x = X(q[0]); w = q[2] * W.z; k = M.max(0.5, 5 * M.min(1, W.z * 1.6)); box(g, i % 3 ? G3 : INK, x - w / 2, y, w, k); box(g, i % 3 ? G3 : INK, x - w * 0.3, y - k, w * 0.5, k); box(g, WHITE, x - w * 0.36, y + k, w * 0.8, M.max(0.5, k * 0.4)); }
       y = Y(0);
       if (y < H + 200 * W.z) {
-        if (y < H) { disc(g, INK, X(0), y + RW * W.z, RW * W.z + 1, H); disc(g, sp > 0.45 ? PAPER : WHITE, X(0), y + RW * W.z, RW * W.z - 0.5, H); }
-        for (i = 0; i < TOWN.length; i++) { q = TOWN[i]; x = X(q[0]); w = q[1] * W.z; if (x > 190 || x < -30) continue; box(g, i % 3 ? INK : G2, x, y - q[2] * W.z, w, q[2] * W.z + 1); if (W.z > 0.4) { box(g, WHITE, x + w * 0.3, y - q[2] * W.z + 6, 2, 5); box(g, WHITE, x + w * 0.6, y - q[2] * W.z + 18, 2, 5); } }
-        if (y < H) for (i = 0; i < 60; i++) { w = noise(i + 300) * RW * 0.9; k = noise(i + 330) * PI; x = X(0) + M.cos(k) * w * W.z; q = y + RW * W.z + (noise(i + 360) - 0.7) * w * W.z; if (q > y + 3 && M.hypot(x - X(0), q - y - RW * W.z) < RW * W.z - 4) box(g, G3, x, q, 2 + 40 * W.z, 0.5); }
+        if (SH) { if (W.z > 0.35) SH.strip(g, 'far', 60 + W.x * 0.3, y + 2 - M.max(0, 40 * (1 - W.z))); if (y < H) { SH.strip(g, 'ground', 40, y); } }
+        else if (y < H) { disc(g, INK, X(0), y + RW * W.z, RW * W.z + 1, H); disc(g, sp > 0.45 ? PAPER : WHITE, X(0), y + RW * W.z, RW * W.z - 0.5, H); }
+        for (i = 0; i < TOWN.length; i++) { q = TOWN[i]; x = X(q[0]); w = q[1] * W.z; if (x > 190 || x < -30) continue; box(g, i % 3 || SH ? INK : G2, x, y - q[2] * W.z, w, q[2] * W.z + 1); if (SH) { box(g, G3, x, y - q[2] * W.z, M.max(0.5, 1.5 * W.z), q[2] * W.z); for (k = 9; k < q[2] - 4 && W.z > 0.25; k += 11) for (var v = 4; v < q[1] - 4; v += 7) if (noise(i * 13 + k + v) > 0.45) box(g, noise(i + k * v) > 0.93 ? RED : PAPER, x + v * W.z, y - k * W.z, 3 * W.z, 5 * W.z); } else if (W.z > 0.4) { box(g, WHITE, x + w * 0.3, y - q[2] * W.z + 6, 2, 5); box(g, WHITE, x + w * 0.6, y - q[2] * W.z + 18, 2, 5); } }
+        if (y < H && !SH) for (i = 0; i < 60; i++) { w = noise(i + 300) * RW * 0.9; k = noise(i + 330) * PI; x = X(0) + M.cos(k) * w * W.z; q = y + RW * W.z + (noise(i + 360) - 0.7) * w * W.z; if (q > y + 3 && M.hypot(x - X(0), q - y - RW * W.z) < RW * W.z - 4) box(g, G3, x, q, 2 + 40 * W.z, 0.5); }
       }
     }
+    function sp2(W) { return clamp((W.y - 2700) / 3200, 0, 1); }      // the earth comes back into the picture, round
     var FALLS = ['launch', 'undone', 'bentback', 'flung', 'tumble'];
     function* up(c) {
       var W = { x: P.x, y: 40, z: 1, cy: 0, bz: 1 }, n = 0, y = 0, x = P.x, side = -d, vy = 0, gap, was = null, q = c.short, px, py, sweep = 0, i;
@@ -148,20 +161,21 @@
       W.cy = H * 0.6; y = 60; W.y = y + 24; W.bz = 1; W.x = x; vy = 150; W.d = 0; W.num = 0;
       paint(function (g) {
         W.cy = H * 0.6; world(g, W); px = 90 + (x - W.x) * W.z; py = W.cy - (y - W.y) * W.z;
-        var dark = W.y > 2600, ink = W.bz > 0.6 ? null : dark ? WHITE : INK, vx = px - side * 23 * W.bz, vyy = py + 24 * W.bz;
+        var dark = W.y > 2600, ink = SH || W.bz > 0.6 ? null : dark ? WHITE : INK, vx = px - side * (SH ? 29 : 23) * W.bz, vyy = py + (SH ? 30 : 24) * W.bz;
         if (sweep > 0) bar(g, RED, 90 + (W.lx - W.x) * W.z, M.min(H, W.cy - (W.ly - W.y) * W.z), px, py - 20 * W.bz, M.max(0.5, 3 * W.bz * sweep));
         if (was) fig(g, V, was[0], was[1], W.bz, dark ? G2 : G3, 0, was[2]);
-        fig(g, V, vx, vyy, W.bz, ink, 0, side < 0); fig(g, P, px, py, W.bz, ink === null ? null : ink, W.turn || 0, side > 0); fx(g);
+        if (SH) { if (sp2(W) > 0) SH.strip(g, 'limb', 20, mix(H + 4, H * 0.76, sp2(W))); if (W.num) SH.spark(g, px, py - 24 * W.bz, 40 + 50 * W.bz, n); fx(g); cut(g, V, vx, vyy, W.bz, W.num ? INK : null, dark ? PAPER : WHITE, 0, side < 0); cut(g, P, px, py, W.bz, null, dark ? PAPER : WHITE, W.turn || 0, side > 0); }
+        else { fig(g, V, vx, vyy, W.bz, ink, 0, side < 0); fig(g, P, px, py, W.bz, ink === null ? null : ink, W.turn || 0, side > 0); fx(g); }
         big(g, n, 90 + W.num, 34, W.num ? 23 : RED, n > 9 ? 6 : 5);
       });
       while (n < 30) {
         gap = q ? 0.075 : n < 8 ? 0.3 - n * 0.012 : M.max(0.085, 0.24 - n * 0.0062); W.lx = x; W.ly = y;
         K.cut(V, 'uppercut', M.min(0.07, gap * 0.5)); var x0 = x, y0 = y, z0 = W.z, rise = 26 * M.pow(1.128, n), z1 = M.max(0.03, M.pow(0.885, M.max(0, n - 4)));
         if (q) sweep = W.num = 0; else yield* run(M.min(0.07, gap * 0.5), function () { sweep = 0; W.num = 0; });
-        n++; side = -side; W.turn = (noise(n) - 0.5) * 1.6; K.play(P, FALLS[n % 5], 0.3); P.white = 8; was = [px - side * 23 * W.bz, py + 24 * W.bz, side < 0]; W.num = 1;
-        sh = 5 + n * 0.2; pop(px, py - 26 * W.bz, 26 + 26 * W.bz, n > 20 ? RED : INK); spill(px, py - 26 * W.bz, 7, RED, -PI / 2, 130, 300); sfx('hit', 0.75 + n * 0.022, 1); if (n % 5 === 0) sfx('land', 0.6 + n * 0.01, 0.9);
+        n++; side = -side; W.turn = (noise(n) - 0.5) * 1.6; K.play(P, FALLS[n % 5], 0.3); P.white = SH ? 0 : 8; was = [px - side * 23 * W.bz, py + 24 * W.bz, side < 0]; W.num = 1;
+        sh = 5 + n * 0.2; pop(px, py - 26 * W.bz, SH ? 26 : 26 + 26 * W.bz, n > 20 || SH ? RED : INK); spill(px, py - 26 * W.bz, 7, RED, -PI / 2, 130, 300); sfx('hit', 0.75 + n * 0.022, 1); if (n % 5 === 0) sfx('land', 0.6 + n * 0.01, 0.9);
         if (n % 10 === 0) { K.hold(q ? 0.05 : 0.14); sh = 9; }
-        yield* run(gap * 0.6, function (u, dt) { var e = K.eOut(u); sweep = 1 - u; y = y0 + rise * e; x = x0 + side * 9 * e / M.max(0.2, W.bz); W.z = z0 * M.pow(z1 / z0, e); W.bz = M.max(0.2, M.pow(W.z, 0.55)); W.y += (y + 24 / M.max(0.1, W.z) - W.y) * M.min(1, dt * 14); W.x += (x - W.x) * M.min(1, dt * 12); if (u > 0.3) was = null; });
+        yield* run(gap * 0.6, function (u, dt) { var e = K.eOut(u); sweep = 1 - u; y = y0 + rise * e; x = x0 + side * 9 * e / M.max(0.2, W.bz); W.z = z0 * M.pow(z1 / z0, e); W.bz = SH ? 1.2 - 0.5 * sp2(W) : M.max(0.2, M.pow(W.z, 0.55)); W.y += (y + 24 / M.max(0.1, W.z) - W.y) * M.min(1, dt * 14); W.x += (x - W.x) * M.min(1, dt * 12); if (u > 0.3) was = null; });
       }
       // Nothing. You are as high as anybody has ever been
       sfx('hunt_silence', 1, 1); was = null; sweep = 0; K.play(P, 'float');
@@ -169,15 +183,15 @@
       var X = 220, px2 = 62, arm = false, flash = 0;
       K.play(P, 'float'); K.play(V, 'stand');
       paint(function (g) {                     // close: he is up here already
-        box(g, flash ? WHITE : INK, 0, 0, 180, H); if (!flash) for (var i = 0; i < 40; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, noise(i + 70) * H, 0.5, 0.5);
-        if (!flash) { sun(g, d > 0 ? 40 : 140, H * 0.3, 40, RED); disc(g, PAPER, 90, H + 560, 640, H); }
-        var y = H * 0.56, z = 1.5; cut(g, V, d > 0 ? X : 180 - X, y, z, flash ? INK : null, flash ? INK : PAPER, 0, d > 0); cut(g, P, d > 0 ? px2 : 180 - px2, y - 8 * (arm ? 1 : 0), z, flash ? RED : null, flash ? RED : PAPER, arm ? 0 : -0.9 * d - clock * 0.12 * d, d < 0); fx(g);
+        if (SH) { if (flash) SH.burst(g, d > 0 ? px2 + 14 : 166 - px2, H * 0.56 - 44, 0, 1); else { SH.page(g, 'space'); SH.sun(g, d > 0 ? 34 : 146, H * 0.2, 26, 'red'); SH.orb(g, 'moon', d > 0 ? 112 : 68, H * 0.42, 66); SH.strip(g, 'limb', 0, H * 0.6); if (arm) SH.tile(g, 'streak', clock * 1400 * d, 30); } } else box(g, flash ? WHITE : INK, 0, 0, 180, H); if (!flash && !SH) for (var i = 0; i < 40; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, noise(i + 70) * H, 0.5, 0.5);
+        if (!flash && !SH) { sun(g, d > 0 ? 40 : 140, H * 0.3, 40, RED); disc(g, PAPER, 90, H + 560, 640, H); }
+        var y = H * 0.56, z = 1.5; cut(g, V, d > 0 ? X : 180 - X, y, z, flash ? INK : null, flash && !SH ? INK : flash ? RED : PAPER, 0, d > 0); cut(g, P, d > 0 ? px2 : 180 - px2, y - 8 * (arm ? 1 : 0), z, flash ? RED : null, flash ? (SH ? INK : RED) : PAPER, arm ? 0 : -0.9 * d - clock * 0.12 * d, d < 0); fx(g);
         if (arm) bar(g, flash ? INK : WHITE, d > 0 ? 180 : 0, y - 42, d > 0 ? X - 20 : 200 - X, y - 42, 5);
       });
       d = -d; K.cut(V, 'lariat', q ? 0.22 : 0.9); X = 146; yield* run(q ? 0.12 : 0.75, function (u) { X = 152 - u * 6; });      // his arm is already out
       sfx('dash', 0.5, 1); yield* run(0.1, function (u) { X = mix(146, px2 + 40, K.eIn(u)); });
       if (yield* brace(c)) { arm = true; K.pose(V, 'lariat', 1); yield* ring(d > 0 ? px2 + 10 : 170 - px2, H * 0.56 - 44); yield* earth(1); yield* back('side', q, 0, 1); return; }
-      arm = true; flash = 1; K.pose(V, 'lariat', 1); K.pose(P, 'bentback', 2); sh = 14; sfx('final_blow', 0.6, 1, { to: 'p' }); sfx('land', 0.35, 1); pop(d > 0 ? px2 + 10 : 170 - px2, H * 0.56 - 44, 90, RED); if (st.ts) K.ts(1); K.hold(q ? 0.2 : 0.34); yield* run(0.12); flash = 0; yield* run(0.16, function (u) { X = px2 + 40 - 14 * u; });
+      arm = true; flash = 1; K.pose(V, 'lariat', 1); K.pose(P, 'bentback', 2); sh = 14; sfx('final_blow', 0.6, 1, { to: 'p' }); sfx('land', 0.35, 1); pop(d > 0 ? px2 + 10 : 170 - px2, H * 0.56 - 44, SH ? 44 : 90, RED); if (st.ts) K.ts(1); K.hold(q ? 0.2 : 0.34); yield* run(0.12); flash = 0; yield* run(0.16, function (u) { X = px2 + 40 - 14 * u; });
       yield* earth(q); yield* back('side', q);
     }
     // Once around it. First from far away, then from as near as you are, then from far away again
@@ -185,7 +199,7 @@
     function* earth(short) {
       var a = -PI / 2, path = [], marks = [], R0 = 60, cx = 90, cy = 0, s = d > 0 ? -1 : 1, q = 0, i, off = 0, hits = [], tilt = 0, near = false, next = 0;
       function globe(g) {
-        var i, p, r; cy = H * 0.52; box(g, INK, 0, 0, 180, H); for (i = 0; i < 60; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, noise(i + 70) * H, i % 11 ? 0.5 : 1, i % 11 ? 0.5 : 1); sun(g, 150, H * 0.16, 22, RED); disc(g, PAPER, cx, cy, R0, H); for (i = 0; i < 9; i++) box(g, G3, cx - 40 + noise(i) * 60, cy - 44 + i * 10, 8 + noise(i + 5) * 24, 1);
+        var i, p, r; cy = H * 0.52; if (SH) { SH.page(g, 'space'); SH.sun(g, 150, H * 0.16, 22, 'red'); SH.orb(g, 'earth', cx, cy, R0); } else { box(g, INK, 0, 0, 180, H); for (i = 0; i < 60; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, noise(i + 70) * H, i % 11 ? 0.5 : 1, i % 11 ? 0.5 : 1); sun(g, 150, H * 0.16, 22, RED); disc(g, PAPER, cx, cy, R0, H); } if (!SH) for (i = 0; i < 9; i++) box(g, G3, cx - 40 + noise(i) * 60, cy - 44 + i * 10, 8 + noise(i + 5) * 24, 1);
         for (i = 0; i < 6; i++) { p = i * PI / 3 + 0.4; bar(g, PAPER, cx + M.cos(p) * R0, cy + M.sin(p) * R0, cx + M.cos(p) * (R0 + 6), cy + M.sin(p) * (R0 + 6), 2); }
         for (i = 0; i < marks.length; i++) { p = marks[i]; r = M.min(11, p[1] * 40); bar(g, RED, cx + M.cos(p[0]) * (R0 - 2), cy + M.sin(p[0]) * (R0 - 2), cx + M.cos(p[0]) * (R0 + r), cy + M.sin(p[0]) * (R0 + r), 3); }
         for (i = 1; i < path.length; i++) bar(g, i > path.length - 5 ? WHITE : RED, path[i - 1][0], path[i - 1][1], path[i][0], path[i][1], i > path.length - 6 ? 3 : 1.5); fx(g);
@@ -195,12 +209,12 @@
       // near: the ground is a grindstone, and what you left standing in six rooms is in the way
       K.play(P, 'flung'); for (i = 0; i < 6; i++) hits.push({ x: 200 + i * 175, q: ROOMS[i], b: 0 });
       paint(function (g) {
-        var gy = M.round(H * 0.6), i, k, o, x, w; box(g, WHITE, 0, 0, 180, H); sun(g, 90, H * 0.3, 52, INK);
-        for (i = 0; i < 26; i++) { x = ((noise(i) * 400 - off * (1.2 + noise(i + 3))) % 400 + 400) % 400 - 100; box(g, i % 4 ? G3 : INK, s < 0 ? 180 - x - 70 : x, noise(i + 50) * H, 50 + noise(i + 8) * 60, i % 4 ? 1 : 2); }
-        box(g, INK, 0, gy, 180, 3); box(g, PAPER, 0, gy + 3, 180, H - gy); for (i = 0; i < 12; i++) { x = ((noise(i + 60) * 300 - off * 2) % 300 + 300) % 300 - 60; box(g, G2, s < 0 ? 180 - x - 50 : x, gy + 10 + i * i * 1.2, 50, 1 + i / 5); }
-        for (i = 0; i < 6; i++) { o = hits[i]; x = o.x - off; if (x > 230 || x < -120) continue; w = o.q[0]; if (s < 0) x = 180 - x - w; if (!o.b) house(g, o.q, x, gy); else for (k = 0; k < 14; k++) box(g, k % 4 ? INK : G2, x + (noise(k + i * 9) * w) + (noise(k) - 0.7) * o.b * 160 * (s < 0 ? -1 : 1) * -1, gy - noise(k + 30) * o.q[1] - o.b * 60 * noise(k + 4) + o.b * o.b * 190, 4 + noise(k + 2) * 14, 4 + noise(k + 6) * 16); }
-        bar(g, RED, s > 0 ? 0 : 180, gy - 32, 90, gy - 26, 5); bar(g, WHITE, s > 0 ? 20 : 160, gy - 28, 90, gy - 24, 2); cut(g, P, 90, gy - 6 - M.abs(M.sin(off * 0.018)) * 22, 1.25, null, WHITE, off * 0.02 * s, s < 0); fx(g);
-        big(g, 6 - next, 90, 34, next < 6 ? INK : RED, 5);
+        var gy = M.round(H * 0.6), i, k, o, x, w; if (SH) { SH.page(g, 'noon'); SH.tile(g, 'smoke', -s * off * 0.12, 30); SH.sun(g, s > 0 ? 136 : 44, H * 0.24, 34, 'red'); SH.strip(g, 'far', -s * off * 0.3, gy + 6); SH.strip(g, 'ruin', -s * off * 0.7, gy + 3); SH.tile(g, 'streak', -s * off * 2.2, 0); } else { box(g, WHITE, 0, 0, 180, H); sun(g, 90, H * 0.3, 52, INK); }
+        if (!SH) for (i = 0; i < 26; i++) { x = ((noise(i) * 400 - off * (1.2 + noise(i + 3))) % 400 + 400) % 400 - 100; box(g, i % 4 ? G3 : INK, s < 0 ? 180 - x - 70 : x, noise(i + 50) * H, 50 + noise(i + 8) * 60, i % 4 ? 1 : 2); }
+        if (SH) SH.strip(g, 'ground', -s * off * 2, gy); else { box(g, INK, 0, gy, 180, 3); box(g, PAPER, 0, gy + 3, 180, H - gy); } if (!SH) for (i = 0; i < 12; i++) { x = ((noise(i + 60) * 300 - off * 2) % 300 + 300) % 300 - 60; box(g, G2, s < 0 ? 180 - x - 50 : x, gy + 10 + i * i * 1.2, 50, 1 + i / 5); }
+        for (i = 0; i < 6; i++) { o = hits[i]; x = o.x - off; if (x > 230 || x < -120) continue; w = o.q[0]; if (s < 0) x = 180 - x - w; if (!o.b) house(g, o.q, x, gy); else for (k = 0; k < 14; k++) (SH ? function (g, c, x, y, w) { SH.chunk(g, w - 4, x, y, k % 5 === 4); } : box)(g, k % 4 ? INK : G2, x + (noise(k + i * 9) * w) + (noise(k) - 0.7) * o.b * 160 * (s < 0 ? -1 : 1) * -1, gy - noise(k + 30) * o.q[1] - o.b * 60 * noise(k + 4) + o.b * o.b * 190, 4 + noise(k + 2) * 14, 4 + noise(k + 6) * 16); }
+        bar(g, RED, s > 0 ? 0 : 180, gy - 32, 90, gy - 26, 5); bar(g, WHITE, s > 0 ? 20 : 160, gy - 28, 90, gy - 24, 2); cut(g, P, 90, gy - 6 - M.abs(M.sin(off * 0.018)) * 22, SH ? 1.6 : 1.25, null, WHITE, off * 0.02 * s, s < 0); fx(g);
+        big(g, 6 - next, 90, 34, next < 6 ? SH ? WHITE : INK : RED, 5);
       });
       sfx('whoosh_s', 0.5, 1);
       yield* run(1.75, function (u, dt) { off += dt * 640; for (var i = 0; i < 6; i++) { if (hits[i].b) hits[i].b += dt; else if (hits[i].x - off < 100) { hits[i].b = dt || 0.01; next++; sh = 9; sfx(['glass_storm', 'clank', 'land', 'land', 'glass_storm', 'bell'][i], 0.7, 1); sfx('hit', 0.7 + i * 0.06, 1); K.hold(0.05); pop(90, H * 0.6 - 24, 60, RED); spill(90, H * 0.6 - 30, 14, INK, s > 0 ? 0 : PI, 260, 300); } } });
@@ -227,15 +241,19 @@
       function plate(g, t, x, y, u) { y += u * u * 260; box(g, INK, x - 2, y - 2, 50, 34); box(g, PAPER, x, y, 46, 30); box(g, RED, x, y, 46, 4); box(g, RED, x, y + 26, 46, 4); for (var i = 0; i < 4; i++) box(g, G2, x + (i & 1 ? 42 : 2), y + (i > 1 ? 21 : 6), 2, 2); R.Font.draw(g, t, x + 24, y + 7, 1, { align: 'center', scale: 2 }); }
       paint(function (g) {
         var k, q, y0, x, i, j, cy = H * 0.5, u;
-        box(g, INK, 0, 0, 180, H);
+        if (SH) SH.page(g, 'pit'); else box(g, INK, 0, 0, 180, H);
         for (k = -1; k < 7; k++) {             // one room under the other, each in the colours it had. Their floors are as thin as paper
           y0 = cy + floorY(k) - eye; if (y0 - DEEP > H || y0 < -20 || k > 5 && k > 6) continue; q = FLOORS[clamp(k, 0, 5)];
-          if (k < 0 || k === 6) { box(g, WHITE, 0, k < 0 ? 0 : y0 - DEEP + 8, 180, k < 0 ? M.max(0, y0) : DEEP * 3); if (k === 6) continue; }
+          if (SH) { if (k < 0) { if (y0 > 0) { g.save(); g.beginPath(); g.rect(-12, -12, 204, y0 + 12); g.clip(); SH.page(g, 'day'); SH.strip(g, 'far', 40, y0 + 4); SH.strip(g, 'ruin', 0, y0 + 2); g.restore(); } } else if (k === 6) { g.save(); g.beginPath(); g.rect(-12, y0 - DEEP, 204, DEEP * 3); g.clip(); SH.page(g, 'noon'); g.restore(); continue; } else SH.strip(g, 'cellar' + k, 0, y0, k === 2 || k === 5 ? 1 : 0); }
+          else if (k < 0 || k === 6) { box(g, WHITE, 0, k < 0 ? 0 : y0 - DEEP + 8, 180, k < 0 ? M.max(0, y0) : DEEP * 3); if (k === 6) continue; }
           else { box(g, q[0], 0, y0 - DEEP, 180, DEEP); for (i = 0; i < 5; i++) { x = 8 + i * 38; box(g, q[1], x, y0 - DEEP + 30 + (k & 1 ? 0 : i % 2 * 24), k % 3 === 0 ? 10 : 20, k % 3 === 1 ? 36 : DEEP - 60); if (k % 3 !== 1) box(g, q[0], x + 3, y0 - DEEP + 40, 3, DEEP - 76); } box(g, q[2], 0, y0 - DEEP + 20, 180, 2); }
           u = broke[k + 1];
-          if (u === undefined) box(g, k < 0 ? INK : q[2], 0, y0, 180, 8); else { j = 26 + M.min(20, u * 90); box(g, k < 0 ? INK : q[2], 0, y0, 90 - j, 8); box(g, k < 0 ? INK : q[2], 90 + j, y0, 90 - j, 8); for (i = 0; i < 12; i++) box(g, i % 3 ? q[2] : INK, 90 + (noise(i + k * 5) - 0.5) * (50 + u * 260), y0 + (noise(i + 9) - 0.6) * 150 * u + 320 * u * u, 4 + noise(i) * 10, 4 + noise(i + 3) * 7); }
+          if (SH) { j = u === undefined ? 0 : 27 + M.min(22, u * 90); for (i = -12; i < 192; i += 3) { x = M.abs(i - 88.5) - j - noise(i + k * 7) * 7; if (j && x < 0) continue; box(g, INK, i, y0 - 1, 3, 11); box(g, noise(i + k) > 0.25 ? PAPER : G2, i, y0 - 1, 3, 2.5); if (j && x < 5) box(g, G3, i, y0 + 2, 3, 6); }
+            if (j) for (i = 0; i < 15; i++) SH.chunk(g, i, 90 + (noise(i + k * 5) - 0.5) * (50 + u * 260), y0 + (noise(i + 9) - 0.6) * 170 * u + 320 * u * u, i % 5 === 0); }
+          else if (u === undefined) box(g, k < 0 ? INK : q[2], 0, y0, 180, 8); else { j = 26 + M.min(20, u * 90); box(g, k < 0 ? INK : q[2], 0, y0, 90 - j, 8); box(g, k < 0 ? INK : q[2], 90 + j, y0, 90 - j, 8); for (i = 0; i < 12; i++) box(g, i % 3 ? q[2] : INK, 90 + (noise(i + k * 5) - 0.5) * (50 + u * 260), y0 + (noise(i + 9) - 0.6) * 150 * u + 320 * u * u, 4 + noise(i) * 10, 4 + noise(i + 3) * 7); }
         }
         for (k = 0; k < 6; k++) { y0 = cy + floorY(k) - eye; if (y0 > 40 && y0 - DEEP < H) plate(g, 'B' + (k + 1), k & 1 ? 128 : 6, y0 - 92, broke[k + 1] === undefined ? 0 : broke[k + 1]); }      // which floor this is, stencilled on its wall
+        if (SH) { SH.tile(g, 'rain', 0, eye * 0.9); if (broke[fl] !== undefined && broke[fl] < 0.11 && fl) SH.spark(g, 90, cy + y - eye - 14, 108, fl); }
         k = cy + y - eye; bar(g, WHITE, 90 - 16, k - 200 * light, 90 - 16, k - 20, 1.5); bar(g, WHITE, 90 + 18, k - 160 * light, 90 + 18, k - 30, 1); bar(g, RED, 90, k - 240 * light, 90, k - 30, 2);
         cut(g, P, 90, k, z, null, INK, turn, d > 0); cut(g, V, 90 - d * 4, k + (vy + 20) * z * 0.66, z, null, INK, 0, d < 0); fx(g);
       });
@@ -245,18 +263,18 @@
         K.play(V, i % 2 ? 'flurry' : 'ride');
         yield* run(fall, function (u, dt) { y = y0 + DEEP * (u * 0.5 + u * u * 0.5); light = u; eye += (y - 10 - eye) * M.min(1, dt * 12); for (var k = 0; k < broke.length; k++) broke[k] += dt; vy = m % 2 ? -46 : -40; turn = m % 2 ? M.sin(u * 12) * 0.12 : 0; if (m % 2 && M.floor(u * 5) !== n) { n = M.floor(u * 5); sfx('hit', 1 + n * 0.08, 0.9); pop(90 + (n & 1 ? 9 : -9), H * 0.5 + y - eye - 30, 26, RED); sh = 3; spill(90, H * 0.5 + y - eye - 24, 4, RED, -PI / 2, 120, 200); } });
         if (i > 4 && (yield* brace(c))) { turn = 0; K.pose(P, 'crouchland', 1); yield* ring(90, H * 0.5 + y - eye); yield* back('top', s, 0, 1); return; }
-        fl++; broke[i + 1] = 0; light = 0; K.play(P, 'slam', 0.2, 1, 2); K.play(V, 'land', 0.12); sh = 9 + i; sfx('land', 0.75 - i * 0.05, 1); sfx(['clank', 'glass_storm', 'land', 'bell', 'glass_storm', 'final_blow'][i], 0.7, 1); K.hold((s ? 0.02 : 0.07) + (i === 5 ? 0.14 : 0)); pop(90, H * 0.5 + y - eye, 80, 23, 0); spill(90, H * 0.5 + y - eye, 16, FLOORS[i][2], -PI / 2, 240, 420); yield* run(0.05); K.play(P, 'undone');
+        fl++; broke[i + 1] = 0; light = 0; K.play(P, 'slam', 0.2, 1, 2); K.play(V, 'land', 0.12); sh = 9 + i; sfx('land', 0.75 - i * 0.05, 1); sfx(['clank', 'glass_storm', 'land', 'bell', 'glass_storm', 'final_blow'][i], 0.7, 1); K.hold((s ? 0.02 : 0.07) + (i === 5 ? 0.14 : 0)); pop(90, H * 0.5 + y - eye, SH ? 34 : 80, SH ? RED : 23, 0); spill(90, H * 0.5 + y - eye, 16, FLOORS[i][2], -PI / 2, 240, 420); yield* run(0.05); K.play(P, 'undone');
       }
       // Under the sixth there is no seventh. It is white, and you fall into it from above
       sfx('hunt_silence', 1, 1); K.play(P, 'float'); K.play(V, 'stand'); fl = 0; y0 = y;
-      paint(function (g) { box(g, WHITE, 0, 0, 180, H); sun(g, 90, H * 0.44, 30 + light * 26, INK); fig(g, P, 90, H * 0.44 + 30 * (1 - light), 1.4 - light * 1.12, light > 0.4 ? WHITE : null, light * 2.4, d > 0); });
+      paint(function (g) { if (SH) { SH.page(g, 'noon'); SH.tile(g, 'smoke', 0, light * 60); SH.sun(g, 90, H * 0.44, 34 + light * 26, 'ink'); } else { box(g, WHITE, 0, 0, 180, H); sun(g, 90, H * 0.44, 30 + light * 26, INK); } fig(g, P, 90, H * 0.44 + 30 * (1 - light), 1.4 - light * 1.12, light > 0.4 ? WHITE : null, light * 2.4, d > 0); });
       light = 0; yield* run(s ? 0.4 : 0.8, function (u) { light = u; });
       // and what is under it is where you came from: the same ground, from high above it, and in it the hole you went in by
       if (st.marks) {
         K.play(P, 'undone'); K.play(V, 'ride'); light = 0; sfx('whoosh_s', 0.5, 1);
         paint(function (g) {
-          var i, k, gy = mix(H * 1.15, H * 0.72, light * light), x; box(g, WHITE, 0, 0, 180, H); for (i = 0; i < 16; i++) { x = ((noise(i) * H * 1.5 - light * (500 + noise(i + 5) * 500)) % (H * 1.5) + H * 1.5) % (H * 1.5) - 40; box(g, i % 3 ? G3 : INK, noise(i + 20) * 200 - 40, x, 30 + noise(i + 9) * 50, i % 3 ? 5 : 2); }
-          box(g, INK, 0, gy, 180, H); box(g, RED, 0, gy, 180, 2); for (i = 0; i < 6; i++) { k = 25 + noise(i + 3) * 9; box(g, i & 1 ? G1 : DARK, 90 - k, gy - 1 + i * 26, k * 2, 27); box(g, PAPER, 90 - k, gy + 24 + i * 26, 9, 3); box(g, PAPER, 81 + k, gy + 24 + i * 26, 9, 3); plate(g, 'B' + (i + 1), 8, gy + 10 + i * 40, 0); }
+          var i, k, gy = mix(H * 1.15, H * 0.72, light * light), x; if (SH) { SH.page(g, 'high'); SH.tile(g, 'smoke', 70, light * 330); SH.tile(g, 'rain', 0, light * 1500); SH.strip(g, 'far', 100, gy + 4); SH.strip(g, 'ruin', 90, gy + 2); } else box(g, WHITE, 0, 0, 180, H); if (!SH) for (i = 0; i < 16; i++) { x = ((noise(i) * H * 1.5 - light * (500 + noise(i + 5) * 500)) % (H * 1.5) + H * 1.5) % (H * 1.5) - 40; box(g, i % 3 ? G3 : INK, noise(i + 20) * 200 - 40, x, 30 + noise(i + 9) * 50, i % 3 ? 5 : 2); }
+          box(g, INK, 0, gy, 180, H); box(g, RED, 0, gy, 180, 2); for (i = 0; i < 6; i++) { k = 25 + noise(i + 3) * 9; if (SH) { SH.chunk(g, i + 5, 90 - k, gy + 6 + i * 26); SH.chunk(g, i + 4, 90 + k, gy + 14 + i * 26); } box(g, i & 1 ? G1 : DARK, 90 - k, gy - 1 + i * 26, k * 2, 27); box(g, PAPER, 90 - k, gy + 24 + i * 26, 9, 3); box(g, PAPER, 81 + k, gy + 24 + i * 26, 9, 3); plate(g, 'B' + (i + 1), 8, gy + 10 + i * 40, 0); }
           k = mix(H * 0.16, H * 0.46, light); bar(g, RED, 90, -10, 90, k - 20, 4); cut(g, P, 90, k, 1.3, null, INK, 0, d > 0); cut(g, V, 90 - d * 4, k - 34, 1.3, null, INK, 0, d < 0);
         });
         yield* run(s ? 0.4 : 0.75, function (u) { light = u; });
@@ -272,8 +290,9 @@
       function hz() { return H * 0.62; }
       paint(function (g) {
         var i, k, q, a, r, x, y, gy = hz(), SX = 90, SYY = gy - 74;
-        box(g, pal ? INK : WHITE, 0, 0, 180, H); disc(g, INK, SX, SYY, 50, H); if (dent) { disc(g, RED, SX, SYY, 50, H); disc(g, INK, SX, SYY, 47 - dent * 3, H); for (i = 0; i < 9; i++) { a = i * 0.7 + n; bar(g, WHITE, SX, SYY, SX + M.cos(a) * 44 * dent, SYY + M.sin(a) * 44 * dent, 1); } }
-        box(g, INK, 0, gy, 180, 1); for (i = 0; i < 9; i++) { a = (i - 4) * 46; bar(g, G3, 90 + a * 0.16, gy + 2, 90 + a * 1.9, H, 1); }      // the ground runs to where the sun hangs
+        if (SH) { SH.page(g, 'day'); SH.tile(g, 'smoke', clock * 14, 90); } else box(g, pal ? INK : WHITE, 0, 0, 180, H); disc(g, SH ? RED : INK, SX, SYY, 50, H); if (dent) { disc(g, SH ? WHITE : RED, SX, SYY, 50, H); disc(g, INK, SX, SYY, 47 - dent * 3, H); for (i = 0; i < 9; i++) { a = i * 0.7 + n; bar(g, WHITE, SX, SYY, SX + M.cos(a) * 44 * dent, SYY + M.sin(a) * 44 * dent, 1); } }
+        if (SH) { SH.strip(g, 'far', 130, gy + 3); SH.strip(g, 'ruin', 60, gy + 2); SH.strip(g, 'ground', 0, gy); }
+        else box(g, INK, 0, gy, 180, 1); for (i = 0; i < 9; i++) { a = (i - 4) * 46; bar(g, G3, 90 + a * 0.16, gy + 2, 90 + a * 1.9, H, 1); }      // the ground runs to where the sun hangs
         if (vz < pz) fig(g, V, vx, mix(gy + 2, H * 0.5 + 66, clamp((vz - 0.2) / 2.6, 0, 1)), vz, vz < 0.5 ? (dent ? WHITE : G1) : null, 0, vx > px);
         if (smear) for (i = 0; i < 9; i++) box(g, i % 4 === 1 ? DARK : RED, px - 30 + i * 7, py - 108 + noise(i) * 22, 2 + noise(i + 4) * 5, smear * (0.6 + noise(i + 9) * 0.6));
         if (pz > 0) cut(g, P, px, py + slide, pz, over ? INK : null, pz > 0.6 ? WHITE : G1, pt, d < 0);
@@ -298,8 +317,9 @@
       // the last time the glass does not hold
       z0 = pz; K.play(P, 'flung'); sfx('whoosh_f', 0.4, 1); vz = 0.3; yield* run(s ? 0.28 : 0.42, function (u) { var e = K.eIn(u); pz = mix(0.2, 3.4, e); px = 90; py = mix(gyy - 68, H * 0.5 + 76, e); pt = (1 - u) * 6; });
       if (yield* brace(c)) { yield* ring(90, H * 0.5); yield* back('top', s, 0, 1); return; }
-      crack(90, H * 0.45, 190); crack(50, H * 0.7, 130); sh = 18; sfx('final_blow', 0.5, 1); sfx('glass_storm', 0.5, 1); K.hold(0.3); yield* run(0.06); var SH = [], j; for (j = 0; j < 30; j++) SH.push([noise(j) * 180, noise(j + 40) * H, 14 + noise(j + 80) * 34, (noise(j + 5) - 0.5) * 160, -60 + noise(j + 6) * 120]);
-      paint(function (g) { box(g, INK, 0, 0, 180, H); for (var i = 0, q, k; i < SH.length; i++) { q = SH[i]; for (k = 0; k < q[2]; k += 1) box(g, i % 5 ? WHITE : RED, q[0] + q[3] * w + k * 0.3, q[1] + q[4] * w + 420 * w * w + k, (q[2] - k) * 0.8, 1); } });
+      crack(90, H * 0.45, 190); crack(50, H * 0.7, 130); sh = 18; sfx('final_blow', 0.5, 1); sfx('glass_storm', 0.5, 1); K.hold(0.3); yield* run(0.06); var Z7 = R.HuntSheets, GLASS = [], j; for (j = 0; j < 30; j++) GLASS.push([noise(j) * 180, noise(j + 40) * H, 14 + noise(j + 80) * 34, (noise(j + 5) - 0.5) * 160, -60 + noise(j + 6) * 120]);
+      paint(function (g) { if (Z7) { Z7.page(g, 'space'); Z7.burst(g, 90, H * 0.42 - w * 60, 0, 2); g.save(); g.beginPath(); g.rect(-12, -12, 204, H * 1.7 * w - 12); g.clip(); Z7.page(g, 'space'); g.restore(); }
+        else box(g, INK, 0, 0, 180, H); for (var i = 0, q, k, X, Y, c7, s7, l7; i < GLASS.length; i++) { q = GLASS[i]; if (Z7) { X = q[0] + q[3] * w; Y = q[1] + q[4] * w + 420 * w * w; k = i + w * (noise(i + 60) - 0.5) * 9; c7 = M.cos(k); s7 = M.sin(k); l7 = q[2]; plank(g, INK, [X + c7 * l7 * 1.15, Y + s7 * l7 * 1.15, X - s7 * l7 * 0.62, Y + c7 * l7 * 0.62, X - c7 * l7 * 0.7, Y - s7 * l7 * 0.7, X + s7 * l7 * 0.36, Y - c7 * l7 * 0.36]); plank(g, i % 5 ? WHITE : RED, [X + c7 * l7, Y + s7 * l7, X - s7 * l7 * 0.5, Y + c7 * l7 * 0.5, X - c7 * l7 * 0.6, Y - s7 * l7 * 0.6]); plank(g, i % 5 ? G3 : DARK, [X + c7 * l7, Y + s7 * l7, X - c7 * l7 * 0.6, Y - s7 * l7 * 0.6, X + s7 * l7 * 0.3, Y - c7 * l7 * 0.3]); continue; } for (k = 0; k < q[2]; k += 1) box(g, i % 5 ? WHITE : RED, q[0] + q[3] * w + k * 0.3, q[1] + q[4] * w + 420 * w * w + k, (q[2] - k) * 0.8, 1); } });
       yield* run(s ? 0.4 : 0.8, function (u) { w = u * (st.marks ? 0.72 : 0.9); }); sfx('hunt_silence', 1, 1); if (!st.marks) yield* run(s ? 0.08 : 0.5); yield* back('top', s);
     }
 
