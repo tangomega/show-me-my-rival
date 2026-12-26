@@ -28,11 +28,11 @@
 
   function* main() {
     var F = sc.F, S = sc.stage, D = sc.def, r, was, w, e, c;
-    music(D.music); sc.hud = false; sc.wide = 1; yield* safe(M.enter[D.id](S, sc)); sc.wide = 0; sc.hud = true;
+    if (R.HuntSound) { R.HuntSound.on(); R.HuntSound.hear(F, sc.o.i); } music(D.music); sc.hud = false; sc.wide = 1; yield* safe(M.enter[D.id](S, sc)); sc.wide = 0; sc.hud = true;
     if (!sc.o.again || !seen('card' + sc.o.i)) yield* card([D.name].concat(D.card));
     while (!F.over) {
       if (!F.now) N.seal(F, R.HuntGame.rng); R.HuntGame.keep(F);
-      sc.view = N.clone(F); sc.strip = strip(); sc.choice = null; sc.picking = true; yield function () { return sc.choice !== null; }; sc.picking = false; c = sc.choice;
+      sc.view = N.clone(F); if (R.HuntSound) R.HuntSound.hear(F, sc.o.i); sc.strip = strip(); sc.choice = null; sc.picking = true; yield function () { return sc.choice !== null; }; sc.picking = false; c = sc.choice;
       was = N.clone(F); r = c === 'run' ? N.run(F, R.HuntGame.rng) : N.resolve(F, c, R.HuntGame.rng); r.was = was; R.HuntGame.keep(F); if (sc.o.log) sc.o.log(r);
       e = r.ev; sc.strip = null; sc.line = null; sc.last = r; if (r.p) sc.view.p.hand[r.p]--; sc.view.r.hand[r.r]--; if (sc.view.hid && sc.view.hid.indexOf(r.r) >= 0 && N.seen(sc.view)[r.r] < 0) sc.view.hid.splice(sc.view.hid.indexOf(r.r), 1);
       if (F.over) music(null, 0.4); sc.wide = 1; w = F.both ? (e.indexOf('sword') >= 0 || e.indexOf('stab') >= 0 ? 6 : 2) : r.dmg || (e.indexOf('dull') >= 0 ? 2 : 6);
@@ -51,7 +51,7 @@
     }
     yield* finish(r);
   }
-  function hit(r) { var F = sc.F, v = N.clone(F); if (F.t === 0 && !F.over) { v.p.hand = sc.view.p.hand; v.r.hand = sc.view.r.hand; v.hid = sc.view.hid; v.t = sc.view.t; } sc.view = v; sc.line = told(r, F); sc.lineC = r.won === 'r' ? 18 : 0; M.buzz(r.won === 'r' ? [30 + Math.min(60, r.w * 8)] : [12]); }
+  function hit(r) { var F = sc.F, v = N.clone(F); if (R.HuntSound) R.HuntSound.hear(F, sc.o.i, r); if (F.t === 0 && !F.over) { v.p.hand = sc.view.p.hand; v.r.hand = sc.view.r.hand; v.hid = sc.view.hid; v.t = sc.view.t; } sc.view = v; sc.line = told(r, F); sc.lineC = r.won === 'r' ? 18 : 0; M.buzz(r.won === 'r' ? [30 + Math.min(60, r.w * 8)] : [12]); }
   // Caught: one of his beatings. Whole the first time, afterwards its last part.
   function* film() {
     var HS = R.HuntShow, l = sc.def.film, n = l[(sc.o.again || 0) % Math.max(1, l.length)]; if (!l.length || !HS || !HS.ready()) return;
