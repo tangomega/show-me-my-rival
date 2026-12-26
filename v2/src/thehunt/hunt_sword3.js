@@ -20,7 +20,29 @@
   T.shrug = function* (c, A, L, S, x, y) {
     var k = S.kit, f = A.x <= L.x ? 1 : -1, id = choose(S, Object.keys(SHR));      // f: 1, you are on his left
     c.fire(); k.halt(L); k.halt(A); A.trail = 0; L.y = 0; L.airborne = false; if (A.y < 0) { k.lift(A, 0, 0.1, k.eIn); A.land = ''; } S.st.top = 'p'; L.flip = f > 0; T.knock(S, x, y); k.hold(0.12); press(S);
+    var r = R.Scenes.hfight && R.Scenes.hfight.last, n = r && r.back > 0 ? r.back : 0; if (n) yield* STOP[choose(S, Object.keys(STOP))](S, k, A, L, f, n);
     yield* SHR[id](S, k, A, L, f, x, y);
+  };
+  // The blow has STOPPED him (res.back > 0): his next one was already up, and it comes to nothing; n red marks, the steps he had wound up, fall off it (H.marks, hunt_hands4.js).
+  // His step breaks off, he goes back a little, and he is angrier for it. Then comes one of the ten answers. No pain
+  function drop(S, k, V, f, n, x, y) { V.flip = f > 0; k.halt(V); mark(S, 1.05, function (g, X, Y, u, t) { R.HuntHands.marks(g, X, Y, n, x, y, f, t); }); k.sfx('guard_break', 1.3, 0.8); k.shake(3); }
+  function rage(k) { k.sfx('hunt_breath', 0.6, 1, { near: 3 }); k.sfx('stone', 0.6, 0.8); }
+  var STOP = {
+    // the blade is over his shoulder; it goes past everything into the ground, and he has to tear it out again
+    'stop:blade': function* (S, k, P, V, f, n) {
+      k.pose(V, 'overback', 1); drop(S, k, V, f, n, V.x + f * 8, -66); eye(S, 1.5, V.x - f * 10, 14); yield 0.1; k.play(V, 'land', 0.1, 0, 1); k.go(V, V.x + f * 12, 0.12, k.eOut); k.sfx('whoosh_s', 0.7, 0.9); yield 0.1; broken(S, V.x - f * 26, 26, 16); star(S, V.x - f * 26, -3, 20); k.shake(5); k.sfx('clang', 0.5, 1); k.sfx('land', 0.6, 1); back(S, k, P, f, 14, 0.2); yield 0.22;
+      k.play(V, 'sinking', 0.16, 0, 1); k.shake(2); yield 0.1; k.play(V, 'rise', 0.14, 2, 3); rage(k); broken(S, V.x - f * 26, 18, 24); k.sfx('draw', 0.6, 1); k.go(V, V.x - f * 10, 0.14, k.eOut); yield 0.16;
+    },
+    // his foot was in the air. It goes back down behind him, and the other after it
+    'stop:step': function* (S, k, P, V, f, n) {
+      var i; k.pose(V, 'knee', 0); drop(S, k, V, f, n, V.x - f * 14, -50); eye(S, 1.5, V.x, 14); yield 0.09; for (i = 0; i < 2; i++) { k.play(V, 'stagger', 0.13, i, i + 1); k.go(V, V.x + f * 12, 0.12, k.eOut); yield 0.12; step(S, V, 1); k.puff(V.x + f * 8, f * 60, true); broken(S, V.x + f * 8, 14, 9); } back(S, k, P, f, 10, 0.16);
+      k.play(V, 'crouchland', 0.12, 3, 4); rage(k); yield 0.18; k.play(V, 'sprint'); k.go(V, V.x - f * 20, 0.14, k.eIn); V.trail = 0.2; k.sfx('dash', 0.6, 1); yield 0.14; step(S, V, 1);
+    },
+    // your blow sits on his arm, and the arm takes him round with it. He finishes the turn, since he is turning
+    'stop:round': function* (S, k, P, V, f, n) {
+      k.pose(V, 'tell_S', 2); drop(S, k, V, f, n, V.x + f * 4, -68); eye(S, 1.5, V.x, 14); yield 0.09; k.play(V, 'turnaway', 0.1, 0, 3); V.flip = f < 0; k.go(V, V.x + f * 16, 0.18, k.eOut); V.skid = 0.18; k.sfx('whoosh_s', 0.6, 1); back(S, k, P, f, 18, 0.2); yield 0.2; k.sfx('hunt_silence', 1, 0.8); yield 0.1;
+      V.flip = f > 0; k.play(V, 'spin', 0.2); k.sfx('whoosh_s', 0.5, 1); rage(k); k.line(V.x - f * 6, -20, V.x - f * 62, -14, 3, 0.16, 23); yield 0.12; broken(S, V.x - f * 34, 22, 12); k.shake(4); step(S, V, 1); yield 0.1;
+    }
   };
   // The way back after it: he does not go back. You do. (Once; the next turn begins from there.)
   function press(S) {

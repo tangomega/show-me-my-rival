@@ -41,6 +41,7 @@
       k.ring(x, 0, 24 + 40 * v, 0.22, 0.36, WHITE, 4); k.scar(x - 14 - 8 * v, 28 + 16 * v, 1); k.puff(x - 10, -70 - 60 * v, true); k.puff(x + 10, 70 + 60 * v, true); k.hit.dust(x, 0, v); if (v > 0.6) k.hit.slabs(x, 1, v);
       k.shake(2 + 5 * v); k.kick(0, 3 + 5 * v); k.sfx('slam', 0.95 - 0.35 * v, 0.6 + 0.4 * v); if (v > 0.8) k.sfx('stone', 0.6, 0.8); if (v > 1) k.sfx('door_burst', 0.5, 0.7); M.buzz([20 + 30 * v | 0]);
     };
+    T.back = function (a, d, dist, sec) { k.halt(a); a.y = 0; a.airborne = false; a.turn = 0; k.play(a, 'skid', sec); a.flip = d < 0; k.go(a, a.x - d * dist, sec, k.eOut); a.skid = sec; };      // away from him, on your soles
     T.step = function (a, v) { k.puff(a.x, a.flip ? 40 : -40, false); k.shake(v || 1); k.sfx(a === V ? 'hunt_step' : 'step', a === V ? 1 : 1.2, a === V ? 0.7 : 0.5); };
     T.dash = function (a, x, t, clip) { k.play(a, clip || 'dash'); a.flip = x < a.x; a.trail = t + 0.05; k.go(a, x, t, k.eIn); k.puff(a.x, a.flip ? 60 : -60, true); k.sfx('dash', a === V ? 0.7 : 1.2, 0.8); };
     // run fn(u, dt) for sec seconds of the world
@@ -59,16 +60,18 @@
       // It lands: he goes back a step, or on one knee, and you stand. And then he shows you what it was worth (hunt_hands3.js, H.shrug), and is nearer than before
       c.fire(); T.tap(V, d, 1, y); k.halt(V); if (V.y < 0) { k.lift(V, 0, 0.12, k.eIn); k.puff(V.x, 40, true); } V.flip = d > 0; k.halt(P); P.turn = 0; P.flip = d < 0;
       if (P.y < 0) { k.hop(P, V.x - d * 34, 8, 0.2); P.land = 'land'; } else { k.go(P, V.x - d * 32, 0.16, k.eOut); k.play(P, 'land', 0.16, 0, 1); }
+      n = R.Scenes.hfight.last; n = n && n.back > 0 ? n.back : 0; if (n) { H.lose(S, n, V.x - d * 6, -56, d); yield* H.next(H.stop).fn(T, S, d, k, P, V); T.top(V); return; }
       n = H.next(H.shrug); k.play(V, n.knee ? 'crouchland' : 'stagger', 0.24, n.knee ? 1 : 0, n.knee ? 3 : 2); k.go(V, V.x + d * (n.knee ? 6 : 14), 0.22, k.eOut); T.step(V, n.knee ? 3 : 2); yield 0.24; T.still(P); P.y = 0; k.play(P, 'stand', 0.1); T.still(V); V.y = 0; H.shid = n.id;
       yield* n.fn(T, S, d, k, P, V); T.top(V);
     };
     // what a blow looks like from nearer than you want to be: one drawing without a blade in it (hunt_hands3.js, H.plate) for a tenth of a second
-    T.big = function* (kind, d) { var st = S.st, w = function (g, h) { return H.plate(g, h, kind, d); }; st.wild = w; k.hold(0.12); try { yield 0.02; } finally { if (st.wild === w) st.wild = null; } };
+    T.big = function* (kind, d) { var u = H.plates = H.plates || {}; u[kind] = (u[kind] || 0) + 1; if (u[kind] % 3 !== 1) { k.hold(0.1); k.punch(0.12); yield 0.02; return; } var st = S.st, w = function (g, h) { return H.plate(g, h, kind, d); }; st.wild = w; k.hold(0.12); try { yield 0.02; } finally { if (st.wild === w) st.wild = null; } };
     return T;
   }
 
-  // the one that has not been seen for the longest time; at first by chance
-  H.next = function (l) { var i, b = null; for (i = 0; i < l.length; i++) { if (l[i].at === undefined) l[i].at = -1 - Math.random(); if (!b || l[i].at < b.at) b = l[i]; } if (H.want) for (i = 0; i < l.length; i++) if (l[i].id === H.want) b = l[i]; b.at = H.nn = (H.nn || 0) + 1; return b; };
+  // The one that has been on the screen least in this hunt, over falls and reloads too (R.HuntGame's counter); between equals by chance. H.want: this one, for looking at it
+  H.next = function (l) { var a = l.slice(), k = [], i, j, t, id; for (i = a.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } for (i = 0; i < a.length; i++) { if (H.want === a[i].id) return a[i]; k.push('h:' + a[i].id); } id = R.HuntGame.film(k); return a[k.indexOf(id)]; };
+  function films() { var s = R.HuntGame && R.HuntGame.state(); return s ? s.films || (s.films = {}) : {}; }
 
   // one phrase: both hands empty, the turned bodies, and everything given back whatever happens
   function* play(S, c, fn, a) {
@@ -82,7 +85,7 @@
   function fallen(S) { var k = S.kit, P = S.P; S.stay = true; S.over = 'r'; S.held = false; plain(P); k.halt(P); P.y = 0; P.airborne = false; P.land = ''; if (P.clip !== 'slam') k.play(P, 'slam', 0.12, 3, 4); P.down = true; }
   H.add = function (cell, id, who, flags, fn) {
     R.Classic.add('h_hands', cell, id, who, flags, function* (c, A, L, d, S) {
-      c.W = A; c.L = L; c.d = d;                  // from the same card on both sides the stage does not know who is hit
+      var f = films(), q = 'h:' + cell + ':' + id; f[q] = (f[q] || 0) + 1; c.W = A; c.L = L; c.d = d;                  // from the same card on both sides the stage does not know who is hit
       yield* play(S, c, function* (T) { if (S.down) { yield* ground(c, S, T); return; } yield* fn(c, A, L, d, S, T); });
       var F = R.Scenes.hfight && R.Scenes.hfight.F; if (F && F.over && c.won === 'r') fallen(S);
     });
@@ -91,21 +94,23 @@
   // ---------------------------------------------------------------- the ground: he on his back, his head to the right, you across him
   // your empty hands (S.empty) hold only while this stage is drawn: no other place, and no film, inherits them
   function lend(S) { if (S.lent) return; S.lent = true; var draw = S.draw; S.draw = function () { var was = R.Art.bareYou7, q = R.Art.hit7 && R.Art.hit7._q; R.Art.bareYou7 = !!S.empty; S.P.rim = S.V.rim = S.set.name === 'h_hands'; if (q && S.empty) { q.want = null; q.on = false; } try { return draw.apply(S, arguments); } finally { R.Art.bareYou7 = was; } }; }
-  var place0 = M.place; M.place = function (S) { var r = place0.apply(this, arguments); plain(S.P); plain(S.V); S.stay = false; S.hk = S.hx = undefined; SET.near = 84; SET.far = 100; S.st.wild = null; S.st.each = null; S.st.front = null; S.empty = S.set.name === 'h_hands'; lend(S); if (/^k8b?$/.test(S.V.who)) R.Hands7.bare(S.st, S.empty); return r; };      // nobody in this stage holds a sword; in the others both do
+  var place0 = M.place; M.place = function (S) { var r = place0.apply(this, arguments); plain(S.P); plain(S.V); S.stay = S.lay = S.up = false; S.hk = S.hx = undefined; SET.near = 84; SET.far = 100; S.st.wild = null; S.st.each = null; S.st.front = null; S.empty = S.set.name === 'h_hands'; lend(S); if (S.empty && !S.used) { S.used = {}; SET.moves.forEach(function (m) { var q = m.cell + ':' + m.id, n = films()['h:' + q]; if (n) S.used[q] = n; }); } if (/^k8b?$/.test(S.V.who)) R.Hands7.bare(S.st, S.empty); return r; };      // nobody in this stage holds a sword; in the others both do
   // The three holds, by the kind that threw him. S: you sit on him with a fist up. G: his arm, straight, and your foot in his ribs. F: you stand on his back and hold one of the six.
   // dx, dy: where you are from him; ex: how far you have slid when he is nearly out (drawings: hunt_hands3.js)
   var HOLD = { S: { v: 'm_astrideV', p: 'm_astride', dx: -7, dy: 0, flip: false, ex: -5, eye: 3 }, G: { v: 'm_barV', p: 'm_bar', dx: 26, dy: 0, flip: true, ex: 5, eye: 8 }, F: { v: 'm_standV', p: 'm_stand', dx: 14, dy: -20, flip: true, ex: 5, eye: 2 } };
+  // two ways for you to sit in each of them (hunt_hands3.js, hunt_hands4.js)
+  var SEAT = { S: [{ id: 'fist', p: 'm_astride' }, { id: 'choke', p: 'm_choke' }], G: [{ id: 'bar', p: 'm_bar' }, { id: 'row', p: 'm_row' }], F: [{ id: 'hilt', p: 'm_stand' }, { id: 'neck', p: 'm_heel' }] };
   function lie(S, sec, kind) {
-    var k = S.kit, P = S.P, V = S.V, h; S.hk = kind || S.hk || 'S'; h = HOLD[S.hk]; plain(P); plain(V); k.halt(P); k.halt(V); V.y = 0; P.airborne = V.airborne = false; P.hidden = V.hidden = false; P.white = V.white = 0; V.getup = P.getup = false; V.flip = true; P.flip = h.flip; S.hx = V.x = V.px = Math.max(S.mid - 60, Math.min(S.mid + 60, V.x)); P.x = P.px = V.x + h.dx; P.y = h.dy;
-    k.play(V, h.v, sec || 0.6, 0, 1); k.play(P, h.p, sec || 0.6, 0, 1); V.down = P.down = true; S.st.top = 'p'; S.held = true; S.busy = true; S.gt = 0.8; S.gn = 0; S.gu = false; S.slip = 0; var c = k.cam; c.zf = 2; c.hold = V.x + h.eye; c.fast = 7; P.free = V.free = true;
+    var k = S.kit, P = S.P, V = S.V, h; S.hk = kind || S.hk || 'S'; h = HOLD[S.hk]; if (kind && sec || !S.seat || S.seatk !== S.hk) { S.seat = H.next(SEAT[S.hk]).p; S.seatk = S.hk; } plain(P); plain(V); k.halt(P); k.halt(V); V.y = 0; P.airborne = V.airborne = false; P.hidden = V.hidden = false; P.white = V.white = 0; V.getup = P.getup = false; V.flip = true; P.flip = h.flip; S.hx = V.x = V.px = Math.max(S.mid - 60, Math.min(S.mid + 60, V.x)); P.x = P.px = V.x + h.dx; P.y = h.dy;
+    k.play(V, h.v, sec || 0.6, 0, 1); k.play(P, S.seat, sec || 0.6, 0, 1); V.down = P.down = true; S.st.top = 'p'; S.held = true; S.busy = true; S.gt = 0.8; S.gn = 0; S.gu = false; S.slip = 0; var c = k.cam; c.zf = 2; c.hold = V.x + h.eye; c.fast = 7; P.free = V.free = true;
   }
   H.lie = lie;
   // while you choose: he bucks, and every time a little more of the hold is gone. After ten seconds you only just have him
   SET.ground = function (S, dt) {
-    var k = S.kit, P = S.P, V = S.V, h, u, n, a; if (!S.hk || S.hx === undefined || P.clip !== HOLD[S.hk].p) lie(S); h = HOLD[S.hk]; P.drift = V.drift = 0; S.empty = true; k.cam.zf = 2; k.cam.up = 0; S.slip = Math.min(1, S.slip + dt / 10); u = S.slip; if (S.gu) { V.x = V.px = S.hx + Math.round(Math.sin(S.gt * 44)) * (1 + u); if (S.hk === 'F') P.y = h.dy - 5 * Math.sin(Math.min(1, S.gt / 0.4) * PI) * (1 + u); }
+    var k = S.kit, P = S.P, V = S.V, h, u, n, a; if (!S.hk || S.hx === undefined || P.clip !== S.seat) lie(S); h = HOLD[S.hk]; P.drift = V.drift = 0; S.empty = true; k.cam.zf = 2; k.cam.up = 0; S.slip = Math.min(1, S.slip + dt / 10); u = S.slip; if (S.gu) { V.x = V.px = S.hx + Math.round(Math.sin(S.gt * 44)) * (1 + u); if (S.hk === 'F') P.y = h.dy - 5 * Math.sin(Math.min(1, S.gt / 0.4) * PI) * (1 + u); }
     if ((S.gt -= dt) > 0) return; S.gn++; a = u > 0.72 ? 2 : 0;
-    if (S.gu) { S.gu = false; V.x = V.px = S.hx; P.y = h.dy; k.play(V, h.v, 0.4, a, a + 1); k.play(P, h.p, 0.4, a, a + 1); k.go(P, S.hx + h.dx + h.ex * u, 0.12); S.gt = (0.85 + (S.gn * 7 % 5) * 0.12) * (1 - 0.62 * u); k.puff(V.x - 14, -40, false); k.puff(V.x + 14, 40, false); k.shake(1.2 + u); k.sfx('land', 0.9, 0.5); return; }
-    n = u > 0.4 ? 4 : 2; S.gu = true; S.gt = 0.3 + 0.12 * u; k.play(V, h.v, 0.32, n, n + 1); k.play(P, h.p, 0.32, n, n + 1); k.go(P, S.hx + h.dx + h.ex * (u + 0.5), 0.1); k.shake(1 + 1.6 * u); k.sfx('stone', 1.4 - 0.5 * u, 0.4 + 0.3 * u); if (S.gn % 3 === 0 || u > 0.7) k.sfx('hunt_breath', 0.7 + 0.2 * u, 0.8, { left: 0.3 });
+    if (S.gu) { S.gu = false; V.x = V.px = S.hx; P.y = h.dy; k.play(V, h.v, 0.4, a, a + 1); k.play(P, S.seat, 0.4, a, a + 1); k.go(P, S.hx + h.dx + h.ex * u, 0.12); S.gt = (0.85 + (S.gn * 7 % 5) * 0.12) * (1 - 0.62 * u); k.puff(V.x - 14, -40, false); k.puff(V.x + 14, 40, false); k.shake(1.2 + u); k.sfx('land', 0.9, 0.5); return; }
+    n = u > 0.4 ? 4 : 2; S.gu = true; S.gt = 0.3 + 0.12 * u; k.play(V, h.v, 0.32, n, n + 1); k.play(P, S.seat, 0.32, n, n + 1); k.go(P, S.hx + h.dx + h.ex * (u + 0.5), 0.1); k.shake(1 + 1.6 * u); k.sfx('stone', 1.4 - 0.5 * u, 0.4 + 0.3 * u); if (S.gn % 3 === 0 || u > 0.7) k.sfx('hunt_breath', 0.7 + 0.2 * u, 0.8, { left: 0.3 });
   };
 
   // how the two come apart from the hold, for a phrase: you kneel over him
@@ -114,13 +119,14 @@
     // out of the arm bar, or off his back: he turns over under you, and you come down astride
     k.play(P, 'leap', 0.1, 1, 2); k.hop(P, V.x - 5, q === 'F' ? 22 : 26, 0.2); k.play(V, 'slam', 0.18, 2, 4); k.hop(V, V.x, 7, 0.18); T.cam(1.5, V.x); k.sfx('whoosh_f', 1.2, 0.6); yield 0.17; k.play(V, 'm_astrideV', 0.1, 0, 1); T.floor(V.x + 6, 0.4); P.flip = false; k.play(P, 'm_astride', 0.1, 0, 1); yield 0.05; T.still(P); T.still(V); P.y = V.y = 0;
   }
-  var G = [], gn = 0; H.G = G;
-  function gadd(cell, id, who, fn) { G.push({ cell: cell, id: id, who: who, fn: fn, used: -1 }); }
+  var G = []; H.G = G;
+  function gadd(cell, id, who, fn) { G.push({ cell: cell, id: id, who: who, fn: fn }); }
   H.gadd = gadd;
   function* ground(c, S, T) {
+    S.held = false; S.lay = true;      // from here on the phrase moves them: SET.ground would put both back into the hold in every picture
     var k = S.kit, P = S.P, V = S.V, side = c.won, l = R.Scenes.hfight.last || {}, kind = side === 'p' ? l.p : l.r, same = l.p === l.r, L = G.filter(function (g) { return g.cell === kind && g.who === side; }), m = null, i;
-    for (i = 0; i < L.length; i++) if (!m || L[i].used < m.used) m = L[i]; if (H.force) for (i = 0; i < G.length; i++) if (G[i].id === H.force) m = G[i];
-    m.used = ++gn; H.gid = m.id; yield* over(S, T); S.stay = true; T.cam(1.5, V.x + 2); k.play(V, 'm_astrideV', 0.5, 0, 1); k.play(P, 'm_astride', 0.2, 0, 1);
+    if (H.force) for (i = 0; i < G.length; i++) if (G[i].id === H.force) m = G[i]; m = m || H.next(L);
+    H.gid = m.id; yield* over(S, T); S.stay = true; T.cam(1.5, V.x + 2); k.play(V, 'm_astrideV', 0.5, 0, 1); k.play(P, 'm_astride', 0.2, 0, 1);
     if (same) {                                  // the same from both: they meet over his chest first
       k.play(P, kind === 'S' ? 'axe' : kind === 'G' ? 'catch' : 'land', 0.2, 0, 1); P.x = V.x - 12; k.play(V, 'm_astrideV', 0.16, 2, 3); yield 0.15; k.ring(V.x - 2, -20, 26, 1, 0.2, WHITE, 3); k.spark(V.x - 2, -20, 12, -PI / 2, 5, 220, 23, 21); k.hold(0.07); k.shake(3); k.sfx(kind === 'G' ? 'clash_g' : 'hit', 0.8, 0.9); k.play(P, 'hit', 0.2, 0, 1); k.go(P, P.x - 6, 0.14); yield 0.16;
     }
@@ -163,7 +169,7 @@
     T.cam(1.2, V.x - 24); T.hurt(c, 'launch', 64, 40, -1); T.floor(V.x, 0.5); yield 0.34;
   });
   gadd('S', 'feet', 'r', function* (c, S, T, k, P, V) {                         // his two feet, and you are over him; and when you come down there is a fist
-    k.play(V, 'w2_kick', 0.1, 0, 0); k.sfx('whoosh_s', 0.6, 1); yield 0.09; k.pose(V, 'w2_kick', 1); T.tap(P, 1, 0.9, 14); T.cam(1.0, V.x); P.tv = 15; k.play(P, 'star'); k.lift(P, -92, 0.34); k.go(P, V.x + 10, 0.6, k.eLin); P.trail = 0.6; yield 0.38; k.play(V, 'm_astrideV', 0.5, 0, 1); k.lift(P, -26, 0.24, k.eIn); T.cam(1.5, V.x); yield 0.16; k.play(V, 'uppercut', 0.16, 0, 2);  V.flip = false; yield 0.08;
+    k.play(V, 'w2_kick', 0.1, 0, 0); k.sfx('whoosh_s', 0.6, 1); yield 0.09; k.pose(V, 'w2_kick', 1); T.tap(P, 1, 0.9, 14); T.cam(1.0, V.x); P.tv = 15; k.play(P, 'star'); k.lift(P, -92, 0.34); k.go(P, V.x + 10, 0.6, k.eLin); P.trail = 0.6; yield 0.38; k.play(V, 'm_astrideV', 0.5, 0, 1); k.lift(P, -26, 0.24, k.eIn); yield 0.16; k.play(V, 'uppercut', 0.16, 0, 2);  V.flip = false; yield 0.08;
     P.tv = 0; T.hurt(c, 'launch', 70, 34, 1); k.play(V, 'uppercut', 0.3, 2, 3); yield 0.36; S.up = true;
   });
   gadd('G', 'roll', 'r', function* (c, S, T, k, P, V) {                         // arms round you, and over; and now you are under him
@@ -177,7 +183,7 @@
     yield* T.over(0.22, function (u) { var a = PI * (1 - u); P.x = P.px = V.x + 8 + Math.cos(a) * 30; P.y = -10 - Math.sin(a) * 34; P.turn = PI * u; }); P.turn = 0; P.y = 0; T.hurt(c, 'slam', 30, 0, 1); k.play(P, 'slam', 0.4, 1, 4); T.floor(P.x, 1.1); yield 0.3;
   });
   gadd('F', 'dead', 'r', function* (c, S, T, k, P, V) {                         // he does not move any more. You look. That is what he wanted
-    k.play(V, 'slam', 0.1, 4, 4); S.kit.sfx('hunt_silence', 1, 1); yield 0.14; P.x = V.x - 6; k.play(P, 'land', 0.4, 0, 2); T.cam(2, V.x + 8, 4); yield 0.5; k.go(P, V.x + 2, 0.24, k.eIO); yield 0.26; k.play(V, 'm_astrideV', 0.06, 2, 3); k.play(P, 'caught', 0.1, 0, 1); k.hold(0.1); k.sfx('clash_g', 0.6, 1); k.shake(4); yield 0.13;
+    k.play(V, 'slam', 0.1, 4, 4); S.kit.sfx('hunt_silence', 1, 1); yield 0.14; P.x = V.x - 6; k.play(P, 'land', 0.4, 0, 2); T.cam(2, V.x + 8, 4); yield 0.32; k.go(P, V.x + 2, 0.24, k.eIO); yield 0.26; k.play(V, 'm_astrideV', 0.06, 2, 3); k.play(P, 'caught', 0.1, 0, 1); k.hold(0.1); k.sfx('clash_g', 0.6, 1); k.shake(4); yield 0.13;
     T.cam(1.4, V.x + 14); k.play(P, 'flung', 0.3); T.top(V); var x = P.x; k.sfx('whoosh_f', 0.6, 1); yield* T.over(0.15, function (u) { P.x = P.px = x + 34 * u; P.y = -20 * Math.sin(u * PI); P.turn = 2.4 * u; }); P.turn = 0; P.y = 0; P.flip = true; T.hurt(c, 'slam', 10, 0, 1); k.play(P, 'slam', 0.4, 1, 4); T.floor(P.x, 1); yield 0.3;
   });
   gadd('F', 'ankle', 'r', function* (c, S, T, k, P, V) {                        // you hit the ground. He is beside it, and has your foot
@@ -188,6 +194,7 @@
 
   // ---------------------------------------------------------------- down: your blow k has opened him. S up, and down again; G over your own back; F by the feet, round and round
   function* scene(S, fn) { S.stay = true; M.free(S); try { yield* play(S, null, fn); } finally { S.stay = false; } }
+  H.scene = scene;
   function ends(S) { var sc = S.st.cam; S.P.free = S.V.free = false; sc.zf = 0; sc.hold = null; }
   var DOWN = {
     S: function* (S, T, k, P, V, d) {
@@ -243,10 +250,11 @@
       k.play(P, 'leap', 0.1, 1, 2); T.top(P); k.lift(P, -20, 0.05); V.hurt = 0.2; k.hold(0.1); k.sfx('clang', 0.5, 0.9); k.shake(3); yield 0.06; out(V.x + 6, -36, -0.35, 1); T.cam(1.2, V.x); k.hop(P, V.x + 58, 26, 0.32); k.play(P, 'spin', 0.3); V.flip = false; k.play(V, 'stagger', 0.5, 0, 3); k.go(V, V.x - 14, 0.4, k.eOut); yield 0.34; P.y = 0; P.flip = true; k.play(P, 'crouchland', 0.4, 1, 3); yield 0.1;
     }
   ];
+  var PULLS = [{ id: 'pull0', n: 0 }, { id: 'pull1', n: 1 }, { id: 'pull2', n: 2 }];
   function* pull(S, sc, b, left) {
-    var on = !S.down && !S.held, blade = { t: -1, x: 0, y: 0, a: 0 }; H.pn = H.pn === undefined ? 0 : (H.pn + 1) % 3;
+    var on = !S.down && !S.held && !S.lay, blade = { t: -1, x: 0, y: 0, a: 0 }, pn; pn = H.next(PULLS).n;
     yield* scene(S, function* (T) {
-      var k = S.kit, P = S.P, V = S.V, st = S.st, pen = R.HuntEnd7.pen; S.held = false; if (on) { T.dash(P, V.x - 20, 0.2); yield 0.2; k.play(V, 'slam', 0.2, 1, 4); V.flip = true; }
+      var k = S.kit, P = S.P, V = S.V, st = S.st, pen = R.HuntEnd7.pen; S.held = S.lay = false; if (on) { T.dash(P, V.x - 20, 0.2); yield 0.2; k.play(V, 'slam', 0.2, 1, 4); V.flip = true; }
        P.flip = false;
       // the sword itself, thrown up out of him, over and over, and gone
       H.front = st.front = function (g, ox, fy) { var u = blade.t, i, c, s, x, y, Q = R.Pal.R7; if (u < 0 || u > 1.1) return; x = blade.x + blade.vx * u - ox; y = fy + blade.y - 250 * u + 120 * u * u; for (i = 0; i < 2; i++) { c = Math.cos(blade.a + u * 19) * 17; s = Math.sin(blade.a + u * 19) * 17; pen.bar(g, i ? Q.bone[5] : Q.night[0], x - c, y - s, x + c, y + s, i ? 2 : 4); pen.bar(g, i ? Q.cloth[4] : Q.night[0], x - c, y - s, x - c * 0.55, y - s * 0.55, i ? 2.5 : 4.5); pen.bar(g, i ? Q.bone[5] : Q.night[0], x - c * 0.5 - s * 0.2, y - s * 0.5 + c * 0.2, x - c * 0.5 + s * 0.2, y - s * 0.5 - c * 0.2, i ? 2 : 4); } };
@@ -254,7 +262,7 @@
       function out(x, y, a, big) {
         blade.t = 0; blade.x = x; blade.y = y; blade.vx = Math.sin(a) * 90; blade.a = a - PI / 2; sc.shed(); k.sfx('yank'); k.sfx('draw', 0.6); k.sfx('deathblow', 0.8, 0.9); M.buzz([40, 20, 60]); V.white = 50; V.hurt = 0.2; if (big) 0; k.hold(left ? 0.18 : 0.3); k.blood(x, y, 20, -PI / 2); k.blood(x, y, 12, -PI / 2 + a); k.line(x, y, x + Math.sin(a) * 90, y - 100, 5, 0.5, WHITE, 18); k.shake(7); k.ring(x, y, 44, 1, 0.26, WHITE, 4);
       }
-      yield* PULL[H.pn](S, T, k, P, V, out); yield left ? 0.16 : 0.7;
+      yield* PULL[pn](S, T, k, P, V, out); yield left ? 0.16 : 0.7;
       if (!left) return;  if (ev('hold')) return;
       if (V.clip !== 'stagger') { T.cam(1.2, (P.x + V.x) / 2); k.play(V, 'rise'); yield 0.42; } k.play(P, 'rise'); yield 0.1;
     });
@@ -265,16 +273,24 @@
 
   // ---------------------------------------------------------------- loose: he is up again. k: the kind he has landed
   M.loose = function* (S, sc, b) {
-    S.held = false; if (sc.F && sc.F.over) return;      // he has won from down there: nobody gets up any more
+    S.held = S.lay = false; if (sc.F && sc.F.over) return;      // he has won from down there: nobody gets up any more
     yield* scene(S, function* (T) {
-      var k = S.kit, P = S.P, V = S.V, x; if (S.up) { S.up = false; k.play(V, 'stand', 0.2); yield 0.12; return; }  V.flip = true; k.halt(V); V.y = 0; T.cam(Math.abs(P.x - V.x) > 50 ? 1.25 : 1.4, (P.x + V.x) / 2);
+      // Both at once: he gets up, and while he does it you come away from him to the side you started from. So nobody waits, and nobody walks back afterwards
+      var k = S.kit, P = S.P, V = S.V, x, t = 0, on = false; k.halt(V); V.y = 0; x = Math.max(S.mid - 72, Math.min(S.mid + 2, V.x - 64)); T.cam(1.25, x + 32);
+      T.hook = function (dt) {
+        t += dt; if (on || t < 0.1 || P.yt < P.yd) return; on = true; k.halt(P); P.y = 0; T.top(P); P.airborne = false;
+        if (P.x > V.x - 20) { k.play(P, 'flip', 0.4); P.trail = 0.3; k.hop(P, x, P.x > V.x + 20 ? 62 : 26, 0.4); k.sfx('whoosh_f', 1.2, 0.7); } else { k.play(P, 'crouchland', 0.2, 2, 3); if (Math.abs(P.x - x) > 6) { k.play(P, 'tumble', 0.3, 1, 4); k.go(P, x, 0.3, k.eOut); } }
+        P.flip = false; P.land = 'crouchland';
+      };
+      if (S.up) { S.up = false; V.flip = true; k.play(V, 'stand', 0.2); yield 0.16; k.sfx('hunt_breath', 0.9, 0.8, { left: 0.2 }); k.play(V, 'stalk'); k.go(V, Math.max(V.x - 6, x + 58), 0.34, k.eLin); T.step(V, 3); yield 0.36; return; } V.flip = true;
       if (b === 'S') {                            // off his shoulders, with a jerk of the legs
-        k.play(V, 'w2_kick', 0.16, 0, 1); yield 0.15;  k.sfx('whoosh_s', 0.6, 0.9); k.play(V, 'w2_kick', 0.24, 2, 3); k.hop(V, V.x - 16, 22, 0.24); yield 0.24; T.step(V, 4); T.floor(V.x, 0.4); k.play(V, 'crouchland', 0.1, 2, 3); yield 0.08; k.play(V, 'rise', 0.2, 2, 3); yield 0.16;
+        k.play(V, 'w2_kick', 0.14, 0, 1); yield 0.13; k.sfx('whoosh_s', 0.6, 0.9); k.play(V, 'w2_kick', 0.24, 2, 3); k.hop(V, V.x - 10, 22, 0.24); yield 0.24; V.y = 0; T.step(V, 4); T.floor(V.x, 0.4); k.play(V, 'rise', 0.2, 2, 3); yield 0.16;
       } else if (b === 'G') {                     // on his heels and the crown of his head; and from there upright, the wrong way
-         k.play(V, 'w2_bridge', 0.12, 3, 2); V.flip = false; k.sfx('stone', 0.8, 0.7); k.shake(3); yield 0.3; k.sfx('hunt_breath', 0.8, 0.7, { left: 0.3 }); k.play(V, 'w2_bridge', 0.3, 2, 2); k.pose(V, 'w2_bridge', 1); yield 0.1; k.pose(V, 'w2_bridge', 0); yield 0.1; k.play(V, 'turnaway', 0.16, 0, 1); yield 0.1; V.flip = true; k.play(V, 'stand', 0.1); T.step(V, 3); yield 0.1;
+        k.play(V, 'w2_bridge', 0.12, 3, 2); V.flip = false; k.sfx('stone', 0.8, 0.7); k.shake(3); yield 0.16; k.pose(V, 'w2_bridge', 1); yield 0.08; k.pose(V, 'w2_bridge', 0); yield 0.08; k.play(V, 'turnaway', 0.12, 0, 1); yield 0.1; V.flip = true; k.play(V, 'stand', 0.1); T.step(V, 3); yield 0.1;
       } else {                                    // like a board, from the heels, without a hand
-         k.play(V, 'stand'); x = V.x; k.sfx('hunt_silence', 1, 1); k.sfx('string', 0.5, 0.6); yield* T.over(0.42, function (u) { u = u * u * (3 - 2 * u); var a = PI / 2 * (1 - u); V.turn = a; V.x = V.px = x - 20 + 24 * Math.sin(a); V.y = 24 - 24 * Math.cos(a) - 15 * Math.sin(a); }); V.turn = 0; V.y = 0; T.step(V, 4); k.hold(0.05); k.play(V, 'crack', 0.6, 0, 2); yield 0.22;
+        k.play(V, 'stand'); x = V.x; k.sfx('hunt_silence', 1, 1); k.sfx('string', 0.5, 0.6); yield* T.over(0.36, function (u) { u = u * u * (3 - 2 * u); var a = PI / 2 * (1 - u); V.turn = a; V.x = V.px = x - 20 + 24 * Math.sin(a); V.y = 24 - 24 * Math.cos(a) - 15 * Math.sin(a); }); V.turn = 0; V.y = 0; T.step(V, 4); k.hold(0.05); k.play(V, 'crack', 0.4, 0, 2); yield 0.14;
       }
+      if (!on || P.mt < P.md) yield 0.1;
     });
     plain(S.P); plain(S.V); ends(S); yield* M.done(S);
   };
