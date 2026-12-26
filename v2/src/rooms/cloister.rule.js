@@ -23,6 +23,6 @@
     cards: function () { return [[['THE CLOISTER', 'A STRIKE SETS YOUR CANDLE AT THE LEFT END OF THE ROW, A FEINT AT THE RIGHT. HIS BETWEEN TWO OF YOURS BECOME YOURS.', 'A GUARD TURNS THE LAST CANDLE SET INTO YOURS.', 'WHEN SEVEN BURN, WHOEVER HAS MORE WINS.']]]; },
     fact: function (F, k) { var q = lay(F, 'p', k), g = many(q.row, 'p') - many(F.row, 'p'); return N.ends(F, 'p', k) ? ['ENDS IT', true] : g ? ['+' + g, g > 1] : ['NO GAIN', false]; },
     foot: function (F) { return 'YOURS ' + many(F.row, 'p') + ', HIS ' + many(F.row, 'r') + ', OF ' + LONG; },
-    told: function (r, F, head) { return head + '. ' + lost(r) + '. ' + (r.set.turned.length ? (r.won === 'p' ? 'YOU TURN ' : 'HE TURNS ') + r.set.turned.length : r.won === 'p' ? 'YOUR CANDLE BURNS' : 'HIS CANDLE BURNS'); }
+    told: function (r, F, head) { return head + '. ' + lost(r) + '. ' + (r.set.turned.length ? (r.won === 'p' ? 'YOU TURN ' : 'HE TURNS ') + r.set.turned.length : r.ev.indexOf('candle') < 0 ? 'NO CANDLE TURNS' : r.won === 'p' ? 'YOUR CANDLE BURNS' : 'HIS CANDLE BURNS'); }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
