@@ -4,6 +4,7 @@
 //   page: path of a night.html          default v2/night.html (build your own with build_night.js --out)
 //   from: {...}                         start state for R.NightGame.fresh (default the Nave of night one, no cards, no entrance)
 //   intro: true                         with entrance and cards
+//   room: 'bell'                        a room of src/rooms by itself, on the plain rule; hp: [20, 20] your health, his. With intro: true his entrance
 //   steps: [4, 3]                       your steps, his steps
 //   lab: true                           hands are refilled before every blow, so any script is legal
 //   blows: ['S>F his_id', 'G>S', ...]   your kind > his kind, then the id of a move (optional), then 'bet' (you bet) or 'hebets'
@@ -29,10 +30,10 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
     const R = RIVAL, E = R.Engine, K = window.K = { k: 0, last: 0, i: 0, log: [], au: [], done: 0, left: null };
     for (const f of ['sfx', 'music', 'place', 'sour', 'pummel', 'beat', 'heat', 'duck']) if (typeof R.Audio[f] === 'function') { const o = R.Audio[f]; R.Audio[f] = function (...a) { K.au.push([K.k, f, ...a.map(x => x === undefined ? null : x)]); return o.apply(this, a); }; }
     if (!J.intro) R.Save.data.seen = new Proxy({}, { get: () => true, set: () => true, has: () => true });
-    R.NightGame.fresh(Object.assign(J.intro ? {} : { again: true }, J.from || {})); if (J.title) { K.title = J.title; R.NightGame.title(); } else R.NightGame.step();
+    R.NightGame.fresh(Object.assign(J.intro ? {} : { again: true }, J.from || {})); if (J.room) R.NightGame.room(J.room, { intro: J.intro ? 'long' : 'none' }); else if (J.title) { K.title = J.title; R.NightGame.title(); } else R.NightGame.step();
     R.Night.heYields = (h => function (F, g) { return J.bets ? false : h(F, g); })(R.Night.heYields);
     if (J.scene) { K.left = (J.after || 6) * 60; E.go(J.scene[0], Object.assign({ done: () => {} }, J.scene[1])); }
-    K.only = () => { K.left = (J.after || 8) * 60; const sc = R.Scenes.nfight; K.log.push([K.k, 'only']); E.co(function* () { sc.hud = false; sc.hudOff = true; sc.picking = false; sc.strip = null; sc.more = []; if (J.say) sc.line = J.say; sc.lineC = J.sayC || 0; yield* R.NaveDeeds.after(sc.stage, J.only); }); };
+    K.only = () => { K.left = (J.after || 8) * 60; const sc = R.Scenes.nfight; K.log.push([K.k, 'only']); E.co(function* () { sc.hud = false; sc.hudOff = true; sc.picking = false; sc.strip = null; sc.more = []; if (J.say) sc.line = J.say; sc.lineC = J.sayC || 0; yield* (sc.stage.fort ? sc.stage.fort.after : R.NaveDeeds.after)(sc.stage, J.only); }); };
     window.stepTo = (n, cap) => {
       const fr = [], cv = document.getElementById('game');
       for (let i = 0; i < n && !K.done; i++) {
@@ -41,7 +42,7 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
         if (K.title && --K.title <= 0 && is('title')) { K.title = 0; S.title.press('go'); }
         if (J.only && K.only && is('nfight') && sc.picking) { K.only(); K.only = null; }
         if (is('nfight') && sc.F && !J.only) {
-          if (J.bets) sc.F.bets = true;
+          if (J.bets) sc.F.bets = true; if (J.hp && !K.set) { K.set = 1; sc.F.p.hp = J.hp[0]; sc.F.r.hp = J.hp[1]; sc.view = R.Night.clone(sc.F); }
           if (J.steps && !K.set) { K.set = 1; sc.F.p.steps = J.steps[0]; sc.F.r.steps = J.steps[1]; sc.F.p.max = J.steps[0]; sc.F.r.max = J.steps[1]; sc.stage.mid = R.NightSets.at(sc.F); R.NightSets.place(sc.stage, sc.stage.mid, 38); if (!J.intro) sc.view = R.Night.clone(sc.F); }
           if (sc.cardLines !== K.cl) { K.cl = sc.cardLines; K.ck = K.k; } if (!!sc.choosing !== K.cho) { K.cho = !!sc.choosing; K.chk = K.k; }
           if (sc.line !== K.ln) { K.ln = sc.line; K.lk = K.k; } if (sc.hudOff && sc.line && !sc.choosing && K.k - K.lk === (J.text || 1e9)) sc.taps++;

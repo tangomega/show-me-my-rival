@@ -38,7 +38,7 @@
     if (F.room === 'nave') ground(g, F, y + 1, sc);
     else {
       S.head(g, 'p', 9, y + 9); bar(g, 17, y + 3, 50, F.p.hp, F.p.max, sc.lag.p, WHITE, DUST); T(g, String(M.max(0, F.p.hp)), 70, y + 4, WHITE);
-      if (F.room === 'kiln') { S.stroke(g, 163, y, 17, 12, 0, 3, 2, false); S.head(g, 'r', 171, y + 10); bar(g, 113, y + 3, 50, F.r.hp, F.r.max, sc.lag.r, S.ASH, DUST, true); T(g, String(M.max(0, F.r.hp)), 110, y + 4, S.ASH, 'right'); }
+      if (F.room === 'kiln' || F.room === 'room') { S.stroke(g, 163, y, 17, 12, 0, 3, 2, false); S.head(g, 'r', 171, y + 10); bar(g, 113, y + 3, 50, F.r.hp, F.r.max, sc.lag.r, S.ASH, DUST, true); T(g, String(M.max(0, F.r.hp)), 110, y + 4, S.ASH, 'right'); }
       else { T(g, 'TO PULL OUT', 152, y + 4, BONE, 'right'); for (i = 0; i < 3; i++) { x = 157 + i * 7; D.rect(g, x + 1, y + 1, 1, 11, i < F.swords ? WHITE : DEEP); D.rect(g, x, y + 8, 3, 1, i < F.swords ? BONE : DEEP); D.rect(g, x + 1, y + 11, 1, 1, i < F.swords ? BONE : DEEP); } }
     }
     y += 18; T(g, 'HE HOLDS', 3, y + 3, GREY);
