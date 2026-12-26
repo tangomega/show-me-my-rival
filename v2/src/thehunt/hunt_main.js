@@ -7,7 +7,7 @@
   function save() { R.Save.data.hunt = S; R.Save.commit(); }
   G.state = function () { return S; };
   G.keep = function (F) { S.F = F; S.seen = F.seen; S.you = F.you; save(); };
-  G.start = function (i) { var o = {}, d = R.HuntStages[i].rule, k; for (k in d) o[k] = d[k]; o.stage = i + 1; o.habits = S.habits; o.you = S.you; o.seen = S.seen; o.trap = i > 1; return N.start(o, G.rng); };
+  G.start = function (i) { var o = {}, d = R.HuntStages[i].rule, k; for (k in d) o[k] = d[k]; o.stage = i + 1; o.habits = S.habits; o.you = S.you; o.seen = S.seen; o.trap = i > 3; return N.start(o, G.rng); };
   G.go = function (i, F) {
     S.i = i; if (!F) { S.F = null; F = G.start(i); }
     E.go('hfight', { i: i, F: F, again: S.again, log: function (r) { var l = S.log[i]; l.blows++; if (r.p) { S.thrown = S.thrown || {}; S.thrown[r.p] = (S.thrown[r.p] || 0) + 1; } if (r.run) l.runs++; l.cost += r.dmg; if (G.log) G.log(r); }, done: function (q) {

@@ -18,7 +18,7 @@ He carries swords in his back; pull them out and the stage is won. A white blow 
 | The dark | 2 | 14 | two of his blows are hidden; only the last kind that hit you is red |
 | The hunt turns | 6 in each other | none | red puts a sword in, for both; six swords in one body end it; a tie lands both |
 
-Bots, 200 to 1000 fights a line (random buttons / counts and throws the counter / plans one turn ahead, wins in 100): road 51, 66, 70; city 12, 54, 52; bare hands 30, 48, 49; dark 12, 39, 42; last stage 20, 40, 44 (exact play 82). Falling repeats the stage, not the hunt.
+Bots, 200 to 1000 fights a line (random buttons / counts and throws the counter / plans one turn ahead, wins in 100): road 51, 66, 70; city 12, 54, 52; bare hands 30, 48, 49; dark 12, 39, 42; last stage 20, 40, 44 (exact play 82). A habit of his that the screen names holds about three times in four. Falling repeats the stage, not the hunt.
 
 ## The look: soot and bone
 

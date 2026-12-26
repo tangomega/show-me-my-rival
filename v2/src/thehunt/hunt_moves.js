@@ -51,5 +51,6 @@
   M.end.S = function* (S) { var k = S.kit; k.cut(S.P, 'thrust', 0.1); yield 0.1; k.impact(1, 1, 10, 18); k.hold(0.3); sfx('final_blow', 0.6); k.play(S.V, 'death'); yield 2; };
   M.end.G = function* (S) { S.kit.play(S.P, 'bow', 0.6, 0, 2); sfx('sheathe', 0.7); yield 2; };
   M.end.F = function* (S) { S.kit.play(S.P, 'bow', 0.6, 0, 2); sfx('sheathe', 0.7); yield 1; S.kit.play(S.V, 'rise', 1); yield 1.4; };
-  M.lost = function* (S, sc, b) { if (R.HuntShow && R.HuntShow.ready()) yield* R.HuntShow.fall(sc, b, { bare: !!sc.def.bare }); else yield 1.5; };
+  var died = null;      // his last blow, by the kind that killed you, but never the same one twice running
+  M.lost = function* (S, sc, b) { if (b === died) b = { S: 'G', G: 'F', F: 'S' }[b]; died = b; if (R.HuntShow && R.HuntShow.ready()) yield* R.HuntShow.fall(sc, b, { bare: !!sc.def.bare }); else yield 1.5; };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

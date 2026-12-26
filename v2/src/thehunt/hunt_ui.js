@@ -122,7 +122,7 @@
     if (F.held) pic(g, o ? 'lie' : 'out', x, y, 1, o && c !== INK ? WHITE : RED);
     else if (o) pic(g, F.both ? 'into' : F.grip ? 'down' : 'out', x, y, 1, c === INK ? RED : WHITE);
     else if (F.both) { if (F.his.indexOf(k) < 0) { R.Soot.head(g, 'r', x + 6, y + 14); red(g, x + 9, y + 4, 14, 13, 5); R.Soot.sign(g, k, x + 11, y + 6, 9, WHITE); } }      // it gives him that kind in red
-    else if ((F.up || 0) > 0) { T(g, 'HIT', x + 13, y + 3, c, 'center'); T(g, String(w), x + 2, y + 12, RED); arrow(g, x + 8, y + 15, 9, c); T(g, '1', x + 20, y + 12, c); }      // his next hit takes that much now, and 1 after this
+    else if ((F.up || 0) > 0) { T(g, 'HIS', x + 7, y + 3, c, 'center'); T(g, 'HIT', x + 7, y + 12, c, 'center'); D.rect(g, x + 18, y + 3, 3, 9, RED); D.poly(g, [x + 15, y + 12, x + 24, y + 12, x + 19.5, y + 18], RED); }      // his hit goes down again
     else if (F.hp < F.max + 4) { T(g, 'LIFE', x + 13, y + 3, c, 'center'); T(g, '+1', x + 13, y + 12, c, 'center'); }
   }
   function row(g, F, q, x, y, ink, card) {
@@ -134,15 +134,15 @@
     }
   }
   U.hand = function (g, sc) {
-    var D = R.D, S = R.Soot, L = U.layout(), F = sc.view, bs = rects(L, F), i, j, b, n, dn, hot, y, z, s, q, dy = sc.slide || 0, fg, w = R.Hunt.weight(F), x, dull, at = null, u, e, o, slow;
+    var D = R.D, S = R.Soot, L = U.layout(), F = sc.view, bs = rects(L, F), i, j, b, n, dn, hot, y, z, s, q, dy = sc.slide || 0, fg, w = R.Hunt.weight(F), x, dull, at = null, u, e, o, slow, sg;
     g.save(); if (dy) g.translate(0, dy);
     S.slab(g, L.y + 1, 400, true); q = sc.strip; dull = sc.clockLeft < 1 ? R.Hunt.fades(F) : null; slow = sc.clockLeft < 1 && !dull;
     for (i = 0; i < 3; i++) {
       b = bs[i]; n = F.p.hand[b.k]; dn = sc.pressed === b.k && n > 0; hot = n > 0 && R.Hunt.isOpen(F, b.k); y = b.y + (dn ? 2 : 0); fg = !n ? DEEP : dn ? BONE : hot ? WHITE : INK; z = b.h - (F.both ? 42 : 28) >= 53 ? 26 : 20;
-      if (hot && !dn) { if (dull === b.k) { S.paper(g, b.x, y, b.w, b.h, 20 + i, { deep: 2 }); u = M.round(b.h * M.max(0, 1 - sc.clockLeft)); g.save(); g.beginPath(); g.rect(b.x, y + u, b.w, b.h); g.clip(); redpaper(g, b.x, y, b.w, b.h, 20 + i); g.restore(); if (u > 12) fg = INK; } else redpaper(g, b.x, y, b.w, b.h, 20 + i); }      // the red runs out of it while you wait
+      sg = null; if (hot && !dn) { if (dull === b.k) { S.paper(g, b.x, y, b.w, b.h, 20 + i, { deep: 2 }); u = M.round(b.h * M.max(0, 1 - sc.clockLeft)); g.save(); g.beginPath(); g.rect(b.x, y + u, b.w, b.h); g.clip(); redpaper(g, b.x, y, b.w, b.h, 20 + i); g.restore(); sg = u > 16 ? INK : WHITE; if (u > z + 14) fg = INK; } else redpaper(g, b.x, y, b.w, b.h, 20 + i); }      // the red runs out of it while you wait
       else S.paper(g, b.x, y, b.w, b.h, 20 + i, { kind: !n ? 1 : dn ? 2 : 0, deep: 2 });
       if (q && q.at === b.k) at = b;
-      S.sign(g, b.k, b.x + 5, y + 5, z, fg); if (n) effect(g, F, b.k, b.x + 32, y + 5 + ((z - 20) >> 1), fg);
+      S.sign(g, b.k, b.x + 5, y + 5, z, sg === null ? fg : sg); if (n) effect(g, F, b.k, b.x + 32, y + 5 + ((z - 20) >> 1), sg === null ? fg : sg);
       y += z + 7; T(g, NAME[b.k], b.x + 5, y, fg); if (n) S.cuts(g, b.x + 43, y - 1, n, 8, fg, dn ? DEEP : hot ? DARKRED : ASH, 3); y += 10; if (!n) continue;
       s = U.fate(F, b.k); j = M.min(17, M.floor((b.y + b.h - 3 - y) / s.length)); if (hot || dn) S.stroke(g, b.x + 1, y - 1, b.w - 4, j * s.length + 1, dn ? 0 : 1, dn ? 0 : 1, 14 + i, false, true);
       s.forEach(function (o, m) { row(g, F, o, b.x, y + m * j + ((j - 13) >> 1) + 1, hot || dn); });

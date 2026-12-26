@@ -136,10 +136,10 @@ if (F.dark) { a = KS.slice(); i = Math.floor(rnd(g) * 4); if (i < 3) { a = a.spl
   function knows(F) { var q = F.learn && F.you[sit(F)]; return q && q[1] >= 2 && F.p.hand[q[0]] > 0 && F.r.hand[ANS[q[0]]] > 0 ? { sit: sit(F), k: q[0], n: q[1] } : null; }
   function watch(F, k) { var s = sit(F), q = F.you[s]; if (F.held) return; if (q && q[0] === k) q[1]++; else F.you[s] = [k, 1]; }
   function seal(F, g) {
-    var y = knows(F); if (y) { var x = rnd(g); if (x < 0.5) return F.now = { k: ANS[y.k], by: 'learnt', habit: null }; if (x < 0.75 && F.r.hand[y.k] > 0) return F.now = { k: y.k, by: 'learnt', habit: null }; }      // he brings the answer, or the answer to yours to that
+    var y = knows(F); if (y) { var x = rnd(g); if (x < 0.65) return F.now = { k: ANS[y.k], by: 'learnt', habit: null }; if (x < 0.8 && F.r.hand[y.k] > 0) return F.now = { k: y.k, by: 'learnt', habit: null }; }      // he brings the answer, or the answer to yours to that
     var h = y ? null : habitNow(F), m = F.both && brain() ? deep(F) : think(F, 3), k = null, by = 'mind';
     if (h && F.shy === h[0]) { F.shy = null; if (rnd(g) < 0.5) { k = ANS[ANS[h[1]]]; by = 'trap'; if (!F.r.hand[k]) k = null; } }      // you made him pay for this one: once he lays a trap for it, or thinks
-    else if (h && rnd(g) < F.hold) { k = h[1]; by = 'habit'; }
+    else if (h && rnd(g) < (known(F).some(function (z) { return z.sit === h[0]; }) ? Math.max(F.hold, 0.75) : F.hold)) { k = h[1]; by = 'habit'; }
     if (!k) { k = draw(m, g); by = by === 'trap' ? 'mind' : by; }
     F.now = { k: k, by: by, habit: h ? h[0] : null }; return F.now;
   }
