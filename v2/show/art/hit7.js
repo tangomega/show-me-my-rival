@@ -534,7 +534,7 @@
   function away(a) { return a.hidden || a.sink && a.y > 50; }
   function lone() { return now() - shT < 0.3 && now() >= shT; }
   function shades(g, ox, fy) {
-    var t, k, a, x, u, r, q = R.Art.ink7, low, d, lit; if (!X || X.off() || choosing || st.empty || !away(X.P) || !away(X.V) || !brush() || !R.Art.live7) { wasOut = false; return false; }
+    var t, k, a, x, u, r, q = R.Art.ink7, low, d, lit; if (!X || X.off() || choosing || st.empty || st.fort && !st.shades || !away(X.P) || !away(X.V) || !brush() || !R.Art.live7) { wasOut = false; return false; }
     if (!wasOut || st.clock < shC) shC = st.clock; else if (M.abs(X.P.x - sxP) > 5 && M.abs(X.V.x - sxV) > 5) { shC = st.clock; if (X.P.hidden) { shT = now(); R.Art.fx7.clash((X.P.x + X.V.x) / 2, X.P.y * 0.7 - 24, 0.5, X.P.x < X.V.x ? 1 : -1, false, 22, st); } }
     wasOut = true; sxP = X.P.x; sxV = X.V.x; low = !X.P.hidden; lit = now() - shT < 0.075; t = cl((st.clock - shC) / (st.act === 4 ? 0.42 : low ? 0.3 : 0.26)); u = t * t * (3 - 2 * t);
     for (k = 0; k < 2; k++) {
