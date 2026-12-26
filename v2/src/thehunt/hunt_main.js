@@ -3,16 +3,16 @@
 (function (R) {
   'use strict';
   var E, N, G = R.HuntGame = {}, S;
-  function fresh() { return { v: 1, i: 0, falls: 0, again: 0, turns: 0, habits: N.habits(G.rng), seen: {}, F: null, end: null, played: 0 }; }
+  function fresh() { return { v: 2, i: 0, falls: 0, again: 0, turns: 0, habits: N.habits(G.rng), seen: {}, F: null, end: null, played: 0, you: {}, log: [0, 0, 0, 0, 0].map(function () { return { blows: 0, falls: 0, runs: 0, cost: 0 }; }) }; }
   function save() { R.Save.data.hunt = S; R.Save.commit(); }
   G.state = function () { return S; };
-  G.keep = function (F) { S.F = F; S.seen = F.seen; save(); };
-  G.start = function (i) { var o = {}, d = R.HuntStages[i].rule, k; for (k in d) o[k] = d[k]; o.stage = i + 1; o.habits = S.habits; o.seen = S.seen; o.trap = i > 1; return N.start(o, G.rng); };
+  G.keep = function (F) { S.F = F; S.seen = F.seen; S.you = F.you; save(); };
+  G.start = function (i) { var o = {}, d = R.HuntStages[i].rule, k; for (k in d) o[k] = d[k]; o.stage = i + 1; o.habits = S.habits; o.you = S.you; o.seen = S.seen; o.trap = i > 1; return N.start(o, G.rng); };
   G.go = function (i, F) {
     S.i = i; if (!F) { S.F = null; F = G.start(i); }
-    E.go('hfight', { i: i, F: F, again: S.again, log: function (r) { if (G.log) G.log(r); }, done: function (q) {
+    E.go('hfight', { i: i, F: F, again: S.again, log: function (r) { var l = S.log[i]; l.blows++; if (r.run) l.runs++; l.cost += r.dmg; if (G.log) G.log(r); }, done: function (q) {
       S.turns += q.F.turn; S.F = null;
-      if (!q.won) { S.falls++; S.again++; save(); G.go(i); return; }
+      if (!q.won) { S.falls++; S.again++; S.log[i].falls++; save(); G.go(i); return; }
       S.again = 0; if (i < 4) { G.learn(); save(); G.go(i + 1); return; } S.end = q.end; S.played++; save(); E.go('hend', {}, 0.5);
     } }, 0.3);
   };
@@ -28,7 +28,13 @@
   function T(g, s, y, c, k) { R.Font.draw(g, s, 90, Math.round(y), c, { align: 'center', scale: k || 1 }); }
   R.Scenes.htitle = page(function (g) { var H = E.H, on = S && (S.F || S.i > 0) && !S.end; T(g, 'THE HUNT', H * 0.3, 10, 3); R.D.rect(g, 40, Math.round(H * 0.3) + 32, 100, 2, 18); T(g, 'STRIKE BEATS FEINT', H * 0.5, 7); T(g, 'FEINT BEATS GUARD', H * 0.5 + 12, 7); T(g, 'GUARD BEATS STRIKE', H * 0.5 + 24, 7); T(g, on ? 'GO ON: ' + R.HuntStages[S.i].name : 'HE IS COMING', H * 0.7, 21, 1); T(g, 'TAP', H * 0.7 + 16, 23); if (on) T(g, 'START AGAIN', H - 24, 6); },
     function (x, y) { var on = S && (S.F || S.i > 0) && !S.end; if (on && y < E.H - 40) G.go(S.i, S.F); else G.fresh(0); });
-  R.Scenes.hend = page(function (g) { var H = E.H; T(g, { S: 'NOTHING WAS BEHIND IT.', G: 'ONLY YOU ARE PANTING.', F: 'SOMETHING STARTS TO WALK.' }[S.end] || '', H * 0.36, 10); T(g, S.turns + ' BLOWS, ' + (S.falls === 1 ? '1 FALL' : S.falls + ' FALLS'), H * 0.36 + 20, 6); T(g, 'AGAIN', H * 0.6, 21, 2); }, function () { G.fresh(0); });
+  // The last page: what you did at the end, and the whole hunt as marks, one row a stage: a mark for every blow, red for every time you fell there
+  var LAST = { S: ['NOTHING WAS BEHIND IT.', 'YOU WANTED TO SEE HIS FACE.'], G: ['ONLY YOU ARE PANTING.', 'YOU STOPPED BEFORE HE DID.'], F: ['SOMETHING STARTS TO WALK.', 'YOU TURNED YOUR BACK ON HIM.'] };
+  R.Scenes.hend = page(function (g) {
+    var H = E.H, y = Math.round(H * 0.14), l = LAST[S.end] || ['', ''], i, j, q, n, t = this.t * 40, runs = 0; T(g, l[0], y, 10); T(g, l[1], y + 14, 6); y += 40;
+    for (i = 0; i < 5; i++) { q = S.log[i]; runs += q.runs; R.Font.draw(g, R.HuntStages[i].name, 8, y, 7, {}); n = Math.min(54, q.blows); for (j = 0; j < n && t > 0; j++, t--) R.D.rect(g, 8 + j * 3, y + 11, 2, 6, 10); for (j = 0; j < Math.min(8, q.falls); j++) R.D.rect(g, 168 - j * 7, y, 5, 5, 18); y += 27; }
+    T(g, S.turns + ' BLOWS, ' + (S.falls === 1 ? '1 FALL' : S.falls + ' FALLS') + (runs ? ', RAN ' + (runs === 1 ? 'ONCE' : runs + ' TIMES') : ''), y + 6, 6); T(g, 'AGAIN', Math.max(y + 32, H * 0.82), 21, 2);
+  }, function () { G.fresh(0); });
 
   G.boot = function () {
     var st = null, q = '', m, name; E = R.Engine; N = R.Hunt; try { st = window.localStorage; st.getItem('x'); } catch (e) { st = null; }
@@ -36,7 +42,7 @@
     m = /[?&]seed=(\d+)/.exec(q); G.rng = R.RNG.create(m ? +m[1] : ((Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0x100000000)) >>> 0);
     E.init(document.getElementById('game')); for (name in R.Scenes) if (/^h(fight|title|end)$/.test(name)) E.scene(name, R.Scenes[name]);
     try { R.Audio.setMuted(!!R.Save.data.settings.muted); } catch (e3) { /* silent */ }
-    S = R.Save.data.hunt; if (!S || S.v !== 1) S = fresh(); m = /[?&]stage=([1-5])/.exec(q); if (m) { S = fresh(); G.go(+m[1] - 1); } else E.go('htitle', {}, 0);
+    S = R.Save.data.hunt; if (!S || S.v !== 2) S = fresh(); m = /[?&]stage=([1-5])/.exec(q); if (m) { S = fresh(); G.go(+m[1] - 1); } else E.go('htitle', {}, 0);
     E.start(); if (/[?&]fps\b/.test(q)) E.debug = true;
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') save(); });
   };

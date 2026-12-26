@@ -61,7 +61,7 @@
 
   // who has how many, as far as it has been shown. The place, his back and yours follow
   function count(sc) { var F = sc.F; return { p: F.mineAll - F.mine, r: F.all - F.swords }; }
-  function show(S, sc, p, r) { S.P.mine7 = p; S.turn = { p: p, r: r }; M.opts.shed = 6 - r; M.opts.karma.time = 1 - Math.min(0.94, (p + r) / 8); A.held.length = Math.min(A.held.length, 3 - Math.min(3, p)); }
+  function show(S, sc, p, r) { S.P.mine7 = p; S.turn = { p: p, r: r }; M.opts.shed = 6 - r; M.opts.karma.time = 1 - Math.min(0.94, (p + r) / 13); A.held.length = Math.min(A.held.length, 3 - Math.min(3, p)); }
   function hook(S, sc) {
     var st = S.st, n, was; if (S.turned === sc.F) return; S.turned = sc.F; T.S = S;
     if (!st.turn7) { was = st.setAct; st.turn7 = true; st.setAct = function () { if (st.wild7) { st.wild = null; st.wild7 = false; } st.aux = null; delete st.p.mine7; st.p.bare = false; M.opts.karma.time = 1; return was.apply(st, arguments); }; }

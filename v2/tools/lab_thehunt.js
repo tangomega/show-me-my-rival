@@ -16,6 +16,7 @@ const lose = (F, a) => { const h = see(F); let l = 0, s = 0; for (const b of N.K
 const bots = {
   random: F => N.mayRun(F, 'p') && rnd() < 0.2 ? 'run' : any(N.kinds(F.p.hand)),
   safe: F => { const ks = N.kinds(F.p.hand), z = top(ks, a => -lose(F, a) + (N.isOpen(F, a) ? 0.02 : 0)); return N.mayRun(F, 'p') && z[1] < -0.45 ? 'run' : z[0]; },
+  recipe: F => { if (F.t === 0 && !F.held) return 'G'; const o = N.kinds(F.p.hand).filter(k => N.isOpen(F, k)); return top(o.length ? o : N.kinds(F.p.hand), a => -lose(F, a))[0]; },
   eager: F => { const o = N.kinds(F.p.hand).filter(k => N.isOpen(F, k)); return o.length ? any(o) : bots.random(F); },
   ahead: F => { const o = odds(F), z = top(N.kinds(F.p.hand), a => score(F, a, o)); return N.mayRun(F, 'p') && z[1] < -0.35 ? 'run' : z[0]; },
   learner: F => { LEARN = true; const a = bots.ahead(F); LEARN = false; return a; },

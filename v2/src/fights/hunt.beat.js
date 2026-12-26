@@ -61,7 +61,9 @@
       // No black strips when the picture shakes: under it lies the frame before, a little larger. The engine's own shake
       // moves the whole screen and leaves its edges bare, so while a beating plays E.shake is taken here and the picture
       // is moved inside the screen instead, over the same underlay.
+      if (o.shed !== undefined) s.opts.shed = o.shed;
       sc.cover = function (g) {
+        if (o.shed !== undefined) R.Art.shed8 = o.shed;                                    // how many swords have left his back
         if (warm > 0 || !inked) { g.fillStyle = '#000'; g.fillRect(0, 0, E.W, E.H); } else { try { g.drawImage(g.canvas, 0, 0, E.W, E.H, -6, -6, E.W + 12, E.H + 12); } catch (e) { g.fillStyle = '#000'; g.fillRect(0, 0, E.W, E.H); } }
         if (warm > 0) return;
         var k = SH.t > 0 ? Math.max(1, Math.round(SH.mag * SH.t / SH.dur)) : 0, dx = k ? ((Math.random() * (2 * k + 1)) | 0) - k : 0, dy = k ? ((Math.random() * (2 * k + 1)) | 0) - k : 0;
@@ -121,7 +123,7 @@
     o = o || {}; n = n | 0; if (n < 0 || n > 5) n = 0;
     var times = o.swap ? 1 : (shown[n] = (shown[n] || 0) + 1), flip = o.flip === undefined ? !!(o.short && times % 2 === 0) : !!o.flip;
     var E = R.Engine, res = { braced: null, kicked: null, skipped: false, sec: 0 }, pin = !!o.pin && n > 3, ask = !!o.brace && !pin && !o.dead;
-    yield* show(sc, { bare: o.bare === undefined ? n > 3 : !!o.bare, flip: flip, swap: !!o.swap }, function* (s, T) {
+    yield* show(sc, { bare: o.bare === undefined ? n > 3 : !!o.bare, flip: flip, swap: !!o.swap, shed: o.shed }, function* (s, T) {
       var t0 = E.time, b = null, was = HS.seen(n), ctl = { t: 0, jumped: false, until: o.until || 0 }, c = { m: o.m || 'S', dead: !!o.dead, short: !!o.short, pin: pin ? 1 : 0, hit: function () { if (E.buzz) E.buzz([30]); }, say: function () {} };
       if (ask) {
         res.braced = false;

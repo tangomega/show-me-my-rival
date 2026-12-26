@@ -7,7 +7,9 @@
   'use strict';
   var U = R.HuntUI = {}, INK = 1, BONE = 10, DIM = 5, SOFT = 7, EDGE = 4, BACK = 2, RED = 18, BLOOD = 16, HOT = 21, WHITE = 23, KS = ['S', 'G', 'F'];
   var NAME = U.NAME = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
-  U.HE = { open: 'HIS NEW HAND', hurt: 'ONCE HE IS HIT', hit: 'ONCE HE HITS' };
+  U.HE = { open: 'ON NEW HANDS HE ', hurt: 'WHEN HIT, HE ', hit: 'AFTER HITTING YOU HE ' };                      // what he has done in this moment before
+  U.YOU = { open: 'ON NEW HANDS YOU ', hurt: 'AFTER HITTING HIM YOU ', hit: 'WHEN HIT, YOU ', miss: 'AFTER RUNNING YOU ' };      // and what you have
+  U.DOES = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
   function T(g, s, x, y, c, a, k) { R.Font.draw(g, s, Math.round(x), Math.round(y), c, { align: a || 'left', scale: k || 1 }); }
   U.T = T;
   function box(g, x, y, w, h, c, e) { R.D.rect(g, x, y, w, h, e); R.D.rect(g, x + 1, y + 1, w - 2, h - 2, c); }
@@ -39,13 +41,16 @@
   // One fact about a blow, the one that matters; and who lands it if he throws the same.
   function fact(F, k) {
     var o = R.Hunt.isOpen(F, k);
-    if (F.held) return [F.swords > 0 ? 'SWORD OUT' : '', true];
+    if (!U.can(F, k)) return ['NO CHANCE', false];
+    if (F.held) return o ? ['OUT + DOWN', true] : ['SWORD OUT', false];
     if (F.both) return o ? ['SWORD IN', true] : F.his.indexOf(k) >= 0 ? ['NOTHING', false] : ['ARMS HIM', false];
-    return o ? [F.grip ? 'THROWS HIM' : 'HURTS HIM', true] : [F.hp < F.max ? '+1 HEALTH' : 'NOTHING', false];
+    return o ? [F.grip ? 'HE FALLS' : 'HURTS HIM', true] : [F.hp < F.max ? '+1 HEALTH' : 'NOTHING', false];
   }
+  // Is there a blow of his that this one beats, or a tie that is yours?
+  U.can = function (F, k) { var h = R.Hunt.seen(F); return h.q > 0 || h[R.Hunt.BEATS[k]] > 0 || h[k] > 0 && R.Hunt.tie(F, k) !== 'r'; };
   function same(F, k) { var h = R.Hunt.seen(F), t; if (!(h[k] > 0) && !h.q) return ['NO TIE', false]; if (F.both) return ['TIE: BOTH', false]; t = R.Hunt.tie(F, k); return [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
   U.hand = function (g, sc) {
-    var D = R.D, L = U.layout(), F = sc.view, bs = rects(L), i, b, n, dn, f, hot, dy = sc.slide || 0, c, fg, s;
+    var D = R.D, L = U.layout(), F = sc.view, bs = rects(L), i, b, n, dn, f, hot, dy = sc.slide || 0, c, fg, s, on, w = R.Hunt.weight(F), x;
     g.save(); if (dy) g.translate(0, dy);
     D.rect(g, 0, L.y, 180, 400, INK); D.rect(g, 0, L.y, 180, 1, EDGE);
     if (sc.strip) { T(g, sc.strip[0], 90, L.strip, HOT, 'center'); T(g, sc.strip[1], 90, L.strip + 9, SOFT, 'center'); }
@@ -58,9 +63,13 @@
       T(g, NAME[b.k], b.x + 28, b.y + 36, fg, 'center'); T(g, n ? f[0] : 'SPENT', b.x + 28, b.y + 47, !n ? EDGE : hot ? fg : dn ? SOFT : DIM, 'center');
       if (n) { s = same(F, b.k); T(g, s[0], b.x + 28, b.y + 57 + Math.min(4, (b.h - 68) >> 2), hot ? fg : dn ? SOFT : DIM, 'center'); }
     }
-    if (F.roadMax) { on = F.road > 0 && !F.held; dn = sc.pressed === 'run'; var on; box(g, 2, L.more, 176, L.moreH, dn ? BONE : BACK, on ? 6 : EDGE); T(g, on ? 'RUN (' + F.road + ')' + (F.open.length ? ': LOSE THE RED, NEW HANDS' : ': NEW HANDS') : F.held ? 'YOU HAVE HIM' : 'NOWHERE LEFT TO RUN', 90, L.more + 6, dn ? INK : on ? BONE : DIM, 'center'); if (F.road > 0) T(g, 'HIS HIT TAKES ' + R.Hunt.weight(F), 90, L.strip + (sc.strip ? 99 : 4), SOFT, 'center'); }
-    else if (!F.both) T(g, 'HIS HIT TAKES ' + R.Hunt.weight(F), 90, L.more + 5, F.hp <= R.Hunt.weight(F) ? HOT : SOFT, 'center');
-    else T(g, F.his.length > 2 ? 'EVERY BLOW OF HIS IS ARMED' : F.his.length ? 'HIS ' + F.his.map(function (q) { return NAME[q]; }).join(' AND ') + (F.his.length > 1 ? ' ARE' : ' IS') + ' ARMED' : 'HE IS NOT ARMED YET', 90, L.more + 5, F.his.length ? HOT : SOFT, 'center');
+    // the last row: RUN, and what his next hit takes; the red edge runs out while he waits for you
+    x = F.roadMax ? 112 : 2;
+    if (F.roadMax) { on = F.road > 0 && !F.held; dn = sc.pressed === 'run'; box(g, 2, L.more, 108, L.moreH, dn ? BONE : BACK, on ? 6 : EDGE); T(g, on ? 'RUN (' + F.road + ')' + (F.open.length ? ', LOSE RED' : ': NEW HANDS') : 'NOWHERE TO RUN', 56, L.more + 6, dn ? INK : on ? BONE : DIM, 'center'); }
+    if (F.both) s = F.his.length > 2 ? 'EVERY BLOW OF HIS IS ARMED' : F.his.length ? 'HIS ' + F.his.map(function (q) { return NAME[q]; }).join(' AND ') + (F.his.length > 1 ? ' ARE' : ' IS') + ' ARMED' : 'HE IS NOT ARMED';
+    else s = F.roadMax ? w >= F.hp ? 'HIT KILLS' : 'HIS HIT: ' + w : w >= F.hp ? 'HIS HIT KILLS YOU' : 'HIS HIT TAKES ' + w;
+    c = F.both ? F.his.length : w >= F.hp; T(g, s, x + (178 - x) / 2, L.more + 6, c ? HOT : F.late ? BONE : SOFT, 'center');
+    if (sc.clockLeft !== undefined && sc.clockLeft < 1) { D.rect(g, x, L.more + L.moreH, 178 - x, 2, EDGE); D.rect(g, x, L.more + L.moreH, Math.round((178 - x) * Math.max(0, sc.clockLeft)), 2, RED); }
     g.restore();
   };
   U.rows = function (s) { var ls = R.Font.width(s) <= 168 ? [s] : [], q = s.split('. '), i; if (!ls.length) for (i = 0; i < q.length; i++) ls = ls.concat(R.Font.wrap(q[i] + (i < q.length - 1 ? '.' : ''), 168)); return ls; };
@@ -89,6 +98,6 @@
   U.card = function (g, lines) {
     var E = R.Engine, D = R.D, i, j, w, out = [], h, y, big = R.Font.width(lines[0]) * 2 < 160 ? 2 : 1; for (i = 1; i < lines.length; i++) { w = R.Font.wrap(lines[i], 148); for (j = 0; j < w.length; j++) out.push(w[j]); if (i < lines.length - 1) out.push(null); }
     h = out.length * 10 + 28 + big * 9; y = Math.max(36, Math.round((E.H - U.panelH - h) / 2) + 12); D.rect(g, 6, y, 168, h, INK); D.rect(g, 7, y + 1, 166, h - 2, BONE); D.rect(g, 7, y + 1, 166, 3, RED);
-    T(g, lines[0], 90, y + 11, RED, 'center', big); for (i = 0; i < out.length; i++) if (out[i]) T(g, out[i], 90, y + 18 + big * 9 + i * 10, INK, 'center'); T(g, 'TAP', 90, y + h + 5, WHITE, 'center');
+    T(g, lines[0], 90, y + 11, RED, 'center', big); for (i = 0; i < out.length; i++) if (out[i]) T(g, out[i], 90, y + 18 + big * 9 + i * 10, INK, 'center'); D.rect(g, 72, y + h - 6, 36, 13, INK); T(g, 'TAP', 90, y + h - 3, WHITE, 'center');
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
