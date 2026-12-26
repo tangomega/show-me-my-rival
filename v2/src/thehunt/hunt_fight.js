@@ -12,9 +12,9 @@
     if (r.run) return 'HE HITS AIR' + (has('forgot') ? '. HE OWES YOU NOTHING NOW' : '');
     if (F.both) {
       if (F.over && F.over.both) return 'BOTH FALL. HE GETS UP';
-      if (r.won === 'x') return 'BOTH ' + a + (has('sword') && has('stab') ? '. ONE IN EACH OF YOU' : has('sword') ? '. ONE GOES INTO HIM' : has('stab') ? '. ONE GOES INTO YOU' : '. IT ARMS YOU BOTH');
-      if (r.won === 'p') return 'YOUR ' + a + ' BEATS ' + b + (has('sword') ? '. A SWORD GOES INTO HIM' : '') + (has('arm') ? '. HIS ' + k + ' IS ARMED' : '');
-      return 'HIS ' + b + ' BEATS ' + a + (has('stab') ? '. A SWORD GOES INTO YOU' : '') + (has('open') ? '. YOUR ' + k + ' IS ARMED' : '');
+      if (r.won === 'x') return 'BOTH ' + a + (has('sword') && has('stab') ? '. ONE IN EACH OF YOU' : has('sword') ? '. ONE GOES INTO HIM' : has('stab') ? '. ONE GOES INTO YOU' : '. IT IS RED FOR BOTH NOW');
+      if (r.won === 'p') return 'YOUR ' + a + ' BEATS ' + b + (has('sword') ? '. A SWORD GOES INTO HIM' : '') + (has('arm') ? '. HIS ' + k + ' IS RED NOW' : '');
+      return 'HIS ' + b + ' BEATS ' + a + (has('stab') ? '. A SWORD GOES INTO YOU' : '') + (has('open') ? '. YOUR ' + k + ' IS RED NOW' : '');
     }
     if (r.won === 'p') return (r.same ? 'BOTH ' + a : 'YOUR ' + a + ' BEATS ' + b) + (has('sword') ? '. ONE SWORD LESS' : has('hold') ? '. HE IS DOWN' : '. HE FEELS NOTHING' + (r.back ? '. +1 HEALTH' : ''));
     return (r.same ? 'BOTH ' + a : 'HIS ' + b + ' BEATS ' + a) + '. YOU LOSE ' + r.dmg + (has('loose') ? '. HE IS UP' : '') + (has('open') ? '. YOUR ' + k + ' IS RED NOW' : '');
