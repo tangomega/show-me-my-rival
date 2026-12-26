@@ -24,7 +24,7 @@
       T(g, 'IN YOU', 4, y + 4, BONE); for (i = 0; i < F.mineAll; i++) { on = i < F.mineAll - F.mine; sword(g, 40 + i * 7, y + 1, on ? WHITE : EDGE, on ? HOT : EDGE); }
       T(g, 'IN HIM', 176, y + 4, RED, 'right'); for (i = 0; i < F.all; i++) { on = i < F.all - F.swords; sword(g, 137 - i * 7, y + 1, on ? WHITE : EDGE, on ? HOT : EDGE); }
     } else {
-      a = Math.round(76 * F.hp / F.max); b = Math.round(76 * Math.max(F.hp, sc.lag) / F.max);
+      a = Math.min(76, Math.round(76 * F.hp / F.max)); b = Math.min(76, Math.round(76 * Math.max(F.hp, sc.lag) / F.max));
       D.rect(g, 3, y + 2, 78, 8, EDGE); D.rect(g, 4, y + 3, 76, 6, INK); D.rect(g, 4, y + 3, b, 6, BLOOD); D.rect(g, 4, y + 3, a, 6, BONE); T(g, String(F.hp), 85, y + 3, F.hp <= R.Hunt.weight(F) ? HOT : BONE);
       T(g, 'PULL OUT', 174 - F.all * 7, y + 3, 6, 'right'); for (i = 0; i < F.all; i++) sword(g, 177 - F.all * 7 + i * 7, y + 1, i < F.swords ? WHITE : EDGE, i < F.swords ? HOT : EDGE);
     }
@@ -44,7 +44,7 @@
     if (!U.can(F, k)) return ['NO CHANCE', false];
     if (F.held) return o ? ['OUT + DOWN', true] : ['SWORD OUT', false];
     if (F.both) return o ? ['SWORD IN', true] : F.his.indexOf(k) >= 0 ? ['NOTHING', false] : ['ARMS HIM', false];
-    return o ? [F.grip ? 'HE FALLS' : 'HURTS HIM', true] : [(F.up || 0) > 0 ? 'STOPS HIM' : F.hp < F.max ? '+1 HEALTH' : 'NOTHING', false];
+    return o ? [F.grip ? 'HE FALLS' : 'HURTS HIM', true] : [(F.up || 0) > 0 ? 'STOPS HIM' : F.hp < F.max + 4 ? '+1 HEALTH' : 'NOTHING', false];
   }
   // Is there a blow of his that this one beats, or a tie that is yours?
   U.can = function (F, k) { var h = R.Hunt.seen(F); return h.q > 0 || h[R.Hunt.BEATS[k]] > 0 || h[k] > 0 && R.Hunt.tie(F, k) !== 'r'; };

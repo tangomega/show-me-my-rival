@@ -89,6 +89,8 @@
   function pit(g, x, y, w, floors, c, rim, line) {                            // DOWN: a way through six floors, seen from the side
     var i, a, b; for (i = 0; i < 6; i++) { a = w * (0.8 + noise(i + 2) * 0.4); b = y + i * 17; box(g, rim, x - a - 1, b, a * 2 + 2, 17); box(g, i & 1 ? floors : c, x - a, b, a * 2, 17); box(g, line, x - a, b + 15, a * 0.5, 2); box(g, line, x + a * 0.6, b + 15, a * 0.4, 2); if (i % 2 === 0) bar(g, line, x - a * 0.5, b + 16, x - a * 0.35, b + 22, 1); }
   }
+  // for the files that paint a place anew (hunt_land_*.js): PL.show.<id> = function (g, v)
+  PL.kit = { clamp: clamp, mix: mix, noise: noise, box: box, disc: disc, halves: halves, poly: poly, bar: bar, sheet: sheet, sword: sword, broke: broke, bears: bears, grooves: grooves, planted: planted, shadow: function (g, v, a, c, l, d) { shadow(g, v, a, c, l, d); }, outline: function (g, v, a, c, n) { outline(g, v, a, c, n); }, pit: pit, none: none, all: all, round: function (x, y, r) { SUN.x = x; SUN.y = y; SUN.r = r; ink(function (yy, s) { round_(yy, s); }); }, ink: function (f, i) { ink(f, i); } };
   PL.light = function (v, x) { if (v > 0.9) PL.glow = 0.78; PL.lamp = M.max(PL.lamp, v); if (x !== undefined) PL.lx = x; };
 
   // where a stroke of the fight is white and where it is ink (fx7.js reads it): everywhere paper, everywhere ink, or a round sun
@@ -245,7 +247,7 @@
   }
 
   // ---------------------------------------------------------------- the door into the old place
-  var SHOW = { road: road, city: city, hands: hands, dark: dark, turn: turn }, OLD = R.Art.PLACE7[8], back = OLD.back, seen = 0, V9 = {};
+  var SHOW = PL.show = { road: road, city: city, hands: hands, dark: dark, turn: turn }, OLD = R.Art.PLACE7[8], back = OLD.back, seen = 0, V9 = {};
   PL.on = function (id) { if (id && id !== PL.id) { PL.id = id; PL.part = 0; PL.scars.length = 0; PL.grooves.length = 0; PL.lamp = 0; PL.extra = 0; } };
   function mine(o) { return o.karma === HM.opts.karma; }
   OLD.back = function (g, t, cx, fy, o) {

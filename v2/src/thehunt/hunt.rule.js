@@ -2,7 +2,7 @@
 // He is the hunter, you are hunted. Both hold six blows, two of each kind, seen by both.
 //   The hunter's blow that lands takes health, 1, 2, 3, 4, 5 through a hand, and OPENS its kind.
 //   The hunted can hurt the hunter only with an open kind: that pulls one sword out of his back and closes the kind again.
-//   Any other blow the hunted lands stops the hunter: his next hit takes 1. If it takes 1 already, the hunted gets 1 health back.
+//   Any other blow the hunted lands stops the hunter: his next hit takes 1. If it takes 1 already, the hunted gets 1 health, up to 4 more than he began with.
 //   New hands: his first hit takes 2.
 //   The same blow from both: an open kind is the hunted's, a closed one the hunter's. So nobody is ever left standing.
 //   One of the two has one kind left: both hold new hands, and hits start at 1 again.
@@ -161,7 +161,7 @@ if (F.dark) { a = KS.slice(); i = Math.floor(rnd(g) * 4); if (i < 3) { a = a.spl
     } else if (w === 'p') {
       if (F.held) { F.held = null; pull(); if (!F.over && isOpen(F, k)) { close(k); F.held = k; res.ev.push('hold'); } }
       else if (isOpen(F, k)) { close(k); if (F.grip) { F.held = k; res.ev.push('hold'); } else pull(); }
-      else { res.back = F.up; if (!F.up && F.hp < F.max) { F.hp++; res.heal = 1; } F.up = -1; res.ev.push('dull'); }
+      else { res.back = F.up; if (!F.up && F.hp < F.max + 4) { F.hp++; res.heal = 1; } F.up = -1; res.ev.push('dull'); }
     } else {
       res.dmg = Math.min(F.hp, weight(F)); F.hp -= res.dmg; if (F.held) { if (!isOpen(F, F.held)) F.open.push(F.held); F.held = null; res.ev.push('loose'); }
       if (F.only && F.open.length && !isOpen(F, k)) { F.open = []; res.ev.push('forgot'); }

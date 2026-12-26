@@ -25,7 +25,7 @@ const lst = (d, n) => n.map(f => path.join(d, f));
 const files = [].concat(
   lst(old, ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/fx.js']), lst(path.join(v2, 'show'), SHOW_ART),
   oldAudio, [path.join(v2, 'show', 'core/engine.js')], lst(path.join(v2, 'show'), SHOW_SCENES), lst(old, ['scenes/scene7_huntend.js']),
-  lst(src, ['core/save.js', 'art/draw.js', 'art/mask.js', 'art/under.js']), ls(path.join(src, 'audio')), lst(src, ['beats/classic.js', 'fights/hunt.beat.js']),
+  lst(src, ['core/save.js', 'art/draw.js', 'art/mask.js', 'art/under.js']), ls(path.join(src, 'audio')), lst(src, ['art/grit7.js', 'art/place7_grit_nave.js', 'night/a_soot.js', 'beats/classic.js', 'fights/hunt.beat.js']),
   lst(src, ['thehunt/hunt.rule.js', 'thehunt/hunt_stages.js', 'thehunt/hunt_ui.js', 'thehunt/hunt_moves.js']),
   ls(path.join(src, 'thehunt'), f => !/^hunt(\.rule|_stages|_ui|_moves|_fight|_main)\.js$/.test(f)), lst(src, ['thehunt/hunt_fight.js', 'thehunt/hunt_main.js']));
 
