@@ -2,7 +2,7 @@
 (function (R) {
   'use strict';
   if (!R.Path || !R.Path.room) return;
-  R.Path.room({ id: 'quarry', name: 'THE QUARRY', lies: 'deep', want: 'BRING THE HEAP DOWN ON HIM', hard: 3, likes: 'G', late: false, window: function (p, L, D) {
+  R.Path.room({ id: 'quarry', name: 'THE QUARRY', lies: 'deep', want: 'BRING THE HEAP DOWN ON HIM', hard: 3, likes: 'G', late: false, gifts: { coal: 0 }, window: function (p, L, D) {
     p.rect(2, 2, 38, 38, L); p.rect(2, 2, 38, 22, 0);                // the hollow over him, and what is still held in it
     p.poly([3, 3, 14, 3, 13, 11, 4, 12], L); p.poly([16, 3, 27, 2, 28, 10, 17, 11], L); p.poly([30, 3, 39, 3, 39, 11, 31, 12], D);
     p.poly([6, 14, 18, 13, 19, 21, 7, 22], L); p.poly([22, 13, 35, 15, 33, 24, 21, 22], L); p.line(28, 2, 28, 14, D, 1);

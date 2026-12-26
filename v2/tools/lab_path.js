@@ -1,9 +1,9 @@
-// Is a door ever a real choice? Bots fight every room with every pair of things (yours, his), then walk thousands of seeds with different ways to choose a door. node v2/tools/lab_path.js [fights a pair] [walks]
+// Is a door ever a real choice? Bots fight every room with every pair of things (yours, his), then walk thousands of seeds with different ways to choose a door. node v2/tools/lab_path.js [fights a pair] [walks] [room,room]
 //   A door is worth something if the way of choosing changes how often you win, and if no simple habit (always the easier room, always one thing) does as well as weighing both doors.
 'use strict';
 const fs = require('fs'), path = require('path'), src = path.join(__dirname, '../src'), dir = src + '/rooms'; require(src + '/night/night.rule.js'); require(src + '/night/path.rule.js');
 fs.readdirSync(dir).filter(f => f.endsWith('.rule.js') || f.endsWith('_door.js')).forEach(f => require(path.join(dir, f)));
-const R = globalThis.RIVAL, N = R.Night, A = R.Path, n = +process.argv[2] || 300, walks = +process.argv[3] || 4000, rnd = Math.random, TH = Object.keys(A.THINGS), IDS = Object.keys(A.ROOMS);
+const R = globalThis.RIVAL, N = R.Night, A = R.Path, n = +process.argv[2] || 300, walks = +process.argv[3] || 4000, rnd = Math.random, TH = Object.keys(A.THINGS), IDS = Object.keys(A.ROOMS).filter(id => !process.argv[4] || process.argv[4].split(',').includes(id));
 const opt = id => id === 'nave' ? { steps: { p: 4, r: 4 } } : R.NightRooms.defs[id].fight;
 const greedy = F => { const ks = N.kinds(F.r.hand); let b, bv = -1e9; for (const a of N.kinds(F.p.hand)) { let v = 0; for (const k of ks) { const w = N.winner(F, a, k); v += (w === 'p' ? 1 : -1) * N.worth(F, w, w === 'p' ? a : k, false); } v += rnd() * 0.4; if (v > bv) { bv = v; b = a; } } return b; };
 const smart = F => { const d = R.NightRooms.defs[F.room]; if (!d || !d.score) return greedy(F); const q = R.NightMind.mix(d.guess ? d.guess(F) : F, 1).p, ks = N.kinds(F.p.hand); let u = rnd() * ks.reduce((a, k) => a + q[k], 0); for (const k of ks) { u -= q[k]; if (u <= 0) return k; } return ks[0]; };      // the rooms with a score of their own are played by looking one turn ahead in it
