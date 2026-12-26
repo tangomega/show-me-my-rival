@@ -6,7 +6,7 @@
 // To film: node tools/film_beat7.js 4 (SHORT=1, FLIP=1, VIDEO=file.mp4), node tools/film_hunt7.js enter4
 (function (R) {
   'use strict';
-  var M = Math, PI = M.PI, Q = R.Pal.R7, INK = Q.night[0], G1 = Q.stone[2], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
+  var M = Math, PI = M.PI, Q = R.Pal.R7, INK = Q.night[0], G1 = Q.steel[0], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
   var PAGE = [[WHITE, INK, G3, PAPER], [INK, PAPER, G1, G2], [RED, INK, DARK, DARK], [PAPER, INK, G2, G3]];      // the page, what stands on it, what flies past, the ground
   function bare(st, on) { var V = st.r, c = V.clip; if (V.who !== (on ? 'k8' : 'k8b')) return; V.who = on ? 'k8b' : 'k8'; st.kit.play(V, c === 'idle' ? 'idle' : 'stand'); }
 

@@ -6,13 +6,13 @@
 // The last picture stays on the stage until clear(), or until the stage is given another act: the death screen lies over it.
 (function (R) {
   'use strict';
-  var M = Math, PI = M.PI, Q = R.Pal.R7, hex = R.Pal.hex, INK = Q.night[0], G1 = Q.stone[2], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
+  var M = Math, PI = M.PI, Q = R.Pal.R7, hex = R.Pal.hex, INK = Q.night[0], G1 = Q.steel[0], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function mix(a, b, u) { return a + (b - a) * u; }
   function half(x) { return M.round(x * 2) / 2; }
   function noise(i) { var x = M.sin(i * 127.1 + 11.7) * 43758.5453; return x - M.floor(x); }
-  function box(g, c, x, y, w, h) { if (w <= 0 || h <= 0) return; g.fillStyle = hex[c]; g.fillRect(half(x), half(y), M.max(0.5, half(w)), M.max(0.5, half(h))); }
-  function disc(g, c, x, y, r) { g.fillStyle = hex[c]; for (var i = M.ceil(-r), w; i <= r; i++) { w = M.sqrt(M.max(0, r * r - i * i)); g.fillRect(M.round(x - w), M.round(y + i), M.round(w * 2), 1); } }
+  function box(g, c, x, y, w, h) { if (w <= 0 || h <= 0 || w > 179 && R.HuntSheets && R.HuntSheets.box(g, c, x, y, w, h)) return; g.fillStyle = hex[c]; g.fillRect(half(x), half(y), M.max(0.5, half(w)), M.max(0.5, half(h))); }
+  function disc(g, c, x, y, r) { if (r > 12 && R.HuntSheets && R.HuntSheets.round(g, c, x, y, r)) return; g.fillStyle = hex[c]; for (var i = M.ceil(-r), w; i <= r; i++) { w = M.sqrt(M.max(0, r * r - i * i)); g.fillRect(M.round(x - w), M.round(y + i), M.round(w * 2), 1); } }
   function bar(g, c, x0, y0, x1, y1, th) { var n = M.min(700, M.ceil(M.max(M.abs(x1 - x0), M.abs(y1 - y0)) / M.max(0.5, th * 0.5))), i, u; g.fillStyle = hex[c]; for (i = 0; i <= n; i++) { u = i / M.max(1, n); g.fillRect(half(mix(x0, x1, u) - th / 2), half(mix(y0, y1, u) - th / 2), th, th); } }
   var CV = [null, null], now = 0;               // the world, painted once for every cut and then only cut up: as it is, and as it was
 
@@ -39,7 +39,7 @@
       R.Art.live7(g, a, 0, 0, st.clock, col === undefined || col === null ? 0 : 1, col); g.restore(); a.flip = f;
     }
     function cut(g, a, x, y, z, col, line, turn, flip) { for (var i = 0; i < 4; i++) fig(g, a, x + ((i === 0) - (i === 1)) * 0.5, y + ((i === 2) - (i === 3)) * 0.5, z, line, turn, flip); fig(g, a, x, y, z, col, turn, flip); }
-    function paint(fn) { st.wild = function (g, h) { H = h; g.save(); g.imageSmoothingEnabled = false; if (sh) g.translate(M.round((noise(clock * 71) - 0.5) * 2 * sh), M.round((noise(clock * 53 + 9) - 0.5) * 2 * sh)); fn(g, h); g.restore(); return true; }; }
+    function paint(fn) { if (R.HuntSheets) R.HuntSheets.shot(); st.wild = function (g, h) { H = h; g.save(); g.imageSmoothingEnabled = false; if (sh) g.translate(M.round((noise(clock * 71) - 0.5) * 2 * sh), M.round((noise(clock * 53 + 9) - 0.5) * 2 * sh)); fn(g, h); g.restore(); return true; }; }
 
     // ---------------------------------------------------------------- the road
     function hz() { return M.round(H * 0.29); }

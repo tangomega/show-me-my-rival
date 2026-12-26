@@ -4,7 +4,7 @@
 // R.HuntEnd7.more(st, A) -> { G(c), F(c) }     A: the means of scene7_fall.js (run, fig, cut, paint, quake). Movement only; no dice of the game.
 (function (R) {
   'use strict';
-  var M = Math, PI = M.PI, Q = R.Pal.R7, hex = R.Pal.hex, INK = Q.night[0], G0 = Q.stone[1], G1 = Q.stone[2], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
+  var M = Math, PI = M.PI, Q = R.Pal.R7, hex = R.Pal.hex, INK = Q.night[0], G0 = Q.stone[1], G1 = Q.steel[0], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
   var T7 = R.HuntEnd7.pen, clamp = T7.clamp, mix = T7.mix, half = T7.half, noise = T7.noise, box = T7.box, disc = T7.disc, bar = T7.bar;
 
   // ---------------------------------------------------------------- a few postures nobody else needs

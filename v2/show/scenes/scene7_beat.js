@@ -9,12 +9,12 @@
 // While st.wild is set the picture is drawn here, flat: a page, ink and one red. Bodies are the real ones, at any size (fig).
 (function (R) {
   'use strict';
-  var M = Math, PI = M.PI, Q = R.Pal.R7, hex = R.Pal.hex, INK = Q.night[0], G1 = Q.stone[2], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
+  var M = Math, PI = M.PI, Q = R.Pal.R7, hex = R.Pal.hex, INK = Q.night[0], G1 = Q.steel[0], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2];
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function mix(a, b, u) { return a + (b - a) * u; }
   function noise(i) { var x = M.sin(i * 127.1 + 11.7) * 43758.5453; return x - M.floor(x); }
-  function box(g, c, x, y, w, h) { g.fillStyle = hex[c]; g.fillRect(M.round(x * 2) / 2, M.round(y * 2) / 2, M.max(0.5, M.round(w * 2) / 2), M.max(0.5, M.round(h * 2) / 2)); }
-  function disc(g, c, x, y, r, h) { var i, w, a = M.max(M.ceil(-r), M.floor(-y)), b = M.min(M.floor(r), M.ceil(h - y)); g.fillStyle = hex[c]; for (i = a; i <= b; i += 1) { w = M.sqrt(M.max(0, r * r - i * i)); g.fillRect(M.round(x - w), M.round(y + i), M.round(w * 2), 1); } }
+  function box(g, c, x, y, w, h) { if (w > 179 && R.HuntSheets && R.HuntSheets.box(g, c, x, y, w, h)) return; g.fillStyle = hex[c]; g.fillRect(M.round(x * 2) / 2, M.round(y * 2) / 2, M.max(0.5, M.round(w * 2) / 2), M.max(0.5, M.round(h * 2) / 2)); }
+  function disc(g, c, x, y, r, h) { if (r > 12 && R.HuntSheets && R.HuntSheets.round(g, c, x, y, r)) return; var i, w, a = M.max(M.ceil(-r), M.floor(-y)), b = M.min(M.floor(r), M.ceil(h - y)); g.fillStyle = hex[c]; for (i = a; i <= b; i += 1) { w = M.sqrt(M.max(0, r * r - i * i)); g.fillRect(M.round(x - w), M.round(y + i), M.round(w * 2), 1); } }
   // a stroke of whole pixels, th wide
   function bar(g, c, x0, y0, x1, y1, th) { var n = M.ceil(M.max(M.abs(x1 - x0), M.abs(y1 - y0)) / M.max(1, th * 0.5)), i, u; if (n > 600) n = 600; g.fillStyle = hex[c]; for (i = 0; i <= n; i++) { u = i / M.max(1, n); g.fillRect(M.round((mix(x0, x1, u) - th / 2) * 2) / 2, M.round((mix(y0, y1, u) - th / 2) * 2) / 2, th, th); } }
 
@@ -46,7 +46,7 @@
     }
     // the same with a line of the other colour round it, where it stands before something of its own
     function cut(g, a, x, y, z, col, line, turn, flip) { for (var i = 0; i < 4; i++) fig(g, a, x + (i === 0) - (i === 1), y + (i === 2) - (i === 3), z, line, turn, flip); fig(g, a, x, y, z, col, turn, flip); }
-    function paint(fn) { st.wild = function (g, h) { H = h; g.save(); g.imageSmoothingEnabled = false; if (sh) g.translate(M.round((noise(clock * 71) - 0.5) * 2 * sh), M.round((noise(clock * 53 + 9) - 0.5) * 2 * sh)); fn(g, h); g.restore(); return true; }; }
+    function paint(fn) { if (R.HuntSheets) R.HuntSheets.shot(); st.wild = function (g, h) { H = h; g.save(); g.imageSmoothingEnabled = false; if (sh) g.translate(M.round((noise(clock * 71) - 0.5) * 2 * sh), M.round((noise(clock * 53 + 9) - 0.5) * 2 * sh)); fn(g, h); g.restore(); return true; }; }
     function big(g, t, x, y, c, s) { for (var i = 0; i < 4; i++) R.Font.draw(g, String(t), M.round(x) + (i === 0) * 2 - (i === 1) * 2, M.round(y) + (i === 2) * 2 - (i === 3) * 2, 1, { align: 'center', scale: s || 3 }); R.Font.draw(g, String(t), M.round(x), M.round(y), c, { align: 'center', scale: s || 3 }); }
     function gone() { st.wild = null; pops.length = bits.length = 0; sh = 0; }
     function sun(g, x, y, r, rim) { disc(g, rim, x, y, r + 2, H); disc(g, INK, x, y, r, H); }

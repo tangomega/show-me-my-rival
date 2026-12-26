@@ -8,7 +8,7 @@
 // Pictures as in scene7_beat.js: a page, ink and one red. They are drawn as if he came from the left; otherwise the page is turned round.
 (function (R) {
   'use strict';
-  var M = Math, PI = M.PI, Q = R.Pal.R7, hex = R.Pal.hex, INK = Q.night[0], G1 = Q.stone[2], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2], BODY = 'k8b';
+  var M = Math, PI = M.PI, Q = R.Pal.R7, hex = R.Pal.hex, INK = Q.night[0], G1 = Q.steel[0], G2 = Q.stone[4], G3 = Q.bone[3], PAPER = Q.bone[4], WHITE = Q.bone[5], RED = Q.cloth[4], DARK = Q.cloth[2], BODY = 'k8b';
   var U = R.HuntEnd7 && R.HuntEnd7.pen; if (!U || !R.Beat7) return;      // the brushes of scene7_fall.js
   var clamp = U.clamp, mix = U.mix, half = U.half, noise = U.noise, box = U.box, bar = U.bar, disc = U.disc;
 
@@ -37,6 +37,7 @@
     };
     // over: what is not turned round with the page (letters)
     A.paint = function (fn, over) {
+      if (R.HuntSheets) R.HuntSheets.shot();
       st.wild = function (g, h) {
         var q = A.sh; A.H = h; g.save(); g.imageSmoothingEnabled = false; if (q) g.translate(M.round((noise(A.clock * 71) - 0.5) * 2 * q), M.round((noise(A.clock * 53 + 9) - 0.5) * 2 * q));
         if (A.d < 0) { g.save(); g.translate(180, 0); g.scale(-1, 1); fn(g, h); g.restore(); } else fn(g, h); if (over) over(g, h); g.restore(); return true;
