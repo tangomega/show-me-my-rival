@@ -68,7 +68,7 @@
         run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null, key: key };
         if (!save()) { yield function () { return false; }; return null; }
       }
-      o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
+      o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); T.stand(sealed.tell); S.tell = sealed.tell; S.noStance = false;
       for (i = 0, q = {}; i < 3; i++) { m = MOVES[i]; q[m] = { hit: '+' + o.gain, c: 21, risk: '\u2665-' + o.hit, dead: o.dead, tag: o.ends && o.carryWin ? 'NEXT -' + o.carryWin : o.wins ? 'ENOUGH' : null, col: 21, t: 0.25 }; }
       A.odds(q);
       m = R.Combat.legal(duel, 'p'); for (i = 0; i < 3; i++) S.legal[MOVES[i]] = m.indexOf(MOVES[i]) >= 0; S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;

@@ -64,7 +64,7 @@
     B: { name: 'NEUTRAL', act: ['', ''] },
     // The ending of fight 5 runs through the whole seventh fight of a mixed run (R.Altar.five). strip: the rule while it holds
     five: {
-      S: { strip: 'FROM FIGHT 5: HITS +2, CLASH -1' }, G: { strip: 'FIGHT 5: A WON GUARD ENDS IT', done: 'IT LETS YOU PASS' }, F: { strip: 'FROM FIGHT 5: ONE OF TWO IS TRUE', blind: 'FROM FIGHT 5: TIES HURT MORE' }
+      S: { strip: 'FROM FIGHT 5: HITS +2, CLASHES +1' }, G: { strip: 'WON GUARD ENDS IT, LOST ONE: -3', done: 'IT LETS YOU PASS' }, F: { strip: 'FROM FIGHT 5: ONE OF TWO IS TRUE', blind: 'FROM FIGHT 5: TIES HURT MORE' }
     },
     only: function (n, k) { return n >= 6 ? 'Six of six. Fight 7 is another fight now.' : { S: 'Nothing but cruelty so far. It notices.', G: 'Nothing but mercy so far. It notices.', F: 'Nothing but lies so far. It notices.' }[k]; },
     place: { 2: 'the Storm', 3: 'the Thief', 5: 'the Toll', 6: 'the Wager', 7: 'the Late Mirror', 11: 'the Scale', 12: 'the Page' },
@@ -167,8 +167,8 @@
     half_F3: { name: 'THE OTHER WAY ROUND', line: 'Signs again. One of them only comes with the truth. This first stance is true.' },
     half_F4: { name: 'IT WATCHES CLOSELY', line: 'What you did last, TRUE, A LIE or TWO LIES, is what it now expects again.' },
     half_F5: { name: 'THE SIGNS LIE, TOO', line: 'Now a sign only comes with a blow it does not play. And every tie in a row costs more.' },
-    five_S: { name: 'YOU DID NOT STOP', line: 'Not in fight 5. So at half health: all hits 2 more, and a clash costs you 1.' },
-    five_G: { name: 'YOU LET IT LIVE', line: 'In fight 5. So at half health one won Guard ends the stage. Your other hits are halved.' },
+    five_S: { name: 'YOU DID NOT STOP', line: 'Not in fight 5. So at half health: all hits 2 more, and a clash costs you 1 more.' },
+    five_G: { name: 'YOU LET IT LIVE', line: 'In fight 5. So at half health a won Guard ends the stage. A lost one costs 3 more.' },
     five_F: { name: 'YOU FAKED MERCY', line: 'In fight 5. So at half health it stands there twice. One is true. A clash costs 1, 2, then 3.' },
     lean_S: { name: 'MOSTLY RUTHLESS', line: 'So is this last stage. Every hit in a row deals 1 more, yours and its.' },
     lean_G: { name: 'MOSTLY MERCIFUL', line: 'Every third Guard you win here fills its bar.' },
@@ -200,15 +200,23 @@
     call_F: ["You said it was over. This is what came after."],
     call_B: ["It ended without you. So did the sky."],
     call_twice: ["The same ending, twice. I kept count."],
+    // ...and from the second time on: shorter, and never the same one twice running
+    call_Ss: ["You would not stop.", "Listen. That is you.", "You never did stop.", "This noise is yours."],
+    call_Gs: ["Still alive. Thanks to you.", "You spared me here once.", "Mercy has a room, too.", "I am still in your debt."],
+    call_Fs: ["After the end. Again.", "It was over, you said.", "You called it done.", "One more after the last."],
+    call_Bs: ["It ended without you.", "You missed it.", "No hand of yours in it."],
+    call_twices: ["Twice the same.", "That one again. I counted.", "Two of those."],
     odd: ["Five times the same. And then fight {n}. Why fight {n}?", "It was fight {n}, was it not? The one time you were someone else."],
     // at half health, stage by stage, by the ending of fight 5
     five_S1: ["Fight five. I was down. You did not stop. Now I do not either."], five_S2: ["There it is again. Fight five. It gets louder."], five_S3: ["You could have stopped once. In fight five."], five_S4: ["I do not even feel it any more. You taught me that."], five_S5: ["Fight five has no end. You made sure of that."],
     five_G1: ["In fight five you held back. Beat my blade aside, and I will too."], five_G2: ["Again. As in fight five. One Guard, and I step aside."], five_G3: ["You remember how. Do not hurt me. Just hold."], five_G4: ["I have offered this every time. I never offered it to anyone."], five_G5: ["The last time I ask. As you did, in fight five."],
+    five_Ss: ["Louder.", "Fight five. Still.", "You know this part.", "It has not stopped.", "Then neither do I."], five_Gs: ["One Guard.", "Only hold.", "The same offer.", "I am asking again.", "You know how.", "Once more. Gently."], five_Fs: ["Two again.", "Which one?", "Look twice.", "We both remember.", "Count us."],
     five_F1: ["In fight five you had two faces. Look. So have I."], five_F2: ["Which one of us did you spare in fight five?"], five_F3: ["You lied once with your whole body. Watch."], five_F4: ["One of us is telling the truth. It took me all night to learn."], five_F5: ["Two of me, as there were two of you in fight five."],
     five_end_S: ["You stopped. In fight five you could not."], five_end_G: ["I had one life from you, from fight five. Now we are even."], five_end_F: ["Was that the real one? You will never know. I did not, either."],
     recital_S: ["All six, in order. In fight 5 you did not stop. So I will not, either."],
     recital_G: ["In fight 5 you let me live. I will only ask you for the last three."],
     recital_F: ["In fight 5 you lied to me. So we will do it backwards."],
+    recital_Ss: ["All six. In order.", "Six. And no stopping.", "From the first one on."], recital_Gs: ["Only the last three.", "Three. The last ones.", "Three will do."], recital_Fs: ["Backwards, then.", "The last one first.", "All of it. Backwards."],
     all_back: ["You have seen all of my places one by one. Now see them at once.", "I kept every room. There is only one night left to use them.", "Everything you walked out of has followed you here."],
     recital_all: ["You remember all of it. So do I."],
     recital_none: ["Not one. I remember every one of them."],
@@ -233,7 +241,7 @@
     broken: ["There it is.", "I knew it. I hoped not, but I knew.", "You gave me your word."],
     frail: ["I cannot take another one. You gave your word all the same."],
     forgiven: ["You lied. So that it would miss me.", "That one I will forget."],
-    down: ["I am so tired of holding this.", "I believe you. I do not know when it happened.", "Lower. A little lower. There."],
+    down: ["I am so tired of holding this.", "I believe you. I do not know when it happened.", "Lower. A little lower. There."], down2: ["Lighter, this time.", "There.", "It weighs less.", "You kept it.", "Good.", "I hardly mind."],
     short_G: ["I wanted to believe you. I was nearly there.", "One more kept word, and I would have put it down.", "I did not want to win this."],
     slain: ["Oh. So that was it."], gave: ["You lied. So that it would miss me. Nobody has ever done that."],
     mostly_S: ["You were kind once or twice. I remember the other times."], mostly_G: ["You hurt me less than you could have. I counted that, too."], mostly_F: ["I still do not know which of your bows was real."],

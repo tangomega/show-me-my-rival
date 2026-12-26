@@ -127,6 +127,8 @@
   //         {t:'ko',side} and whatever a sentence adds ({t:'room', ...}).
   function resolve(F, pm, rm) {
     if (F.over) return null;
+    hook(F, 'lay', { p: pm, r: rm });             // a sentence may ready a hand for the blow that was named
+    hook(F, 'lay', { p: pm, r: rm });             // a sentence may ready a hand for the blow that was named
     var lastWas = { p: live(F, 'p') === 1, r: live(F, 'r') === 1 }, lg = { p: false, r: false };
     if (typeof pm !== 'number' && lets(F, 'p', pm)) { refill(F, 'p'); lg.p = true; F.p.letGone = (F.p.letGone || 0) + 1; }
     if (typeof rm !== 'number' && lets(F, 'r', rm)) { refill(F, 'r'); lg.r = true; F.r.letGone = (F.r.letGone || 0) + 1; }
