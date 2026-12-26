@@ -3,7 +3,7 @@
 const pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'), path = require('path'), only = process.argv[2] ? process.argv[2].split(',') : null;
 (async () => {
   const b = await pw.chromium.launch(), open = async () => {
-    const p = await b.newPage({ viewport: { width: 200, height: 420 }, deviceScaleFactor: 1 }); p.errs = []; p.on('pageerror', e => p.errs.push(String(e.stack || e).slice(0, 300)));
+    const p = await b.newPage({ viewport: { width: 200, height: 420 }, deviceScaleFactor: 1 }); p.errs = []; p.on('pageerror', e => p.errs.push(String(e.stack || e).slice(0, 1200)));
     await p.addInitScript(() => { window.__now = 1000; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.now = () => window.__now; }); await p.goto('file://' + path.resolve(__dirname, '../night.html') + '?seed=7'); await p.waitForTimeout(400); return p;
   };
   let p = await open(), bad = 0; const ids = await p.evaluate(() => Object.keys(RIVAL.Path.ROOMS)); await p.close();
@@ -16,7 +16,7 @@ const pw = require(require('child_process').execSync('npm root -g').toString().t
           const ks = N.kinds(F.p.hand), a = ks.find(a => N.winner(F, a, F.now.k) === (win ? 'p' : 'r')) || ks[0]; if (F.turn > 14) F[win ? 'r' : 'p'].hp = 1; if (F.turn > 30) F[win ? 'p' : 'r'].hp = 99; s.key({ S: '1', G: '2', F: '3' }[a]); } } return out; };
       const st = { S: 0 }; R.NightGame.room(id, { intro: 'none', with: { mine: ['whet', 'coin'], his: ['stud', 'coal'] }, back: q => { window.out = { won: q.won, turns: q.F.turn, by: q.F.over.by }; } });
     }, [id, win]);
-    try { for (let k = 0; k < 60 && !r && !p.errs.length; k++) r = await p.evaluate(() => go(300)); } catch (x) { e = String(x.message).slice(0, 300); }
+    try { for (let k = 0; k < 60 && !r && !p.errs.length; k++) r = await p.evaluate(() => go(300)); } catch (x) { e = String(x.message).slice(0, 1200); }
     e = e || p.errs[0]; if (e || !r) bad++; console.log((e || !r ? 'WRONG ' : 'ok    ') + id.padEnd(9) + (win ? 'to win  ' : 'to lose ') + (r ? (r.won ? 'won' : 'lost') + ' after ' + r.turns + ' by ' + r.by : 'no end ') + (e ? ' ' + e : '')); await p.close();
   }
   await b.close(); console.log(bad ? bad + ' wrong' : 'every room: all right'); process.exit(bad ? 1 : 0);
