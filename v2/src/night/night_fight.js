@@ -164,7 +164,7 @@
       var L = U.layout(), y; R.D.rect(g, 0, 0, E.W, E.H, 1); if (sc.cover) sc.cover(g, sc); else sc.stage.draw(g); if (sc.stage.arm) arm(g); if (sc.hud && !sc.hudOff && !sc.cover && !sc.stage.P.hidden && sc.wideK < 0.3) you(g);               // whose body is whose is said while you think, not over the blow
       if (sc.hud && !sc.hudOff && !sc.cover) { U.top(g, sc); U.hand(g, sc); }
       if (sc.choosing) U.choices(g, sc);
-      if (sc.line && !sc.cardLines && !sc.cover) { y = sc.choosing ? E.H - U.kneelH - 8 : sc.hudOff || !sc.hud ? E.H - 26 : Math.min(E.H - 12, L.y + sc.slide - 1); U.line(g, sc, y, sc.lineC || 10); }
+      if (sc.line && !sc.cardLines && !sc.cover) { y = sc.choosing ? (sc.stage.fort && sc.stage.fort.lineTop || E.H - U.kneelH - 8) : sc.hudOff || !sc.hud ? E.H - 26 : Math.min(E.H - 12, L.y + sc.slide - 1); U.line(g, sc, y, sc.lineC || 10); }
       if (sc.cardLines) U.card(g, sc.cardLines, { pic: sc.cardPic });
     },
     down: function (x, y) { sc.pressed = U.hit(sc, x, y); if (sc.pressed) sfx('tick'); },

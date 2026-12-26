@@ -2,6 +2,8 @@
 // The look and how to build a fight in it: v2/LOOK.md
 //
 //   R.Fort.room(id, { name, arena: o => arena (R.Grit.place), options: () => ({...}), who, pwho, near, far, mid, walk, walkSpeed, music, ghost, text, hp, hpR, ink, span })
+//       phrases: false: only the room's own moves, never the general ones (for a room whose ground has an edge or whose moves carry the rule)
+//       lineTop: row of his words while you choose what to do with him (default just above the three deeds)
 //       ink: a hand of your own (R.Grit.INKS), default 'ash'; span: [70, 290] how far S.go may lead them. Makes the set 'f_<id>'. S.o are the options of this fight, fresh each time. who: the Rival's body, pwho: yours ('ash7')
 //   R.Fort.on(id, { enter, lost, kneel, wait, break, letup, betray })     coroutines on the stage S; each file may add its own
 //       and plain functions: start(S, F) before the first picture, before(S, F, r) when a blow is settled but its move has not begun, hit(S, F, r) in the moment a blow lands, turn(S, F, r) after it is over, wait(S, dt) while he kneels,
@@ -18,7 +20,7 @@
   function def(id) { return F.rooms[id] || (F.rooms[id] = { id: id }); }
   F.room = function (id, q) {
     var r = def(id), k, on = {}; for (k in q) r[k] = q[k]; r.o = on;
-    R.Classic.set('f_' + id, { own: true, full: true, brisk: true, ghost: q.ghost || [96, 95], arena: (function (a) { return function () { return a; }; })(q.arena(on)), who: q.who || 'r1', pwho: q.pwho || 'ash7', near: q.near || 66, far: q.far || 84, walk: q.walk, walkSpeed: q.walkSpeed || 30, mid: q.mid === undefined ? 180 : q.mid, o: on, lamp: q.lamp || [1, 0.9, 0.75] });
+    R.Classic.set('f_' + id, { own: true, brisk: true, phrases: q.phrases === undefined ? false : q.phrases, ghost: q.ghost || [96, 95], arena: (function (a) { return function () { return a; }; })(q.arena(on)), who: q.who || 'r1', pwho: q.pwho || 'ash7', near: q.near || 66, far: q.far || 84, walk: q.walk, walkSpeed: q.walkSpeed || 30, mid: q.mid === undefined ? 180 : q.mid, o: on, lamp: q.lamp || [1, 0.9, 0.75] });
   };
   F.on = function (id, q) { var r = def(id), k; for (k in q) r[k] = q[k]; };
   F.of = function (set) { return set && set.slice(0, 2) === 'f_' ? F.rooms[set.slice(2)] : null; };
