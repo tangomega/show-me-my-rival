@@ -23,9 +23,9 @@
     S.frame = function () { if (S.scene) sc.wideK = 1; };
     // over the place: which kind he holds back, the wound that waits, and his mask where it is just now
     S.marks = function (g) {
-      var a = S.where('you'), s = S.o.form === 5 ? 1 : 1.2, x = Math.round(90 + (a.x - S.st.cam.x - 90) * s), y = S.floor - 74;
+      var x = S.st.screenX(S.P), y = Math.max(44, S.st.headY(S.P));
       if (S.scene || S.busy) return;
-      if (hang) { x = Math.max(24, Math.min(156, x)); R.Font.draw(g, String(hang), x, y - 22, 19, { align: 'center', scale: 3 }); R.MaskSmall(g, x + 20, y + 24, 1); }
+      if (hang) { x = Math.max(24, Math.min(156, x)); R.Font.draw(g, String(hang), x, y - 14, 19, { align: 'center', scale: 3 }); R.MaskSmall(g, x + 18, y - 9, 1); }
       else if (pin) { R.D.rect(g, 3, 32, 46, 13, 1); R.D.icon(g, pin, 11, 33, 18); R.Font.draw(g, 'HELD', 22, 35, 18); }
       else if (riv === 'dark') R.MaskSmall(g, 170, S.floor - 3, 0);
     };
