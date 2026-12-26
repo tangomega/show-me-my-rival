@@ -20,7 +20,7 @@
     TOWN = TOWN.filter(function (o) { return o[0] > -1300 && M.abs(o[1]) < 3600; }).sort(function (p, q) { return p[1] - q[1]; });
 
     return function* (c) {
-      var s = c.short, H = 330, z = 1.7, ox = 90, oy = 0.64, pit = 0.05, sn = 0, cs = 1, rot = 0, sunAt = [104, 0.36, 58, RED], vx = 0, vy = 0, vf = false, px = 40, py = 0, pt = 0, pf = true, town = [], over = 0, lines = 0, swing = 0, th = 0, v = 5, thread = null, ring = 0, arms = 0, step = 0, sky = 0, i, k, u0, x0, n;
+      var s = c.short, sw = !!(st.opts && st.opts.swap), H = 330, z = 1.7, ox = 90, oy = 0.64, pit = 0.05, sn = 0, cs = 1, rot = 0, sunAt = [104, 0.36, 58, RED], vx = 0, vy = 0, vf = false, px = 40, py = 0, pt = 0, pf = true, town = [], over = 0, lines = 0, swing = 0, th = 0, v = 5, thread = null, ring = 0, arms = 0, step = 0, sky = 0, i, k, u0, x0, n;
       // a place on the ball: x, d towards us, h above the ground. at[2]: is it on this side of it
       function at(x, d, h) {
         var q, e, y; if (rot) { q = x * M.cos(rot) - d * M.sin(rot); d = x * M.sin(rot) + d * M.cos(rot); x = q; }
@@ -118,7 +118,7 @@
       U.wipe(); z = 0.0118; pit = 0.72; vx = px + 500; build(); shot(); K.hold(s ? 0.08 : 0.14); star(144, H * 0.6 - 26, 46); U.quake(17); sfx('final_blow', 0.6, 1); sfx('land', 0.4, 1); sfx('thunder', 0.5, 1); ring = [px, 1]; x0 = px;
       yield* go(s ? 0.4 : 0.85, function (u) { ring[1] = 14500 * K.eOut(u); px = x0 * (1 - 0.8 * K.eIn(u)); town.forEach(function (o) { if (M.hypot(o.x - x0, o.d) < ring[1]) breaks(o, 0); }); vx = x0 + 500 - (x0 + 500) * K.eIn(M.max(0, u * 1.3 - 0.3)); z = 0.0118 - 0.001 * u; }); ring = 0; thread = null;
 
-      if (!s) {
+      if (!s && !sw) {      // sw (2.0): you do it to him. The way there is shorter, so that the end of it is seen
         // ---- STREET. Back through your own holes. He is never in the picture until he hits you
         town = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (i) { return { x: 1500 - i * 150, d: i % 3 === 1 ? 0 : -400, q: KIND[i % 6], s: i % 3 === 1 ? 1.15 : 1.5 + noise(i), b: 0, near: 1, hole: i % 3 === 1 }; }).sort(function (a, b) { return a.d - b.d; });
         var BL = [[0.2, 'knee', 'gutted', 1, 0], [0.47, 'axe', 'bentback', 0.25, -1], [0.75, 'uppercut', 'launch', -1, 0]]; k = 0; z = 0.78; pit = 0.06; oy = 0.68; sunAt = [38, 0.16, 26, INK]; lines = 1; K.play(P, 'flung'); K.play(V, 'sprint'); over = 1; U.wipe(); vx = 9999; shot(); sfx('whoosh_f', 0.5, 1); var eye = 1500, qx = 0;
@@ -164,7 +164,7 @@
 
       // ---- BODY to PLANET, in one pull. Round and round; and what he mows is a garden, a town, a country
       U.wipe(); build(); town = town.filter(function (o) { return o.x * o.x + o.d * o.d > 8100; }); K.play(P, 'dangle'); vx = vy = 0; vf = false; ox = 90; th = 2.6; v = 9; rot = 0; sunAt = [44, 0.13, 30, INK]; swing = 60; n = 0; var tours = 0; z = 1.5; pit = 0.06; oy = 0.62; shot();
-      yield* go(s ? 1.15 : 3.5, function (u, dt) {
+      yield* go(s ? 1.15 : sw ? 2.1 : 3.5, function (u, dt) {
         var q = M.floor(th / PI), e = clamp((u - 0.12) / 0.8, 0, 1), m = 0; v = mix(9, 27, u); th += v * dt; if (dt) K.pose(V, 'whirl', ((M.round(th / (PI / 4)) % 8) + 8) % 8);
         e = e * e * (3 - 2 * e) * 0.6 + e * 0.4; z = 1.5 * M.pow(0.0029 / 1.5, e); pit = mix(0.06, PI / 2, clamp(e * 1.25, 0, 1)); oy = mix(0.62, 0.5, e); swing = mix(58, 46, e) / z * (z > 0.8 ? mix(1.45, 1, clamp((1.5 - z) / 0.7, 0, 1)) : 1);
         town.forEach(function (o, i) { if (!o.b && M.hypot(o.x, o.d) < swing * 0.94) { breaks(o, m++ || i % 3 ? 0 : 0.6 + noise(i) * 0.5); U.quake(4 + 5 * u); } });
@@ -177,13 +177,13 @@
       thread = null; rot = 0;
 
       // ---- THE MOON, as near as you will ever be. The one drawing of the scene
-      var flash = 1, tilt = 0, back = 0; K.pose(P, 'star', 0); if (ok) { flash = 0; K.pose(P, 'crouchland', 1); } card(function (g) {
+      var flash = 1, tilt = 0, back = 0, gap = ok ? 0 : 1; K.pose(P, 'star', 0); if (ok) { flash = 0; K.pose(P, 'crouchland', 1); } card(function (g) {
         var i, a, q, x = 186 + tilt * 20, y = H * 0.4; box(g, flash ? RED : INK, 0, 0, 180, H); if (!flash) for (i = 0; i < 50; i++) box(g, i % 8 ? G2 : WHITE, noise(i + 9) * 180, noise(i + 70) * H, 1, 1);
         disc(g, flash ? INK : PAPER, x, y, 112, H); if (!flash) { for (i = 0; i < 9; i++) disc(g, G3, x - 58 + noise(i + 4) * 90, y - 80 + noise(i + 21) * 160, 3 + noise(i) * 9, H); disc(g, G1, x - 104, y, 22 * tilt, H); for (i = 0; i < 11; i++) { a = (i - 5) * 0.27; q = 88 * tilt; bar(g, INK, x - 108, y, x - 108 + M.cos(a) * q * (0.6 + noise(i)), y + M.sin(a) * q, 3); } for (i = 0; i < 18; i++) { a = noise(i + 3); box(g, i % 3 ? PAPER : G3, x - 114 - a * 96 * tilt, y + (noise(i) - 0.5) * 240 * tilt, 4 + a * 10, 4 + noise(i + 5) * 8); } }
-        U.cut(g, P, x - (ok ? 136 : 114), y + 36, 1.6, flash ? INK : null, flash ? INK : WHITE, ok ? -PI / 2 : PI / 2 - 0.2, true);
+        U.cut(g, P, x - (ok ? 136 : 114) - gap * 26, y + 36, 1.6, flash ? WHITE : null, flash ? INK : WHITE, ok ? -PI / 2 : PI / 2 - 0.2, true);
       });
       if (ok) { yield* U.ring(74, H * 0.4 + 12, 1); yield* U.back('drop', s, 0, 1); return; }      // braced: feet first
-      U.quake(16); sfx('big_bell', 1.1, 1); sfx('land', 0.35, 1); sfx('stone', 0.5, 1); K.hold(s ? 0.1 : 0.22); yield* go(0.05); flash = 0; yield* go(s ? 0.12 : 0.34, function (u) { tilt = K.eOut(u); });
+      yield* go(0.07); gap = 0; U.quake(16); sfx('big_bell', 1.1, 1); sfx('land', 0.35, 1); sfx('stone', 0.5, 1); K.hold(s ? 0.1 : 0.22); yield* go(0.05); flash = 0; yield* go(s ? 0.12 : 0.34, function (u) { tilt = K.eOut(u); });
 
       // ---- MOON AND EARTH, from behind the moon. It is a long way down
       card(function (g) {
@@ -194,17 +194,18 @@
       sfx('whoosh_s', 0.5, 1); yield* go(s ? 0.18 : 0.42, function (u) { back = K.eIn(u); }); U.quake(5); yield* go(0.05);
 
       // ---- BODY. A flat country, and he in the middle of it. He makes a little room
-      var gy = 0, x, y, fall = 0, chip = 0, hole = 0; z = 1.7; vx = 104; K.play(V, 'fold'); K.play(P, 'undone'); U.wipe();
+      var gy = 0, x, y, fall = 0, chip = 0, hole = 0, boom = 0; z = 1.7; vx = 104; K.play(V, 'fold'); K.play(P, 'undone'); U.wipe();
       U.paint(function (g, h) {
-        var i, x, y; H = h; gy = M.round(H * 0.68); g.save(); if (U.dir() < 0) { g.translate(180, 0); g.scale(-1, 1); } box(g, WHITE, 0, 0, 180, H); disc(g, INK, 130, H * 0.22, 30, H); disc(g, WHITE, 116, H * 0.22 + 6, 7, H); bar(g, WHITE, 116, H * 0.22 + 6, 142, H * 0.22 - 10, 1.5); for (i = 0; i < 6; i++) box(g, INK, 104 - i * 5 - noise(i) * 5, H * 0.22 + 4 + noise(i + 3) * 18, 2 + noise(i) * 3, 2);      // it will never be round again
+        var i, x, y; H = h; gy = M.round(H * 0.68); g.save(); if (U.dir() < 0) { g.translate(180, 0); g.scale(-1, 1); } box(g, boom ? RED : WHITE, 0, 0, 180, H); disc(g, INK, 130, H * 0.22, 30, H); disc(g, WHITE, 116, H * 0.22 + 6, 7, H); bar(g, WHITE, 116, H * 0.22 + 6, 142, H * 0.22 - 10, 1.5); for (i = 0; i < 6; i++) box(g, INK, 104 - i * 5 - noise(i) * 5, H * 0.22 + 4 + noise(i + 3) * 18, 2 + noise(i) * 3, 2);      // it will never be round again
         box(g, INK, 0, gy, 180, 3); box(g, PAPER, 0, gy + 3, 180, H - gy); for (i = 0; i < 14; i++) box(g, i % 4 ? G3 : INK, noise(i + 60) * 200 - 20, gy + 10 + i * i * 0.6, 40, 1 + i / 6); for (i = 0; i < 9; i++) box(g, INK, i * 22 + noise(i) * 9, gy - 1 - noise(i + 4) * 3, 6 + noise(i + 5) * 8, 3);      // that was the town
         if (hole) { for (i = -34; i < 35; i += 2) { y = 8 * M.sqrt(1 - i * i / 1225); box(g, INK, 104 + i, gy, 2, y); } for (i = 0; i < 10; i++) { x = 104 + (i < 5 ? -1 : 1) * (22 + (i % 5) * 9 + noise(i) * 5); bar(g, INK, x, gy + 1, x + (i < 5 ? -1 : 1) * 5, gy - 9 - noise(i + 6) * 12 * (1 - (i % 5) / 6), 3); } }
-        if (!hole && fall > 0) { bar(g, RED, 112, gy - 420 * (1 - fall) - 420, 104, gy - 420 * (1 - fall), 5); } U.cut(g, V, vx, gy, z, null, WHITE, 0, false); if (fall > 0) U.cut(g, P, 104, gy + (hole ? 4 : -420 * (1 - fall)), z, null, WHITE, 0, true);
+        if (!hole && fall > 0) { bar(g, RED, 112, gy - 420 * (1 - fall) - 420, 104, gy - 420 * (1 - fall), 5); } U.cut(g, V, vx, gy, z, boom ? INK : null, WHITE, 0, false); if (fall > 0) U.cut(g, P, sw ? 96 : 108, gy + (hole ? 4 : -420 * (1 - fall)), z, boom ? WHITE : null, boom ? INK : WHITE, 0, true);
         if (chip) { x = gy - 11 - 340 * (1 - chip); disc(g, INK, 158, x, 12, H); disc(g, PAPER, 158, x, 10, H); disc(g, G3, 155, x - 3, 3, H); } U.fx(g); g.restore();
       });
       sfx('hunt_silence', 1, 1); yield* U.run(s ? 0.12 : 0.42); if (!s) { K.play(V, 'stalk', 0.1); sfx('hunt_step', 0.8, 1, { near: 2 }); }
-      yield* U.run(s ? 0.1 : 0.34, function (u) { vx = mix(104, 56, u); }); K.play(V, 'stand', 0.1); yield* U.run(0.16, function (u) { fall = K.eIn(u) + 0.001; }); fall = hole = 1; K.play(P, 'slam', 0.5, 1, 4); U.quake(15); sfx('final_blow', 0.45, 1); sfx('land', 0.35, 1); sfx('thunder', 0.6, 0.8); U.pop(104, gy - 6, 80, RED, 0); U.spill(104, gy, 24, INK, -PI / 2, 260, 480); K.hold(s ? 0.1 : 0.2);
+      yield* U.run(s ? 0.1 : 0.34, function (u) { vx = mix(104, sw ? 36 : 44, u); }); K.play(V, 'stand', 0.1); yield* U.run(0.16, function (u) { fall = K.eIn(u) + 0.001; }); fall = hole = 1; K.play(P, 'slam', 0.5, 1, 4); U.quake(15); sfx('final_blow', 0.45, 1); sfx('land', 0.35, 1); sfx('thunder', 0.6, 0.8); U.pop(104, gy - 6, 80, RED, 0); U.spill(104, gy, 24, INK, -PI / 2, 260, 480); boom = 1; K.hold(s ? 0.1 : 0.2); yield* U.run(0.04); boom = 0;
       yield* U.run(s ? 0.3 : 0.4); if (!s) { yield* U.run(0.18, function (u) { chip = K.eIn(u) + 0.001; }); sfx('clank', 0.5, 0.9); sfx('land', 1.2, 0.5); U.quake(3); yield* U.run(0.34); }
+      if (sw) { c.pin = 1; return; }      // he lies there; nobody has to see him get up
       yield* U.back('drop', s, c.pin ? 34 : 0);
     };
   };

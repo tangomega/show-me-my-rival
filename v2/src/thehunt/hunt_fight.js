@@ -68,7 +68,7 @@
   }
   function* finish(r) {
     var F = sc.F, S = sc.stage, HS = R.HuntShow, D = sc.def, won = F.over.winner === 'p'; sc.picking = false; sc.strip = null;
-    if (!won) { sfx('you_died'); yield 0.6; sc.line = null; sc.hud = false; yield* safe(M.lost(S, sc, r.r)); sc.o.done({ won: false, F: F }); return; }
+    if (!won) { sfx('you_died'); yield D.bare ? 0.05 : 0.6; sc.line = null; sc.hud = false; yield* safe(M.lost(S, sc, r.r)); sc.o.done({ won: false, F: F }); return; }
     sc.line = null; sc.hud = false;
     if (sc.o.i < 4) { yield* safe(M.won(S, sc, sc.o.i)); if (D.pay && HS && HS.ready()) yield* safe(HS.beat(sc, D.pay.n === sc.shown ? D.pay.or : D.pay.n, { swap: true, until: D.pay.until, bare: !!D.pay.bare, shed: M.opts.shed })); sc.o.done({ won: true, F: F }); return; }
     yield* safe(M.last(S, sc)); sc.wide = 1; sc.choice = null; sc.choosing = true; yield function () { return sc.choice !== null; }; sc.choosing = false; sfx('seal'); yield* safe(M.end[sc.choice](S, sc)); sc.o.done({ won: true, F: F, end: sc.choice });
