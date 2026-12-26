@@ -19,6 +19,8 @@
   //   start(F, o)   its own fields of F      tie(F, k) -> side      weight(F, side, w, k) -> what the hit does      ends(F, side, k) -> would it end the fight      worth(F, side, k) -> about 0.5 to 4
   //   landed(F, side, k, res)   after the health is taken (res.was: before it): its own consequences, may set F.over = { winner, by }      after(F, res)   every exchange, last of all
   // What it shows (night_ui.js, night_fight.js): cards(F) -> [[lines, pic?]..]   told(r, F, head) -> a line   fact(F, k), same(F, k) -> [text, strong]   foot(F) -> the line under the cards
+  // A goal that a landed blow alone does not tell (losing on purpose, noise, oaths): score(F) -> -1..1, how good this state is for the player. With it the Rival looks ahead by himself (R.NightMind, src/rooms/_mind.rule.js) and worth is not asked.
+  //   sealed(F, g)   after his blow is drawn (F.now.k may still be changed)      auto(F) -> k: this turn is not chosen, the blow was fixed before      free: true: blows are not spent      hides: true: his hand is not shown
   //   top(g, F, y, sc, U)   the upper row, 14 high   options(F, sc) -> [{ id, s, on }]   more buttons   act(F, id, sc) -> true: pressed, and the turn is still yours
   var RM = R.NightRooms = R.NightRooms || { defs: {}, add: function (id, q) { var d = RM.defs[id] = RM.defs[id] || { id: id }, k; for (k in q) d[k] = q[k]; return d; }, of: function (F) { return F && RM.defs[F.room] || null; } };
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -91,18 +93,19 @@
 
   // The Rival's sealed blow for this turn. It is drawn before the player may choose and never changed after.
   function seal(F, g) {
-    var hs = kinds(F.r.hand), ps = kinds(F.p.hand), h = habitNow(F), i, j, v, e = [], sum = 0, x, bet = false, k = null, forced = false;
+    var hs = kinds(F.r.hand), ps = kinds(F.p.hand), h = habitNow(F), i, j, v, e = [], sum = 0, x, q, bet = false, k = null, forced = false;
     if (h && F.shy === h[0] + h[2]) { F.shy = null; if (rnd(g) < 0.5) { k = ANS[ANS[h[1]]]; if (!F.r.hand[k]) k = null; } h = h.concat('shy'); }      // he was just made to pay for this one: once he lays a trap for it, or thinks
-    else if (h && rnd(g) < F.hold) { k = h[1]; forced = true; }
+    else if (h && rnd(g) < F.hold && !(RM.of(F) && RM.of(F).score && R.NightMind && R.NightMind.fool(F, h[1]))) { k = h[1]; forced = true; }
     if (!k) {
-      for (i = 0; i < hs.length; i++) { v = 0; for (j = 0; j < ps.length; j++) v += -value(F, ps[j], hs[i], false) * (1 + 0.5 * worth(F, 'p', ps[j], false)) / ps.length; e.push(Math.exp(1.1 * v)); sum += e[i]; }
+      q = RM.of(F); if (q && q.score && R.NightMind) { e = R.NightMind.his(F, hs); for (i = 0; i < e.length; i++) sum += e[i]; }
+      else for (i = 0; i < hs.length; i++) { v = 0; for (j = 0; j < ps.length; j++) v += -value(F, ps[j], hs[i], false) * (1 + 0.5 * worth(F, 'p', ps[j], false)) / ps.length; e.push(Math.exp(1.1 * v)); sum += e[i]; }
       x = rnd(g) * sum; k = hs[hs.length - 1]; for (i = 0; i < hs.length; i++) { x -= e[i]; if (x <= 0) { k = hs[i]; break; } }
     }
     if (mayBet(F, 'r')) {
       v = 0; for (j = 0; j < ps.length; j++) v += -value(F, ps[j], k, true) / ps.length;
       bet = rnd(g) < (v > 0.5 ? 0.6 : v > 0 ? 0.4 : 0.12);        // mostly on a good blow, now and then on a bad one
     }
-    F.now = { k: k, habit: h, forced: forced, bet: bet };
+    F.now = { k: k, habit: h, forced: forced, bet: bet }; q = RM.of(F); if (q && q.sealed) q.sealed(F, g);
     return F.now;
   }
   // THE BET: from the second blow of a hand, once a hand for each. Not at the last step.
