@@ -16,6 +16,8 @@
 (function (R) {
   'use strict';
   var KINDS = ['S', 'G', 'F'], KEEP = 0.3, CALL = { right: 5, wrong: 3 };
+  var NEAR = [0, 0.08, 0.3, 1];                      // what standing one, two kinds up is worth to the one who looks ahead
+  function kinds(g) { return g.S + g.G + g.F; }
   function kind(x) { return typeof x === 'number' ? (KINDS[x - 1] || null) : (KINDS.indexOf(x) >= 0 ? x : null); }
 
   R.Rule.sentence('liar', {
@@ -25,7 +27,8 @@
       // The room is written afresh in one fixed order, so that two stages that look alike are alike as data.
       r = F.room = { wrap: typeof o.wrap === 'number' ? o.wrap : 2, truth: kind(o.truth), keep: typeof o.keep === 'number' ? o.keep : KEEP,
         out: !!o.out, must: !!o.must, gun: o.gun | 0, gunNow: false, landed: 0, caught: 0, cloth: false, lie: false, shows: null, called: 0,
-        late: !!o.late, heavy: o.heavy | 0, stake: o.stake > 1 ? o.stake | 0 : 1 };
+        late: !!o.late, heavy: o.heavy | 0, stake: o.stake > 1 ? o.stake | 0 : 1,
+        three: !!o.three, got: { p: { S: 0, G: 0, F: 0 }, r: { S: 0, G: 0, F: 0 } } };
       s = F.r.slots[r.wrap];
       r.cloth = !!s; r.shows = s ? s.k : null;
       if (!s) { r.wrap = -1; r.truth = null; return; }
@@ -49,10 +52,14 @@
       return out;
     },
     // The wrapped blow is thrown, never let go: his sentence says so (rule sheet 7, as agreed with the rule's thread).
-    letgo: function (F, c) { var r = F.room; return (c.side === 'r' && r.cloth && c.slot === r.wrap) ? false : undefined; },
+    letgo: function (F, c) { var r = F.room; return (c.side === 'r' && r.cloth && !F.r.slots[r.wrap].spent) ? false : undefined; },
     // To him the false blow is worth more in the hand than thrown, so he keeps it for a heavy place. (Only the
     // truth holds r.lie: in the player's view this is always 0, so it gives nothing away.)
-    value: function (F, side) { var r = F.room; if (!r.lie || !r.cloth) return 0; return side === 'r' ? r.keep : -r.keep; },
+    value: function (F, side) {
+      var r = F.room, v = (r.lie && r.cloth) ? r.keep : 0;
+      if (r.three) v += NEAR[kinds(r.got.r)] - NEAR[kinds(r.got.p)];
+      return side === 'r' ? v : -v;
+    },
     // In the last liar stage he cannot fall before he has lied: his sentence has to come true. (By then the player
     // knows the wrapped blow is the false one, so this gives nothing away.)
     floor: function (F, c) { var r = F.room; return (c.side === 'r' && r.must && r.lie && r.cloth) ? 1 : 0; },
@@ -70,6 +77,13 @@
       var r = F.room;
       if (res.gun) { r.gun = 2; r.gunNow = false; res.ev.push({ t: 'room', what: 'gun', shows: res.gun.shows, through: res.gun.through, landed: true, dmg: res.dmg }); }
       if (res.odd) res.ev.push({ t: 'room', what: 'odd', k: res.p.k });
+      // THREE KINDS, in one of his stages (GOALS.md): the first to have landed a Strike, a Guard and a Feint wins at
+      // once. The wrapped blow counts as what it truly is. A shot is no blow of any kind.
+      if (r.three && res.won && !res.gun) {
+        var w = res.won, g = r.got[w], fresh = !g[res[w].k]; g[res[w].k] = 1;
+        if (fresh) res.ev.push({ t: 'room', what: 'kind', side: w, k: res[w].k, n: kinds(g) });
+        if (kinds(g) === 3) R.Rule.hurt(F, w === 'p' ? 'r' : 'p', 999, res.ev, 'three');
+      }
       if (!r.cloth || res.r.slot !== r.wrap) return;
       r.cloth = false;
       var ev = { t: 'room', what: 'cloth', lie: r.lie, shows: r.shows, truth: res.r.k, landed: res.won === 'r', caught: res.won === 'p' };
@@ -83,8 +97,8 @@
   });
 
   // Each of his stages changes one thing about the wrapped blow (the last ones, two and three):
-  // it is his last blow of the hand; it hits 3 harder; a call costs and pays double.
-  var MODS = [{}, { late: 1 }, { heavy: 3 }, { stake: 2 }, { late: 1, heavy: 3 }, { late: 1, heavy: 3, stake: 2 }, { late: 1, heavy: 3, stake: 2 }];
+  // it is his last blow of the hand; three kinds landed win at once and it counts as what it is; a call costs and pays double.
+  var MODS = [{}, { late: 1 }, { three: 1 }, { stake: 2 }, { late: 1, heavy: 3 }, { late: 1, heavy: 3, stake: 2 }, { late: 1, heavy: 3, stake: 2 }];
   // What the player's side may know: a copy of F with the wrapped blow as what it shows and the secret taken out.
   function view(F) {
     var V = R.Rule.clone(F), r = V.room;
@@ -140,7 +154,7 @@
     if (lie.out || !(n in lie.wraps)) { room.wrap = -1; room.out = !!lie.out; return st; }
     room.wrap = lie.wraps[n]; room.truth = n === lie.stage ? lie.truth : null;
     room.must = n === lie.stages[lie.stages.length - 1];
-    var m = MODS[Math.min(MODS.length - 1, Math.max(0, lie.stages.indexOf(n)))]; room.late = !!m.late; room.heavy = m.heavy | 0; room.stake = m.stake || 1;
+    var m = MODS[Math.min(MODS.length - 1, Math.max(0, lie.stages.indexOf(n)))]; room.late = !!m.late; room.heavy = m.heavy | 0; room.stake = m.stake || 1; room.three = !!m.three;
     return st;
   }
   // After every stage, won or lost. A lie that was thrown is never thrown again. If you put him down before he threw

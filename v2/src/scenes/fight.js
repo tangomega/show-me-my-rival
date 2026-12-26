@@ -52,6 +52,7 @@
       sc.choice = null; sc.picking = true; sc.pickT = E.real || 0; var t0 = Date.now();
       yield function () { return sc.choice !== null; };
       sc.picking = false;
+      if (def.aside && !R.BEATS[sc.choice]) { yield* def.aside(sc, sc.choice); sc.view = see(F); continue; }      // something of the form's own that is no blow (the liar: the call); his sealed blow stays
       var ms = Date.now() - t0, pk = sc.choice, before = { p: { pos: F.p.thrown, left: leftOf(F, 'p') }, r: { pos: F.r.thrown, left: leftOf(F, 'r') } };
       if (def.before) { var alt = def.before(sc, pk, sealed); if (alt) { pk = alt.p; sealed.slot = alt.r; } }      // a form may act between the pick and the exchange (the duel: he lets go)
       sc.view = Rule.clone(see(F));
@@ -60,7 +61,8 @@
       before.p.k = res.p.k; before.p.slot = res.p.slot; before.r.k = res.r.k; before.r.slot = res.r.slot;
       R.Bus.emit('exchange', { run: run ? run.n : 0, fight: fightNo, room: def.id, form: def.form || null, stage: def.stage || null, rise: run ? run.rises : 0,
         turn: res.turn, p: before.p, r: before.r, win: res.won, dmg: res.dmg, tie: res.p.k !== res.r.k ? 0 : (res.won ? 1 : 2), hp: { p: F.p.hp, r: F.r.hp }, ms: ms, res: res, F: F });
-      yield* show(res);
+      var own = def.played ? def.played(sc, res) : null;                          // a form may play an exchange its own way (the liar: your shot)
+      if (own) yield* own; else yield* show(res);
       sc.view = see(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
       if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       if (def.on) yield* def.on(sc, res);
@@ -95,9 +97,9 @@
     if (sc.stage.setHand) sc.stage.setHand(v.r.slots);
     sc.line = null;
     if (last) { music(null); yield 0.35; }
-    var w = res.won ? res[res.won].w + res.pot : 1;
+    var own = sc.def.heft ? sc.def.heft(res, sc) : null, w = own ? own.w : res.won ? res[res.won].w + res.pot : 1;      // def.heft: how heavy an exchange looks where the numbers do not say it (the hunt's goals)
     if (sc.stage.classic) { yield* detailed(res, w, last); return; }
-    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: res.last[res.won || 'p'], shown: res.dmg || 0, hitAt: accent() });
+    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: own ? own.last : res.last[res.won || 'p'], shown: res.dmg || 0, hitAt: accent() });
     var tHit = p.sec * 0.5, i;
     for (i = 0; i < p.cues.length; i++) if (p.cues[i].name === 'hit') tHit = p.cues[i].t;
     sfx(res.p.k === 'S' || res.r.k === 'S' ? 'whoosh_s' : 'whoosh_f', { vol: 0.7 });
@@ -123,7 +125,7 @@
   function def0() { return sc.def || {}; }
   function* lessons(res) {
     var seen = R.Save.data.seen;
-    if (sc.F.over) return;
+    if (sc.F.over || sc.def.lessons === false) return;      // a fight whose blows do no damage teaches none of this
     if (!seen.ramp) {
       seen.ramp = true;
       yield* card(['THE NUMBERS GREW', 'THE LONGER YOU KEEP A BLOW, THE HARDER IT HITS. THE LAST OF THE SIX HITS HARDEST.'], { head: true, tap: true });
@@ -150,7 +152,8 @@
       sfx('final_blow'); yield 0.9;
       if (def.outro) yield* def.outro(sc, over);
       if (def.ends !== false) {
-        if (R.Karma && R.Karma.ending) ending = yield* R.Karma.ending(sc, { blow: over.finisher, room: def.id, endings: run ? run.endings.slice() : [] });
+        if (over.told) { ending = { blow: over.finisher, cost: null }; R.Bus.emit('karma.ending', { blow: over.finisher, room: def.id, endings: (run ? run.endings : []).concat(over.finisher), cost: null }); }      // a form's own last scene has already shown what the last blow did
+        else if (R.Karma && R.Karma.ending) ending = yield* R.Karma.ending(sc, { blow: over.finisher, room: def.id, endings: run ? run.endings.slice() : [] });
         else ending = yield* plainEnding(over);
       }
     } else {

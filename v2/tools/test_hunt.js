@@ -100,6 +100,28 @@ MINE.forEach(id => { const L = Rule.sentences[id].lines; ok(L.length <= 8 && L.e
   r = Rule.resolve(F, 'F', 'S'); eq([room(r, 'caught').pin, F.room.pend.pin, room(r, 'pull').gap, room(r, 'run'), F.room.gap], [true, true, 2, null, 2], 'caught in his hands: a pin');
   eq([R.Hunt.press(F, true).gap, F.room.gap, F.p.hp], [2, 2, 99 - 12], 'the bridge: out to the end of the sash for 12');
 })();
+// THE GOALS: he cannot be hurt; which blow lands decides. Doors, the grip, the debt.
+(function () {
+  const mk = (id, room) => Rule.newFight({ sentence: id, cfg: { hpP: 99 }, room: Object.assign({ gapMax: 9, gapStart: 5 }, room) }), now = R.Hunt.now;
+  let F = mk('hunt.doors', { plan: 'GF' }), r;
+  eq([now(F), Rule.weightOf(F, 'p', 'S')], ['DOOR 1 OF 2: GUARD', 0], 'the first door is shown, no blow has a number');
+  r = Rule.resolve(F, 'F', 'G'); eq([F.room.done, F.r.hp, F.room.gap, room(r, 'goal')], [0, F.r.max, 6, null], 'a win of another kind pushes him and opens nothing');
+  r = Rule.resolve(F, 'G', 'S'); eq([room(r, 'goal'), F.room.gap, now(F)], [{ t: 'room', what: 'goal', goal: 'DOOR', n: 1, of: 2, k: 'G' }, 9, 'DOOR 2 OF 2: FEINT'], 'the door opens and he is at the far end');
+  r = Rule.resolve(F, 'G', 'F'); eq([r.won, F.p.hp, F.room.gap], ['r', 99, 8], 'his win: a step, no hurt');
+  r = Rule.resolve(F, 'F', 'G'); eq([F.over, r.over && r.over.by, now(F)], [{ winner: 'p', finisher: 'F', turn: 4, by: 'room' }, 'room', 'DONE'], 'the last door wins the stage with that blow');
+  F = mk('hunt.debt', { plan: 'DD', breaks: 1, roadMin: 2 });
+  eq(now(F), 'DEBT 1 OF 2: NOT HIT YET', 'nothing to pay back yet');
+  Rule.resolve(F, 'G', 'S'); eq([F.room.done, R.Hunt.want(F)], [0, null], 'a win before he has beaten you pays nothing');
+  r = Rule.resolve(F, 'S', 'G'); eq([room(r, 'owed').k, now(F)], ['G', 'DEBT 1 OF 2: GUARD'], 'his Guard beat you: you owe a Guard');
+  r = Rule.resolve(F, 'G', 'F'); eq([room(r, 'owed').k, R.Hunt.want(F)], ['F', 'F'], 'his Feint beat you since: the newer debt stands');
+  r = Rule.resolve(F, 'F', 'G'); eq([room(r, 'goal').goal, F.room.gapMax, F.room.gap, now(F)], ['DEBT', 8, 8, 'DEBT 2 OF 2: NOT HIT YET'], 'paid back: the road is a step shorter, he is closed again');
+  F = mk('hunt.grip', { plan: 'T' });
+  Rule.resolve(F, 'G', 'S'); eq(now(F), 'KNOT 1 OF 1: GUARD AGAIN', 'a landed Guard waits for its second');
+  Rule.resolve(F, 'S', 'G'); eq(R.Hunt.want(F), 'G', 'a blow you lose does not count against it');
+  r = Rule.resolve(F, 'F', 'G'); eq([room(r, 'mark').k, R.Hunt.want(F)], ['F', 'F'], 'another kind that lands takes its place');
+  F = mk('hunt.doors', { plan: 'S', gapStart: 1, gapMax: 2 }); r = Rule.resolve(F, 'F', 'S');
+  eq([F.p.hp, F.room.gap, F.room.pend.back, R.Hunt.press(F, true).healed, F.p.hp], [81, 2, 6, 6, 87], 'the beating and its tap are the hunt\'s own');
+})();
 // Bounds over random play: gap in 0..gapMax, road never under its floor, sash never over 2, tears only by beatings.
 (function () {
   const rng = R.RNG.create(7); let bad = 0, fights = 0;
@@ -109,8 +131,8 @@ MINE.forEach(id => { const L = Rule.sentences[id].lines; ok(L.length <= 8 && L.e
       while (!F.over && F.turn < 600) {
         const a = Rule.legal(F, 'p'), b = Rule.legal(F, 'r'), h0 = F.p.hp, res = Rule.resolve(F, a[rng.int(a.length)], b[rng.int(b.length)]), r = F.room;
         if (r.gap < 0 || r.gap > r.gapMax || r.gapMax < floor || r.gapMax > road || r.gapStart > r.gapMax) bad++;
-        if (d.sentence === 'hunt.hands' && r.gap > 2) bad++;
-        if (d.sentence !== 'hunt.road' && r.gapMax !== road) bad++;
+        if (R.Hunt.kinds[d.sentence] === 'hands' && r.gap > 2) bad++;
+        if (!r.breaks && r.gapMax !== road) bad++;
         if (r.gap === 0) bad++;                                              // at no steps there is always a beating
         if (F.p.hp < h0 && !room(res, 'caught')) bad++;                      // only the beating hurts you
         if (res.won === 'r' && !room(res, 'closer')) bad++;                  // a blow that loses always costs a step
@@ -139,12 +161,14 @@ MINE.forEach(id => { const L = Rule.sentences[id].lines; ok(L.length <= 8 && L.e
   for (let i = 1; i <= 7; i++) {
     const s = R.Seven.stage(plan, i); eq([s.missing, s.opts.sentence], [false, st[i - 1].sentence], 'stage ' + i + ' is the ladder\'s');
     const F = Rule.newFight(s.opts); eq([F.p.hp, F.p.tears], [30, { S: 0, G: 0, F: 0 }], 'stage ' + i + ' starts whole');
-    const L = R.Hunt.lines(F); ok(L.length <= 8 && L.every(l => l.length <= 28 && l === l.toUpperCase()), 'stage ' + i + ': at most 8 lines of 28 capitals');
-    eq(L[L.length - 1], ['THE STAIR IS 3 STEPS LONG', 'STAIR OF 3. HE STARTS AT 1', 'EACH HIT BREAKS 1 STEP OFF', 'THE SASH IS 2 STEPS LONG', 'EACH HIT BREAKS 2 STEPS OFF', 'EACH HIT BREAKS 1 STEP OFF', 'THE SASH IS 1 STEP LONG'][i - 1], 'stage ' + i + ': its own last line');
-    eq([L[3], L[4], L[5]], ['HIS WINS BRING HIM ' + (i === 6 ? 2 : 1) + ' CLOSER', 'CAUGHT AT 0: LOSE ' + (18 + (i > 5 ? 3 : 0)) + (i === 7 ? '' : ' AND RUN'), 'TAP IN TIME: LOSE ONLY ' + (12 + (i > 5 ? 3 : 0))], 'stage ' + i + ': the lines say this step\'s numbers (six kills: being caught costs 3 more in stages 6 and 7)');
+    const L = R.Hunt.lines(F), x = i > 5 ? 3 : 0; ok(L.length <= 8 && L.every(l => l.length <= 28 && l === l.toUpperCase()), 'stage ' + i + ': at most 8 lines of 28 capitals');
+    ok(L.includes('HIS WINS BRING HIM 1 CLOSER'), 'stage ' + i + ': what his wins do');
+    if (i === 1) ok(L.includes('CAUGHT AT 0: LOSE 18 AND RUN') && L.includes('TAP IN TIME: LOSE ONLY 12'), 'stage 1: what a beating costs');
+    else ok(L.includes('CAUGHT AT 0: -' + (18 + x) + ', TAP -' + (12 + x)), 'stage ' + i + ': what a beating costs (six kills: 3 more in stages 6 and 7)');
   }
   eq(R.Seven.stage(plan, 4).opts.r.hp, st[3].hpR, 'his health is the step\'s own');
   ok(st.every(s => s.sentence !== 'hunt.steps'), 'no step uses the first tuning\'s sentence');
+  eq(st.map(s => s.room.plan || ''), ['', 'GFS', 'DD', 'TT', 'GDFD', 'DDD', 'GTD'], 'no two stages ask for the same');
 })();
 console.log(fails ? fails + ' of ' + n + ' FAILED' : 'hunt: all ' + n + ' checks pass');
 process.exit(fails ? 1 : 0);

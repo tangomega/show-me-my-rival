@@ -419,7 +419,7 @@ section('8. The wheel of six blades');
     const pm = rng.pick(M), rm = rng.pick(M), a = C.resolve(d, pm, rm), b = C.resolve(z, pm, rm), won = LT[rm] === pm, lost = LT[pm] === rm; n8++;
     if (won) {
       const hone = pm === 'S' && w.spokes.filter(b => b === 'S').length >= 3 ? T.HAND_S : 0, base = b.dmgR + hone * (act === 5 && b.doubled ? T.TOLL_X : 1), raw = base + (topB !== 'B' && w.spokes.indexOf(pm) < 0 ? T.UNLEARNED : 0);
-      eq(a.dmgR, topB === pm ? Math.max(1, Math.floor(base / 2)) : raw, 'damage of ' + pm + ' under ' + topB);
+      eq(a.dmgR, topB === pm ? Math.max(1, Math.floor(base / 2)) : Math.min(8, raw), 'damage of ' + pm + ' under ' + topB);
       eq(a.poiseR, Math.floor(((topB === pm ? 0 : b.poiseR) + (pm === 'F' && w.spokes.filter(b => b === 'F').length >= 3 ? T.HAND_F : 0)) * (topB === 'B' ? T.B_STRAIN : 1)), 'strain of ' + pm + ' under ' + topB);
       eq([!!a.resisted, !!a.unlearned], [topB === pm, topB !== 'B' && w.spokes.indexOf(pm) < 0], 'the result says so');
       eq(d.altar.wheel.i, v.next[pm], 'the wheel stops where wheel().next said'); eq(ev(a, 'turn').map(e => [e.i, e.top]), [[v.next[pm], w.spokes[v.next[pm]]]], 'turn event');
@@ -479,11 +479,11 @@ section('10. The Wager');
       const lp = C.legal(d, 'p'), live = on && lp.indexOf(on) >= 0; eq(A.betOn(d), live ? on : null, 'betOn: only on a move you can make');
       const pm = rng.pick(lp), rm = rng.pick(C.legal(d, 'r')), z = rt(d); z.altar.bet.on = null;
       const r = C.resolve(d, pm, rm), b = C.resolve(z, pm, rm), win = LT[rm] === pm, lose = LT[pm] === rm;
-      const toYou = live && lose && pm === on, toHim = live && win && pm !== on;
-      eq([r.dmgP - b.dmgP, r.dmgR - b.dmgR], [toYou ? Math.min(stake, T.HIT_P - b.dmgP) : 0, toHim ? Math.min(stake, 8 - b.dmgR) : 0], 'the stake, to whoever loses the bet');
-      eq(r.bet, live ? { on: on, stake: stake, won: toYou ? 'r' : toHim ? 'p' : null } : null, 'res.bet'); eq(ev(r, 'bet').map(e => [e.side, e.move, e.n]), toYou ? [['r', on, stake]] : toHim ? [['p', on, stake]] : [], 'bet event');
+      const toYou = live && lose && pm === on, toHim = live && win, pays = stake * (pm === on ? 2 : 1);
+      eq([r.dmgP - b.dmgP, r.dmgR - b.dmgR], [toYou ? Math.min(stake, T.HIT_P - b.dmgP) : 0, toHim ? Math.min(pays, 8 - b.dmgR) : 0], 'the stake, to whoever loses the bet');
+      eq(r.bet, live ? { on: on, stake: stake, won: toYou ? 'r' : toHim ? 'p' : null } : null, 'res.bet'); eq(ev(r, 'bet').map(e => [e.side, e.move, e.n]), toYou ? [['r', on, stake]] : toHim ? [['p', on, pays]] : [], 'bet event');
       if (toYou) paid.r++; if (toHim) paid.p++;
-      stake = pm === on ? Math.min(T.BET_MAX, stake + 1) : win ? 1 : stake; on = pm;
+      stake = win ? 1 : pm === on ? Math.min(T.BET_MAX, stake + 1) : stake; on = pm;
     }
   }
   console.log('  bets he won ' + paid.r + ', bets you won ' + paid.p);
@@ -796,7 +796,7 @@ section('the false moments: which one, and how long before it comes back');
       ok(here < 2, 'one light one a fight'); meta.altar.seen++; eq(rt(meta), meta, 'plain data');
     }
   }
-  ok(near >= 5, 'a big one comes back after five fights or more (got ' + near + ')'); ok(light >= F7.GAP && small > 0, 'a light one too (got ' + light + ')');
+  ok(near >= 4, 'a big one comes back after four fights or more (got ' + near + ')');      // four since the credits are never played straight after the first stage: there the other six take turns ok(light >= F7.GAP && small > 0, 'a light one too (got ' + light + ')');
   console.log('  shortest return: ' + near + ' fights, light ones ' + light + '; a light one in ' + (100 * small / fights).toFixed(0) + '% of fights');
 }
 

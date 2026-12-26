@@ -244,6 +244,7 @@
     // one drawing: { you: pose, he: pose, cam: {x, y, z}, fx: { lines, hit: [x, y, size, angle, kind], inv, dust: [x, dir], shake: [x, y] }, front: 'you' | 'he' }
     function render(dr) {
       var a, b, j, y, n, fx = dr.fx || {}, px = ras.px;
+      if (place.pose && !dr.back) dr = place.pose(dr) || dr;                                              // a place may change how the two stand in every drawing (the liar's rooms)
       cam = { x: dr.cam.x, y: dr.cam.y, z: dr.cam.z * (place.zoom && !dr.back ? place.zoom : 1), sx: fx.shake ? fx.shake[0] : 0, sy: fx.shake ? fx.shake[1] : 0 };
       if (dr.back) dr.back(D, cam, dr); else place.back(D, cam);
       if (dr.under) dr.under(D, cam, dr);

@@ -374,7 +374,7 @@
       if (c.dead) { yield 0.2; row = []; yield* end(); return; }
       K.play(L, 'getup7', 0.6, 2, 6); yield 0.4; row = []; yield* end();
     }
-    var api = { open: open, freeze: freeze, link: link, fall: fall, give: give, pose: pose, _row: function () { return row; }, show: null, killed: false };      // show: what the place shows of it (_red7.js); killed: he is lying there already, nobody has to end it (_altar.js)
+    var api = { open: open, freeze: freeze, stand: function (m) { K.pose(V, 'tell_' + m, 2); }, link: link, fall: fall, give: give, pose: pose, _row: function () { return row; }, show: null, killed: false };      // show: what the place shows of it (_red7.js); killed: he is lying there already, nobody has to end it (_altar.js)
     return api;
   }
   R.Red7Moves = { create: create };

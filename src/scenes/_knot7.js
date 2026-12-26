@@ -70,7 +70,7 @@
         run.pending = { sealed: sealed, turn: duel.turn, n: duel.n, phase: duel.phase, called: null, key: key };
         if (!save()) { yield function () { return false; }; return null; }
       }
-      K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
+      K.syncHp(); o = H.odds(duel); ask_ = { t: 0, o: o, n: Math.round(G.brain.honesty(o.truth) * 10) }; A.show(sealed.tell); T.show(sealed.tell); S.tell = sealed.tell; S.noStance = false;
       for (i = 0, q = {}; i < 3; i++) q[MOVES[i]] = { hit: o.n[MOVES[i]] ? o.n[MOVES[i]] + ' LEFT' : 'GONE', c: o.n[MOVES[i]] ? 21 : 8, risk: '', dead: false, tag: null, col: 19, t: 0.25 };
       A.odds(q);
       m = H.legal(duel, 'p'); for (i = 0; i < 3; i++) S.legal[MOVES[i]] = m.indexOf(MOVES[i]) >= 0; S.legal.B = true; S.only = null; S.hint = null; S.infoLine = null; S.glow = null; S.press = null; S.choice = null; S.fourth = true; S.idleT = 0;
@@ -86,10 +86,17 @@
 
     // ---------------------------------------------------------------- drawing
     function col(l) { return l > 0 ? 21 : l < 0 ? 19 : 9; }
+    // While the world waits it hangs on two ropes right over the head of whoever it would fall on
+    function weight(g) {
+      var a = lead > 0 ? st.r : st.p, w = String(pot).length * 9 + 5, x = Math.max(w + 3, Math.min(177 - w, st.screenX(a))), y = L.arenaY + 46, c = col(lead), i;
+      for (i = -1; i < 2; i += 2) { g.fillStyle = hex(1); g.fillRect(x + i * (w - 4) - 1, L.arenaY + 32, 3, 14); g.fillStyle = hex(c); g.fillRect(x + i * (w - 4), L.arenaY + 32, 1, 14); }
+      g.fillStyle = hex(c); g.fillRect(x - w - 1, y - 4, 2 * w + 2, 29); g.fillStyle = hex(1); g.fillRect(x - w, y - 3, 2 * w, 27); R.Font.draw(g, String(pot), x, y, c, BIG);
+    }
     // What hangs there, between the two of them and under their feet, on the boards: it is nobody's until it falls
     function hud(g) {
       var y, x, w;
       if (!on || !pot || told_ > 0) return;
+      if (ask_ && lead) { weight(g); return; }
       y = A.floor() + L.bandY - 42 - L.floorY;                                                       // on the boards, where nobody is standing any more
       x = 90; w = String(pot).length * 9 + 5; y -= Math.round(pop > 0 ? pop * 24 : 0);
       g.fillStyle = hex(col(lead)); g.fillRect(x - w - 1, y - 4, 2 * w + 2, 29); g.fillStyle = hex(1); g.fillRect(x - w, y - 3, 2 * w, 27);

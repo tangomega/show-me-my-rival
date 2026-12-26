@@ -57,7 +57,7 @@
         if (lg) R.Font.draw(g, 'LET GO', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, soft, { align: 'center' });
         else if (rule.left(view, 'r', k) > 0 && st.h >= 70) {
           var tw = rule.tieWinner(view, k);
-          R.Font.draw(g, tw === 'p' ? 'TIE: YOURS' : tw === 'r' ? 'TIE: HIS' : 'TIE: +' + view.cfg.tieStep, b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, tw === 'p' ? fg : soft, { align: 'center' });
+          R.Font.draw(g, tw === 'p' ? 'TIE: YOURS' : tw === 'r' ? 'TIE: HIS' : view.cfg.tieStep ? 'TIE: +' + view.cfg.tieStep : 'TIE: NONE', b.x + dy + ((b.w - 2) >> 1), b.y + dy + 57, tw === 'p' ? fg : soft, { align: 'center' });
         }
       } else R.Font.draw(g, 'SPENT', b.x + ((b.w - 2) >> 1), b.y + 57, EDGE, { align: 'center' });
     }

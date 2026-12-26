@@ -50,18 +50,18 @@ let turns = 0;
 for (let n = 0; n < 240; n++) {
   const rng = R.RNG.create(900 + n), s = [0, 0, 0, 0, 0, 0].map(() => rng.pick('SGFBsgfb'.split(''))).join(''), run = at7(s, 6, n + 1), skill = n % 4, br = R.Brain.create({}); let d = run.duel;
   d.p.hp = d.p.maxHp = 60;
-  eq(RUN.cfg(run, d).cards, ['recital'], 'one card'); const hp = d.r.hp, wheel = J(d.altar.wheel), owed = d.altar.owed, five = s[4].toUpperCase(), order = five === 'G' ? [3, 4, 5] : five === 'F' ? [5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5], mine = { p: { S: 0, G: 0, F: 0 }, r: { S: 0, G: 0, F: 0 } }; let right = 0;
+  eq(RUN.cfg(run, d).cards, ['recital'], 'one card'); const hp = d.r.hp, wheel = J(d.altar.wheel), owed = d.altar.owed, five = s[4].toUpperCase(), order = five === 'G' ? [3, 4, 5] : five === 'F' ? [5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5], mine = { p: { S: 0, G: 0, F: 0 }, r: { S: 0, G: 0, F: 0 } }; let right = 0, round = 0;
   eq(d.altar.play.grim, five === 'S', 'grim after a ruthless fifth');
   for (let i = 0; i < order.length; i++) {
     d = run.duel = JSON.parse(J(d)); ok(A.sane(d.altar), 'a reload is fine');
-    C.beginTurn(d); const p = A.play(d), c = s[order[i]], b = c.toUpperCase(), legal = C.legal(d, 'r');
-    eq([p.i, p.of, p.n, p.met, p.back, p.grim, Object.keys(p).join()], [i, order.length, order[i] + 1, c !== b, b === 'B', five === 'S' ? i - right : 0, 'i,of,n,room,met,turned,back,grim'], 'what it says');
+    C.beginTurn(d); const p = A.play(d), c = s[order[i]], b = p.turned ? R.LOSES_TO[R.LOSES_TO[c.toUpperCase()]] : c.toUpperCase(), legal = C.legal(d, 'r'); if (p.turned) round++;
+    eq([p.i, p.of, p.n, p.met, p.back, p.grim, Object.keys(p).join()], [i, order.length, order[i] + 1, c !== c.toUpperCase(), b === 'B', five === 'S' ? i - right : 0, 'i,of,n,room,met,turned,back,grim'], 'what it says');
     ok(A.wheel(d) === null && !A.known(d).n && A.habitMove(d) === null && !A.tolls(d) && A.betOn(d) === null && A.mind(d, { pred: { S: 1, G: 0, F: 0 } }) === null, 'no other rule meanwhile');
     const x = seal(d, br, rng), set = b !== 'B' && legal.indexOf(b) >= 0;
-    if (set) ok(x.move === b && x.shown === (c !== b && !d.altar.places), 'the blow of ending ' + (i + 1) + ' in ' + s); else ok(x.shown && x.honest && x.tell === x.move, 'where you turned your back, a true stance');
+    if (set) ok(x.move === b && x.shown === (c !== c.toUpperCase() && !d.altar.places), 'the blow of ending ' + (i + 1) + ' in ' + s); else ok(x.shown && x.honest && x.tell === x.move, 'where you turned your back, a true stance');
     const lp = C.legal(d, 'p'), want = ANSWER[x.move], pm = skill && lp.indexOf(want) >= 0 ? want : rng.pick(lp), r = C.resolve(d, pm, x.move); turns++;
-    if (r.winner === 'p') ok(r.dmgR === (set && b === 'S' ? A.TUNE.BACK_S : K.TUNE.RIGHT) || d.r.hp * 3 <= d.r.maxHp + 3 && r.dmgR === 1, 'a right answer'); const fine = r.winner !== 'r' || b === 'B'; if (fine) right++; eq([r.play.n, r.play.right, r.play.blade], [order[i] + 1, fine, r.winner || undefined], 'res.play'); if (b !== 'B' && r.winner) mine[r.winner][b] += c !== b ? 2 : 1; eq(A.blades(d), mine, 'whose blade it is now');
-    const e = r.events.filter(q => q.t === 'played')[0]; ok(!!e === (i === order.length - 1), 'it ends after the last'); if (e) eq([e.n, e.all], [right, right === order.length], 'the count');
+    if (r.winner === 'p') ok(r.dmgR === (set && b === 'S' ? A.TUNE.BACK_S : K.TUNE.RIGHT) || d.r.hp * 3 <= d.r.maxHp + 3 && r.dmgR === 1, 'a right answer'); const fine = r.winner !== 'r' || b === 'B'; if (fine) right++; eq([r.play.n, r.play.right, r.play.blade], [order[i] + 1, fine, r.winner || undefined], 'res.play'); if (b !== 'B' && r.winner) mine[r.winner][b] += c !== c.toUpperCase() ? 2 : 1; eq(A.blades(d), mine, 'whose blade it is now');
+    const e = r.events.filter(q => q.t === 'played')[0]; ok(!!e === (i === order.length - 1), 'it ends after the last'); if (e) eq(round, order.slice(1).some(o => s[o].toUpperCase() !== 'B') ? 1 : 0, 'one of them is turned round, the first time too'); if (e) eq([e.n, e.all], [right, right === order.length], 'the count');
     ok(!d.over, 'nobody falls to it');
   }
   ok(d.altar.play === null && A.wheel(d) && J(d.altar.wheel) === wheel && d.altar.owed === owed && d.r.hp * 3 >= d.r.maxHp - 6, 'then the fight begins as it would have');
