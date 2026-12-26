@@ -38,7 +38,7 @@ const files = [].concat(
   show ? SHOW_SCENES.map(f => path.join(v2, 'show', f)) : [],
   CORE.map(f => path.join(src, 'core', f)), ls(path.join(src, 'core'), f => !CORE.includes(f)),
   ['fights', 'book', 'karma', 'record'].reduce((a, d) => a.concat(ls(path.join(src, d), f => f.endsWith('.rule.js'))), []),
-  ls(path.join(src, 'art'), f => f !== 'place7_grit_kit.js'), ls(path.join(src, 'art'), f => f === 'place7_grit_kit.js'), ls(path.join(src, 'audio')), ls(path.join(src, 'beats')), ls(path.join(src, 'rooms'), f => f === '_fort.js' || f.startsWith('cruel_')), ls(path.join(src, 'karma'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'book'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'record'), f => !f.endsWith('.rule.js')),
+  ls(path.join(src, 'art'), f => f !== 'place7_grit_kit.js'), ls(path.join(src, 'art'), f => f === 'place7_grit_kit.js'), [path.join(src, 'night', 'a_soot.js')], ls(path.join(src, 'audio')), ls(path.join(src, 'beats')), ls(path.join(src, 'rooms'), f => f === '_fort.js' || f.startsWith('cruel_')), ls(path.join(src, 'karma'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'book'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'record'), f => !f.endsWith('.rule.js')),
   ls(path.join(src, 'fights'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'scenes')), [path.join(src, 'main.js')]);
 
 const parts = [];

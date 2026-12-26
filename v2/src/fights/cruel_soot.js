@@ -10,7 +10,7 @@
 
   A.stage = function (sc, rec, look) {
     var O = R.Art.pale7, e = (rec.endings || []).join('') || 'SFSSFS', S, k, riv = 'cling', pin = null, hang = 0;
-    A.watch(); R.Pale.rec = function () { return e; }; R.Pale.of = function () { return sc.lookNow || 1; }; O.most = most(e);
+    A.watch(); if (R.Hud.late) R.Hud.late(); R.Pale.rec = function () { return e; }; R.Pale.of = function () { return sc.lookNow || 1; }; O.most = most(e);
     R.Grit.stain.set('', 0); R.Grit.use('pale'); S = R.Fort.make(R.Classic.stage(sc, 'f_cruel'), 'f_cruel'); k = S.kit; S.soot = true; sc.stage = S;
     if (look > 1) R.Pale.form(S, look); S.pale.i = 1;
     // the words of the flat stage

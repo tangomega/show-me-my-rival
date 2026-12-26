@@ -244,10 +244,10 @@
     yield 0.6; tw(q, 'out', 1, 0.8, 'io'); tw(q, 'rim', 1, 0.8, 'io'); sfx('gust', 0.36, 0.7); yield 1.05;
     // behind all that black it is the other place already
     i = P.x; A.form(S, 5); V.hidden = false; k.halt(P); P.x = P.px = i; l = o.limbs = L.limbs(); h = o.head = L.head(); h.x = HX; h.y = HY; h.alone = 1; h.on = 1; o.you = 1; o.white = 0; o.glow = -150; o.rise = o.tip = 0; o.surge = []; for (i = 0; i < l.length; i++) { l[i].own = 1; l[i].hy += 150; l[i].up = 260; } five = true;
-    to(h, { y: -430 }, 1.1, eIn); sfx('string', 0.36, 0.5); yield 0.3; k.play(P, 'regard', 0.4, 0, 1); to(o, { white: 1, glow: 0, you: 0.62 }, 1.5); k.go(P, S.mid + A.FORMS[5].px, 1.5, k.eIO); yield 0.62;
+    to(h, { y: -430 }, 1.1, eIn); sfx('string', 0.36, 0.5); yield 0.15; k.play(P, 'regard', 0.4, 0, 1); to(o, { white: 1, glow: 0, you: 0.62 }, 1.5); k.go(P, S.mid + A.FORMS[5].px, 1.5, k.eIO); yield 0.4;
     // the pillars. Now they come down, each of them where it wants to
     for (i = 0; i < 5; i++) { to(l[i], { up: 0, hy: L.BASE[i].hy }, 0.3, eIn); yield 0.27; o.surge.push({ x: l[i].x, t: S.st.clock, a: 26, w: 22 }); k.shake(3 + (i === 4 ? 2 : 0)); sfx('land', 0.34 + i * 0.02, 1); sfx('stone', 0.36, 0.6); k.puff(l[i].x - 9, -60, true); k.puff(l[i].x + 9, 60, true); yield 0.02 + (i & 1) * 0.1; }
     // and it bends down to see where you are
-    h.alone = 0; h.y = -400; h.w = 40; to(h, { x: L.HEAD.x, y: L.HEAD.y, w: 0 }, 1.1, function (p) { p = 1 - p; return 1 - p * p * p; }); sfx('big_bell', 0.3, 0.7); yield 0.6; k.play(P, 'idle', 0.3); for (i = 0; i < 5; i++) to(l[i], { own: 0 }, 0.6); yield 0.5; X.off(S); O.lone = 'none'; S.st.cam.hold = S.mid; S.st.cam.zf = 1; delete o.white;
+    h.alone = 0; h.y = -400; h.w = 40; to(h, { x: L.HEAD.x, y: L.HEAD.y, w: L.HEAD.w }, 1.1, function (p) { p = 1 - p; return 1 - p * p * p; }); sfx('big_bell', 0.3, 0.7); yield 0.6; k.play(P, 'idle', 0.3); for (i = 0; i < 5; i++) to(l[i], { own: 0 }, 0.6); yield 0.5; X.off(S); O.lone = 'none'; S.st.cam.hold = S.mid; S.st.cam.zf = 1; delete o.white;
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

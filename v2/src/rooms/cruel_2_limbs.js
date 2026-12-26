@@ -41,10 +41,11 @@
   function crack(x, y) { var i, a, b, t, d = 99, u; for (i = 0; i < 3; i++) { a = CK[i]; b = CK[i + 1]; t = ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])); t = t < 0 ? 0 : t > 1 ? 1 : t; u = M.hypot(a[0] + (b[0] - a[0]) * t - x, a[1] + (b[1] - a[1]) * t - y); if (u < d) d = u; } return d; }
   function ringSheet(sc, w, h, k) {
     return function (KK) { return KK.sheets(w, h, function (x, y, v) {
-      var X0 = (x + 0.5 - w / 2) / sc, Y0 = (h / 2 - y - 0.5) / sc, f = K.fl(x + v * 40, y + v * 11), s = K.st(y + v * 17, x * 2 + v * 29), a = rimD(X0, Y0) * sc + (f - 0.5) * 4, b = holeD(X0, Y0) * sc + (f - 0.5) * 3;
-      if (a < -1.5 || b > 0.8) return -1; if (a < 1 || b > -1.4) return 0;
+      var X0 = (x + 0.5 - w / 2) / sc, Y0 = (h / 2 - y - 0.5) / sc, f = K.fl(x + v * 40, y + v * 11), s = K.st(y + v * 17, x * 2 + v * 29), a = rimD(X0, Y0) * sc + (f - 0.5) * 4, b = holeD(X0, Y0) * sc + (f - 0.5) * 3, n;
+      n = crack(X0, Y0) * sc + (f - 0.5) * 5; if (n < 6.5 + max(0, X0 - 6) * 1.6) return -1; n = min(n - 6.5, M.hypot((X0 + 9.6) * sc, (Y0 + 8.2) * sc * 0.6) - 15 + (f - 0.5) * 6, M.hypot((X0 - 1.5) * sc * 0.6, (Y0 + 16) * sc) - 9 + (s - 0.5) * 5); if (n < 0) return -1;      // broken through at one side, and bitten twice
+      if (a < -1.5 || b > 0.8) return -1; if (a < 1 || n < 1.3 || b > -1.4) return 0;
       if (k) return a < 5 && X0 < 0 ? (s > 0.5 ? 4 : 1) : b > -4 && X0 > 2 ? (s > 0.6 ? 2 : 0) : s > 0.96 ? 2 : 0;
-      if (crack(X0, Y0) * sc < 1.3 + f) return 0; if (b > -5.4 && X0 < -1) return s > 0.5 ? 2 : 0;      // the inner wall of the hole
+      if (b > -5.4 && X0 < -1) return s > 0.5 ? 2 : 0;      // the inner wall of the hole
       return X0 > 7.2 && Y0 < 8.4 || X0 > 5 && Y0 < -5 && Y0 < 3 - X0 * 1.6 ? (s > 0.78 ? 2 : 0) : X0 > 5.8 && Y0 < 9 && s > 0.6 ? 0 : s > 0.955 ? 0 : s > 0.9 ? 3 : s < 0.06 ? 4 : 5;
     }); }; }
   DEF.rim = ringSheet(5, 128, 164, 0); DEF.rimK = ringSheet(5, 128, 164, 1);
@@ -67,7 +68,7 @@
 
   // how it stands when nothing happens. Two of bone before you, three in black behind
   var BASE = [{ x: 138, hx: 172, hy: 318, kn: -1, far: 1 }, { x: 212, hx: 186, hy: 324, kn: 1, far: 1 }, { x: 290, hx: 236, hy: 326, kn: 1, far: 1 }, { x: 112, hx: 148, hy: 338, kn: -1, far: 0 }, { x: 254, hx: 224, hy: 342, kn: 1, far: 0 }];
-  var HEAD = { x: 204, y: -122, r: -8, w: 0, s: 0.82, on: 1, nx: 268, ny: -330, front: 0 }, HAND = { x: 300, y: -330, r: 0, s: 1, g: 0.3, sp: 1, on: 0, dark: 0, front: 0, m: 1, pt: 0 };
+  var HEAD = { x: 204, y: -122, r: -21, w: 26, s: 0.82, on: 1, nx: 268, ny: -330, front: 0 }, HAND = { x: 300, y: -330, r: 0, s: 1, g: 0.3, sp: 1, on: 0, dark: 0, front: 0, m: 1, pt: 0 };
   function copy(a) { var r = {}, k; for (k in a) r[k] = a[k]; return r; }
   X.limbs = function () { return BASE.map(function (b) { var l = copy(b); l.up = 0; l.own = 0; return l; }); }; X.head = function () { return copy(HEAD); }; X.hand = function () { return copy(HAND); };
   X.BASE = BASE; X.HEAD = HEAD; X.to = to;
@@ -101,18 +102,21 @@
     if (!h || !h.on) return; var r = (h.r + sin(p.t * 0.43) * 2.4) * PI / 180, w = (h.w + sin(p.t * 0.31) * 9) * PI / 180, c = cos(w), s = h.s, x = h.x - p.cx, y = p.fy + h.y + sin(p.t * 0.5) * 2, i, k = h.dark ? 'rimK' : 'rim', e = sin(w) * 15 * s, v = (h.v || 0) * PI / 180, b = cos(v), u = sin(v) * 13 * s;
     if (!half && !h.alone) neck(p, h); if (abs(c) < 0.08) c = 0.08; if (half) { p.g.save(); p.g.beginPath(); if (h.loop === 2) p.g.rect(x, y - 200, 220, 400); else p.g.rect(-20, y, 220, 200); p.g.clip(); }
     for (i = 3; i > 0; i--) put(p, 'rimK', x + e * i / 3, y + u * i / 3, 64, 82, r, s * c, s * b);
-    put(p, k, x, y, 64, 82, r, s * c, s * b); if (half) p.g.restore(); else if (!h.alone) red(p, h);
+    put(p, k, x, y, 64, 82, r, s * c, s * b); if (half) p.g.restore(); else if (!h.alone) mask(p, h);
   }
   // cloth, much too slow: that is how you know its size. Dry strokes along its length, each of its own red, torn where the brush ran out
   function cloth(g, x, y, w, i, n, b, q, bt, ink) {
     var c = Q.cloth, u, m = M.ceil(w / 2), z, l, t, s0 = 99, s1 = -99, on = []; for (u = -m; u <= m; u++) { z = rnd(u + 20, q, 7); l = i + z * 9 | 0; t = rnd(u + 20, l >> 3, q * 8 + bt); if (abs(u) > w / 2 - 2.2 * rnd(u + 20, i >> 1, q * 8 + bt + 3) || i > n * (0.7 + 0.3 * rnd(u + 20, 5, q * 8 + bt))) continue; on.push(u, t); s0 = min(s0, u); s1 = max(s1, u); }
     if (s1 < s0) return; if (ink) { fill(g, INK, x + s0 - 1, y - 1, s1 - s0 + 3, 5); return; } for (u = 0; u < on.length; u += 2) { t = on[u + 1]; z = b * 0.34 + 0.46 - on[u] / w * 0.6 + (t - 0.5) * 0.8 - q * 0.36; if (t < 0.93) fill(g, c[z > 0.62 ? 4 : z > 0.3 ? 3 : z > 0 ? 2 : 1], x + on[u], y, 1, 4); }
   }
+  // His scarf is tied around one limb, well away from the ring. Two ends hang from the knot; wind (h.wind) takes them
   function red(p, h) {
-    if (h.kx === undefined) return; var i, j, k, n, x, y, a, t = p.t, z = h.s / 0.82, bt = beat() % 3;
-    for (k = h.bare ? 0 : 4; k-- > 0;) { j = k >> 1; n = j ? 32 : 47; x = h.kx + j * 3; y = h.ky + p.fy; for (i = 0; i < n; i++) { a = sin(t * 0.9 - i * 0.13 + j * 1.7) * 0.5 + sin(t * 0.37 + i * 0.06) * 0.25 + (h.wind || 0) * min(1, i / 12); x += sin(a) * 2.6 * z; y += cos(a) * 2.6 * z; cloth(p.g, x, y, (5 + min(1, i / 9) * 9 + sin(i * 0.5 - t * 1.6) * 2) * z, i, n, sin(i * 0.31 - t * 1.4 + j), j, bt, k & 1); } }
-    put(p, 'worn', h.kx - 1, h.ky + p.fy - 5, 11, 7, 0.44 + sin(t * 0.7) * 0.07, z);      // and the mask he wore, by one corner
+    var l = p.o.limbs[3], i, j, k, n, x, y, a, t = p.t, z = 0.8, bt = beat() % 3, u = 0.6, X0, Y0; if (h.bare || !l || l.jx === undefined || l.off) return;
+    X0 = l.jx + (l.jf - l.jx) * u - p.cx; Y0 = p.fy + l.jy * (1 - u); if (X0 < -60 || X0 > 240) return;
+    for (i = -2; i < 3; i++) cloth(p.g, X0 - 1 + i * 0.6, Y0 + i * 3, 22, i + 6, 40, 0.4 - i * 0.2, 1, bt, 0);
+    for (k = 4; k-- > 0;) { j = k >> 1; n = j ? 13 : 20; x = X0 + 5 + j * 4; y = Y0 + 3; for (i = 0; i < n; i++) { a = sin(t * 0.9 - i * 0.2 + j * 1.7) * 0.5 + sin(t * 0.37 + i * 0.06) * 0.25 + (h.wind || 0) * min(1, i / 8); x += sin(a) * 2.6 * z; y += cos(a) * 2.6 * z; if (y < p.fy - 3) cloth(p.g, x, y, (4 + min(1, i / 7) * 6 + sin(i * 0.5 - t * 1.6) * 1.5) * z, i, n, sin(i * 0.31 - t * 1.4 + j), j, bt, k & 1); } }
   }
+  function mask(p, h) { if (h.kx !== undefined && !h.bare) put(p, 'worn', h.kx - 1, h.ky + p.fy - 5, 11, 7, 0.44 + sin(p.t * 0.7) * 0.07, h.s / 0.82); }      // the mask he wore, by one corner, high on the neck
   // the arm, and what it splits into: three long splinters and a short black one against them. [root x, angle, length, sheet, black]
   var FI = [[13, 17, 0.86, 'splB', 0], [3, 5, 0.98, 'splA', 1], [-9, -4, 1.03, 'splB', 0]], NS = 13;
   function hand(p, h) {
@@ -135,7 +139,7 @@
     if (L) { bank(p, 'haze', 260, 150 + (o.glow || 0), 4, 2, 0.3); bank(p, 'bank', 260, 112 * (o.white === undefined ? 1 : o.white), 12, 4, 0.45); }
     if (L && S && S.o === o && S.P.y > -40 && (o.white === undefined || o.white > 0.4)) { x = S.P.x - p.cx; for (i = 0; i < 21; i++) { q = 25 - i * 0.7 + rnd(i, beat() % 3, 6) * 5; fill(g, p.m[5], x - q, p.fy - i * 2 - 2, q * 2, 2); } }      // behind you the light has no strokes
     for (i = 0; i < z.length; i++) if (z[i].far) limb(p, z[i], i); LP = p; if (o.head && !o.head.front && !o.head.alone) head(p, o.head);
-    for (i = 0; i < z.length; i++) if (!z[i].far && !z[i].front) limb(p, z[i], i); if (o.hand && !o.hand.front) hand(p, o.hand); if (o.hand2 && !o.hand2.front) hand(p, o.hand2);
+    for (i = 0; i < z.length; i++) if (!z[i].far && !z[i].front) limb(p, z[i], i); if (o.head && o.head.on && !o.head.alone && z[3] && !z[3].front) red(p, o.head); if (o.hand && !o.hand.front) hand(p, o.hand); if (o.hand2 && !o.hand2.front) hand(p, o.hand2);
     g.restore();
   };
   X.floor = function (p) {
@@ -161,7 +165,7 @@
     }
   }
   X.front = function (p) {
-    var o = p.o, i, z; if (!cur || o.form !== 5) { cur = null; return; } p.fy = round(p.fy + o.rise); if (o.slit !== undefined) shut(p, o); lean(p); z = o.limbs; p.g.save(); p.g.beginPath(); p.g.rect(-90, -200, 400, p.fy + 202); p.g.clip(); for (i = 0; i < z.length; i++) if (z[i].front) limb(p, z[i], i); p.g.restore(); if (o.head && (o.head.front || o.head.loop)) head(p, o.head, o.head.loop);
+    var o = p.o, i, z; if (!cur || o.form !== 5) { cur = null; return; } p.fy = round(p.fy + o.rise); if (o.slit !== undefined) shut(p, o); lean(p); z = o.limbs; p.g.save(); p.g.beginPath(); p.g.rect(-90, -200, 400, p.fy + 202); p.g.clip(); for (i = 0; i < z.length; i++) if (z[i].front) limb(p, z[i], i); if (z[3] && z[3].front && o.head && o.head.on && !o.head.alone) red(p, o.head); p.g.restore(); if (o.head && (o.head.front || o.head.loop)) head(p, o.head, o.head.loop);
     if (o.hand && o.hand.front) hand(p, o.hand); if (o.hand2 && o.hand2.front) hand(p, o.hand2); p.g.restore(); cur = null;
   };
   // no brush strokes instead of the place behind a dash (grit7.js) here: they would take all of it away

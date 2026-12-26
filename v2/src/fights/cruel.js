@@ -231,6 +231,7 @@
     }
     sc.cover = function (g) {
       var D = R.D, r = sc.rect;
+      if (sc.stage.soot && R.Hud.offer) { R.Hud.offer(g, r.y + r.h, o.dmg, o.lethal, Math.ceil(o.dmg * F.room.feed), S.hold / HOLD); return; }
       D.rect(g, r.x, r.y + r.h - 47, r.w, 47, 1);
       R.Font.draw(g, 'HE CAN CARRY THAT', E.W >> 1, r.y + r.h - 44, 10, { align: 'center' });
       R.Font.draw(g, 'TAP: I TAKE THE ' + o.dmg + (o.lethal ? ' AND FALL' : ''), E.W >> 1, r.y + r.h - 32, o.lethal ? 19 : 10, { align: 'center' });
