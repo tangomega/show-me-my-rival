@@ -211,7 +211,7 @@ lock(sc);
         var rm = sc.F.room, C = R.Liar.CALL;
         sc.L.shot = true;                                     // in fight 7 only his first stage has the shot
         var rd = R.LiarStage.room(n), lie2 = lieNow();
-        if (sc.stage.classic) { if (R.Liar7.rooms[n] && R.Liar7.rooms[n].enter && lie2 && !((lie2.entered | 0) >= n)) { lie2.entered = n; if (n > 1) R.Liar7.go(sc.stage, n - 1); yield* R.Liar7.play(sc.stage, R.Liar7.rooms[n].enter); R.Liar7.go(sc.stage, n); } }
+        if (sc.stage.classic) { if (R.Liar7.rooms[n] && R.Liar7.rooms[n].enter && lie2 && !((lie2.entered | 0) >= n)) { lie2.entered = n; sc.wide = 1; if (n > 1) R.Liar7.go(sc.stage, n - 1); yield* R.Liar7.play(sc.stage, R.Liar7.rooms[n].enter); R.Liar7.go(sc.stage, n); sc.wide = 0; } }
         else if (rd && rd.enter && lie2 && sc.stage.show && !((lie2.entered | 0) >= n)) { lie2.entered = n; if (sc.stage.lock) sc.stage.lock(null); yield* rd.enter(sc, R.LiarStage.S, api(sc, null)); R.LiarStage.done(sc); lock(sc); }      // once a fight: not again after a fall
         if (rm.cloth && !seen.cloth) {                        // taught before either can cost anything
           seen.cloth = true;
@@ -415,5 +415,5 @@ lock(sc);
     });
   }
   for (var n = 1; n <= 7; n++) make(n);
-  var form = R.Seven && R.Seven.form && R.Seven.form('liar'); if (form) form.won = function* (sc, over, won) { if (sc.stage && sc.stage.classic) { if (has(sc, 'won')) yield* act(sc, 'won', { n: over && over.stage, size: won && won.size, blow: won && won.blow }, true); } else yield* R.LiarStage.won(sc, over, won); };      // what a won stage pays (FIGHT7.md)
+  var form = R.Seven && R.Seven.form && R.Seven.form('liar'); if (form) form.won = function* (sc, over, won) { if (sc.stage && sc.stage.classic) { if (has(sc, 'won')) var le = lieNow(), nx = (won.step || sc.L.n) + 1; if (le) le.entered = Math.max(le.entered | 0, nx); yield* act(sc, 'won', { n: won.step || sc.L.n, size: Math.round((won.size || 0) * 2), blow: won.blow || 'S' }, true); } else yield* R.LiarStage.won(sc, over, won); };      // what a won stage pays (FIGHT7.md)
 })(globalThis.RIVAL = globalThis.RIVAL || {});

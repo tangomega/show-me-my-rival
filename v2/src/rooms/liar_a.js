@@ -21,7 +21,9 @@
   var M = Math, G = R.Grit, F = R.Fort, H = F.H, L = R.Liar7 = { rooms: {}, acts: {}, NEAR: [84, 76, 72, 66, 64, 62, 62] }, now = null, set, cur = null;
   L.room = function (n, d) { var r = L.rooms[n] || (L.rooms[n] = { n: n }), k; for (k in d) r[k] = d[k]; return r; };
   L.on = function (name, fn) { L.acts[name] = fn; };
-  L.add = function (rooms, cell, id, who, flags, fn) { F.add('liar', cell, id, who, flags, fn); set = R.Classic.sets.f_liar; set.moves[set.moves.length - 1].rooms = rooms || null; };
+  L.add = function (rooms, cell, id, who, flags, fn) {
+    F.add('liar', cell, id, who, flags, function* (c, A, B, d, S) { c.fatal = false; yield* fn(c, A, B, d, S); });      // the last blow is the move's own to tell: no red page, no shared fall
+    set = R.Classic.sets.f_liar; set.moves[set.moves.length - 1].rooms = rooms || null; };
   function rd(n) { return L.rooms[n] || L.rooms[1] || {}; }
   function sheets(d) { return d.q || (d.q = d.build ? d.build(G.kit) || {} : {}); }
   L.state = function (o) { return o.S || (o.S = { t: 0, hp: { p: 1, r: 1 }, hits: { p: 0, r: 0 }, hit: null, pick: null, pickT: 0, thrown: 0, room: o.room || 1 }); };
@@ -64,7 +66,7 @@
       var all = set.moves, m, i; set.moves = all.filter(function (q) { return !q.rooms || q.rooms.indexOf(S.o.room) >= 0; });
       try { for (i = 0; i < 9 && !m; i++) m = pick.call(S, cell, sd, o); } finally { set.moves = all; } return m;
     };
-    S.update = function (dt) { var o = S.o, d; L.state(o).t += dt; d = rd(o.room); if (d.tick) d.tick(S, dt); if (!S.busy) { if (d.rest) d.rest(S, dt); if (o.next && !o.rip) { o.next.w -= dt; if (o.next.w <= 0) o.rip = { to: o.next.to, k: 0, x: S.V.x, y: -40, way: o.next.way, auto: 1.1 }; } } if (o.rip && o.rip.auto) { o.rip.k += dt / o.rip.auto; if (o.rip.k >= 1) L.go(S, o.rip.to); } up(dt); };
+    S.update = function (dt) { var o = S.o, d; L.state(o).t += dt; d = rd(o.room); if (d.tick) d.tick(S, dt); if (!S.busy) { if (d.rest) d.rest(S, dt); if (o.S.t > 0.8 && o.room < 7) sheets(rd(o.room + 1)); if (o.next && !o.rip) { o.next.w -= dt; if (o.next.w <= 0) o.rip = { to: o.next.to, k: 0, x: S.V.x, y: -40, way: o.next.way, auto: 1.1 }; } } if (o.rip && o.rip.auto) { o.rip.k += dt / o.rip.auto; if (o.rip.k >= 1) L.go(S, o.rip.to); } up(dt); };
   }
   L.go = function (S, n) { var s = S.set, d = rd(n); S.o.room = n; S.o.rip = S.o.next = null; L.state(S.o).room = n; s.near = d.near || L.NEAR[n - 1]; s.far = d.far || s.near + 10; sheets(d); };
   L.tear = function* (S, n, q) { var o = S.o, t0 = L.state(o).t, r; q = q || {}; sheets(rd(n)); r = o.rip = { to: n, k: 0, x: q.x === undefined ? S.V.x : q.x, y: q.y === undefined ? -40 : q.y, way: q.way || 'burst', d: q.d }; H.sfx('guard_break', 0.7, 0.8); while (r.k < 1) { r.k = M.min(1, (o.S.t - t0) / (q.sec || 0.7)); yield 0.001; } L.go(S, n); };
@@ -87,7 +89,7 @@
       var s = L.state(S.o), n; s.hp.p = M.max(0, F0.p.hp / F0.p.max); s.hp.r = M.max(0, F0.r.hp / F0.r.max); if (r && r.won) { s.hit = { who: r.won === 'p' ? 'r' : 'p', n: r.dmg || 1, t: s.t }; s.hits[s.hit.who]++; }
       n = M.min(7, 1 + M.floor((1 - s.hp.r) * 7.4)); if (F0.over || n <= S.o.room) return null; n = S.o.room + 1;
       S.o.next = { to: n, w: 0.35, way: { S: 'cut', G: 'burst', F: 'ring' }[r && r.won && (r.won === 'p' ? r.p : r.r)] || 'burst' };
-      return rd(n).enter ? L.play(S, function* () { S.o.next = null; yield* rd(n).enter(S); if (S.o.room !== n) L.go(S, n); }) : null;      // the room's own way in, when the fight waits for it; else it tears by itself
+      return rd(n).enter ? L.play(S, function* () { var q = R.Scenes.nfight; S.o.next = null; if (q) { q.wide = 1; yield 0.45; q.line = null; } yield* rd(n).enter(S); if (S.o.room !== n) L.go(S, n); if (q) q.wide = 0; }) : null;      // the room's own way in, when the fight waits for it; else it tears by itself
     }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

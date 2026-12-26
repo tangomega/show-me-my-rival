@@ -250,12 +250,15 @@
     var k = S.kit, P = S.P, V = S.V, z = o.size || 0, b = o.blow || 'S', n = M.min(7, (o.n || S.o.room) + 1), u = { k: 0 }, d = V.x > P.x ? 1 : -1, x, i;
     if (S.o.room === 7) { wipe(S, 1); clean(state(S)); state(S).w = 1; state(S).hang = 0; } H.near(S, 1.25); V.flip = d > 0; k.play(V, 'death', 0.8); sfx('land', 0.6); yield 0.7; k.play(P, 'stand', 0.4); sfx('silence', 1, 0.8); yield 0.8 + z * 0.3; if (S.o.room >= n) return; x = V.x;
     draw(S, function (g, ox, fy) {
-      var j, a, q, K1 = u.k * (170 + 60 * z), w = 2 + 2 * u.k; if (S.o.room === n || S.o.rip && S.o.rip.k > 0.12) return;
+      var i, j, a, q, K1 = u.k * (170 + 60 * z), w = 2 + 2 * u.k; if (S.o.room === n || S.o.rip && S.o.rip.k > 0.12) return;
       if (b === 'S') { q = []; for (j = -12; j < 13; j++) q.push([x + j / 12 * K1 * 0.62 + (h(j, 0, 5) - 0.5) * 9, -20 + j / 12 * K1]); line(S, g, ox, fy, q, w, BONE); }
       else if (b === 'G') for (i = 0; i < 9 + 3 * z; i++) { a = i * 2.4; q = []; for (j = 0; j < 6; j++) q.push([x + M.cos(a + (h(i, j, 6) - 0.5) * 0.5) * j * K1 / 5, -20 + M.sin(a + (h(i, j, 7) - 0.5) * 0.5) * j * K1 / 5]); line(S, g, ox, fy, q, w, BONE); }
       else for (i = 0; i <= z + 1; i++) { q = []; for (j = 0; j < 40 * u.k; j++) q.push([x + M.cos(j / 6.2 + i) * (34 + i * 26 + h(j, i, 8) * 5), -34 + M.sin(j / 6.2 + i) * (34 + i * 26 + h(j, i, 9) * 5)]); if (q.length > 1) line(S, g, ox, fy, q, w, BONE); }
     });
     H.near(S, 1); for (i = 1; i < 4; i++) { tw(u, 'k', i / 3, 0.09, 'out'); sfx('crack', 0.7 + i * 0.15); k.shake(i * (0.8 + z * 0.5)); if (i === 2) { k.play(P, 'skid', 0.2); P.flip = !P.flip; } yield 0.26 - i * 0.04; } P.flip = d < 0; yield 0.2;
+    if (L.rooms[n] && L.rooms[n].enter) {                                  // the picture heals behind him as he gets up, and the next room comes as only it can
+      yield 0.25; H.loose(S, 1); k.play(V, 'rise', 0.5); tw(u, 'k', 0, 0.45, 'in'); sfx('crack', 1.6, 0.5); yield 0.5; S.fx.front.length = S.fx.back.length = 0; yield* S.settle(); yield* L.rooms[n].enter(S); if (S.o.room !== n) L.go(S, n); yield 0.4; return;
+    }
     V.sink = P.sink = true; k.lift(V, 250, 0.7, k.eIn); k.lift(P, 26, 0.3, k.eIn); k.play(P, 'fall'); sfx('door_burst', 0.7 - z * 0.15, 0.8); if (z > 0.6) sfx('thunder', 0.6, 0.7); k.shake(4 + 3 * z);
     yield* L.tear(S, n, { x: x, y: -20, way: { S: 'cut', G: 'burst', F: 'ring' }[b], sec: 0.75 }); P.sink = V.sink = false; V.airborne = false; k.halt(V); P.y = -14; k.lift(P, 0, 0.14, k.eIn); yield 0.14; k.play(P, 'land'); k.puff(P.x, 40, true);
     if (n === 7) { wipe(S, 1); clean(state(S)); state(S).w = 1; state(S).hang = 0; } V.y = 0; V.x = V.px = P.x + d * 62; V.flip = d > 0; k.play(V, 'bow'); yield 0.9;
