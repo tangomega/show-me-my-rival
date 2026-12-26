@@ -19,12 +19,13 @@
   // CORNER: win `at` exchanges in a row and it is cornered: it hides its stance for one turn, and until it lands one or the
   // blades clash its hit deals `hit` more and yours `take` more: whoever wins the next one wins a lot.
   // REVENGE: how often it then goes for the move that beats your last one, instead of choosing (the screen says so).
+  // CRACK: with a broken guard the Rival can still Guard (the dead in the wake cannot: there its word is the question), or Strike would never lose to it; but a Feint that beats that Guard deals this much more.
   // LUNGE: with its guard broken a side has nothing to lose: Strike against its Strike costs the other this much, but never its last health.
-  var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, REVENGE = 0.35, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 3;
+  var RALLY = 0.4, COOL = 0.1, OWED = 8, BAIT = 0.16, BROKEN = 0.25, REVENGE = 0.35, CORNER = { at: 2, hit: 3, take: 2 }, LUNGE = 2, CRACK = 4;
   // ART: the heavy blow it gathers, in every room (ROOMS.md §1b). first, rest: exchanges before the first one and between two. wind: how many exchanges
   // it takes, before and after the room turned. locks: how many moves of yours it asks for. hit: what it deals, by fight; turned: more after the turn.
   // soft: where it hits less, for that room costs you enough already. stagger: what breaking it adds to your next hit. fear: how much a blow one exchange further away is worth to it.
-  var ART = { first: 2, rest: 2, wind: [3, 4], locks: [1, 2], hit: [2, 3, 3, 5, 5, 6], turned: 2, stagger: 3, fear: 0.6, value: 0.7, soft: { wake: 2, leak: 1 } };
+  var ART = { first: 2, rest: 2, wind: [3, 4], locks: [1, 2], hit: [2, 3, 3, 4, 5, 5], turned: 2, stagger: 3, fear: 0.6, value: 0.7, soft: { wake: 2, leak: 1 } };
   var TUNE = {
     // drive: paces won by the first, second and third Strike in a row. cut: damage by the winning move. pillars: how many stand along
     // the way; each one passed adds 1 to every hit of yours. hurt: the most a lost row adds (1 for each Strike in it). back: paces lost with a loss.
@@ -184,6 +185,7 @@
     return m && !has(l, m) ? (has(l, 'S') ? 'S' : l[0]) : m;                  // never a move it cannot make
   }
   // It has lost twice running and shows nothing for a turn (public). Not in the first lesson fight nor to the wake's ghosts, and the bell comes first.
+  function cracks(duel) { return duel.trial.id !== 'wake'; }
   function cornered(duel) { var t = duel.trial; return !!t && !t.calm && t.id !== 'wake' && (t.wins || 0) >= CORNER.at && !flurryDue(duel); }
   // The first turn of it is the one that hides its stance. It stays cornered, and hits as hard, until it lands one or the blades clash.
   function hides(duel) { return cornered(duel) && duel.trial.id !== 'leak' && duel.trial.wins === CORNER.at; }
@@ -405,6 +407,7 @@
       if (w === 'p' && pm !== bet) n = M.pay[t.eyes];
       if (w === 'r' && pm === bet) n = M.curse[t.eyes];
     }
+    if (w === 'p' && lm === 'G' && t.raw && t.raw.r && !(t.beat >= 0)) n += CRACK;
     if (owed) t.owed = 0;
     if (t.beat === undefined || t.beat < 0) if (cornered(duel)) n += w === 'r' ? CORNER.hit : CORNER.take;
     return n + owed;
@@ -648,7 +651,7 @@
     if (t.id === 'stage') v.lamps = t.lamps.slice();
     if (t.art) v.art = { locks: t.art.locks.slice(), open: t.art.open.slice(), left: t.art.left, hit: weight(t.art) };
     v.used = !!t.used; v.cornered = cornered(duel); v.hides = hides(duel);
-    v.lunge = R.Combat.legal(duel, 'r').length < 3 && duel.r.status.guardBroken > 0 && !v.flurry;
+    v.lunge = duel.r.status.guardBroken > 0 && !v.flurry;
     return v;
   }
 
@@ -667,7 +670,7 @@
   R.Trials = {
     IDS: IDS, LIST: LIST, byId: byId, TUNE: TUNE, ORDERS: ORDERS,
     hpOf: hpOf, make: make, sane: sane, view: view, habit: habit, oath: oath, keepOf: keepOf,
-    flurryDue: flurryDue, bigWind: bigWind, cornered: cornered, CORNER: CORNER, LUNGE: LUNGE, ART: ART, strike: strike, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, believed: believed, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
+    flurryDue: flurryDue, bigWind: bigWind, cornered: cornered, CORNER: CORNER, LUNGE: LUNGE, cracks: cracks, CRACK: CRACK, ART: ART, strike: strike, toastDue: toastDue, urge: urge, lesson: lesson, seal: seal, believed: believed, open: open, flurry: flurry, validOrder: validOrder, flurryPayoff: flurryPayoff,
     bonus: bonus, rise: rise, after: after, onTurn: onTurn, value: value, info: info
   };
 

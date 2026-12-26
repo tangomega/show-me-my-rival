@@ -35,7 +35,7 @@
       text: 'He is behind you and he walks. Let him reach you and he beats you across the earth.',
       harsh: 'The first beating is thrilling. The third is waiting, even cut short.',
       verdict: 'The best fight we have. Finish it first.' },
-    { id: 'duel', name: 'THE MERCIFUL: THE CHAMPION', kind: 'first', by: 'Yours. The raised order is Claude\'s.', need: function () { return R.Duel7Scene; }, go: champion('enter'), more: [['HE FALLS', champion('fall_r')], ['HE WINS', champion('kill_S')], ['YOU WIN', champion('last')]],
+    { id: 'duel', name: 'THE MERCIFUL: THE CHAMPION', kind: 'first', by: 'Yours. The blow that changes hands is Claude\'s.', need: function () { return R.Duel7Scene; }, go: champion('enter'), more: [['HE FALLS', champion('fall_r')], ['HE WINS', champion('kill_S')], ['YOU WIN', champion('last')]],
       text: 'A fair duel. Both hide the order of three moves. One of them hits far harder.',
       harsh: 'Fair can turn into slow. It has two decisions worth making, and one of them comes only when somebody falls.',
       verdict: 'Keep the fall. Keep it short.' },

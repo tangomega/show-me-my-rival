@@ -188,6 +188,7 @@
     ['.##../.###./##.##/#...#/#...#', '.##../.##../.##../.###./.##..', 9, [6, 7], [6, 7]]].map(function (q, i) { var a = rows(q[0]); if (i > 4) { a = SIX[5].b.slice(0, 11).concat(a); return [a, a.slice(0, 11).concat(rows(q[1])), q[3], q[4]]; } return [a, (q[1] ? rows(q[1]) : []).concat(a.slice(q[2])), q[3], q[4]]; });
   function raised(j) { var r = A.st && A.st.r, t; if (!r) return false; t = joined(r); if (t >= 0) return j === 4 || j === 3 || j === 5 || t < 0.2 + j * 0.14 || t > 3.2 + j * 0.4; if (r.clip === 'laydown') return r.t > 1900 + j * 620; return r.clip !== 'laydown' && !!R.Art.laid9 && R.Art.laid9(r); }
   function six(g, cx, hz, kr, now) {
+    if (R.Duel7Scene && R.Duel7Scene.peek()) return;      // the champion's duel: nobody is there but the two of them
     var L = A.h[A.s], i, j, q, m, x, w, u, k, b = kr ? kr.broken : null, on = typeof b === 'number';
     if (on) A.away = true; else if (A.away && A.lv > 0 && (A.cut || A.lv > 3)) A.away = false;
     if (on && A.lv > 1 && b > 2) A.away = false;
