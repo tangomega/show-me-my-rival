@@ -14,7 +14,7 @@
 //            You both begin with every kind open. A blow that lands with an open kind puts its sword in and closes it; every blow that lands opens its kind for the other one.
 //            The same blow from both: both land. If both fall in one blow, he is the one who gets up.
 //   learn    he remembers what you throw in the same moment (see sit): twice the same, and he mostly brings what beats it. The screen says when.
-//   Waiting: wait(F) is called by the scene when you take too long. His next hit takes 1 more; in the last stage a kind of his opens.
+//   Waiting: wait(F) is called by the scene when you take too long. His next hit takes 1 more; in the last stage a kind of his opens, or, if all are open, one of yours closes.
 // The Rival seals his blow before the player may choose. Every draw comes from the rng handed in (next() or a function).
 (function (R) {
   'use strict';
@@ -42,7 +42,7 @@ if (F.dark) { a = KS.slice(); i = Math.floor(rnd(g) * 4); if (i < 3) { a = a.spl
   // His hand as you see it: { S, G, F, q } (q: how many are unseen)
   function seen(F) { var h = vis(F); h.q = F.hid ? F.hid.length : 0; return h; }
   function weight(F) { return W[Math.min(F.t, 5)] + (F.late || 0); }
-  function wait(F) { var k; if (F.over || F.held || F.late >= 3) return false; F.late++; if (F.both) { k = kinds(F.r.hand).filter(function (q) { return F.his.indexOf(q) < 0; })[0]; if (!k) return false; F.his.push(k); } return true; }
+  function wait(F) { var k; if (F.over || F.held || F.late >= 3) return false; F.late++; if (F.both) { k = kinds(F.r.hand).filter(function (q) { return F.his.indexOf(q) < 0; })[0]; if (k) { F.his.push(k); return { arms: k }; } k = kinds(F.p.hand).filter(function (q) { return F.open.indexOf(q) >= 0; })[0]; if (!k) return false; F.open = F.open.filter(function (q) { return q !== k; }); return { dulls: k }; } return true; }
   function isOpen(F, k) { return F.open.indexOf(k) >= 0; }
   function tie(F, k) { return F.both ? 'x' : isOpen(F, k) ? 'p' : 'r'; }
   function winner(F, a, b) { return a === b ? F.both ? 'x' : tie(F, a) : BEATS[a] === b ? 'p' : 'r'; }

@@ -73,7 +73,8 @@
         var k = SH.t > 0 ? Math.max(1, Math.round(SH.mag * SH.t / SH.dur)) : 0, dx = k ? ((Math.random() * (2 * k + 1)) | 0) - k : 0, dy = k ? ((Math.random() * (2 * k + 1)) | 0) - k : 0;
         if (SH.t > 0) SH.t -= 1 / 60;
         g.save(); g.translate(dx, dy); try { s.draw(g); } finally { g.restore(); } inked = true; if (own && !s.wild) R.HuntPlace.front(g, 0, E.H);
-        if (o.hint && HS.state === 'on' && E.time - T.t0 < 3) { g.fillStyle = '#000'; g.fillRect(E.W - 66, E.H - 13, 66, 13); R.Font.draw(g, o.hint, E.W - 33, E.H - 10, 10, { align: 'center' }); }
+        if (o.hint && HS.state === 'on' && (!T.can || T.can())) {      // it stands there for as long as a tap does something
+          g.fillStyle = '#000'; g.fillRect(E.W - 66, E.H - 13, 66, 13); R.Font.draw(g, o.hint, E.W - 33, E.H - 10, 10, { align: 'center' }); }
       };
       E.shake = function (px, sec) { SH.mag = Math.min(6, px > 0 ? px : 0); SH.dur = SH.t = sec > 0 ? sec : 0; };
       sc.update = function (dt) {
@@ -158,6 +159,9 @@
     return res;
   };
 
+  HS.fell = function () { var s = R.Save && R.Save.data && R.Save.data.seen; return !!(s && (s['hunt.fallS'] || s['hunt.fallG'] || s['hunt.fallF'])); };
+  // What of each is played, in seconds: the first time all but the stretches where the picture stands empty; once one of the three has been seen, about 5 seconds
+  var PLAY = { S: [[[0, 20.4], [22, 99]], [[15.9, 18.4], [23.9, 99]]], G: [[[0, 99]], [[20.6, 22.6], [24.3, 99]]], F: [[[0, 23.3], [24.2, 99]], [[21.6, 23.1], [24.2, 99]]] };
   HS.fall = function* (sc, m, o) {
     m = m === 'G' || m === 'F' ? m : 'S'; o = o || {};
     // Bare hands: no sword is drawn in this stage, so his last blow is the count itself. Nobody is asked: ONE, TWO, THREE.
@@ -171,16 +175,20 @@
       return;
     }
     HS.fallBare = false;
-    // The first time in full. After that a tap goes to its last 4 seconds (its length is kept from the first time).
-    var seen = R.Save && R.Save.data && R.Save.data.seen, key = 'hunt.fall' + m, any = !!(seen && (seen['hunt.fallS'] || seen['hunt.fallG'] || seen['hunt.fallF'])), len = seen && +seen[key] || (any ? FALL[m] : 0), ctl = { t: 0, jumped: false };      // one fall watched in full: a tap goes to the last 4 seconds of any of the three
-    HS.fallLen = len;
-    yield* show(sc, { bare: false, hint: len > 5 ? 'TAP: SKIP' : '' }, function* (s, T) {
-      ctl.jump = function () { if (!T.jump) return null; T.jump = false; if (!(len > 5) || ctl.jumped || ctl.t >= len - 4) return null; return function (t) { return t >= len - 4; }; };
+    // The first time: after 6 seconds a tap goes to its last picture. Later: a tap ends it.
+    var seen = R.Save && R.Save.data && R.Save.data.seen, again = HS.fell(), way = PLAY[m][again ? 1 : 0], last = PLAY[m][1][1][0], cutOff = false, ctl = { t: 0, jumped: false };
+    HS.fallLen = again ? 5 : FALL[m];
+    yield* show(sc, { bare: false, hint: 'TAP: SKIP' }, function* (s, T) {
+      T.can = function () { return again ? true : ctl.t > 6 && ctl.t < last - 0.5; };
+      ctl.jump = function (t) {
+        var i, tap = T.jump; T.jump = false; if (tap && T.can()) { cutOff = true; return again ? never : function (u) { return u >= last; }; }
+        for (i = 0; i < way.length; i++) { if (t < way[i][0]) { tap = way[i][0]; return function (u) { return u >= tap; }; } if (t < way[i][1]) return null; } return null;
+      };
       pummel(true);
       try { yield* drive(s, s.huntEnd.fall({ m: m, dead: true, pin: 0, hit: function () {}, say: function () {} }), ctl); } finally { pummel(false); }
-      if (seen && !ctl.jumped && ctl.t > 5) { seen[key] = Math.round(ctl.t * 10) / 10; keep(); }
-      HS.fallSec = ctl.t; HS.fallJumped = ctl.jumped;
-      yield 0.6;
+      if (seen && !again && ctl.t > 5) { seen['hunt.fall' + m] = Math.round(ctl.t * 10) / 10; keep(); }
+      HS.fallSec = ctl.t; HS.fallJumped = cutOff;
+      if (!cutOff || !again) yield 0.4;
     });
   };
 

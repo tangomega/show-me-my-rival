@@ -261,6 +261,7 @@
   };
   function outOf() { return fight() ? gone : 0; }
 
+  PL.show = SHOW; PL.how = { broke: broke, shadow: shadow, outline: outline, grooves: grooves, ink: ink, round: round_, SUN: SUN };      // hunt_turn.js brings the last place itself
   PL.pen = { clamp: clamp, mix: mix, noise: noise, box: box, disc: disc, poly: poly, bar: bar, sword: sword, house: stand, felled: felled, sky: sky, wire: wire, roof: roof, halo: halo, burst: burst, DIM: DIM,
     INK: INK, G1: G1, G2: G2, G3: G3, PAPER: PAPER, WHITE: WHITE, RED: RED, DARK: DARK, one: one };
   if (R.HuntChase && R.HuntChase.start) R.HuntChase.start();      // hunt_chase.js needs these brushes

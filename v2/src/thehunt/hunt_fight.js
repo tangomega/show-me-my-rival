@@ -16,7 +16,7 @@
       if (r.won === 'p') return 'YOUR ' + a + ' BEATS ' + b + (has('sword') ? '. A SWORD GOES INTO HIM' : '') + (has('arm') ? '. HIS ' + k + ' IS ARMED' : '');
       return 'HIS ' + b + ' BEATS ' + a + (has('stab') ? '. A SWORD GOES INTO YOU' : '') + (has('open') ? '. YOUR ' + k + ' IS ARMED' : '');
     }
-    if (r.won === 'p') return (r.same ? 'BOTH ' + a : 'YOUR ' + a + ' BEATS ' + b) + (has('sword') ? '. ONE SWORD LESS' : has('hold') ? '. HE IS DOWN' : '. HE SHRUGS' + (r.back ? '. +1 HEALTH' : ''));
+    if (r.won === 'p') return (r.same ? 'BOTH ' + a : 'YOUR ' + a + ' BEATS ' + b) + (has('sword') ? '. ONE SWORD LESS' : has('hold') ? '. HE IS DOWN' : '. HE FEELS NOTHING' + (r.back ? '. +1 HEALTH' : ''));
     return (r.same ? 'BOTH ' + a : 'HIS ' + b + ' BEATS ' + a) + '. YOU LOSE ' + r.dmg + (has('loose') ? '. HE IS UP' : '') + (has('open') ? '. YOUR ' + k + ' IS RED NOW' : '');
   }
   // What the two of you do in this very moment, as far as it has been seen: first what he has learnt about you, then what you have about him
@@ -45,7 +45,7 @@
         if (was.held) S.down = true;
         yield* safe(S.exchange({ p: r.p, r: r.r, won: r.won === 'x' ? null : r.won, w: w, dmg: r.dmg, last: false }, { hit: function () { hit(r); } })); S.down = false;
         if (e.indexOf('loose') >= 0) yield* safe(M.loose(S, sc, r.r));
-        if (F.both) { if (e.indexOf('sword') >= 0) yield* safe(M.stab(S, sc, 'r', r.p)); if (e.indexOf('stab') >= 0) yield* safe(M.stab(S, sc, 'p', r.r)); }
+        if (F.both) { c = (e.indexOf('sword') >= 0 ? 1 : 0) + (e.indexOf('stab') >= 0 ? 2 : 0); if (c) yield* safe(M.stab(S, sc, [null, 'r', 'p', 'x'][c], c === 2 ? r.r : r.p)); }      // x: one goes into each, one scene
         else if (e.indexOf('sword') >= 0) yield* safe(M.pull(S, sc, r.k, F.swords));
         if (e.indexOf('hold') >= 0) yield* safe(M.down(S, sc, r.k));
         if (r.won === 'r' && !F.over && !F.both && sc.films < 1 && (sc.o.again || 0) < 3 && (r.dmg >= 5 || (r.dmg >= 3 && F.hp <= 4))) { sc.films++; sc.shown = sc.def.film[(sc.o.again || 0) % Math.max(1, sc.def.film.length)]; yield 0.3; yield* film(); }
@@ -57,8 +57,8 @@
   }
   // You have looked at him too long: he is a step nearer, and what he does next is worse
   function late() {
-    var F = sc.F, was = F.his.length; if (!N.wait(F)) { sc.clockLeft = undefined; return; } sc.view = N.clone(F); R.HuntGame.keep(F); sc.clock = F.late < 3 ? 7 : 0; if (!sc.clock) sc.clockLeft = undefined;
-    sc.line = F.both ? 'YOU WAITED. HIS ' + NAME[F.his[was]] + ' IS RED NOW' : 'YOU WAITED. HE HITS HARDER'; sc.lineC = 18; sfx('hunt_step', 0.8, 1); sfx('hunt_heart', 1, 0.8); M.buzz([20, 40, 20]); if (E.shake) E.shake(2, 0.15);
+    var F = sc.F, q = N.wait(F); if (!q) { sc.clockLeft = undefined; return; } sc.view = N.clone(F); R.HuntGame.keep(F); sc.clock = F.late < 3 ? 7 : 0; if (!sc.clock) sc.clockLeft = undefined;
+    sc.line = F.both ? q.arms ? 'YOU WAITED. HIS ' + NAME[q.arms] + ' IS RED NOW' : 'YOU WAITED. YOUR ' + NAME[q.dulls] + ' IS RED NO MORE' : 'YOU WAITED. HE HITS HARDER'; sc.lineC = 18; sfx('hunt_step', 0.8, 1); sfx('hunt_heart', 1, 0.8); M.buzz([20, 40, 20]); if (E.shake) E.shake(2, 0.15);
   }
   function hit(r) { var F = sc.F, v = N.clone(F); if (R.HuntSound) R.HuntSound.hear(F, sc.o.i, r); if (F.t === 0 && !F.over) { v.p.hand = sc.view.p.hand; v.r.hand = sc.view.r.hand; v.hid = sc.view.hid; v.t = sc.view.t; } sc.view = v; sc.line = told(r, F); sc.lineC = r.won === 'r' ? 18 : 0; M.buzz(r.won === 'r' ? [30 + Math.min(60, r.w * 8)] : [12]); }
   // Caught: one of his beatings. Whole the first time, afterwards its last part.

@@ -49,6 +49,9 @@
   // the hood round it. Strokes only; k 0..1: how much of it there still is
   function hood(g, x, y, s, k) { var i, a, r, q; for (i = 0; i < 110; i++) { if (noise(i + 11) > k) continue; a = PI * (0.86 + i / 110 * 1.28); r = (15 + noise(i) * 3) * s; q = r + (5 + noise(i + 5) * 9) * s; scratch(g, i % 7 === 3 ? RED : i % 3 ? G1 : G2, x + cos(a) * r * 0.86, y + sin(a) * r * 1.08, x + cos(a) * q, y + sin(a) * q + (abs(cos(a)) * 9) * s, 2, i * 9); } }
 
+  // the brushes, for the swords that go in (hunt_turn3.js)
+  T.page = { on: function (S) { st = S.st; sh = 0; }, run: run, paint: paint, fig: fig, cut: cut, his: his, scratch: scratch, ground: ground, sun: sun, mask: mask, part: part, ease: ease, shake: function (v) { sh = v; }, time: function () { return t7; } };
+
   // ================================================================ he is beaten
   function floorY() { return round(H * 0.5); }
   var pic = null;                                        // the picture of the last stand; the ends begin in it
@@ -58,7 +61,7 @@
     if (!o.noV) cut(g, st.r, o.vx, y, 2, PAPER, true); if (!o.noP) { cut(g, st.p, o.px, y + (o.pant ? round(b * 0.7) : 0), 2, PAPER, false); if (o.pant) breath(g, PAPER, o.px + 8, y - 44, (t7 * 0.83) % 1, 1); } if (o.over) o.over(g, y);
   }
   M.last = function* (S, sc) {
-    var k = S.kit, P = S.P, V = S.V, off = 0, vx = 96, px = 2, i, step = 0, y; T.hook(S, sc); T.drag(P); T.drag(V); M.free(S); st = S.st; t7 = 0; sh = 0; S.over = true; P.y = V.y = 0; P.trail = V.trail = 0; k.halt(P); k.halt(V); st.cam.zf = 0; st.cam.hold = null; his(4); k.play(V, 'stagger', 0.5, 2, 3); k.play(P, 'walk'); sfx('hunt_silence', 1, 1);
+    var k = S.kit, P = S.P, V = S.V, off = 0, vx = 96, px = 2, i, step = 0, y; T.hook(S, sc); T.drag(P); T.drag(V); M.free(S); st = S.st; t7 = 0; sh = 0; S.over = true; P.y = V.y = 0; P.trail = V.trail = 0; k.halt(P); k.halt(V); st.cam.zf = 0; st.cam.hold = null; his(6); V.who = 'k8b'; P.white = V.white = P.hurt = V.hurt = 0; k.play(V, 'stagger', 0.5, 2, 3); k.play(P, 'walk'); sfx('hunt_silence', 1, 1);      // six in his back, his own hands empty; the seventh is in yours
     // he goes in jerks. You do not hurry
     paint(function (g) {
       y = floorY(); var i, x; box(g, PAPER, -20, -20, 220, H + 40); sun(g, INK, 96, y - 62, 48); for (i = 0; i < 7; i++) { x = ((i * 47 - off * 0.7) % 329 + 329) % 329 - 60; T.sword(g, x, y + 1 + (i % 3) * 7, PI / 2 + (noise(i) - 0.5) * 0.5, 30, WHITE, INK, INK, 2); } box(g, INK, 0, y, 180, 2); ground(g, y, G3, off, 16, 70);
@@ -71,11 +74,11 @@
     for (i = 0; i < 2; i++) { step = pic.px; yield* run(0.42, function (u) { pic.px = step + 18 * u; }); sfx('step', 0.6, 0.9); sh = 1.5; } k.play(P, 'idle', 0.5); pic.pant = true; sfx('draw', 0.5, 0.8); yield* run(0.7); sfx('hunt_breath', 1, 0.8, { left: 0.3 }); yield* run(0.5);
     k.halt(P); k.halt(V);
   };
-  function begin(S, sc) { st = S.st; S.over = true; if (!pic) pic = { vx: 136, px: 60, pant: true }; pic = { vx: pic.vx, px: pic.px, pant: true }; sh = 0; T.hook(S, sc); }
+  function begin(S, sc) { st = S.st; S.over = true; if (!pic) pic = { vx: 136, px: 60, pant: true }; pic = { vx: pic.vx, px: pic.px, pant: true }; sh = 0; T.hook(S, sc); S.V.who = 'k8b'; }
 
   // ================================================================ STRIKE: through the mask
   M.end.S = function* (S, sc) {
-    var k = S.kit, P = S.P, V = S.V, tip = 0, fl = 0, crack = 0, open = 0, hole = 0, hd = 1, i, n = 0, up = [0, 0, 0, 0, 0, 0], jolt = 0, off = 0, sx, shut = 0, foot = 0, sz; begin(S, sc); his(4); sfx('hunt_silence', 1, 1);
+    var k = S.kit, P = S.P, V = S.V, tip = 0, fl = 0, crack = 0, open = 0, hole = 0, hd = 1, i, n = 0, up = [0, 0, 0, 0, 0, 0], jolt = 0, off = 0, sx, shut = 0, foot = 0, sz; begin(S, sc); his(6); sfx('hunt_silence', 1, 1);
     // very near. The point does not keep still
     paint(function (g) {
       var y = round(H * 0.42), x, i, a, r; box(g, fl ? RED : INK, -20, -20, 220, H + 40);
@@ -111,7 +114,7 @@
     sfx('hunt_silence', 1, 1); yield* run(0.45); sfx('whoosh_s', 0.4, 1); yield* run(0.3, function (u) { shut = Math.max(0.02, u * u); }); shut = 1; sh = 9; sfx('land', 0.4, 1); sfx('clash_g', 0.4, 0.9); M.buzz([70]); yield* run(0.65);
     foot = 0; k.play(P, 'turnaway', 0.3, 0, 1); sfx('hunt_breath', 0.7, 0.8, { left: 0.8 }); yield* run(0.5); k.play(P, 'sprint'); yield* run(1.0, function (u) { sx = mix(50, 152, u * u); if (floor(u * 6) !== i) { i = floor(u * 6); sfx('step', 1.4, 0.4); } });
     // and it is his walk
-    his(6); k.play(V, 'walk'); sx = 142; paint(function (g) {
+    his(6); V.who = 'k8'; k.play(V, 'walk'); sx = 142; paint(function (g) {
       var y = round(H * 0.62), x = 60 + sin(t7 * 1.2) * 2; box(g, PAPER, -20, -20, 220, H + 40); sun(g, RED, 128, y - 92, 58); box(g, INK, -20, y, 220, H); ground(g, y, G1, off, 18, 110); scratch(g, RED, -4, y + 6, x - 12, y + 6, 5, 4 + floor(off / 5)); if (sx < 190) cut(g, P, sx, y, 1, WHITE, sin(t7 * 4) > 0.86); cut(g, V, x, y, 3, WHITE, false);
     });
     k.play(P, 'sprint'); for (i = 0; i < 5; i++) { yield* run(0.5, function (u, dt) { off += 52 * dt; sx += 17 * dt; }); sfx('hunt_step', 0.8, 1, { near: 3 }); if (i & 1) sfx('clash_s', 0.4, 0.2); sh = 4; }
@@ -119,7 +122,7 @@
 
   // ================================================================ GUARD: into the ground
   M.end.G = function* (S, sc) {
-    var k = S.kit, P = S.P, V = S.V, fl = 0, cr = 0, un = 0, drop = 0, i, b = -1, s = 1, day = 0, n = 0, c; begin(S, sc); his(4); pic.pant = false; k.play(P, 'tell_S', 0.6, 0, 3); sfx('draw', 0.45, 1);
+    var k = S.kit, P = S.P, V = S.V, fl = 0, cr = 0, un = 0, drop = 0, i, j, k7, b = -1, s = 1, day = 0, n = 0, c; begin(S, sc); his(6); pic.pant = false; k.play(P, 'tell_S', 0.6, 0, 3); sfx('draw', 0.45, 1);
     // he looks up at it. It stays there; it stays there
     c = pic; c.noV = true; c.under = function (g, y) {
       var i, x, u, a; if (cr > 0) for (a = -1; a < 2; a += 2) { x = 94; u = 0; for (i = 0; i < 26 * cr; i++) { var X = x + a * (4 + noise(i + (a > 0 ? 9 : 70)) * 5), Y = u + (noise(i + (a > 0 ? 30 : 130)) - 0.35) * 8; scratch(g, i % 4 ? PAPER : RED, x, y + 2 + u, X, y + 2 + Y, 3, i); if (i % 3 === 1) scratch(g, G2, X, y + 2 + Y, X + a * 9, y + 12 + Y + noise(i) * 16, 2, i + 4); x = X; u = Y; } }
@@ -127,65 +130,76 @@
       else if (un < 1) for (i = 0; i < 10; i++) {      // from the top down he is no longer there: strips of him go
         u = clamp(un * 2.1 - (i / 10) * 1.05, 0, 1); if (u >= 1) continue; g.save(); a = (noise(i + 5) - 0.3) * 120 * u * u; g.beginPath(); g.rect(0, round(y - 82 + i * 8.2 - (u > 0 ? 14 * u * u : 0)), 180, Math.max(1, round(9 * (1 - u)))); g.clip(); cut(g, V, c.vx + a, y - 14 * u * u, 2, PAPER, true); g.restore(); if (u > 0) scratch(g, i % 3 ? G2 : RED, c.vx + a - 10, y - 78 + i * 8 - u * 20, c.vx + a + 26 * u, y - 80 + i * 8 - u * 26, 2, i * 3);
       }
-      if (un > 0.25) for (i = 0; i < 4; i++) { u = clamp((drop - i * 0.12) * 2.4, 0, 1); T.sword(g, c.vx - 20 + i * 15 + u * 3, y - 50 * (1 - u * u) + 4, PI / 2 + (i - 1.5) * 0.2 * u + (1 - u) * (i - 1.5) * 0.5, 24, PAPER, RED, INK, 2); }
+      if (un > 0.25) for (i = 0; i < 6; i++) { u = clamp((drop - i * 0.1) * 2.4, 0, 1); T.sword(g, c.vx - 26 + i * 11 + u * 3, y - 50 * (1 - u * u) + 4, PI / 2 + (i - 2.5) * 0.14 * u + (1 - u) * (i - 2.5) * 0.4, 24, PAPER, RED, INK, 2); }
       if (un > 0.3) { u = clamp(drop * 1.5, 0, 1); a = drop > 0.67 ? sin(Math.min(1.33, drop - 0.67) * 14) * 0.5 * Math.max(0, 1.4 - drop) : -u * 1.3; mask(g, c.vx - 14 - u * 8, y - 62 * (1 - u * u) - 1 + (u === 1 ? -4 : 0), 1, 0, u === 1 ? 1.4 + a : a, 0); }
     };
     c.over = function (g, y) { if (fl) { box(g, WHITE, 0, 0, 180, y); fig(g, V, c.vx, y, 2, INK, true); fig(g, P, c.px, y, 2, INK, false); T.sword(g, 94, y + 9, PI / 2, 27, RED, RED, INK, 2); } };
     yield* run(1.0); sfx('hunt_heart', 1, 1, { rate: 0.7 }); yield* run(0.75); sfx('hunt_silence', 1, 1); yield* run(0.3); k.play(P, 'kneel', 0.09); yield* run(0.09, function (u) { c.px = 60 + 17 * u; });
     fl = 1; cr = 0.01; sh = 13; sfx('final_blow', 0.5, 1); sfx('door_burst', 0.5, 1); sfx('clang', 0.4, 1); M.buzz([100]); k.hold(0.22); yield* run(0.09); fl = 0; yield* run(0.5, function (u) { cr = u; c.gap = 12 * ease(u); sh = Math.max(sh, 2); }); yield* run(0.45);
-    sfx('gust', 0.6, 0.8); sfx('mind', 0.5, 0.6); i = 0; yield* run(1.7, function (u, dt) { un = Math.min(1, u * 1.15); if (un > 0.25) { drop += dt; if (drop > 0.42 + i * 0.12 && i < 4) { sfx('clank', 0.7 + i * 0.12, 0.8); i++; } } }); un = 1; yield* run(0.5, function (u, dt) { drop += dt; });
+    sfx('gust', 0.6, 0.8); sfx('mind', 0.5, 0.6); i = 0; yield* run(1.7, function (u, dt) { un = Math.min(1, u * 1.15); if (un > 0.25) { drop += dt; if (drop > 0.42 + i * 0.1 && i < 6) { sfx('clank', 0.7 + i * 0.12, 0.8); i++; } } }); un = 1; yield* run(0.5, function (u, dt) { drop += dt; });
     // nobody pants but you
     paint(function (g) { var y = round(H * 0.72), q = b >= 0 && b < 1 ? sin(b * PI) : 0; box(g, day ? PAPER : INK, -20, -20, 220, H + 40); box(g, PAPER, 0, y, 180, 2); ground(g, y, G1, 0, 12, 60); cut(g, P, 74, y - round(q * 4), 4, PAPER, false); breath(g, PAPER, 100, y - 74, b, 3); });
-    sfx('hunt_silence', 1, 1); for (i = 0; i < 3; i++) { sfx('hunt_breath', 1 - i * 0.12, 1 - i * 0.22, { left: 0.3 + i * 0.25 }); yield* run(0.62 + i * 0.2, function (u) { b = u * 1.1; }); } b = -1; yield* run(0.35);
-    // from as high as birds are. One pair of feet has gone here, round and round
+    sfx('hunt_silence', 1, 1); for (i = 0; i < 2; i++) { sfx('hunt_breath', 1 - i * 0.12, 1 - i * 0.22, { left: 0.3 + i * 0.25 }); yield* run(0.62 + i * 0.16, function (u) { b = u * 1.1; }); } b = -1; yield* run(0.2);
+    // from as high as birds are. One pair of feet has gone here, round and round. From up there it is his face, and you stand in its eye
+    var FOOT = []; (function () { var a = 0.6, r = 5, i, x, y, c, q; for (i = 0; i < 9000 && r < 270; i++) { a += 5.2 / r; r += 5.2 / r * 0.92; x = cos(a) * r; y = sin(a) * r; if (x < -62 || x > 134 || abs(y) > 230) continue; q = 7.1; x += (noise(i) - 0.5) * 3; y += (noise(i + 7) - 0.5) * 3; j = round((y - 10) / q); k7 = abs(round((x - 38) / q)); c = j < -15 || j > 14 ? 0 : skin(round((x - 38) / q), j); if (c && k7 > 1 && k7 < 10 && j > -4 - (k7 > 5 ? 1 : 0) && j < 1 || c && k7 < 4 && j > 6 && j < 9) c = INK; k7 = j < 6 && abs(round((x - 38) / q) - seam(j)) < 1; if (c && c !== INK && !k7) continue; if (!c && r > 190 && noise(i + 3) < (r - 190) / 160) continue; if (!c && noise(i + 3) < 0.12) continue; FOOT.push([x, y, a, c && k7 && c !== INK ? RED : INK, i & 1 ? 1 : -1]); } })();
     paint(function (g) {
-      var i, a, r, x, y, y0 = round(H * 0.47), N = 420, z, py; box(g, PAPER, -20, -20, 220, H + 40);
-      for (i = 0; i < 26; i++) box(g, G3, 90 + (noise(i) - 0.5) * 900 * s, y0 + (noise(i + 50) - 0.5) * 1500 * s, 30 * s + 3, 1);
-      for (i = 0; i < Math.min(N, n); i++) {                // the way back from where he stands now
-        a = i * 0.21 / (1 + i * 0.0052) + 0.4; r = 22 + i * 0.95 + (sin(i * 0.083) * 26 + sin(i * 0.031 + 1) * 60 - 22 + noise(i) * 5) * Math.min(1, i / 60); x = 90 + (cos(a) * r - cos(0.4) * 22) * s; y = y0 + (sin(a) * r * 0.86 - sin(0.4) * 18) * s; if (x < -8 || x > 188 || y < -8 || y > H + 8) continue;
-        z = Math.max(2, 5 * s); py = (i & 1 ? 6 : -6) * s; box(g, INK, x + cos(a) * py, y + sin(a) * py, z, z); if (s > 0.42) box(g, INK, x + cos(a) * py - sin(a) * 6 * s, y + sin(a) * py + cos(a) * 6 * s, z * 0.7, z * 0.7); if (i % 5 < 2) box(g, RED, x + cos(a) * 15 * s, y + sin(a) * 15 * s, Math.max(1, 3 * s), Math.max(1, 2 * s));
-      }
-      cut(g, P, 90, y0 + 6, s > 0.75 ? 2 : 1, WHITE, false);
+      var i, q, x, y, y0 = round(H * 0.44), x0 = mix(90, 52, day), z = Math.max(3, 2.2 * s), w; box(g, PAPER, -20, -20, 220, H + 40); for (i = 0; i < 26; i++) box(g, G3, x0 + (noise(i) - 0.5) * 300 * s, y0 + (noise(i + 50) - 0.5) * 500 * s, 12 * s + 3, 1);
+      for (i = 0; i < FOOT.length; i++) { q = FOOT[i]; x = x0 + q[0] * s; y = y0 + q[1] * s; if (x < -8 || x > 188 || y < -8 || y > H + 8 || i > n) continue; w = q[4] * 1.4 * s; x += cos(q[2]) * w; y += sin(q[2]) * w; box(g, q[3], x - z / 2, y - z / 2, z + (abs(sin(q[2])) > 0.7 ? z * 0.6 : 0), z + (abs(sin(q[2])) > 0.7 ? 0 : z * 0.6)); if (s > 1.9) box(g, q[3], x - sin(q[2]) * z * 1.4, y + cos(q[2]) * z * 1.4, z * 0.8, z * 0.8); }
+      cut(g, P, x0, y0 + 6, s > 3 ? 2 : 1, WHITE, false);
     });
-    sfx('gust', 0.9, 0.4); s = 1; n = 14; yield* run(0.9); yield* run(3.0, function (u) { s = mix(1, 0.3, ease(u)); n = 14 + 406 * u; }); sfx('bell', 0.6, 0.35); yield* run(1.3);
+    sfx('gust', 0.9, 0.4); s = 5; day = 0; n = 60; k.play(P, 'turnaway', 0.5, 0, 1); yield* run(0.55); yield* run(1.75, function (u) { var e = ease(u); s = 5 * Math.pow(0.2, e); day = e; n = 60 + 9000 * u * u; }); s = 1; n = 1e9; sfx('bell', 0.4, 0.5); yield* run(1.1);
   };
 
   // ================================================================ FEINT: into his hand
   M.end.F = function* (S, sc) {
-    var k = S.kit, P = S.P, V = S.V, i, give = 0, took = false, off = 0, px, vx, line = -1, L = 0, j, tear = 0, go = false; begin(S, sc); his(4); pic.pant = false; vx = 136; px = 60; k.play(P, 'tell_S', 0.5, 0, 3); sfx('draw', 0.5, 1); yield* run(0.85); P.bare = true;
+    var k = S.kit, P = S.P, V = S.V, i, give = 0, took = false, off = 0, px, vx, line = -1, L = 0, j, tear = 0, go = false; begin(S, sc); his(6); pic.pant = false; vx = 136; px = 60; k.play(P, 'tell_S', 0.5, 0, 3); sfx('draw', 0.5, 1); yield* run(0.85); P.bare = true;
     // it comes down, and turns round in your hand
     k.play(P, 'offhand', 0.3, 0, 1); k.play(V, 'takehand', 0.3, 0, 0); vx = 122; px = 46; sfx('hunt_silence', 1, 1);
     paint(function (g) {
       var y = floorY(), x; box(g, INK, -20, -20, 220, H + 40); sun(g, RED, 124 + off * 0.3, y - 52, 46); box(g, PAPER, 0, y, 180, 2); ground(g, y, G1, -off, 14, 60);
       cut(g, V, vx + off, y, 2, PAPER, true); cut(g, P, px, y, 2, PAPER, off > 0 || go); if (!took) { x = mix(px + 30, vx - 20, give); T.sword(g, x - 34, y - 38 + round(sin(t7 * 19) * (give ? 0 : 0.8)), PI + 0.16, 27, PAPER, RED, INK, 2); }
     });
-    sfx('whoosh_s', 0.5, 0.5); yield* run(1.0); sfx('hunt_heart', 1, 0.9, { rate: 0.5 }); k.play(V, 'takehand', 0.3, 0, 1); yield* run(0.9); k.play(V, 'takehand', 0.2, 1, 2); yield* run(0.24, function (u) { give = u; }); took = true; sfx('clank', 0.5, 0.9); sh = 2; k.play(V, 'kneel', 0.6); yield* run(0.8);
-    // you turn your back on him. He does not move
-    go = true; k.play(P, 'walk'); yield* run(1.7, function (u, dt) { off += (u > 0.2 ? 62 : 10) * dt; px += 14 * dt; if (floor(u * 4.8) !== j) { j = floor(u * 4.8); sfx('step', 1, 0.6); } });
-    // a long way
-    px = 118; off = 0; function plain(g) {
-      var y = round(H * 0.6), i, x; box(g, PAPER, -20, -20, 220, H + 40); sun(g, INK, 48, y - 96, 16); box(g, INK, 0, y, 180, 1); ground(g, y, G3, -off, 20, 120); for (i = 0; i < 12; i++) { box(g, INK, px + 8 + i * 14 + off % 14, y + 5 + (i & 1) * 4, 5, 2); }
-      if (L > 0) { x = 184 - L; scratch(g, RED, x, y + 16, 184, y + 16, 3, 7 + floor(-off / 5) + 900); scratch(g, INK, x, y + 18, 184, y + 18, 1, 5); if (go) for (i = 0; i < 4; i++) box(g, i & 1 ? RED : INK, x - 1 + noise(floor(t7 * 14) + i) * 9, y + 13 - noise(floor(t7 * 14) + i + 9) * 9, 2, 1); }
-      cut(g, P, px, y + 7, 1, WHITE, true);
-    }
-    paint(plain); px = 96; L = 0; sfx('gust', 0.8, 0.4); go = false; k.play(P, 'walk');
-    function* walk(sec, follow) { var f = 0; k.play(P, 'walk'); go = !!follow; yield* run(sec, function (u, dt) { off += 40 * dt; if (follow) L = Math.min(follow, L + 34 * dt); if ((f += dt) > 0.35) { f = 0; sfx('step', 1.1, 0.6); if (follow) sfx('clash_s', 0.35, 0.16); } }); }
-    yield* walk(1.7); yield* walk(1.5, 48); k.play(P, 'stand', 0.12); sfx('hunt_silence', 1, 1);
-    yield* run(0.42, function (u, dt) { L += 22 * dt; }); go = false; sfx('hunt_step', 0.7, 0.8, { near: 1 });      // it stops too: one step late
-    yield* run(0.75); yield* walk(0.9, 78); k.play(P, 'stand', 0.1); yield* run(0.3, function (u, dt) { L += 16 * dt; }); go = false; sfx('hunt_step', 0.7, 0.9, { near: 2 }); yield* run(0.45); k.play(P, 'turnaway', 0.4, 0, 1); yield* run(0.75);      // you look. There is a line on the ground
-    // the point of it
-    sfx('hunt_step', 0.6, 1, { near: 3 }); px = 0; paint(function (g) {
-      var y = round(H * 0.58), x = 150 - tear * 104, i, r; box(g, PAPER, -20, -20, 220, H + 40); ground(g, y, G3, 0, 16, 120); for (i = 0; i < 190 - x; i += 3) { r = Math.min(1, i / 34) * (5 + noise(floor(i / 6) + 3) * 9) * (1 + tear * i / 90); box(g, INK, x + i, y - r * 0.4, 3, r); if (noise(i + 5) > 0.75) box(g, RED, x + i, y + r * 0.6, 3, 3); }
-      for (i = 0; i < 250; i += 2) { r = i < 30 ? 1 + i * 0.3 : 10; box(g, INK, x + i * 0.55 - r - 2, y - i, r * 2 + 4, 2); box(g, WHITE, x + i * 0.55 - r, y - i, r * 2, 2); box(g, G2, x + i * 0.55 + r * 0.3, y - i, r * 0.7, 2); }
-      for (i = 0; i < 9; i++) box(g, i % 3 ? INK : RED, x - 4 - noise(floor(t7 * 16) + i) * 26, y - noise(floor(t7 * 16) + i + 20) * 24, 3, 2);
+    sfx('whoosh_s', 0.5, 0.5); yield* run(0.55); sfx('hunt_heart', 1, 0.9, { rate: 0.5 }); k.play(V, 'takehand', 0.3, 0, 1); yield* run(0.5);
+    // the two hands. His closes finger by finger; yours opens the same way
+    var shutF = [0, 0, 0, 0, 0], pull = 0, mine = 0; function limb(g, c, x0, y0, x1, y1, w) { bar(g, PAPER, x0, y0, x1, y1, w + 3); bar(g, c, x0, y0, x1, y1, w); }
+    paint(function (g) {
+      var y = round(H * 0.46), i, a, x, X = pull * 26, u; box(g, RED, -20, -20, 220, H + 40); for (i = 0; i < 16; i++) box(g, DARK, noise(i) * 170 - 20, y - 150 + i * 21, 20 + noise(i + 4) * 60, 2); y += round(sin(t7 * 23) * (took ? 0 : 0.8));
+      // his: out of the lower corner, black, the wraps coming loose
+      limb(g, INK, 210 + X, y + 128, 142 + X, y + 52, 50); for (i = 0; i < 5; i++) scratch(g, i & 1 ? PAPER : G2, 150 + i * 11 + X, y + 92 + i * 6, 190 + i * 7 + X, y + 62 + i * 14, 5, i * 5); limb(g, INK, 100 + X, y + 36, 158 + X, y + 36, 30); box(g, INK, 98 + X, y + 24, 64, 26);
+      for (a = 0; a < 2; a++) {                                                            // the fingers stand open behind the hilt; each comes over it and lies down in front
+        for (i = 0; i < 4; i++) { u = ease(shutF[i]); x = 106 + i * 15 + X; if (!a) limb(g, INK, x, y + 32, x + (i - 1.5) * 5 * (1 - u), y - 20, 11); if ((u > 0.5) === !!a) { limb(g, INK, x + (i - 1.5) * 5 * (1 - u), y - 20, x + (i - 1.5) * 11 * (1 - u), y - 20 + mix(-34, 27, u), 11); if (a) box(g, G2, x - 3, y - 17, 6, 3); } }
+        if (!a) T.sword(g, -96 + X, y, PI, 52, WHITE, INK, INK, 5);                          // the hilt towards him
+      }
+      u = ease(shutF[4]); limb(g, INK, 164 + X, y + 32, mix(176, 160, u) + X, mix(y - 16, y - 10, u), 13); limb(g, INK, mix(176, 160, u) + X, mix(y - 16, y - 10, u), mix(166, 136, u) + X, mix(y - 40, y - 12, u), 11);
+      // yours: small, from above, two fingers and a thumb still on the blade
+      x = 26 - mine * 34; limb(g, G1, x - 60, y - 96, x, y - 30, 26); for (i = 0; i < 4; i++) scratch(g, i & 1 ? PAPER : G2, x - 50 + i * 12, y - 70 + i * 9, x - 28 + i * 10, y - 86 + i * 11, 4, i * 7); limb(g, G1, x - 4, y - 26, x + 20, y - 24, 20);
+      for (i = 0; i < 4; i++) { u = clamp(mine * 2.4 - i * 0.3, 0, 1); limb(g, G1, x - 6 + i * 9, y - 18, x - 6 + i * 9 + u * 14, y + 9 - u * 12, 6); }
     });
-    for (i = 0; i < 3; i++) { j = tear; sfx('clash_s', 0.35, 0.4); yield* run(0.34, function (u) { tear = j + 0.32 * ease(u); }); sfx('hunt_step', 0.7, 1, { near: 3 }); sh = 4; yield* run(i < 2 ? 0.2 : 0.6); }
+    k.play(V, 'takehand', 0.2, 1, 2); sfx('hunt_silence', 1, 1); yield* run(0.45); for (i = 0; i < 5; i++) { sfx('tick', 0.5 + i * 0.07, 0.8); if (i === 0) sfx('hunt_breath', 0.55, 0.7); yield* run(i === 4 ? 0.12 : 0.17, function (u) { shutF[i] = u; }); shutF[i] = 1; } sfx('guard_up', 0.4, 1); sh = 3; M.buzz([30]); yield* run(0.3);
+    took = true; sfx('draw', 0.4, 0.9); yield* run(0.5, function (u) { mine = u; pull = ease(part(u, 0.3, 1)); }); yield* run(0.25);
+    // you turn your back on him. He does not move
+    give = 1; vx = 122; px = 46; k.play(V, 'kneel', 0.1); V.who = 'k8'; k.play(V, 'kneel', 0.1); paint(function (g) { var y = floorY(); box(g, INK, -20, -20, 220, H + 40); sun(g, RED, 124 + off * 0.3, y - 52, 46); box(g, PAPER, 0, y, 180, 2); ground(g, y, G1, -off, 14, 60); cut(g, V, vx + off, y, 2, PAPER, true); cut(g, P, px, y, 2, PAPER, true); });
+    go = true; k.play(P, 'walk'); yield* run(1.05, function (u, dt) { off += (u > 0.2 ? 74 : 10) * dt; px += 14 * dt; if (floor(u * 3) !== j) { j = floor(u * 3); sfx('step', 1, 0.6); } });
+    // a way. After a while a line comes after you
+    off = 0; px = 96; L = 0; go = false; paint(function (g) {
+      var y = round(H * 0.6), i, x; box(g, PAPER, -20, -20, 220, H + 40); sun(g, INK, 48, y - 96, 30); box(g, INK, 0, y, 180, 1); ground(g, y, G3, -off, 20, 120); for (i = 0; i < 12; i++) box(g, INK, px + 14 + i * 18 + off % 18, y + 9 + (i & 1) * 5, 7, 2);
+      if (L > 0) { x = 184 - L; scratch(g, RED, x, y + 18, 184, y + 18, 5, 7 + floor(-off / 5) + 900); scratch(g, INK, x, y + 21, 184, y + 21, 2, 5); if (go) for (i = 0; i < 6; i++) box(g, i & 1 ? RED : INK, x - 2 + noise(floor(t7 * 14) + i) * 13, y + 15 - noise(floor(t7 * 14) + i + 9) * 14, 3, 2); }
+      cut(g, P, px, y + 10, 2, WHITE, true);
+    });
+    sfx('gust', 0.8, 0.4); k.play(P, 'walk'); yield* run(0.7, function (u, dt) { off += 44 * dt; }); go = true; sfx('clash_s', 0.35, 0.3); yield* run(0.95, function (u, dt) { off += 44 * dt; L = 62 * u; if (floor(u * 3) !== j) { j = floor(u * 3); sfx('step', 1.1, 0.6); } });
+    k.play(P, 'stand', 0.12); sfx('hunt_silence', 1, 1); yield* run(0.25, function () { L += 0.4; }); go = false; sfx('hunt_step', 0.7, 0.9, { near: 1 }); yield* run(0.5); k.play(P, 'turnaway', 0.3, 0, 1); yield* run(0.3);      // it stops too: one step late
+    // he has got up. He stands where your back is
+    k.play(P, 'stand', 0.1); k.play(V, 'stand', 0.1); paint(function (g) {
+      var y = round(H * 0.8), i; box(g, PAPER, -20, -20, 220, H + 40); sun(g, RED, 96, H * 0.38, 84); for (i = 0; i < 20; i++) box(g, G3, noise(i) * 200 - 20, H * 0.08 + noise(i + 9) * H * 0.6, 10 + noise(i + 2) * 40, 1); box(g, INK, -20, y - 22, 220, H); box(g, WHITE, -20, y - 22, 220, 1); ground(g, y - 10, G2, 0, 18, 70); scratch(g, RED, 120, y + 6, 200, y + 6, 7, 5);
+      cut(g, V, 112, y, 4, WHITE, true); cut(g, P, 38, y + 18, 2.3, WHITE, true); breath(g, PAPER, 20, y - 28, (t7 * 0.8) % 1, -1);
+    });
+    sh = 6; sfx('hunt_step', 0.5, 1, { near: 3 }); sfx('mind', 0.3, 0.8); yield* run(0.9); sfx('hunt_heart', 1, 1, { rate: 0.6 }); yield* run(0.9);
   };
 
   // ================================================================ you fall in stage 5: one more for his back
   var lost = M.lost;
   M.lost = function* (S, sc, b) {
-    var k, P, V, n = 5, u7 = 0, off = 0, i, x = 98, skip = false; yield* lost(S, sc, b); if (!sc.F || !sc.F.both) return;
+    var k, P, V, n = 5, u7 = 0, off = 0, i, x = 98, skip = false, q; if (!sc.F || !sc.F.both) { yield* lost(S, sc, b); return; } S.st.wild = null; if (!R.HuntShow || !R.HuntShow.fell || !R.HuntShow.fell()) yield* lost(S, sc, b);      // his long last blow only if you have never seen one: this stage has an end of its own
     k = S.kit; P = S.P; V = S.V; st = S.st; sh = 0; T.hook(S, sc); his(5); M.free(S); k.halt(P); k.halt(V); P.y = V.y = 0; k.play(V, 'stand', 0.1); if (sc.taps) sc.taps = 0; function tap() { return skip || (skip = sc.tapped()); }
     function* go(sec, fn) { var t = 0; if (tap()) return; yield* run(sec, function (u, dt) { t += dt; if (fn && !skip) fn(u, dt); }); }
     paint(function (g) {

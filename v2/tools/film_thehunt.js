@@ -4,11 +4,12 @@
 //   set='{"open":["S"],"hp":4,"swords":1}'   changes the state before the first turn (held: "S" puts him on the ground)
 //   wait=9    seconds he is kept waiting before every choice
 //   film=3    which beating he gives in this stage, and which you give him
+//   rest=300   how many 1/60 s it goes on after the last turn (45), to see how they stand
 //   quick=1   skips the opening and the card      frames=1  writes single pictures out-0001.png instead of a sheet
 //   video=1   writes out.mp4 (no sound), 60 pictures a second
 'use strict';
 const cp = require('child_process'), fs = require('fs'), path = require('path'), pw = require(cp.execSync('npm root -g').toString().trim() + '/playwright');
-const o = { out: '/tmp/hunt.png', stage: '1', seed: '7', every: '6', from: '0', to: '20', cols: '12', size: '180x360', x: '1', play: '', set: '', quick: '', bot: '', frames: '', video: '', wait: '', film: '', page: path.resolve(__dirname, '../hunt.html') };
+const o = { out: '/tmp/hunt.png', stage: '1', seed: '7', every: '6', from: '0', to: '20', cols: '12', size: '180x360', x: '1', play: '', set: '', quick: '', bot: '', frames: '', video: '', rest: '', wait: '', film: '', page: path.resolve(__dirname, '../hunt.html') };
 for (const a of process.argv.slice(2)) { const i = a.indexOf('='); if (i < 0 || !(a.slice(0, i) in o)) { console.error('unknown: ' + a); process.exit(1); } o[a.slice(0, i)] = a.slice(i + 1); }
 (async () => {
   const b = await pw.chromium.launch(), [w, h] = o.size.split('x').map(Number), p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +o.x }), errs = [];
@@ -26,7 +27,7 @@ for (const a of process.argv.slice(2)) { const i = a.indexOf('='); if (i < 0 || 
       else if (sc.cardLines && sc.taps === 0 && (o.quick || D.k % 90 === 0)) sc.key('x');
       else if (sc.choosing) { if (D.k % 60 === 0) sc.key(o.play.slice(-1) || 'S'); }
       else if (sc.picking && sc.choice === null && !D.wait) { D.wait = o.wait ? Math.round(+o.wait * 60) : o.quick ? 6 : 40; if (!D.n) setUp(); }
-      else if (D.wait && --D.wait === 0) { const t = D.play[D.n]; let c; if (t) { c = t[0] === 'R' ? 'run' : t[0]; if (t[1]) sc.F.now.k = t[1]; } else if (o.bot) { const N = R.Hunt, F = sc.F; let best = -99; for (const k of N.kinds(F.p.hand)) { let v = 0; for (const j of N.kinds(F.r.hand)) v += N.value(F, k, j); v += Math.random(); if (v > best) { best = v; c = k; } } } else { if (!D.stopAt) D.stopAt = D.k + 45; return; }
+      else if (D.wait && --D.wait === 0) { const t = D.play[D.n]; let c; if (t) { c = t[0] === 'R' ? 'run' : t[0]; if (t[1]) sc.F.now.k = t[1]; } else if (o.bot) { const N = R.Hunt, F = sc.F; let best = -99; for (const k of N.kinds(F.p.hand)) { let v = 0; for (const j of N.kinds(F.r.hand)) v += N.value(F, k, j); v += Math.random(); if (v > best) { best = v; c = k; } } } else { if (!D.stopAt) D.stopAt = D.k + (+o.rest || 45); return; }
         D.n++; if (c !== 'run' && !(sc.F.p.hand[c] > 0)) sc.F.p.hand[c] = 1; if (!(sc.F.r.hand[sc.F.now.k] > 0)) sc.F.r.hand[sc.F.now.k] = 1; sc.choice = c; }
       if (D.stopAt && D.k >= D.stopAt) D.end = true; };
     window.shot = () => { const g = document.getElementById('game'), c = document.createElement('canvas'); c.width = innerWidth * o.x; c.height = innerHeight * o.x; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(g, 0, 0, c.width, c.height); return c; };
