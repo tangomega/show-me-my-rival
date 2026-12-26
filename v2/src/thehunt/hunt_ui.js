@@ -101,7 +101,7 @@
       for (i = 0; i < m; i++) D.rect(g, 16 + i * w, y + 2, w - 1, 8, i >= F.hp ? i < sc.lag ? RED : DEEP : i >= a && sc.picking && on(0.7) ? RED : i >= n && sc.picking && on(0.7) ? ASH : WHITE);
       T(g, 'PULL OUT', 173 - F.all * 7, y + 4, GREY, 'right'); for (i = 0; i < F.all; i++) sword(g, 177 - F.all * 7 + i * 7, y + 1, i < F.swords ? WHITE : DEEP, i < F.swords ? HOT : DEEP);
     }
-    y += 17; T(g, 'HE HOLDS', 3, y + 4, GREY); wait = F.both && sc.clockLeft < 1 ? KS.filter(function (q) { return F.r.hand[q] > 0 && F.his.indexOf(q) < 0; })[0] : null;
+    y += 17; T(g, 'HE HOLDS', 3, y + 4, GREY); wait = F.both && sc.clockLeft < 1 && !R.Hunt.fades(F) ? KS.filter(function (q) { return F.r.hand[q] > 0 && F.his.indexOf(q) < 0; })[0] : null;
     for (i = 0; i < 3; i++) {
       k = KS[i]; x = 60 + i * (F.dark ? 33 : 40); n = h[k]; hot = F.his.indexOf(k) >= 0 && F.r.hand[k] > 0;
       if (hot) red(g, x - 5, y - 1, 39, 14, i); else if (wait === k) D.rect(g, x - 4, y + 12, M.round(36 * M.max(0, 1 - sc.clockLeft)), 2, RED);      // the red that comes over it while you wait
@@ -118,15 +118,15 @@
   // What it does to him when it lands: a drawing, or a small piece of a bar
   function effect(g, F, k, x, y, c) {
     var D = R.D, o = R.Hunt.isOpen(F, k), w = R.Hunt.weight(F), i;
-    if (!U.can(F, k)) { D.line(g, x + 4, y + 3, x + 17, y + 16, c, 2.6); D.line(g, x + 17, y + 3, x + 4, y + 16, c, 2.6); return; }
+    if (!U.can(F, k)) { T(g, 'NO', x + 13, y + 3, c, 'center'); T(g, 'WIN', x + 13, y + 12, c, 'center'); return; }
     if (F.held) pic(g, o ? 'lie' : 'out', x, y, 1, o && c !== INK ? WHITE : RED);
     else if (o) pic(g, F.both ? 'into' : F.grip ? 'down' : 'out', x, y, 1, c === INK ? RED : WHITE);
     else if (F.both) { if (F.his.indexOf(k) < 0) { R.Soot.head(g, 'r', x + 6, y + 14); red(g, x + 9, y + 4, 14, 13, 5); R.Soot.sign(g, k, x + 11, y + 6, 9, WHITE); } }      // it gives him that kind in red
-    else if ((F.up || 0) > 0) { for (i = 0; i < w; i++) D.rect(g, x + 1 + (i % 5) * 4, y + (i > 4 ? 0 : 2), 3, i > 4 ? 1 : 6, RED); D.rect(g, x + 7, y + 10, 5, 1, INK); D.rect(g, x + 8, y + 11, 3, 1, INK); D.rect(g, x + 9, y + 12, 1, 1, INK); for (i = 0; i < M.min(w, 5); i++) D.rect(g, x + 1 + i * 4, y + 14, 3, 6, i ? ASH : RED); }      // the pieces of his hit: many before, one after
-    else if (F.hp < F.max + 4) { T(g, '+1', x + 5, y + 2, c); D.rect(g, x + 7, y + 11, 6, 8, c); D.rect(g, x + 8, y + 12, 4, 6, WHITE); }
+    else if ((F.up || 0) > 0) { T(g, 'HIT', x + 13, y + 3, c, 'center'); T(g, String(w), x + 2, y + 12, RED); arrow(g, x + 8, y + 15, 9, c); T(g, '1', x + 20, y + 12, c); }      // his next hit takes that much now, and 1 after this
+    else if (F.hp < F.max + 4) { T(g, 'LIFE', x + 13, y + 3, c, 'center'); T(g, '+1', x + 13, y + 12, c, 'center'); }
   }
   function row(g, F, q, x, y, ink, card) {
-    var D = R.D, S = R.Soot, h = R.Hunt.seen(F), i, z, X, n, hot, c; T(g, q[0], x + 6, y + 2, ink ? BONE : INK);
+    var D = R.D, S = R.Soot, h = R.Hunt.seen(F), i, z, X, n, hot, c; T(g, q[0], x + 5, y + 2, ink ? BONE : INK);
     for (i = 0; i < q[1].length; i++) {
       z = q[1][i]; X = x + 35 + i * 10; n = h[z]; hot = q[0] !== 'BEATS' && F.his.indexOf(z) >= 0 && F.r.hand[z] > 0; c = n || h.q ? ink ? WHITE : INK : ink ? GREY : P.bone[2];
       if (hot) { D.rect(g, X, y - 1, 10, 14, RED); D.rect(g, X - 1, y, 12, 12, RED); c = WHITE; }
@@ -134,9 +134,9 @@
     }
   }
   U.hand = function (g, sc) {
-    var D = R.D, S = R.Soot, L = U.layout(), F = sc.view, bs = rects(L, F), i, j, b, n, dn, hot, y, z, s, q, dy = sc.slide || 0, fg, w = R.Hunt.weight(F), x, dull, at = null, u, e, o;
+    var D = R.D, S = R.Soot, L = U.layout(), F = sc.view, bs = rects(L, F), i, j, b, n, dn, hot, y, z, s, q, dy = sc.slide || 0, fg, w = R.Hunt.weight(F), x, dull, at = null, u, e, o, slow;
     g.save(); if (dy) g.translate(0, dy);
-    S.slab(g, L.y + 1, 400, true); q = sc.strip; dull = F.both && sc.clockLeft < 1 && !KS.some(function (k) { return F.r.hand[k] > 0 && F.his.indexOf(k) < 0; }) ? KS.filter(function (k) { return F.p.hand[k] > 0 && R.Hunt.isOpen(F, k); })[0] : null;
+    S.slab(g, L.y + 1, 400, true); q = sc.strip; dull = sc.clockLeft < 1 ? R.Hunt.fades(F) : null; slow = sc.clockLeft < 1 && !dull;
     for (i = 0; i < 3; i++) {
       b = bs[i]; n = F.p.hand[b.k]; dn = sc.pressed === b.k && n > 0; hot = n > 0 && R.Hunt.isOpen(F, b.k); y = b.y + (dn ? 2 : 0); fg = !n ? DEEP : dn ? BONE : hot ? WHITE : INK; z = b.h - (F.both ? 42 : 28) >= 53 ? 26 : 20;
       if (hot && !dn) { if (dull === b.k) { S.paper(g, b.x, y, b.w, b.h, 20 + i, { deep: 2 }); u = M.round(b.h * M.max(0, 1 - sc.clockLeft)); g.save(); g.beginPath(); g.rect(b.x, y + u, b.w, b.h); g.clip(); redpaper(g, b.x, y, b.w, b.h, 20 + i); g.restore(); if (u > 12) fg = INK; } else redpaper(g, b.x, y, b.w, b.h, 20 + i); }      // the red runs out of it while you wait
@@ -155,9 +155,9 @@
     // the last row: RUN, and how much of you his next hit takes. The piece that waiting adds fills while you wait
     if (!F.both) {
       x = F.roadMax ? 108 : 2;
-      if (F.roadMax) { i = F.road > 0 && !F.held; dn = sc.pressed === 'run' && i; S.paper(g, 1, L.more + (dn ? 1 : 0), 106, L.moreH, 50, { kind: dn ? 2 : i ? 0 : 1, deep: 1.6 }); fg = dn ? BONE : i ? INK : DUST; y = L.more + 5 + (dn ? 1 : 0); T(g, 'RUN', 7, y, fg); if (F.road) S.cuts(g, 29, y - 1, F.road, 9, fg, i ? ASH : DEEP, 3); s = F.held ? 'NOT NOW' : !F.road ? 'NO MORE' : F.open.length ? 'LOSE RED' : 'NEW BLOWS'; T(g, s, 102, y, i && F.open.length ? dn ? HOT : DARKRED : fg, 'right'); }
-      e = hurts(F); s = w >= F.hp ? 'KILLS' : ''; if (e && !s && w + e >= F.hp) { s = 'KILLS'; o = 'RED'; } else o = 'HIT'; n = R.Font.width('HIS ' + o) + 4 + (s ? R.Font.width(s) : 0); i = s ? 0 : w + e; j = i > 5 ? 2 : 4; n += i * (j + 1) + (sc.clockLeft < 1 && !s ? j + 1 : 0); if (F.roadMax && s) { T(g, o + ' KILLS', 144, L.more + 5, HOT, 'center'); }
-      else { y = L.more + 5; x = M.round(x + (179 - x - n) / 2); T(g, 'HIS ' + o, x, y, GREY); x += R.Font.width('HIS ' + o) + 4; if (s) T(g, s, x, y, HOT); else { pips(g, x, y - 1, w, RED, j, 9); for (i = 0; i < e; i++) { D.rect(g, x + (w + i) * (j + 1), y - 1, j, 9, RED); D.rect(g, x + (w + i) * (j + 1) + 1, y, j - 2, 7, INK); } if (sc.clockLeft < 1) { x += (w + e) * (j + 1); D.rect(g, x, y - 1, j, 9, DEEP); u = M.round(9 * M.min(1, 1 - sc.clockLeft)); D.rect(g, x, y + 8 - u, j, u, HOT); } } }
+      if (F.roadMax) { i = F.road > 0 && !F.held; dn = sc.pressed === 'run' && i; S.paper(g, 1, L.more + (dn ? 1 : 0), 106, L.moreH, 50, { kind: dn ? 2 : i ? 0 : 1, deep: 1.6 }); fg = dn ? BONE : i ? INK : DUST; y = L.more + 5 + (dn ? 1 : 0); T(g, 'RUN', 7, y, fg); if (F.road) S.cuts(g, 29, y - 1, F.road, 9, fg, i ? ASH : DEEP, 3); s = F.held ? 'NOT NOW' : !F.road ? 'NO MORE' : F.open.length ? 'LOSE RED' : 'HE MISSES'; T(g, s, 102, y, i && F.open.length ? dn ? HOT : DARKRED : fg, 'right'); }
+      e = hurts(F); s = w >= F.hp ? 'KILLS' : ''; if (e && !s && w + e >= F.hp) { s = 'KILLS'; o = 'RED'; } else o = 'HIT'; n = R.Font.width('HIS ' + o) + 4 + (s ? R.Font.width(s) : 0); i = s ? 0 : w + e; j = i > 5 ? 2 : 4; n += i * (j + 1) + (slow && !s ? j + 1 : 0); if (F.roadMax && s) { T(g, (o === 'RED' ? 'RED HIT' : 'ANY HIT') + ' KILLS', 144, L.more + 5, HOT, 'center'); }
+      else { y = L.more + 5; x = M.round(x + (179 - x - n) / 2); T(g, 'HIS ' + o, x, y, GREY); x += R.Font.width('HIS ' + o) + 4; if (s) T(g, s, x, y, HOT); else { pips(g, x, y - 1, w, RED, j, 9); for (i = 0; i < e; i++) { D.rect(g, x + (w + i) * (j + 1), y - 1, j, 9, RED); D.rect(g, x + (w + i) * (j + 1) + 1, y, j - 2, 7, INK); } if (slow) { x += (w + e) * (j + 1); D.rect(g, x, y - 1, j, 9, DEEP); u = M.round(9 * M.min(1, 1 - sc.clockLeft)); D.rect(g, x, y + 8 - u, j, u, HOT); } } }
     }
     g.restore();
   };
@@ -189,7 +189,7 @@
   function six(g, x, y) { var i; for (i = 0; i < 3; i++) { R.Soot.sign(g, KS[i], x + i * 26, y, 12, INK); R.Soot.cuts(g, x + 14 + i * 26, y + 1, 2, 9, INK, ASH, 2); } }
   var PIC = U.PIC = {      // each 160 x 46 around x, from y
     road: function (g, x, y) { pic(g, 'you', x - 74, y + 6, 1.6, RED); R.Soot.sign(g, 'G', x - 51, y, 14, RED); arrow(g, x - 35, y + 24, 16, INK); mini(g, 'G', x - 14, y + 11, 'r'); arrow(g, x + 13, y + 24, 16, INK); pic(g, 'out', x + 36, y + 6, 1.6, RED); },
-    city: function (g, x, y) { mini(g, 'S', x - 78, y + 10, 'w'); arrow(g, x - 53, y + 23, 12, INK); mask(g, 2, x / 2 - 18, y / 2 + 7); red(g, x - 20, y + 13, 24, 20, 9); R.Soot.sign(g, 'S', x - 15, y + 16, 14, WHITE); R.D.rect(g, x + 14, y + 4, 1, 40, ASH); R.Soot.you(g, x + 34, y + 34, M.floor(R.Engine.real * 8), true); arrow(g, x + 50, y + 26, 20, INK); },
+    city: function (g, x, y) { var i; mini(g, 'S', x - 78, y + 10, 'w'); arrow(g, x - 53, y + 23, 12, INK); mask(g, 2, x / 2 - 18, y / 2 + 7); red(g, x - 20, y + 13, 24, 20, 9); R.Soot.sign(g, 'S', x - 15, y + 16, 14, WHITE); R.D.rect(g, x + 14, y + 4, 1, 40, ASH); i = 1 - R.Engine.real % 2.4 / 2.4; mini(g, 'G', x + 42, y + 10, 'w'); g.save(); g.beginPath(); g.rect(x + 40, y + 10 + 26 * (1 - i), 28, 26); g.clip(); mini(g, 'G', x + 42, y + 10, 'r'); g.restore(); },
     hands: function (g, x, y) { mini(g, 'F', x - 78, y + 10, 'r'); arrow(g, x - 53, y + 23, 11, INK); pic(g, 'down', x - 39, y + 8, 1.3, RED); arrow(g, x - 6, y + 23, 11, INK); R.Soot.sign(g, KS[M.floor(R.Engine.real * 2) % 3], x + 9, y + 16, 14, INK); arrow(g, x + 27, y + 23, 11, INK); pic(g, 'lie', x + 43, y + 8, 1.3, RED); },
     dark: function (g, x, y) { var S = R.Soot, i, k = M.floor(R.Engine.real / 0.9) % 3; T(g, 'HE HOLDS', x - 74, y + 3, INK); for (i = 0; i < 4; i++) S.sign(g, 'SGGF'[i], x - 20 + i * 15, y, 12, INK); for (i = 0; i < 2; i++) { R.D.rect(g, x + 42 + i * 15, y - 1, 12, 14, INK); T(g, '?', x + 48 + i * 15, y + 3, WHITE, 'center'); } T(g, 'YOU', x - 74, y + 30, INK); for (i = 0; i < 3; i++) mini(g, KS[i], x - 34 + i * 27, y + 19, i === k ? 'r' : 'w'); },
     turn: function (g, x, y) { mini(g, 'S', x - 78, y + 11, 'r'); arrow(g, x - 52, y + 24, 12, INK); pic(g, 'into', x - 36, y + 6, 1.5, RED); pic(g, 'you', x + 3, y + 6, 1.5, RED); R.D.rect(g, x, y + 4, 1, 40, ASH); g.save(); g.translate(x + 52, y + 24); g.scale(-1, 1); arrow(g, 0, 0, 12, INK); g.restore(); red(g, x + 56, y + 14, 22, 20, 9); R.Soot.sign(g, 'F', x + 60, y + 17, 14, WHITE); },

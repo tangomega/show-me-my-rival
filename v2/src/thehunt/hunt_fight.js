@@ -20,7 +20,7 @@
     if (!sc.o.again || !seen('card' + sc.o.i)) yield* card([D.name].concat(D.card), D.id);
     while (!F.over) {
       if (!F.now) N.seal(F, R.HuntGame.rng); R.HuntGame.keep(F);
-      sc.view = N.clone(F); if (R.HuntSound) R.HuntSound.hear(F, sc.o.i); sc.strip = U.say(F, first); if (sc.strip && sc.strip.at) sc.line = null; sc.choice = null; sc.picking = true; sc.clock = sc.o.i > 0 && !F.held ? 9 : 0; yield function () { return sc.choice !== null; }; sc.picking = false; sc.clock = 0; sc.clockLeft = undefined; c = sc.choice;
+      sc.view = N.clone(F); if (R.HuntSound) R.HuntSound.hear(F, sc.o.i); sc.strip = U.say(F, first); if (sc.strip && sc.strip.at) sc.line = null; sc.choice = null; sc.picking = true; sc.clock = sc.o.i > 0 && !F.held ? 11 : 0; yield function () { return sc.choice !== null; }; sc.picking = false; sc.clock = 0; sc.clockLeft = undefined; c = sc.choice;
       was = N.clone(F); r = c === 'run' ? N.run(F, R.HuntGame.rng) : N.resolve(F, c, R.HuntGame.rng); r.was = was; R.HuntGame.keep(F); if (sc.o.log) sc.o.log(r);
       e = r.ev; sc.strip = null; sc.line = null; sc.last = r; if (r.p) sc.view.p.hand[r.p]--; sc.view.r.hand[r.r]--; if (sc.view.hid && sc.view.hid.indexOf(r.r) >= 0 && N.seen(sc.view)[r.r] < 0) sc.view.hid.splice(sc.view.hid.indexOf(r.r), 1);
       if (F.over) music(null, 0.4); sc.wide = 1; w = F.both ? (e.indexOf('sword') >= 0 || e.indexOf('stab') >= 0 ? 6 : 2) : r.dmg || (e.indexOf('dull') >= 0 ? 2 : 6);
@@ -42,7 +42,7 @@
   // You have looked at him too long: he is a step nearer, and what he does next is worse
   function late() {
     var F = sc.F, q = N.wait(F); if (!q) { sc.clockLeft = undefined; return; } sc.view = N.clone(F); R.HuntGame.keep(F); sc.clock = F.late < 3 ? 7 : 0; if (!sc.clock) sc.clockLeft = undefined;
-    tell(U.waited(q), 18); sfx('hunt_step', 0.8, 1); sfx('hunt_heart', 1, 0.8); M.buzz([20, 40, 20]); if (E.shake) E.shake(2, 0.15);
+    sc.strip = null; tell(U.waited(q), 18); sfx('hunt_step', 0.8, 1); sfx('hunt_heart', 1, 0.8); M.buzz([20, 40, 20]); if (E.shake) E.shake(2, 0.15);
   }
   function hit(r) { var F = sc.F, v = N.clone(F); if (R.HuntSound) R.HuntSound.hear(F, sc.o.i, r); if (F.t === 0 && !F.over) { v.p.hand = sc.view.p.hand; v.r.hand = sc.view.r.hand; v.hid = sc.view.hid; v.t = sc.view.t; } sc.view = v; tell(U.told(r, F), r.won === 'r' ? 18 : 0); M.buzz(r.won === 'r' ? [30 + Math.min(60, r.w * 8)] : [12]); }
   // Caught: one of his beatings. Whole the first time, afterwards its last part.
@@ -71,11 +71,11 @@
     tapped: function () { if (sc.taps > 0) { sc.taps = 0; return true; } return false; },
     update: function (dt) {
       var w = sc.wide, u; sc.stage.update(dt); if (R.HuntSheets && (sc.picking || sc.cardLines)) R.HuntSheets.warm(2); if (sc.line && !sc.cardLines) { sc.lineT = (sc.picking && sc.strip ? Math.min(sc.lineT, 1.8) : sc.lineT) - dt; if (sc.lineT <= 0) sc.line = null; } if (sc.o.i > 1 && !sc.o.F.both) N.brain(3);      // he thinks the last stage through long before it comes
-      if (sc.picking && !sc.cardLines && sc.clock > 0 && sc.choice === null && !sc.pressed) { sc.clock -= dt; sc.clockLeft = sc.clock / 7; if (sc.clock <= 0) late(); } sc.wideK = w > sc.wideK ? Math.min(1, sc.wideK + dt * 5) : Math.max(w, sc.wideK - dt * 4);
+      if (sc.picking && !sc.cardLines && sc.clock > 0 && sc.choice === null && !sc.pressed) { sc.clock -= dt; sc.clockLeft = sc.clock / 7; if (sc.clockLeft < 1 && !sc.line && (u = N.fades(sc.F)) && !(sc.strip && sc.strip.fade)) sc.strip = { s: 'YOUR RED IS FADING', at: u, fade: true }; if (sc.clock <= 0) late(); } sc.wideK = w > sc.wideK ? Math.min(1, sc.wideK + dt * 5) : Math.max(w, sc.wideK - dt * 4);
       u = sc.wideK; sc.slide = Math.round(u * u * (3 - 2 * u) * U.panelH); if (sc.lag > sc.view.hp) sc.lag = Math.max(sc.view.hp, sc.lag - dt * 14); else sc.lag = sc.view.hp;
     },
     draw: function (g) {
-      var L = U.layout(), y; R.D.rect(g, 0, 0, E.W, E.H, 1); if (sc.cover) sc.cover(g, sc); else { sc.stage.draw(g); if (sc.over) sc.over(g, sc); }
+      var L = U.layout(), y; R.D.rect(g, 0, 0, E.W, E.H, 1); if (sc.cover) sc.cover(g, sc); else { try { sc.stage.draw(g); } catch (e) { console.error('the hunt, a picture: ' + (e && e.stack || e)); sc.stage.st.wild = null; } if (sc.over) sc.over(g, sc); }      // a picture that breaks is left out, the fight goes on
       if (sc.hud && !sc.cover) { U.top(g, sc); U.hand(g, sc); }
       if (sc.choosing) U.ending(g, sc);
       if (sc.line && !sc.cardLines && !sc.cover) { y = sc.choosing ? E.H - U.endH - 8 : !sc.hud ? E.H - 26 : Math.min(E.H - 12, L.y + sc.slide - 1); U.line(g, sc, y, sc.lineC || 10); }

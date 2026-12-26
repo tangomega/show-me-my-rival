@@ -16,7 +16,7 @@
 //            You both begin with every kind open. A blow that lands with an open kind puts its sword in and closes it; every blow that lands opens its kind for the other one.
 //            The same blow from both: both land. If both fall in one blow, he is the one who gets up.
 //   learn    he remembers what you throw in the same moment (see sit): twice the same, and he mostly brings what beats it. The screen says when.
-//   Waiting: wait(F) is called by the scene when you take too long. His next hit takes 1 more; in the last stage a kind of his opens, or, if all are open, one of yours closes.
+//   Waiting: wait(F) is called by the scene when you take too long. From the city on a red blow of yours turns white. If you hold none, his next hit takes 1 more; in the last stage a kind of his turns red.
 // The Rival seals his blow before the player may choose. Every draw comes from the rng handed in (next() or a function).
 (function (R) {
   'use strict';
@@ -44,7 +44,14 @@ if (F.dark) { a = KS.slice(); i = Math.floor(rnd(g) * 4); if (i < 3) { a = a.spl
   // His hand as you see it: { S, G, F, q } (q: how many are unseen)
   function seen(F) { var h = vis(F); h.q = F.hid ? F.hid.length : 0; return h; }
   function weight(F, k) { return W[Math.min(F.up || 0, 5)] + (F.late || 0) + (F.arm && k && F.his.indexOf(k) >= 0 ? F.arm : 0); }      // k: with this kind of his; without it, with one that is not red
-  function wait(F) { var k; if (F.over || F.held || F.late >= 3) return false; F.late++; if (F.both) { k = kinds(F.r.hand).filter(function (q) { return F.his.indexOf(q) < 0; })[0]; if (k) { F.his.push(k); return { arms: k }; } k = kinds(F.p.hand).filter(function (q) { return F.open.indexOf(q) >= 0; })[0]; if (!k) return false; F.open = F.open.filter(function (q) { return q !== k; }); return { dulls: k }; } return true; }
+  // The red blow of yours that fades next while you think, if there is one
+  function fades(F) { return F.over || F.held || !F.arm && !F.both ? null : kinds(F.p.hand).filter(function (q) { return F.open.indexOf(q) >= 0; })[0] || null; }
+  function wait(F) {
+    var k; if (F.over || F.held) return false;
+    if ((k = fades(F))) { F.open = F.open.filter(function (q) { return q !== k; }); return { dulls: k }; }
+    if (F.both) { k = kinds(F.r.hand).filter(function (q) { return F.his.indexOf(q) < 0; })[0]; if (!k) return false; F.his.push(k); return { arms: k }; }
+    if (F.late >= 3) return false; F.late++; return true;
+  }
   function isOpen(F, k) { return F.open.indexOf(k) >= 0; }
   function tie(F, k) { return F.both ? 'x' : isOpen(F, k) ? 'p' : 'r'; }
   function winner(F, a, b) { return a === b ? F.both ? 'x' : tie(F, a) : BEATS[a] === b ? 'p' : 'r'; }
@@ -129,7 +136,7 @@ if (F.dark) { a = KS.slice(); i = Math.floor(rnd(g) * 4); if (i < 3) { a = a.spl
   function knows(F) { var q = F.learn && F.you[sit(F)]; return q && q[1] >= 2 && F.p.hand[q[0]] > 0 && F.r.hand[ANS[q[0]]] > 0 ? { sit: sit(F), k: q[0], n: q[1] } : null; }
   function watch(F, k) { var s = sit(F), q = F.you[s]; if (F.held) return; if (q && q[0] === k) q[1]++; else F.you[s] = [k, 1]; }
   function seal(F, g) {
-    var y = knows(F); if (y) { var x = rnd(g); if (x < 0.42) return F.now = { k: ANS[y.k], by: 'learnt', habit: null }; if (x < 0.7 && F.r.hand[y.k] > 0) return F.now = { k: y.k, by: 'learnt', habit: null }; }      // he brings the answer, or the answer to yours to that
+    var y = knows(F); if (y) { var x = rnd(g); if (x < 0.5) return F.now = { k: ANS[y.k], by: 'learnt', habit: null }; if (x < 0.75 && F.r.hand[y.k] > 0) return F.now = { k: y.k, by: 'learnt', habit: null }; }      // he brings the answer, or the answer to yours to that
     var h = y ? null : habitNow(F), m = F.both && brain() ? deep(F) : think(F, 3), k = null, by = 'mind';
     if (h && F.shy === h[0]) { F.shy = null; if (rnd(g) < 0.5) { k = ANS[ANS[h[1]]]; by = 'trap'; if (!F.r.hand[k]) k = null; } }      // you made him pay for this one: once he lays a trap for it, or thinks
     else if (h && rnd(g) < F.hold) { k = h[1]; by = 'habit'; }
@@ -137,8 +144,8 @@ if (F.dark) { a = KS.slice(); i = Math.floor(rnd(g) * 4); if (i < 3) { a = a.spl
     F.now = { k: k, by: by, habit: h ? h[0] : null }; return F.now;
   }
   function note(F, k, h) { if (!h || F.now.by === 'trap' || F.now.by === 'learnt' || knows(F)) return; var q = F.seen[h[0]] || (F.seen[h[0]] = [0, 0]); q[1]++; if (k === h[1]) q[0]++; }
-  // Your file on him: a habit seen in 3 moments, and true at least half the time
-  function known(F) { return F.habits.filter(function (h) { var q = F.seen[h[0]]; return q && q[1] >= 3 && q[0] * 2 >= q[1]; }).map(function (h) { return { sit: h[0], k: h[1], n: F.seen[h[0]][0], of: F.seen[h[0]][1] }; }); }
+  // Your file on him: a habit seen in 3 moments, and true three times in five
+  function known(F) { return F.habits.filter(function (h) { var q = F.seen[h[0]]; return q && q[1] >= 3 && q[0] * 5 >= q[1] * 3; }).map(function (h) { return { sit: h[0], k: h[1], n: F.seen[h[0]][0], of: F.seen[h[0]][1] }; }); }
   function habits(g) { var s = ['open', 'hurt', 'hit'], ks = KS.slice(), out = [], i; for (i = 0; i < 2; i++) out.push([s.splice(Math.floor(rnd(g) * s.length), 1)[0], ks.splice(Math.floor(rnd(g) * ks.length), 1)[0]]); return out; }
   function spend(F, side, k) { F[side].hand[k]--; var i; if (side === 'r' && F.hid && (i = F.hid.indexOf(k)) >= 0 && F.hid.filter(function (z) { return z === k; }).length > F.r.hand[k]) F.hid.splice(i, 1); }
   function next(F, res, g) {
@@ -180,5 +187,5 @@ if (F.dark) { a = KS.slice(); i = Math.floor(rnd(g) * 4); if (i < 3) { a = a.spl
     return next(F, res, g);
   }
 
-  R.Hunt = { KS: KS, BEATS: BEATS, ANS: ANS, W: W, start: start, clone: clone, seen: seen, weight: weight, wait: wait, knows: knows, isOpen: isOpen, tie: tie, winner: winner, mayRun: mayRun, worth: worth, value: value, sit: sit, habitNow: habitNow, habits: habits, known: known, mix: mix, brain: brain, future: future, deep: deep, think: think, seal: seal, run: run, resolve: resolve, kinds: kinds, count: count, other: other };
+  R.Hunt = { KS: KS, BEATS: BEATS, ANS: ANS, W: W, start: start, clone: clone, seen: seen, weight: weight, wait: wait, fades: fades, knows: knows, isOpen: isOpen, tie: tie, winner: winner, mayRun: mayRun, worth: worth, value: value, sit: sit, habitNow: habitNow, habits: habits, known: known, mix: mix, brain: brain, future: future, deep: deep, think: think, seal: seal, run: run, resolve: resolve, kinds: kinds, count: count, other: other };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

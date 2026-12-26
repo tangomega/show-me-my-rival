@@ -10,7 +10,7 @@
   G.start = function (i) { var o = {}, d = R.HuntStages[i].rule, k; for (k in d) o[k] = d[k]; o.stage = i + 1; o.habits = S.habits; o.you = S.you; o.seen = S.seen; o.trap = i > 1; return N.start(o, G.rng); };
   G.go = function (i, F) {
     S.i = i; if (!F) { S.F = null; F = G.start(i); }
-    E.go('hfight', { i: i, F: F, again: S.again, log: function (r) { var l = S.log[i]; l.blows++; if (r.run) l.runs++; l.cost += r.dmg; if (G.log) G.log(r); }, done: function (q) {
+    E.go('hfight', { i: i, F: F, again: S.again, log: function (r) { var l = S.log[i]; l.blows++; if (r.p) { S.thrown = S.thrown || {}; S.thrown[r.p] = (S.thrown[r.p] || 0) + 1; } if (r.run) l.runs++; l.cost += r.dmg; if (G.log) G.log(r); }, done: function (q) {
       S.turns += q.F.turn; S.F = null;
       if (!q.won) { S.falls++; S.again++; S.log[i].falls++; save(); G.go(i); return; }
       S.again = 0; if (i < 4) { G.learn(); save(); G.go(i + 1); return; } S.end = q.end; S.played++; save(); E.go('hend', {}, 0.5);
@@ -21,8 +21,8 @@
     var h = S.habits, all = N.known({ habits: h, seen: S.seen }).sort(function (a, b) { return b.of - a.of; })[0], i, s, ks; if (!all) return;
     for (i = 0; i < h.length; i++) if (h[i][0] === all.sit) { s = ['open', 'hurt', 'hit'].filter(function (q) { return !h.some(function (z) { return z[0] === q; }); })[0]; ks = N.KS.filter(function (k) { return !h.some(function (z) { return z[1] === k; }); }); delete S.seen[all.sit]; delete S.seen[s]; h[i] = [s, ks[Math.floor(G.rng.next() * ks.length)]]; break; }
   };
-  // Which beating now: the one of the list that has been on the screen least in this hunt, the first of the list if there are several
-  G.film = function (l) { var f = S.films, b = l[0], i; for (i = 1; i < l.length; i++) if ((f[l[i]] || 0) < (f[b] || 0)) b = l[i]; if (b !== undefined) f[b] = (f[b] || 0) + 1; return b; };
+  // Which beating now: the one of the list that has been on the screen least in this hunt, the first of the list if there are several, and not the same twice running
+  G.film = function (l) { var f = S.films, b = l[0], i; function n(k) { return (f[k] || 0) + (k === f.last ? 1.5 : 0); } for (i = 1; i < l.length; i++) if (n(l[i]) < n(b)) b = l[i]; if (b !== undefined) { f[b] = (f[b] || 0) + 1; f.last = b; } return b; };
   G.fresh = function (i) { S = fresh(); save(); G.go(i || 0); };
 
   // The first page and the last one: a name, a line, one place to press
@@ -52,18 +52,18 @@
     if (is) { button(g, 'GO ON: ' + R.HuntStages[S.i].name, b - 50, 24, 71); button(g, 'START AGAIN', b - 24, 20, 72, true); } else button(g, 'HE IS COMING', b - 32, 27, 71);
   }, function (x, y) { if (begun() && y < E.H - Math.min(10, E.safe.bottom || 0) - 25) G.go(S.i, S.F); else G.fresh(0); });
   // The last page: what you did at the end, then the five stages: the swords that moved there, and how often you fell
-  var LAST = { S: ['NOTHING WAS BEHIND IT.', 'YOU WANTED TO SEE HIS FACE.'], G: ['ONLY YOU ARE PANTING.', 'YOU STOPPED BEFORE HE DID.'], F: ['SOMETHING STARTS TO WALK.', 'YOU TURNED YOUR BACK ON HIM.'] };
+  var LAST = { S: ['NOTHING WAS BEHIND IT.', 'YOU WANTED TO SEE HIS FACE.'], G: ['ONLY YOU ARE PANTING.', 'YOU STOPPED BEFORE HE DID.'], F: ['SOMETHING STARTS TO WALK.', 'YOU GAVE HIM THE LAST SWORD.'] };
   function times(n) { return n === 1 ? 'ONCE' : n === 2 ? 'TWICE' : n + ' TIMES'; }
   R.Scenes.hend = page(function (g) {
-    var H = E.H, o = R.Soot, P = R.Pal.R7, top = (E.safe.top || 0) + Math.round(H * 0.05), b = H - Math.min(10, E.safe.bottom || 0), l = LAST[S.end] || ['', ''], h = Math.min(38, Math.floor((b - 34 - top - 58 - 30) / 5)), y = top + 52, i, j, q, runs = 0, n;
+    var H = E.H, o = R.Soot, P = R.Pal.R7, top = (E.safe.top || 0) + Math.round(H * 0.05), b = H - Math.min(10, E.safe.bottom || 0), l = LAST[S.end] || ['', ''], h = Math.min(50, Math.floor((b - 34 - top - 58 - 38) / 5)), y = top + 52, i, j, q, runs = 0, n;
     o.stroke(g, -4, top - 5, 188, 46, 1, 4, 41, true); o.big(g, l[0], 90, top + 5, o.fit(l[0], 16, 164), o.WHITE, { align: 'center' }); T(g, l[1], top + 26, o.WHITE);
     o.paper(g, 3, y, 174, h * 5 + 12, 73, { deep: 4 }); y += 7;
     for (i = 0; i < 5; i++, y += h) {
-      q = S.log[i]; runs += q.runs; n = R.HuntStages[i].rule.swords; o.big(g, R.HuntStages[i].name, 10, y + 2, 10, q.blows ? o.INK : o.ASH);
-      for (j = 0; j < n && h > 23; j++) { R.D.rect(g, 11 + j * 7, y + 15, 1, 9, q.blows ? P.cloth[4] : o.ASH); R.D.rect(g, 10 + j * 7, y + 21, 3, 1, q.blows ? P.cloth[4] : o.ASH); }
-      R.Font.draw(g, q.falls ? 'FELL ' + times(q.falls) : q.blows ? 'NEVER FELL' : 'NOT PLAYED', 168, y + (h > 23 ? 15 : 4), q.falls ? P.cloth[3] : q.blows ? o.INK : o.GREY, { align: 'right' }); if (i < 4) R.D.rect(g, 10, y + h - 2, 158, 1, o.ASH);
+      q = S.log[i]; runs += q.runs; n = R.HuntStages[i].rule.swords; o.big(g, R.HuntStages[i].name, 14, y + 4, 11, q.blows ? o.INK : o.ASH);
+      for (j = 0; j < n && h > 23; j++) { R.D.rect(g, 15 + j * 7, y + h - 18, 1, 11, q.blows ? P.cloth[4] : o.ASH); R.D.rect(g, 14 + j * 7, y + h - 11, 3, 1, q.blows ? P.cloth[4] : o.ASH); }
+      R.Font.draw(g, q.falls ? 'FELL ' + times(q.falls) : q.blows ? 'NEVER FELL' : 'NOT PLAYED', 166, y + (h > 23 ? h - 16 : 4), q.falls ? P.cloth[3] : q.blows ? o.INK : o.GREY, { align: 'right' }); if (i < 4) R.D.rect(g, 10, y + h - 2, 158, 1, o.ASH);
     }
-    n = S.turns - runs; T(g, n + (n === 1 ? ' BLOW' : ' BLOWS') + (S.falls ? ', ' + S.falls + (S.falls === 1 ? ' FALL' : ' FALLS') : ', NO FALL') + (runs ? ', RAN ' + times(runs) : ''), y + 13, o.BONE); button(g, 'AGAIN', b - 29, 26, 71);
+    n = S.turns - runs; T(g, n + (n === 1 ? ' BLOW' : ' BLOWS') + (S.falls ? ', ' + S.falls + (S.falls === 1 ? ' FALL' : ' FALLS') : ', NO FALL') + (runs ? ', RAN ' + times(runs) : ''), y + 11, o.BONE); q = S.thrown || {}; i = N.KS.slice().sort(function (a, b) { return (q[b] || 0) - (q[a] || 0); })[0]; if (q[i]) T(g, 'YOU TRUSTED YOUR ' + R.HuntUI.NAME[i] + ': ' + q[i] + ' OF ' + n, y + 23, o.BONE); button(g, 'AGAIN', b - 29, 26, 71);
   }, function () { G.fresh(0); });
 
   G.boot = function () {

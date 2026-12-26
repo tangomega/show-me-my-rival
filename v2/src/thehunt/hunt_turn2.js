@@ -161,19 +161,23 @@
     });
     sfx('whoosh_s', 0.5, 0.5); yield* run(0.55); sfx('hunt_heart', 1, 0.9, { rate: 0.5 }); k.play(V, 'takehand', 0.3, 0, 1); yield* run(0.5);
     // the two hands. His closes finger by finger; yours opens the same way
-    var shutF = [0, 0, 0, 0, 0], pull = 0, mine = 0; function limb(g, c, x0, y0, x1, y1, w) { bar(g, PAPER, x0, y0, x1, y1, w + 3); bar(g, c, x0, y0, x1, y1, w); }
+    var shutF = [0, 0, 0, 0, 0], pull = 0, mine = 0, SKIN = Q.wood[3], x0 = 0;
+    // a finger bone: thick at one end, round at both, the light along its upper side
+    function bone(g, c, x0, y0, r0, x1, y1, r1, li) { var l = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) || 1, a = (y1 - y0) / l, b = -(x1 - x0) / l; R.D.poly(g, [x0 + a * r0, y0 + b * r0, x1 + a * r1, y1 + b * r1, x1 - a * r1, y1 - b * r1, x0 - a * r0, y0 - b * r0], c); dot(g, c, x0, y0, r0); dot(g, c, x1, y1, r1); if (li) bar(g, li, x0 + a * (r0 - 1.5), y0 + b * (r0 - 1.5), x1 + a * (r1 - 1), y1 + b * (r1 - 1), 1); }
+    function dot(g, c, x, y, r) { for (var q = -floor(r); q <= r; q++) { var w = Math.sqrt(Math.max(0, r * r - q * q)); box(g, c, x - w, y + q, w * 2, 1); } }
     paint(function (g) {
-      var y = round(H * 0.46), i, a, x, X = pull * 26, u; box(g, RED, -20, -20, 220, H + 40); for (i = 0; i < 16; i++) box(g, DARK, noise(i) * 170 - 20, y - 150 + i * 21, 20 + noise(i + 4) * 60, 2); y += round(sin(t7 * 23) * (took ? 0 : 0.8));
+      var y = round(H * 0.44), i, a, u, X = pull * 34, kx, ky, tx, ty, L = [30, 35, 33, 25]; box(g, PAPER, -20, -20, 220, H + 40); y += round(sin(t7 * 23) * (took ? 0 : 0.8));
       // his: out of the lower corner, black, the wraps coming loose
-      limb(g, INK, 210 + X, y + 128, 142 + X, y + 52, 50); for (i = 0; i < 5; i++) scratch(g, i & 1 ? PAPER : G2, 150 + i * 11 + X, y + 92 + i * 6, 190 + i * 7 + X, y + 62 + i * 14, 5, i * 5); limb(g, INK, 100 + X, y + 36, 158 + X, y + 36, 30); box(g, INK, 98 + X, y + 24, 64, 26);
+      bone(g, INK, 214 + X, y + 150, 34, 152 + X, y + 62, 21); for (i = 0; i < 6; i++) scratch(g, i & 1 ? PAPER : RED, 140 + i * 10 + X, y + 84 + i * 13, 172 + i * 9 + X, y + 56 + i * 15, 4, i * 5); R.D.poly(g, [104 + X, y + 24, 122 + X, y + 12, 150 + X, y + 10, 168 + X, y + 26, 172 + X, y + 58, 152 + X, y + 80, 126 + X, y + 66, 106 + X, y + 44], INK);
       for (a = 0; a < 2; a++) {                                                            // the fingers stand open behind the hilt; each comes over it and lies down in front
-        for (i = 0; i < 4; i++) { u = ease(shutF[i]); x = 106 + i * 15 + X; if (!a) limb(g, INK, x, y + 32, x + (i - 1.5) * 5 * (1 - u), y - 20, 11); if ((u > 0.5) === !!a) { limb(g, INK, x + (i - 1.5) * 5 * (1 - u), y - 20, x + (i - 1.5) * 11 * (1 - u), y - 20 + mix(-34, 27, u), 11); if (a) box(g, G2, x - 3, y - 17, 6, 3); } }
-        if (!a) T.sword(g, -96 + X, y, PI, 52, WHITE, INK, INK, 5);                          // the hilt towards him
+        for (i = 0; i < 4; i++) { u = ease(shutF[i]); if ((u > 0.5) !== !!a) continue; kx = 107 + i * 15 + X; ky = y + [22, 14, 13, 19][i]; tx = kx - 6 + i * 2 + (i - 1.4) * 7 * (1 - u); ty = ky - mix(L[i], 27, u);
+          bone(g, INK, kx, ky, 8, tx, ty, 7, a ? G2 : 0); bone(g, INK, tx, ty, 7, tx + mix((i - 1.4) * 8 - 5, -5, u), ty + mix(-L[i] * 0.8, 17 + i % 2 * 3, u), 5, 0); if (a) { bar(g, PAPER, kx + 7, ky - 2, tx + 7, ty + 4, 1); box(g, G3, tx - 4, ty - 5, 6, 2); } }
+        if (!a) T.sword(g, -96 + X, y, PI, 52, G2, INK, INK, 5);                          // the hilt towards him
       }
-      u = ease(shutF[4]); limb(g, INK, 164 + X, y + 32, mix(176, 160, u) + X, mix(y - 16, y - 10, u), 13); limb(g, INK, mix(176, 160, u) + X, mix(y - 16, y - 10, u), mix(166, 136, u) + X, mix(y - 40, y - 12, u), 11);
-      // yours: small, from above, two fingers and a thumb still on the blade
-      x = 26 - mine * 34; limb(g, G1, x - 60, y - 96, x, y - 30, 26); for (i = 0; i < 4; i++) scratch(g, i & 1 ? PAPER : G2, x - 50 + i * 12, y - 70 + i * 9, x - 28 + i * 10, y - 86 + i * 11, 4, i * 7); limb(g, G1, x - 4, y - 26, x + 20, y - 24, 20);
-      for (i = 0; i < 4; i++) { u = clamp(mine * 2.4 - i * 0.3, 0, 1); limb(g, G1, x - 6 + i * 9, y - 18, x - 6 + i * 9 + u * 14, y + 9 - u * 12, 6); }
+      u = ease(shutF[4]); bone(g, INK, 160 + X, y + 40, 10, mix(182, 160, u) + X, mix(y + 4, y + 8, u), 8, 0); bone(g, INK, mix(182, 160, u) + X, mix(y + 4, y + 8, u), 8, mix(184, 130, u) + X, mix(y - 26, y + 6, u), 5.5, G2);
+      // yours: small, brown, from above, the fingers still on the blade
+      x0 = 30 - mine * 40; bone(g, SKIN, x0 - 62, y - 100, 20, x0 - 8, y - 30, 11); for (i = 0; i < 4; i++) scratch(g, i & 1 ? PAPER : INK, x0 - 46 + i * 9, y - 62 + i * 8, x0 - 26 + i * 8, y - 76 + i * 10, 3, i * 7); bone(g, SKIN, x0 - 8, y - 26, 10, x0 + 14, y - 18, 9);
+      for (i = 0; i < 4; i++) { u = clamp(mine * 2.4 - i * 0.3, 0, 1); bone(g, SKIN, x0 - 7 + i * 9, y - 16, 5, x0 - 10 + i * 9 + u * 16, y + 8 - u * 14, 3.5, i ? INK : 0); }
     });
     k.play(V, 'takehand', 0.2, 1, 2); sfx('hunt_silence', 1, 1); yield* run(0.45); for (i = 0; i < 5; i++) { sfx('tick', 0.5 + i * 0.07, 0.8); if (i === 0) sfx('hunt_breath', 0.55, 0.7); yield* run(i === 4 ? 0.12 : 0.17, function (u) { shutF[i] = u; }); shutF[i] = 1; } sfx('guard_up', 0.4, 1); sh = 3; M.buzz([30]); yield* run(0.3);
     took = true; sfx('draw', 0.4, 0.9); yield* run(0.5, function (u) { mine = u; pull = ease(part(u, 0.3, 1)); }); yield* run(0.25);
