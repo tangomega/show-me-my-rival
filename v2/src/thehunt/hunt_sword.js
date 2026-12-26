@@ -97,7 +97,7 @@
   // both are always whole in it, from the swords on his back to the soles, and never one shape. more(g, X, Y, z): what else belongs to it (the sword that comes out). It is taken away by itself
   function stamp(S, W, x, y, sec, z, dir, more) {
     var k = S.kit; if (S.w < 3 && W === S.V) { k.hold(M.max(0.12, sec)); return; }
-    var st = S.st, n = S.n % 3, P = S.P, V = S.V, s = (S.n * 37) % 500, on = true, back = st.wild, at = st.clock, C = look(), bg = C.b === RED ? (n ? INK : WHITE) : n === 1 ? INK : RED, cl = bg === INK ? RED : INK, line = bg === WHITE ? INK : WHITE, px = P.x, vx = V.x, q, far;
+    var st = S.st, n = S.n % 3, P = S.P, V = S.V, s = (S.n * 37) % 500, on = true, back = st.wild, at = st.clock, C = look(), bg = C.b === RED ? (n ? INK : WHITE) : n === 1 ? INK : RED, cl = bg === INK ? PAPER : INK, line = bg === WHITE ? INK : WHITE, px = P.x, vx = V.x, q, far;
     q = M.abs(vx - px); far = 30 - 0.4 * M.min(40, M.abs(V.y - P.y)); if (q < far) { q = (far - q) / 2 * (vx === px ? (V.flip ? 1 : -1) : vx > px ? 1 : -1); px -= q; vx += q; }      // a hand's breadth of air between them
     st.wild = function (g, h) {
       if (st.clock - at > 0.034 || !on) { on = false; st.wild = back; return back ? back(g, h) : false; }

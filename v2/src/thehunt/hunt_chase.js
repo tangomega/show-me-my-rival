@@ -429,10 +429,17 @@ var y = q.H * q.low - q.y * 0.6; SH.page(g, 'noon'); SH.tile(g, 'mist', q.t * 60
     yield* B.run(0.4, function (u) { x = u * u; }); B.gone();
   };
   var ENDS = [['uppercut', 2, 'launch', 1, 62, 0.74, 100, 0.6], ['aerial', 3, 'undone', 1, 88, 0.42, 92, 0.76], ['kick', 2, 'launch', 1, 56, 0.68, 102, 0.63], ['strike', 2, 'bentback', 2, 58, 0.62, 108, 0.72], ['uppercut', 2, 'flung', 1, 58, 0.74, 106, 0.62], ['kick', 2, 'bentback', 2, 50, 0.67, 108, 0.65]];
+  // the page behind the last contact: every stage has its own. w: 0..1, the time it stands
+  var lasts = [
+    function (g, x, y, w) { SH.page(g, 'day'); disc(g, RED, x, y - 10, 84 + 5 * w, 4); disc(g, INK, x, y - 10, 79 + 5 * w, 9); SH.strip(g, 'ground', 40, y + 116); SH.spark(g, x + 8, y, 62, 1); },      // the black sun of the road
+    function (g, x, y, w) { SH.page(g, 'low'); SH.strip(g, 'far', 20, y + 150); SH.strip(g, 'pitch', 0, y + 126); SH.strip(g, 'town', 90 + 10 * w, y + 130); for (var i = 0; i < 26; i++) { var a = noise(i + 5) * PI * 2, r = 60 + noise(i + 40) * 90 + 34 * w; SH.chunk(g, i, x + M.cos(a) * r, y + M.sin(a) * r, i % 3 === 0); } SH.spark(g, x + 8, y, 84, 2); },      // the city comes apart
+    function (g, x, y, w) { SH.page(g, 'high'); disc(g, RED, x, y - 6, 96 + 5 * w, 5); SH.strip(g, 'ruin', 30, y + 122); SH.strip(g, 'pitch', 0, y + 120); SH.spark(g, x + 8, y, 58, 0); },      // the red sun, as large as it gets
+    function (g, x, y, w) { SH.page(g, 'pit'); SH.spark(g, x + 8, y, 190, 2); U.halo(g, RED, x, y, 88 + 4 * w, 2); for (var i = 0; i < 5; i++) wedge(g, INK, x + M.cos(i * 1.3 + 0.4) * 300, y + M.sin(i * 1.3 + 0.4) * 300, x + M.cos(i * 1.3 + 0.4) * 50, y + M.sin(i * 1.3 + 0.4) * 50, 13); }      // the one light there is
+  ];
   C.last7 = function* (st, n) {
-    SH = R.HuntSheets; var B = st.beat.pen, K = st.kit, H = 360, V = st.r, P = st.p, e = ENDS[n] || ENDS[0], w = 0, neg = 0, cx = (e[4] + e[6]) / 2; K.reset(); V.hidden = P.hidden = false; K.pose(V, e[0], e[1]); K.pose(P, e[2], e[3]);
+    SH = R.HuntSheets; var B = st.beat.pen, K = st.kit, H = 360, V = st.r, P = st.p, e = ENDS[n] || ENDS[0], w = 0, neg = 0, cx = (e[4] + e[6]) / 2, sc = R.Scenes.hfight, at = clamp(sc && sc.o ? sc.o.i : 0, 0, 3); K.reset(); V.hidden = P.hidden = false; K.pose(V, e[0], e[1]); K.pose(P, e[2], e[3]);
     B.paint(function (g, h) {
-      var i, q, z = 2.6 + 0.12 * w, cy; H = h; cy = H * (e[5] + e[7]) / 2 - 40; box(g, neg ? RED : WHITE, 0, 0, 180, H); for (i = 0; i < 34; i++) { q = i * PI / 17 + noise(i + n * 5) * 0.14; wedge(g, i % 4 ? INK : neg ? WHITE : RED, cx + M.cos(q) * 330, cy + M.sin(q) * 330, cx + M.cos(q) * (78 + noise(i + 2) * 44), cy + M.sin(q) * (78 + noise(i + 2) * 44), 5 + i % 3 * 4); }
+      var i, q, z = 2.6 + 0.12 * w, cy; H = h; cy = H * (e[5] + e[7]) / 2 - 40; if (!neg) SH.burst(g, cx, cy, 0, n); else lasts[at](g, cx, cy, w);
       B.cut(g, P, e[6] + 6 + 5 * w, H * e[7], z, neg ? null : RED, neg ? WHITE : INK, 0.12 * w, true); B.cut(g, V, e[4] - 4, H * e[5], z, neg ? null : INK, WHITE, 0, false); U.burst(g, INK, cx + 8, cy, 21, 3); U.burst(g, WHITE, cx + 8, cy, 17, 3);
     });
     B.quake(14); sfx('final_blow', 0.5, 1); sfx('land', 0.35, 1); sfx('thunder', 0.5, 1); HM.buzz([80]); yield* B.run(0.07); neg = 1; yield* B.run(0.8, function (u) { w = eOut(u); });
