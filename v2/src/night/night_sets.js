@@ -28,9 +28,9 @@
 
   N.make = function (sc, name) {
     if (R.Grit && R.Grit.stain) R.Grit.stain.set('', 0);
-    if (R.Grit) R.Grit.use(name === 'n_road' ? '' : name === 'kiln' ? 'soot' : 'ash');                 // the hand each place is painted in (src/art/grit7.js); the road keeps the hunt's own
+    if (R.Grit) R.Grit.use(name === 'n_road' ? '' : name === 'kiln' ? 'soot' : R.Fort && R.Fort.of(name) && R.Fort.of(name).ink || 'ash');                 // the hand each place is painted in (src/art/grit7.js); the road keeps the hunt's own
     var S = R.Classic.stage(sc, name), set = R.Classic.sets[name], o = set.o, k = S.kit, q, z;
-    S.name = name; S.o = o || {}; S.church = !!o;
+    S.name = name; S.church = !!o && !(R.Fort && R.Fort.of(name)); S.o = o || {}; if (o && !S.church) return R.Fort.make(S, name);
     if (o) {
       z = options(); for (q in z) o[q] = z[q];
       if (!rooms[name]) {
@@ -67,6 +67,7 @@
 
   // ------------------------------------------------------------------ he is beaten, and still there
   N.kneel = function* (S) {
+    if (S.fort && S.fort.kneel) { S.busy = true; S.pace = null; S.st.breathe(false); S.kit.reset(); R.Engine.timeScale = 1; S.over = 'p'; S.kit.halt(S.P); S.kit.halt(S.V); S.P.free = S.V.free = true; S.V.hidden = S.P.hidden = false; yield* S.fort.kneel(S); S.kneeling = true; return; }
     if (S.name === 'n_nave' && R.NaveDeeds && R.NaveDeeds.kneel) { yield* R.NaveDeeds.kneel(S); S.kneeling = true; return; }
     var k = S.kit, P = S.P, V = S.V, E = R.Engine, x; S.busy = true; S.st.breathe(false); k.reset(); E.timeScale = 1; S.over = 'p'; P.free = V.free = true; V.hidden = false; V.y = P.y = 0;
     if (S.church) {                                                   // the gate gives way behind him; the day stands in it; he crawls back to the threshold
@@ -80,7 +81,7 @@
     yield 0.5; S.kneeling = true;
   };
   // Small signs that he is alive while you think: he breathes, his sleeve burns.
-  N.wait = function (S, dt) { if (!S.kneeling) return; S.kt = (S.kt || 0) + dt; if (S.name === 'kiln' && S.kt > 0.3) { S.kt = 0; S.kit.burst('ember', S.V.x + (S.V.flip ? -9 : 9), -20, 2, -PI / 2, 1, 0.7); } };
+  N.wait = function (S, dt) { if (!S.kneeling) return; if (S.fort) { if (S.fort.wait) S.fort.wait(S, dt); return; } S.kt = (S.kt || 0) + dt; if (S.name === 'kiln' && S.kt > 0.3) { S.kt = 0; S.kit.burst('ember', S.V.x + (S.V.flip ? -9 : 9), -20, 2, -PI / 2, 1, 0.7); } };
 
   // ------------------------------------------------------------------ the three things you can do
   function* blade(S, clip, cold) { var k = S.kit, P = S.P, V = S.V, d = V.x > P.x ? 1 : -1; k.cut(P, clip, 0.06); yield 0.06; V.white = 40; V.hurt = 0.3; k.impact(1, 1, cold ? 30 : 10, cold ? 1 : 19); k.hold(0.2); k.line(V.x - d * 26, -26, V.x + d * 40, -20, 3, 0.4, 23, cold ? 30 : 19); k.blood(V.x, -22, 9, d > 0 ? 0 : PI); k.shake(5); sfx('hit', 0.5); sfx('final_blow', 0.7, 0.8); }
@@ -121,5 +122,5 @@
       betray: function* (S) { var k = S.kit, P = S.P, V = S.V, d = V.x > P.x ? 1 : -1; cam(S, 1.5, V.x - d * 8); k.play(P, 'walk'); k.go(P, V.x - d * 24, 0.5, k.eIO); yield 0.55; k.play(P, 'bow', 0.4, 0, 2); yield 0.6; k.play(V, 'rise', 0.6); yield 0.7; k.dark(0.4); k.play(P, 'lock', 0.1); sfx('clang', 1.4, 0.6); yield 0.12; V.white = 40; V.hurt = 0.5; S.flare(1.4, 1.2); S.jolt(1); k.shake(5); k.hold(0.14); sfx('ember', 0.4); sfx('hit', 0.7); k.burst('ember', V.x - d * 10, -26, 16, -PI / 2, 2.4, 1.8); k.pose(V, 'hit', 1); yield 0.5; for (var i = 0; i < 3; i++) { k.burst('ember', V.x - d * 10, -26, 6, -PI / 2, 2, 1.4); V.hurt = 0.1; k.shake(2); sfx('ember', 0.5 + i * 0.1); yield 0.3; } k.play(V, 'death', 0.9, 1); k.go(P, P.x - d * 12, 0.3); k.dark(0); yield 1; k.play(P, 'idle', 0.3); }
     }
   };
-  N.act = function* (S, deed) { S.kneeling = false; S.kit.face(S.P, S.V.x); if (S.name === 'n_nave' && R.NaveDeeds && R.NaveDeeds[deed]) { yield* R.NaveDeeds[deed](S); return; } yield* (S.church ? ACT.church : S.name === 'n_road' ? ACT.road : ACT.kiln)[deed](S); };
+  N.act = function* (S, deed) { S.kneeling = false; S.kit.face(S.P, S.V.x); if (S.fort && S.fort[deed]) { yield* S.fort[deed](S); return; } if (S.name === 'n_nave' && R.NaveDeeds && R.NaveDeeds[deed]) { yield* R.NaveDeeds[deed](S); return; } yield* (S.church ? ACT.church : S.name === 'n_road' ? ACT.road : ACT.kiln)[deed](S); };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
