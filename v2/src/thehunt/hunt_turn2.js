@@ -199,7 +199,8 @@
   // ================================================================ you fall in stage 5: one more for his back
   var lost = M.lost;
   M.lost = function* (S, sc, b) {
-    var k, P, V, n = 5, u7 = 0, off = 0, i, x = 98, skip = false, q; if (!sc.F || !sc.F.both) { yield* lost(S, sc, b); return; } S.st.wild = null; if (!R.HuntShow || !R.HuntShow.fell || !R.HuntShow.fell()) yield* lost(S, sc, b);      // his long last blow only if you have never seen one: this stage has an end of its own
+    var k, P, V, n = 5, u7 = 0, off = 0, i, x = 98, skip = false, q; if (!sc.F || !sc.F.both) { yield* lost(S, sc, b); return; } if ((sc.o.again || 0) > 0) return;      // you know the rest: the picture of the last sword is enough, and it begins again
+    S.st.wild = null; if (!R.HuntShow || !R.HuntShow.fell || !R.HuntShow.fell()) yield* lost(S, sc, b);      // his long last blow only if you have never seen one: this stage has an end of its own
     k = S.kit; P = S.P; V = S.V; st = S.st; sh = 0; T.hook(S, sc); his(5); M.free(S); k.halt(P); k.halt(V); P.y = V.y = 0; k.play(V, 'stand', 0.1); if (sc.taps) sc.taps = 0; function tap() { return skip || (skip = sc.tapped()); }
     function* go(sec, fn) { var t = 0; if (tap()) return; yield* run(sec, function (u, dt) { t += dt; if (fn && !skip) fn(u, dt); }); }
     paint(function (g) {
