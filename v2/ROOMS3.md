@@ -37,7 +37,7 @@ One file `v2/src/rooms/<id>_door.js`: `R.Path.room({ id, name, lies, want, hard,
 | cloister | hall | MORE CANDLES OF SEVEN | 4 | null | | | hardly |
 | scales | hall | EXACTLY SEVEN | 4 | null | | | hardly |
 | auction | hall | GOOD LOTS FOR YOU, BAD FOR HIM | 3 | null | | | no |
-| organ | high | PLAY THE LAST NOTE | 3 | null | | yes | yes |
+| organ | high | PLAY THE LAST NOTE | 3 | null | | | yes |
 | penance | deep | BE HIT BY ALL THREE, AND STAND | 4 | null | true | yes | yes |
 | hoist | high | CUT HIS ROPE FIRST | 4 | S | | | no |
 | quarry | deep | BRING THE STONES DOWN ON HIM | 3 | G | | | the heap |
