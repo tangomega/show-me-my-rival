@@ -6,7 +6,7 @@
 //   pull(S, sc, k, left)  your blow k has just hurt him: a sword comes out of his back. left: how many are in it still
 //   down(S, sc, k)        bare hands: your blow k has thrown him; he stays down (S.held) until pull or loose
 //   loose(S, sc, k)       he lands k from the ground and is up again
-//   stab(S, sc, who, k)   last stage: a sword goes into 'p' or 'r'
+//   stab(S, sc, who, k)   last stage: a sword goes into 'p' or 'r', or 'x': one into each, in one scene
 //   won(S, sc, i)         a stage is won, before the film that pays it back
 //   last(S, sc)           he is on his knees and you hold the last sword; then end[k](S, sc) for S, G, F
 //   lost(S, sc, k)        you fall

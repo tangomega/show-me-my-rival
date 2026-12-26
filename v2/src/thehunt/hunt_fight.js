@@ -45,7 +45,7 @@
         if (was.held) S.down = true;
         yield* safe(S.exchange({ p: r.p, r: r.r, won: r.won === 'x' ? null : r.won, w: w, dmg: r.dmg, last: false }, { hit: function () { hit(r); } })); S.down = false;
         if (e.indexOf('loose') >= 0) yield* safe(M.loose(S, sc, r.r));
-        if (F.both) { if (e.indexOf('sword') >= 0) yield* safe(M.stab(S, sc, 'r', r.p)); if (e.indexOf('stab') >= 0) yield* safe(M.stab(S, sc, 'p', r.r)); }
+        if (F.both) { c = (e.indexOf('sword') >= 0 ? 1 : 0) + (e.indexOf('stab') >= 0 ? 2 : 0); if (c) yield* safe(M.stab(S, sc, [null, 'r', 'p', 'x'][c], c === 2 ? r.r : r.p)); }      // x: one goes into each, one scene
         else if (e.indexOf('sword') >= 0) yield* safe(M.pull(S, sc, r.k, F.swords));
         if (e.indexOf('hold') >= 0) yield* safe(M.down(S, sc, r.k));
         if (r.won === 'r' && !F.over && !F.both && sc.films < 1 && (sc.o.again || 0) < 3 && (r.dmg >= 5 || (r.dmg >= 3 && F.hp <= 4))) { sc.films++; sc.shown = sc.def.film[(sc.o.again || 0) % Math.max(1, sc.def.film.length)]; yield 0.3; yield* film(); }

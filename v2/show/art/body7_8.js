@@ -42,7 +42,8 @@
     C.next(); C.cap(K.neck[0] - U[0] * 8 - F[0] * 4 * m, K.neck[1] - U[1] * 8 - F[1] * 4 * m, 9, K.neck[0] - U[0] * 9 - F[0] * 4 * m, K.neck[1] - U[1] * 9 - F[1] * 4 * m, 9, INKS);      // the dark they stand in
     FAN.p[0] = K.neck[0] - U[0] * 20; FAN.p[1] = K.neck[1] - U[1] * 20; FAN.p[2] = K.neck[0]; FAN.p[3] = K.neck[1] + 3; n = 2;
     for (i = 0; i < 6; i++) {
-      o = gone - RANK[i]; PUT[i * 5 + 4] = -1; if (o >= 0.98) continue; q = SIX[i]; a = even(M.atan2(U[1], U[0]) / RAD + (q[0] - (K.clip === 'tell_F' ? 26 : 0) + M.round(LAG[i] / 4) * 4) * sg) * RAD; dx = M.cos(a); dy = M.sin(a); r = q[1] - 4 * (1 - M.abs(m));
+      o = gone - (R.Art.rank8 || RANK)[i];      // rank8: another order in which they are seen (hunt_turn.js)
+      PUT[i * 5 + 4] = -1; if (o >= 0.98) continue; q = SIX[i]; a = even(M.atan2(U[1], U[0]) / RAD + (q[0] - (K.clip === 'tell_F' ? 26 : 0) + M.round(LAG[i] / 4) * 4) * sg) * RAD; dx = M.cos(a); dy = M.sin(a); r = q[1] - 4 * (1 - M.abs(m));
       x = K.neck[0] - U[0] * (4 + i * 1.3) - F[0] * 2 * m; y = K.neck[1] - U[1] * (4 + i * 1.3) - F[1] * 2 * m;      // where it went in: down the spine, one under the other
       if (o > 0) r += M.round(o * 4) * 3.5;                                                // it comes out by itself, straight. Then it drops, and the place has it
       if (LOW[K.clip] && dy < -0.2) { o = (y - 1.6) / -dy - 9; if (r > o) r = M.max(5, o); }      // on the floor they go deeper into him
