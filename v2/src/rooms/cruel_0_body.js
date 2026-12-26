@@ -79,15 +79,16 @@
   }
   // what hangs down where legs should be: the spine goes on, and thins out into nothing
   function tail(K) {
-    var i, x = T.hip[0], y = T.hip[1] - 2, a, n = 9; if (TUCK < 0.5) return; a = -90 - (K.vx || 0) * 0.12;
+    var i, x = T.hip[0], y = T.hip[1] - 2, a, n = 9, x1, y1; if (TUCK < 0.5) return; a = -90 - (K.vx || 0) * 0.12; C.next();
+    for (i = 0; i < n; i++) { a += M.sin(K.t * 1.7 + i * 0.8) * 7; x1 = x + M.cos(a * RAD) * 4.4; y1 = M.max(0.8, y + M.sin(a * RAD) * 4.4); C.cap(x, y, 3.4 - i * 0.36, x1, y1, 3.04 - i * 0.36, i < 4 ? pit : near); x = x1; y = y1; }
     for (i = 0; i < n; i++) { a += M.sin(K.t * 1.7 + i * 0.8) * 7; x += M.cos(a * RAD) * 4.4; y += M.sin(a * RAD) * 4.4; if (y < 0.8) y = 0.8; if (i > 5 && (i & 1)) continue; C.next(); C.cap(x, y, 2.7 - i * 0.26, x + M.cos(a * RAD) * 2, y + M.sin(a * RAD) * 2, 2.2 - i * 0.22, near); }
   }
   // the way the cage looks: ahead, or backwards if the waist was betrayed
   function rib(K, i, f) {
-    var u = 0.2 + i * 0.17, S = spine(u), d = is(3, 'F') ? -1 : 1, w = [1, 0.8, 1.16, 0.92, 0.7][i] * (9 + 6.4 * M.sin(M.min(1, u * 1.05) * M.PI * 0.8)), Fx = K.F[0] * d, Fy = K.F[1] * d, Ux = K.U[0], Uy = K.U[1], o = RIBS, m = f || (i === 1 || i === 4) && RIBS < 0.3 ? pit : near, z = f ? 1.6 : -0.4, p = [], q = (i - 2) * 7, j, r;
+    var u = 0.2 + i * 0.17, S = spine(u), d = is(3, 'F') ? -1 : 1, w = [1.2, 0.8, 0.9, 0.92, 1.3][i] * (9 + 6.4 * M.sin(M.min(1, u * 1.05) * M.PI * 0.8)), Fx = K.F[0] * d, Fy = K.F[1] * d, Ux = K.U[0], Uy = K.U[1], o = RIBS, m = f || i !== 2 && RIBS < 0.16 ? pit : near, z = f ? 1.6 : -0.4, p = [], q = (i - 2) * 7, j, r;
     function pt(a, b, c, e) { a += (c - a) * o; b += (e - b) * o; p.push([S[0] + Fx * a + Ux * (b + z), S[1] + Fy * a + Uy * (b + z)]); }
     pt(w * 0.62, 2.4, 10, 3 + q * 0.3); pt(w * 1.04, -1.4, 21, 5 + q); pt(w * 0.94, -5.4, 31, 2 + q * 1.5); pt(w * 0.55, -7.6, 38, -5 + q * 1.6);
-    r = f ? 1 : 1.5; C.next(); C.cap(S[0], S[1], r + 0.3, p[0][0], p[0][1], r, o > 0.4 ? m : pit); for (j = 0; j < 3; j++) C.cap(p[j][0], p[j][1], r - j * 0.16, p[j + 1][0], p[j + 1][1], j === 2 ? 0.5 : r - (j + 1) * 0.16, j + o * 5 > 0.9 ? m : pit);           // shut, only the tips of its fingers are lit
+    r = f ? 1.3 : 2.1; C.next(); C.cap(S[0], S[1], r + 0.3, p[0][0], p[0][1], r, o > 0.4 ? m : pit); for (j = 0; j < 3; j++) C.cap(p[j][0], p[j][1], r - j * 0.16, p[j + 1][0], p[j + 1][1], j === 2 ? 0.5 : r - (j + 1) * 0.16, j + o * 5 > 0.9 ? m : pit);           // shut, only the tips of its fingers are lit
   }
   var SP = [0, 0];
   function spine(u) {                                             // hip .. waist .. neck, bent through the middle
@@ -101,17 +102,17 @@
     if (RIBS < 0.8) {                                               // the inside: a hole, blacker than the room
       for (i = 0; i <= 5; i++) { S = spine(0.2 + i * 0.14); u = 9 + 6 * M.sin(M.min(1, 0.2 + i * 0.14) * M.PI * 0.8); p.push(S[0] + K.F[0] * d * u, S[1] + K.F[1] * d * u - 2); } for (i = 5; i >= 0; i--) { S = spine(0.2 + i * 0.14); p.push(S[0], S[1]); } if (O.up > 3.9) { C.next(); C.poly(p, INK); }
     }
-    if (O.up > 3.9) for (i = 0; i < 5; i++) rib(K, i, true);
+    if (O.up > 3.9) for (i = 0; i < 5; i += 2) rib(K, i, true);
     C.next(); C.poly(PEL, pelSh, T.hip[0], T.hip[1], a * 0.5);
     for (i = 0; i < 12; i++) {                                      // the spine: one stone on another, each with its thorn, away from the ribs
       u = i / 11; if (is(3, 'S') && u > 0.3 && u < 0.44) continue; S = spine(u); x = S[0]; y = S[1]; C.next(); C.cap(x - K.F[0] * 0.4, y - K.F[1] * 0.4, 1.9 + u * 0.4, x + K.F[0] * 0.6, y + K.F[1] * 0.6, 1.8 + u * 0.4, pit);
       if (i > 1 && i & 1) { C.cap(x, y, 1.2, x - K.F[0] * d * (6 + 5 * M.sin(u * 3)) - K.U[0] * 2, y - K.F[1] * d * (6 + 5 * M.sin(u * 3)) - K.U[1] * 2, 0.5, far); }
     }
-    if (O.up > 3.9) { for (i = 0; i < 5; i++) rib(K, i, false); if (RIBS < 0.5) { S = spine(0.86); C.next(); C.cap(S[0] + K.F[0] * d * 4, S[1] + K.F[1] * d * 4, 1.5, S[0] + K.F[0] * d * 13 - K.U[0] * 4, S[1] + K.F[1] * d * 13 - K.U[1] * 4, 1, near); } }
+    if (O.up > 3.9) { for (i = 0; i < 5; i += 2) rib(K, i, false); if (RIBS < 0.5) { S = spine(0.86); C.next(); C.cap(S[0] + K.F[0] * d * 4, S[1] + K.F[1] * d * 4, 1.5, S[0] + K.F[0] * d * 13 - K.U[0] * 4, S[1] + K.F[1] * d * 13 - K.U[1] * 4, 1, near); } }
   }
   function neckLine(K) {
     var i, n = 3 + M.round(LONG * 3), a = T.neck, b = T.head, x, y, u, c = is(5, 'S') ? 0.62 : 0.86, s = M.sin(K.t * 1.3) * LONG; if (O.up < 5) return;
-    for (i = 0; i <= n; i++) { u = i / n * c; x = a[0] + (b[0] - a[0]) * u; y = a[1] + (b[1] - a[1]) * u + M.sin(u * M.PI) * LONG * 5; C.next(); C.cap(x + s * M.sin(u * 6), y, 2.3 - u * 0.7, x + (b[0] - a[0]) / n * 0.45, y + (b[1] - a[1]) / n * 0.45, 1.9 - u * 0.6, near); }
+    for (i = 0; i <= n; i++) { u = i / n * c; x = a[0] + (b[0] - a[0]) * u; y = a[1] + (b[1] - a[1]) * u + M.sin(u * M.PI) * LONG * 5; C.next(); C.cap(x + s * M.sin(u * 6), y, 2.3 - u * 0.7, x + (b[0] - a[0]) / n * 0.45, y + (b[1] - a[1]) / n * 0.45, 1.9 - u * 0.6, LONG > 0.3 ? near : pit); }
   }
   // the head: a rim, and through it you see whatever is behind it. The hole has the shape of the mask you know
   var RIM = [-9.4, 11, -3, 14.6, 5, 13.4, 10.4, 7.6, 10, -2, 7, -10.4, 1.6, -15, -4, -13.6, -9, -7, -11, 2];
@@ -122,8 +123,9 @@
     var a = (is(5, 'F') ? 168 : 0) + K.r + SPIN; if (O.up < 5.2) return; a = C.step(a, 3); C.next(); C.poly(RIM, rimSh, T.head[0], T.head[1], a);
     var c = M.cos(a * RAD), s = M.sin(a * RAD); C.line(T.head[0] + 8.6 * c - 5 * s, T.head[1] + 8.6 * s + 5 * c, T.head[0] + 5.8 * c - 3.4 * s, T.head[1] + 5.8 * s + 3.4 * c, INK, 1);        // one crack, where the mask was torn off
   }
+  // the hand: no palm and no fingers, the arm splits into three long splinters, the middle one longest
   function claws(x, y, a, m, n, l, open) {
-    var i, b, c, s, x1, y1; for (i = 0; i < n; i++) { b = a + (i - (n - 1) / 2) * (9 + 17 * open) ; c = M.cos(b * RAD); s = M.sin(b * RAD); x1 = x + c * l * 0.55; y1 = y + s * l * 0.55; if (y1 < 1) y1 = 1; C.next(); C.cap(x, y, 1.5, x1, y1, 1.15, m); b += (i - (n - 1) / 2) * -8 - 12; x1 += M.cos(b * RAD) * l * 0.5; y1 += M.sin(b * RAD) * l * 0.5; if (y1 < 0.5) y1 = 0.5; C.cap(x + c * l * 0.55, M.max(1, y + s * l * 0.55), 1.1, x1, y1, 0.45, m); }
+    var i, b, q, x1, y1, x2, y2; for (i = 0; i < 3; i++) { q = [0.8, 1.25, 0.95][i] * l * 1.25; b = a + (i - 1) * (6 + 21 * open); x1 = x + M.cos(b * RAD) * q * 0.5; y1 = M.max(0.8, y + M.sin(b * RAD) * q * 0.5); b += (1 - i) * (8 + 12 * open) - 9; x2 = x1 + M.cos(b * RAD) * q * 0.5; y2 = M.max(0.4, y1 + M.sin(b * RAD) * q * 0.5); C.next(); C.cap(x, y, 1.9, x1, y1, 1.6, m); C.cap(x1, y1, 1.6, x2, y2, 0.4, m); }
   }
   function arm(K, f) {
     var s = f ? T.shF : T.sh, e = f ? K.elF : K.el, h = f ? K.handF : K.hand, m = f ? far : near, cut = is(4, 'S') ? 3.6 : 0, a = M.atan2(h[1] - e[1], h[0] - e[0]) / RAD, e1, e2, dx, dy; if (O.up < 6.5) return;

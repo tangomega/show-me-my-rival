@@ -75,8 +75,9 @@
   function vault(p, L) {
     var K = p.K, g = p.g, o = p.o, zz = near(), hi = K.num(o.ceil, 150) * zz, top = p.fy - hi, i, x, w, q = K.num(o.breath, 0), n; function X(v) { return 90 + (v - 90) * zz; }
     var n0 = M.floor(p.cx * 0.8 / 64), u, r;
-    if (L) for (i = -1; i < 5; i++) { u = i + n0; if (K.md(u, 4) === 2) continue; x = X(i * 64 + 26 + K.h(K.md(u, 16), 4, 6) * 14 - K.md(p.cx * 0.8, 64)); w = (44 + K.h(K.md(u, 16), 5, 6) * 34) * (1 - q * 0.8) * zz; r = 0.62 + K.h(K.md(u, 16), 6, 6) * 0.42; put(p, 'slit', x - w / 2, top + 2, w, M.max(40, (hi - 8) * r)); }
-    function RAFT() { for (i = -1; i < 5; i++) { u = K.md(i + n0, 16); x = X(i * 64 - 6 - K.md(p.cx * 0.8, 64)); for (r = 0; r < 2; r++) turned(p, 'rafter', x + (K.h(u, r, 9) - 0.5) * 16 * zz, top - 16 * zz, 15, 4, (r ? 1 : -1) * (8 + K.h(u, r, 7) * 19 + q * 10), (0.82 + K.h(u, r, 8) * 0.4) * zz); } }
+    if (L) for (i = -1; i < 5; i++) { u = i + n0; x = i * 64 + 26 - K.md(p.cx * 0.8, 64); if (K.md(u, 4) === 2 || M.abs(x - (K.num(o.hang, 190) - p.cx)) < 58) continue; x = X(i * 64 + 26 + K.h(K.md(u, 16), 4, 6) * 14 - K.md(p.cx * 0.8, 64)); w = (44 + K.h(K.md(u, 16), 5, 6) * 34) * (1 - q * 0.8) * zz; r = 0.62 + K.h(K.md(u, 16), 6, 6) * 0.42; put(p, 'slit', x - w / 2, top + 2, w, M.max(40, (hi - 8) * r)); }
+    if (L) { w = 74 * (1 - q * 0.8) * zz; put(p, 'slit', X(K.num(o.hang, 190) - p.cx) - w / 2, top + 2, w, M.max(40, hi - 30)); }      // the one behind it, or it falls apart into sticks
+    function RAFT() { for (i = -1; i < 5; i++) { u = K.md(i + n0, 16); x = X(i * 64 - 6 - K.md(p.cx * 0.8, 64)); for (r = 0; r < 2; r++) turned(p, 'rafter', x + (K.h(u, r, 9) - 0.5) * 16 * zz, top - 16 * zz, 15, 4, (r ? 1 : -1) * (8 + K.h(u, r, 7) * 19 + q * 10), (0.5 + K.h(u, r, 8) * 0.5) * zz); } }
     K.fill(g, p.m[0], 0, 0, 180, M.max(1, top - 5)); for (i = 0; i < 24; i++) { x = X(i * 10 - K.md(p.cx, 10)); n = K.h((i + M.floor(p.cx / 10)) & 31, 2, 8); K.fill(g, p.m[5], x, top - 7 - n * 3, 7 * zz, 5 + n * 3); K.fill(g, p.m[0], x + 7 * zz, top - 10, 3 * zz, 14); }
     K.fill(g, p.m[0], 0, top - 2, 180, 1); RAFT();
   }
@@ -84,7 +85,7 @@
   //   sheets: 'low' 30x170 a limb that ends in a point (point at 15, 168)   'up' 34x150 (17, 142 the knee)   'claw' 40x60 one finger, root at the top (14, 2)   'ring' 120x170 the head   'door' 'shut' 40x190   'mist' 260x90   'wide' 170x100
   R.PalePlace = { maskD: maskD, sheets: DEF, put: function (g, n, x, y, a, s, ax, ay, hue) { var q = { g: g, K: R.Grit.kit, v: R.Grit.beat() % 3, hue: hue || 0 }; if (q.v < 0) q.v = 0; turned(q, n, x, y, ax || 0, ay || 0, a || 0, s || 1); } };
   // which clothes: the thing's own fight options, fresh each time
-  function options() { return { form: 1, lit: [1, 1, 1, 1, 1, 1], mist: 0.5, ceil: 150, breath: 0, door: 214, open: 1, limbs: R.Limbs ? R.Limbs.limbs() : [], head: R.Limbs ? R.Limbs.head() : null, hand: R.Limbs ? R.Limbs.hand() : null, you: 0.62, rise: 0, tip: 0, surge: [], black: 0, scars: [], marks: [] }; }
+  function options() { return { form: 1, lit: [1, 1, 1, 1, 1, 1], mist: 0.5, ceil: 150, breath: 0, hang: 190, door: 214, open: 1, limbs: R.Limbs ? R.Limbs.limbs() : [], head: R.Limbs ? R.Limbs.head() : null, hand: R.Limbs ? R.Limbs.hand() : null, you: 0.62, rise: 0, tip: 0, surge: [], black: 0, scars: [], marks: [] }; }
   R.Fort.room('cruel', {
     name: 'WHAT WAS UNDER THE MASK', who: 'pale', pwho: 'ash7', near: 108, far: 122, mid: 180, walk: 'c_glide', walkSpeed: 18, music: 'cruel', ghost: [96, 95], ink: 'pale', arena: place, options: options, lamp: [1, 0.95, 0.85],
     text: { look: 'IT KNEELS.', says: '"HE COULD CARRY ME."', break: { act: 'YOU BREAK IT.', after: ['IT FITS TOGETHER AGAIN, AS YOU.'] }, letup: { act: 'YOU GIVE IT THE MASK.', after: ['IT PUTS HIM ON, CAREFULLY.'] }, betray: { act: 'YOU PUT THE MASK ON.', after: ['NOW IT KNOWS WHERE YOU ARE.'] } }
