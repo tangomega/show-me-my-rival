@@ -17,7 +17,7 @@
     S.update = function (dt) { var o = S.over, wait = !S.busy && !o; if (wait) S.over = 'x'; floor(); up0.call(S, dt); floor(); if (wait && S.over === 'x') S.over = o; B.step(S, dt); if (!st.behind) st.behind = ropes; if (CALM[V.clip] && !(V.pre > 0)) V.pre = 0.01; /* every picture is a new one: he swings */ if (wait) life(S, dt); else S.life = null; };
     // a blow of this room whenever there is one: the common ones are made for men on their feet
     S.pick = function (cell, side, o) { for (var i = 0, m; i < 9; i++) if ((m = pick0.call(S, cell, side, o))) return m; return null; };
-    S.settle = function* () { if (V.y < 0 || S.o.rope.cut || V.stiff) B.hang(S, 0.3); S.P.free = V.free = false; yield* settle0.call(S); };
+    S.settle = function* () { if (S.finish) return; if (V.y < 0 || S.o.rope.cut || V.stiff) B.hang(S, 0.3); S.P.free = V.free = false; yield* settle0.call(S); };
   }
 
   // ---------------------------------------------------------------- while you think: he swings, slow at the ends. Now and then he turns on the rope, whets his blades, folds up to look at you.

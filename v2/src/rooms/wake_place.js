@@ -278,7 +278,7 @@
     options: function () { var z = newBox(0.72); z.mode = 'stuck'; z.x = 300; z.y = -56; z.a = 1.15; return { roof: [0, 0], cave: [0, 0], earth: 0, pour: null, shut: 0, mourn: 9, look: null, furrow: [], coffin: newBox(1), second: z, flash: 0 }; },
     ready: function (s) { S = s; falls.length = 0; gone.length = 0; W.hush = false; s.st.near = 0.88; quiet(s.st.fx); s.V.fill = 1; s.V.lean = 0; W.give('r', true); },
     text: {
-      look: 'THE BOX LIES ON HIM.|HE HOLDS THE STRAP UP TO YOU.', says: '"IT HAS NEVER TOUCHED THE BOTTOM. HELP ME."',
+      look: 'THE BOX HANGS BETWEEN YOU. ONE STRAP IS HIS, ONE IS YOURS.', says: '"IT HAS NEVER TOUCHED THE BOTTOM. HELP ME."',
       break: { act: 'CUT YOUR END OF THE STRAP.', after: ['THE GRAVE IS SHUT.', 'NOBODY IS UP THERE ANY MORE.'] },
       letup: { act: 'LOWER IT WITH HIM.', after: ['IT TOUCHED THE GROUND.', 'THE DRESS LIES FOLDED ON THE LID.'] },
       betray: { act: 'TAKE THE WEIGHT, THEN OPEN YOUR HAND.', after: ['HE CLIMBED DOWN BECAUSE YOU HELD IT.', 'THE STRAP STILL PULLS AT YOUR SLEEVE.'] }

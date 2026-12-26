@@ -183,7 +183,7 @@
     if (B) { w = o.tall === undefined ? 0 : o.tall; if (M.abs(B.tall - w) > 0.004) B.tall += cl(w - B.tall, -dt * 2, dt * 2); else B.tall = w; if (S && S.busy) B.hover = M.max(0, B.hover - dt * 12); }
     c = S && S.kit && S.kit.cam;
     if (S && S.st) {                                                // the camera: up with them; far out
-      d = S.floor - 98; w = 0; if (!S.P.gone && (!S.P.hidden || FV.hid)) { n = S.P.y; w = M.max(w, -n - (n - A.yp) - d); A.yp = n; } if (!S.V.gone && (!S.V.hidden || FV.hid)) { n = S.V.y; w = M.max(w, -n - (n - A.yv) - d + 28 + 14 * (B ? M.max(0, B.tall) : 0)); A.yv = n; } w *= 1 - FV.f;
+      d = S.floor - 98; w = 0; if (!S.P.gone && (!S.P.hidden || FV.hid)) { n = S.P.y; w = M.max(w, -n - (n - A.yp) - d); A.yp = n; } if (!S.V.gone && (!S.V.hidden || FV.hid)) { n = S.V.y; w = M.max(w, -n - (n - A.yv) - d + 28 + 14 * (B ? M.max(0, B.tall) : 0)); A.yv = n; } w *= 1 - (o.far > 0 ? o.far : 0);
       S.st.rise = w - (S.st.rise || 0) < 60 ? w : to(S.st.rise || 0, w, 22);
       if (o.far > 0.01 !== FV.hid) {
         if (!FV.hid) { FV.hid = true; FV.x = o.farX === undefined ? S.mid : o.farX; FV.hold = c.hold; c.hold = FV.x; FV.was = [S.P.hidden, S.V.hidden]; S.P.gone = S.P.hidden; S.V.gone = S.V.hidden; }
@@ -281,13 +281,13 @@
   // ================================================================ the room
   F.room('moon', {
     name: 'THE BLOOD MOON', arena: place, ink: 'moon', who: R.Rig7.BODY.moon7 ? 'moon7' : 'r1', near: 74, far: 96, walk: R.Rig7.EXTRA.mn_walk ? 'mn_walk' : 'walk', walkSpeed: 26, mid: 180, span: [90, 270], music: 'moon',
-    options: function () { return { sign: '', cut: [], tall: 0, size: 1, high: 0, line: null, cloud: 0, mown: [], torn: [], far: 0, ties: true, shade: 1, wind: 0.25 }; },
+    options: function () { return { sign: 'SGF'[Math.random() * 3 | 0], cut: [], tall: 0, size: 1, high: 0, line: null, cloud: 0, mown: [], torn: [], far: 0, ties: true, shade: 1, wind: 0.25 }; },
     ready: function (S) { MK.S = S; fresh(); S.P.gone = S.V.gone = false; if (R.MoonLife) R.MoonLife.ready(S); },
     text: {
-      look: 'HE KNEELS WITH HIS BACK TO THE MOON.', says: '"TELL IT TO LOOK AWAY."',
-      break: { act: 'ONE CUT. IT DOES NOT STOP AT HIM.', after: ['THE CLOAK FALLS. IT IS YOUR SIZE.', 'NOBODY IS IN IT.'] },
-      letup: { act: 'STAND BETWEEN HIM AND THE MOON.', after: ['YOUR SHADOW LIES ON HIM.', 'IN THE DARK HE CAN REST.'] },
-      betray: { act: 'STAND BEFORE IT, THEN STEP ASIDE.', after: ['HE LOWERED HIS HEAD.', 'THE MOON SAW HIM DO IT.'] }
+      look: '"IT ONLY LOOKS AT WHO IS WINNING."', says: '"STAND IN FRONT OF IT. PLEASE."',
+      break: { act: 'STAY BESIDE HIM. LET IT LOOK.', after: ['THE CLOAK IS YOUR SIZE. NOBODY IS IN IT.', 'HIS SCARF IS ON THE ROAD.'] },
+      letup: { act: 'STAND BETWEEN HIM AND THE MOON.', after: ['IN YOUR SHADOW HE CAN SLEEP.', 'BEHIND THE HILL IS A ROAD. NOBODY IS ON IT.'] },
+      betray: { act: 'STAND IN FRONT. THEN STEP ASIDE.', after: ['HE IS GONE. HIS SHADOW STAYS.', 'SOMEBODY STANDS ON THE ROAD. HE THROWS NO SHADOW.'] }
     }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
