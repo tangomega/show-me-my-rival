@@ -14,6 +14,13 @@
   'use strict';
   var KS = ['S', 'G', 'F'], BEATS = { S: 'F', F: 'G', G: 'S' }, ANS = { F: 'S', G: 'F', S: 'G' };      // BEATS[k] is what k beats, ANS[k] what beats k
   var W = [1, 2, 3, 4, 5, 9], HOT = 3, GIVE = 2, HEAL = 1, SITS = ['open', 'hurt', 'hit', 'low'];
+  // THE GOAL OF A ROOM, kept out of this file: R.NightRooms.add(id, {...}) from src/rooms/<id>.rule.js, where id is the room's in R.Fort. F is the state, side 'p' or 'r', k a kind of blow.
+  // All optional; without them a room is plain health and hits of 1,2,3,4,5. fight: the options of start() for it (hp, hpR ...).
+  //   start(F, o)   its own fields of F      tie(F, k) -> side      weight(F, side, w, k) -> what the hit does      ends(F, side, k) -> would it end the fight      worth(F, side, k) -> about 0.5 to 4
+  //   landed(F, side, k, res)   after the health is taken (res.was: before it): its own consequences, may set F.over = { winner, by }      after(F, res)   every exchange, last of all
+  // What it shows (night_ui.js, night_fight.js): cards(F) -> [[lines, pic?]..]   told(r, F, head) -> a line   fact(F, k), same(F, k) -> [text, strong]   foot(F) -> the line under the cards
+  //   top(g, F, y, sc, U)   the upper row, 14 high   options(F, sc) -> [{ id, s, on }]   more buttons   act(F, id, sc) -> true: pressed, and the turn is still yours
+  var RM = R.NightRooms = R.NightRooms || { defs: {}, add: function (id, q) { var d = RM.defs[id] = RM.defs[id] || { id: id }, k; for (k in q) d[k] = q[k]; return d; }, of: function (F) { return F && RM.defs[F.room] || null; } };
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function rnd(g) { return g && g.next ? g.next() : g ? g() : Math.random(); }
   function hand() { return { S: 2, G: 2, F: 2 }; }
@@ -29,6 +36,7 @@
       habits: clone(o.habits || []), hold: o.hold || 0.6, turned: !!o.turned, bets: !!o.bet, shy: null, bread: !!(o.things && o.things.bread), coal: !!(o.things && o.things.coal), coalOn: false,
       swords: o.swords || 0, open: clone(o.open || []), took: null, hands: 0, heavy: 0, log: [], seen: clone(o.seen || {}) };
     if (o.room === 'nave') { F.p.steps = o.steps ? o.steps.p : 4; F.r.steps = o.steps ? o.steps.r : 3; F.p.max = F.p.steps; F.r.max = F.r.steps; F.line = o.line !== false; }
+    var d = RM.of(F); if (d && d.start) d.start(F, o);
     return F;
   }
   // Which of the four situations hold for a side now. Both sides are read by the same four.
@@ -50,18 +58,20 @@
     }
     return null;
   }
-  function weight(F, side) {                                      // what a hit does now (nave: steps are in push)
-    var w = W[Math.min(F.t, 5)]; if (side === 'p' && F.coalOn && F.room !== 'nave') w += 4; return w;
+  function weight(F, side, k) {                                      // what a hit does now (nave: steps are in push)
+    var w = W[Math.min(F.t, 5)]; if (side === 'p' && F.coalOn && F.room !== 'nave') w += 4; var d = RM.of(F); return d && d.weight ? d.weight(F, side, w, k) : w;
   }
   function push(F, side, k, bet, same) { return (k === 'S' && !same ? 2 : 1) + (F.heavy || 0) + (bet ? 1 : 0) + (side === 'p' && F.coalOn ? 1 : 0); }
   function tie(F, k) {                                            // who takes it if both throw k: 'p' or 'r'
+    var d = RM.of(F); if (d && d.tie) return d.tie(F, k);
     if (F.room === 'hunt') return F.open.indexOf(k) >= 0 ? 'p' : 'r';      // nobody can be behind him: what has hit you is yours, the rest is his
     var a = F.room === 'nave' ? F.p.steps : F.p.hp, b = F.room === 'nave' ? F.r.steps : F.r.hp; return a < b ? 'p' : b < a ? 'r' : F.took === 'p' ? 'r' : 'p';
   }
   function winner(F, a, b) { return a === b ? tie(F, a) : BEATS[a] === b ? 'p' : 'r'; }
   // Would kind k end the fight at once if this side landed it now?
   function ends(F, side, k) {
-    var o = other(side);
+    var o = other(side), d = RM.of(F);
+    if (d) return !!(d.ends && d.ends(F, side, k)) || weight(F, side, k) >= F[o].hp;
     if (F.room === 'nave') return push(F, side, k, false) >= F[o].steps;
     if (F.room === 'room') return weight(F, side) >= F[o].hp;       // a room whose own goal is not built yet: health only
     if (F.room === 'kiln') return F[side].glow.indexOf(k) >= 0 || weight(F, side) >= F[o].hp;
@@ -71,7 +81,8 @@
     var w;
     if (ends(F, side, k)) return 4;
     if (F.room === 'nave') { w = push(F, side, k, bet); return w >= F[other(side)].steps ? 4 : w; }
-    w = weight(F, side) / 4 + 0.4;
+    var d = RM.of(F); if (d && d.worth) return Math.min(d.worth(F, side, k), 3.5);
+    w = weight(F, side, k) / 4 + 0.4;
     if (F.room === 'kiln' && weight(F, side) >= HOT) w += 0.7;
     if (F.room === 'hunt') w = side === 'p' ? (F.open.indexOf(k) >= 0 || F.coalOn ? 3 : 0.5) : w;
     return Math.min(w, 3.5);
@@ -113,14 +124,14 @@
 
   // One exchange. a: the player's kind, bet: he bet and was not refused (or the Rival's bet stands). Returns what happened, changes F.
   function resolve(F, a, bet) {
-    var b = F.now.k, w = winner(F, a, b), res = { turn: ++F.turn, p: a, r: b, won: w, why: a === b ? 'same' : 'beats', even: a === b && sits(F, w).indexOf('low') < 0, dmg: 0, push: 0, bet: !!bet, ev: [], over: null, last: false, w: weight(F, w || 'p') }, l, sw = F.swords, q, h = F.now.habit;
+    var b = F.now.k, w = winner(F, a, b), res = { turn: ++F.turn, p: a, r: b, won: w, why: a === b ? 'same' : 'beats', even: a === b && sits(F, w).indexOf('low') < 0, dmg: 0, push: 0, bet: !!bet, ev: [], over: null, last: false, w: weight(F, w || 'p', w === 'r' ? b : a) }, d = RM.of(F), l, sw = F.swords, q, h = F.now.habit;
     F.log.push([sits(F, 'p'), a, kinds(F.p.hand)]);
     if (h && !F.turned && !h[3]) { q = F.seen[h[0] + h[2]] || (F.seen[h[0] + h[2]] = [0, 0]); q[1]++; if (b === h[2]) q[0]++; }
     if (w) {
       l = other(w);
       if (F.room === 'nave') { res.push = Math.min(F[l].steps, push(F, w, w === 'p' ? a : b, bet, a === b)); F[l].steps -= res.push; if (F.line) F[w].steps += res.push; if (F[l].steps <= 0) F.over = { winner: w, by: 'gate' }; }
       else {
-        res.dmg = weight(F, w);
+        res.dmg = weight(F, w, w === 'p' ? a : b);
         if (F.room === 'hunt') {
           if (w === 'p') { if (F.open.indexOf(a) >= 0 || F.coalOn) { F.swords--; F.open = F.open.filter(function (k) { return k !== a; }); res.ev.push('sword'); if (F.swords <= 0) F.over = { winner: 'p', by: 'swords' }; } else { res.ev.push('dull'); res.back = Math.min(HEAL, F.p.max - F.p.hp); F.p.hp += res.back; } res.dmg = 0; }
           else { F.p.hp = Math.max(0, F.p.hp - res.dmg); if (F.open.indexOf(b) < 0) { F.open.push(b); res.ev.push('open'); } if (F.p.hp <= 0) F.over = { winner: 'r', by: 'hp' }; }
@@ -128,9 +139,9 @@
           q = w === 'p' ? a : b;
           if (F.room === 'kiln' && F[w].glow.indexOf(q) >= 0) { F[l].hp = 0; res.ev.push('white'); F.over = { winner: w, by: 'glow' }; }
           else {
-            F[l].hp = Math.max(0, F[l].hp - res.dmg);
+            res.was = F[l].hp; F[l].hp = Math.max(0, F[l].hp - res.dmg);
             if (F.room === 'kiln' && res.dmg >= HOT) { F[w].glow.push(q); res.ev.push('glow'); }
-            if (F[l].hp <= 0) F.over = { winner: w, by: 'hp' };
+            if (F[l].hp <= 0) F.over = { winner: w, by: 'hp' }; if (d && d.landed) d.landed(F, w, q, res);
           }
         }
       }
@@ -139,6 +150,7 @@
     if (bet) { if (F.now.bet) F.r.bet = false; else F.p.bet = false; }
     F.p.hand[a]--; F.r.hand[b]--; F.t++; F.fresh = false; F.res = F.took = w; F.now = null;
     if (!F.over && (kinds(F.p.hand).length < 2 || kinds(F.r.hand).length < 2)) { F.p.hand = hand(); F.r.hand = hand(); F.t = 0; F.hands++; if (F.room === 'nave' && F.hands % GIVE === 0) { F.heavy++; res.ev.push('heavy'); } F.p.bet = F.r.bet = true; F.fresh = true; res.ev.push('hand'); }
+    if (d && d.after) d.after(F, res);
     if (F.over) { F.over.k = w === 'p' ? a : b; F.over.turn = F.turn; res.over = F.over; res.last = true; }
     if (h && w === 'p' && b === h[1] && !F.turned) F.shy = h[0] + h[2];
     F.last = { p: a, r: b, won: w };

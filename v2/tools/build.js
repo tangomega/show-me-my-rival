@@ -13,7 +13,7 @@ const path = require('path');
 const v2 = path.resolve(__dirname, '..'), src = path.join(v2, 'src'), old = path.resolve(v2, '..', 'src');
 const MARK = '/*__CODE__*/';
 const HEADER = '<!--\n  SHOW ME MY RIVAL 2.0\n  Developed by tangoSHELL \u00b7 2026\n-->\n';
-const SIZE_LIMIT = 3000000;
+const SIZE_LIMIT = 5000000;
 
 let outArg = null, noShow = false;
 const argv = process.argv.slice(2);
@@ -38,7 +38,7 @@ const files = [].concat(
   show ? SHOW_SCENES.map(f => path.join(v2, 'show', f)) : [],
   CORE.map(f => path.join(src, 'core', f)), ls(path.join(src, 'core'), f => !CORE.includes(f)),
   ['fights', 'book', 'karma', 'record'].reduce((a, d) => a.concat(ls(path.join(src, d), f => f.endsWith('.rule.js'))), []),
-  ls(path.join(src, 'art')), ls(path.join(src, 'audio')), ls(path.join(src, 'beats')), ls(path.join(src, 'karma'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'book'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'record'), f => !f.endsWith('.rule.js')),
+  ls(path.join(src, 'art')), ls(path.join(src, 'audio')), ls(path.join(src, 'beats')), ls(path.join(src, 'rooms'), f => /^(_fort\.js|liar_|duel_|cruel_)/.test(f)), ls(path.join(src, 'karma'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'book'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'record'), f => !f.endsWith('.rule.js')),
   ls(path.join(src, 'fights'), f => !f.endsWith('.rule.js')), ls(path.join(src, 'scenes')), [path.join(src, 'main.js')]);
 
 const parts = [];
