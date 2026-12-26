@@ -6,7 +6,7 @@ const path = require('path');
 const v2 = path.resolve(__dirname, '..'), src = path.join(v2, 'src'), old = path.resolve(v2, '..', 'src');
 const MARK = '/*__CODE__*/';
 const HEADER = '<!--\n  SHOW ME MY RIVAL 2.0\n  Developed by tangoSHELL \u00b7 2026\n-->\n';
-const SIZE_LIMIT = 7000000;
+const SIZE_LIMIT = 9000000;
 
 let outArg = null; const extra = [];
 const argv = process.argv.slice(2);

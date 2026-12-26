@@ -16,6 +16,6 @@
     cards: function () { return [[['THE BRIDGE', 'A BLOW THAT LANDS BREAKS PLANKS, AND HURTS AS MUCH: STRIKE 3, FEINT 2, GUARD 1.', 'WHOEVER BREAKS THE LAST PLANK FALLS WITH IT.', 'SO AT THE END, LET HIM HIT YOU.']]]; },
     fact: function (F, k) { return F.planks <= CUT[k] ? ['YOU FALL', true] : ['BREAKS ' + CUT[k], false]; },
     foot: function (F) { return F.planks + (F.planks === 1 ? ' PLANK LEFT' : ' PLANKS LEFT') + (F.planks <= 3 ? '. DO NOT LAND' : ''); },
-    told: function (r, F, head) { return head + '. ' + (F.over && F.over.by === 'fall' ? (r.won === 'p' ? 'YOU BREAK THE LAST PLANK' : 'HE BREAKS THE LAST PLANK') : lost(r) + '. ' + F.planks + ' PLANKS LEFT'); }
+    told: function (r, F, head) { return head + '. ' + (F.over && F.over.by === 'fall' ? (r.won === 'p' ? 'YOU BREAK THE LAST PLANK' : 'HE BREAKS THE LAST PLANK') : lost(r) + (F.over ? '' : '. ' + F.planks + (F.planks === 1 ? ' PLANK LEFT' : ' PLANKS LEFT'))); }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

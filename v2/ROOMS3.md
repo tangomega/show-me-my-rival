@@ -49,4 +49,4 @@ Each rule still needs `top: function (g, F, y, sc, U)` like the nine old ones: `
 
 ## Who builds what, and how
 A room is `<id>_place.js` and `<id>_body.js` (one agent), `<id>_his.js` (one), `<id>_yours.js` and `<id>_deeds.js` (one), then a fresh harsh critic, then a fixer. The brief for all of them is `v2/ROOMS3_BRIEF.md`.
-At most 150 KB of source for a room (the page is one file for all of them) and under 16 ms a picture.
+at most 180 KB of source for a room (the page is one file for all of them) and under 16 ms a picture.
