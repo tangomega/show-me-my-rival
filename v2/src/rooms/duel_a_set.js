@@ -21,8 +21,34 @@
   D.options = function () { return { hour: Math.max(0, D.fixed), dawn: 0, turn: 0, swordX: 180, swordA: 0, ring: 0, cuts: [], stands: [], part: null, slab: 0, wind: 0.15, flash: 0 }; };
 
   D.add = function (cell, move, who, flags, fn, hours) {
-    var set, m; F.add('duel', cell, move, who, flags, fn); set = R.Classic.sets[SET]; m = set.moves[set.moves.length - 1]; m.hours = hours || '0123'; D.moves.push(m);
+    var set, m; F.add('duel', cell, move, who, flags, shaped(fn, flags.indexOf('z') >= 0)); set = R.Classic.sets[SET]; m = set.moves[set.moves.length - 1]; m.hours = hours || '0123'; D.moves.push(m);
   };
+  // What every blow has in common. The last blow of a fight ends with the one who was hit still down (a move goes on until both stand again); and once a blow has landed and was seen, the way back is walked quicker
+  function shaped(fn, z) {
+    return function* (c, A, L, d, S) {
+      var g = fn(c, A, L, d, S), k = S.kit, t = 0, r, quick = false, last = S.finish && c.won && !z;
+      try {
+        while (!(r = g.next()).done) {
+          yield r.value; if (!c.done) continue; t += r.value || 0; if (last && t > 0.6) break;
+          if (!last && !S.finish && t > 0.75 && !quick) { quick = true; k.ts(1.4); }
+        }
+      } finally { g.return(); }
+      if (!last) return;
+      L = c.won === 'p' ? S.V : S.P; k.halt(L); L.airborne = false; L.land = ''; if (L.y < 0) { k.lift(L, 0, 0.16, k.eIn); yield 0.16; } L.y = 0; k.play(L, L === S.P ? 'slam' : 'kneel', 0.3); k.sfx('land', 0.6, 1); k.puff(L.x, 0, true); yield 0.5;
+    };
+  }
+  // The blow as it lands: one near picture of the two of them, then the eye is where the move wants it. tick(S, dt) while it holds
+  D.close = function (S) {
+    var m = S.st.cam, x = Math.max(60, Math.min(300, (S.P.x + S.V.x) / 2)); if (S.st.wild || Math.abs(S.P.x - S.V.x) > 74 || S.P.hidden || S.V.hidden) return;
+    S.closeup = { t: 0.36, x: x, zf: m.zf, hold: m.hold, p: S.P.free, v: S.V.free }; tick(S, 0);
+  };
+  function tick(S, dt) {
+    var q = S.closeup, m = S.st.cam, z = 1.9; if (!q) return; if (S.st.wild || (q.on && (m.foc !== q.x && Math.abs(m.foc - q.x) > 12))) { S.closeup = null; return; }
+    if (q.on && m.zf !== z) q.zf = m.zf; if (q.on && m.hold !== q.x) q.hold = m.hold; q.t -= dt;
+    if (q.t <= 0) { S.closeup = null; m.zf = q.zf; m.zt = Math.max(1, Math.min(2, 1 + ((q.zf || 1) - 1) * 1.5)); m.hold = q.hold; if (q.hold === null) { S.P.free = S.V.free = false; } return; }
+    q.on = true; S.P.free = S.V.free = true; m.zf = m.zt = z; m.hold = m.foc = q.x; m.look = 0;
+  }
+  D.tick = tick;
   D.hour = function (S, n) {
     var set = R.Classic.sets[SET], o = S.o; n = Math.max(0, Math.min(3, n | 0)); if (o.hour !== n) { o.dawn = 0; o.slab = 0; o.cuts.length = 0; o.stands.length = 0; o.part = null; } o.hour = n; o.turn = 0;
     set.moves.length = 0; D.moves.forEach(function (m) { if (m.hours.indexOf(String(n)) >= 0) set.moves.push(m); });
@@ -40,9 +66,12 @@
 
   // Which blow comes: always one of the duel's own (never a phrase the stage shares with other fights), and two that tell a like thing not one after the other
   var LIKE = ['greatsword hum', 'horizon dot', 'giveback gone skyfall exchange', 'climb noon warning', 'shadow glint', 'ringing among'];
+  // and none twice in one duel, over all four stages, as long as there is another
+  D.seen = {};
   function choice(S) {
     var pick = S.pick; S.pick = function (cell, side, o) {
-      var set = S.set, m; set.own = false; try { m = pick(cell, side, o); } finally { set.own = true; }
+      var set = S.set, m, all = set.moves, fresh = all.filter(function (q) { return !D.seen[q.id] && q.cell === cell && (q.who === 'x' || q.who === side) && (!q.last || (o && o.last) || S.finish); });
+      set.own = false; if (fresh.length && !S.want) set.moves = fresh; try { m = pick(cell, side, o); } finally { set.own = true; set.moves = all; } if (m) D.seen[m.id] = 1;
       if (m) LIKE.forEach(function (l) { l = l.split(' '); if (l.indexOf(m.id) >= 0) set.moves.forEach(function (q) { if (l.indexOf(q.id) >= 0) q.used = m.used; }); }); return m;
     };
   }
@@ -54,7 +83,7 @@
       name: 'THE DUEL', arena: function (o) { return D.place(o); }, options: D.options, who: R.Rig7.BODY.champ ? 'champ' : 'r1', near: 104, far: 132, mid: 180, walk: R.Rig7.BODY.champ ? 'du_walk' : 'walk', walkSpeed: 26, span: [90, 270], music: 'duel', after: after,
       ready: function (S) { S.held = { p: null, r: null }; choice(S); D.hour(S, S.o.hour); if (D.dress) D.dress(S); },
       turn: function (S, f) { D.follow(S, f); },
-      text: { look: 'HE KNEELS, BECAUSE HE CHOSE TO.', says: '"WELL FOUGHT."',
+      text: { look: '', says: '"WELL FOUGHT."',
         break: { act: 'BREAK HIS BLADE OVER HIM.', after: ['NOBODY WILL BE LET UP HERE AGAIN.'] }, letup: { act: 'KNEEL TOO.', after: ['YOU GOT UP TOGETHER.'] }, betray: { act: 'TAKE HIS HAND. THEN HIS LIFE.', after: ['HE SAW IT COMING. HE GAVE YOU HIS HAND.'] } }
     });
     R.Classic.sets[SET].rest = function (S) { var sc = R.Scenes && R.Scenes.nfight; if (sc && sc.stage === S) D.follow(S, sc.F); };

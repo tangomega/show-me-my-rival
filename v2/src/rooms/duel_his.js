@@ -38,6 +38,7 @@
       [A, L].forEach(function (a, i) { var p = (t * 0.62 + i * 0.4) % 1, f = a.flip ? -1 : 1, j; if (a.hidden || !a.eyeY || p > 0.8) return; for (j = 0; j < 7; j++) if (hash(j, i + 3) > p * 0.9 - 0.1) dot(g, BONE[p < 0.45 ? 4 : 3], a.x - ox + f * (a.eyeX + 3 + p * 15 + hash(j, 6) * 7 * p) - 2, fy + a.y - a.eyeY + 4 - p * 8 + (hash(j, 7) - 0.5) * 9 * p, 2 + 4 * p, 1); });
     });
     return function (dt) {
+      D.tick(S, dt);
       var m = M.abs(A.x - ax) + M.abs(L.x - lx) > 50 * dt || M.abs(A.y - ay) + M.abs(L.y - ly) > 0.2 || A.clip !== ac || L.clip !== lc; ax = A.x; ay = A.y; lx = L.x; ly = L.y; ac = A.clip; lc = L.clip; if (!(dt > 0)) return; t += dt; n = m ? 0 : n + dt; v += ((n > 0.16 ? 1 : 0) - v) * M.min(1, dt * 6);
       if (v > 0.1) S.kit.hit.gust(dir, v * (0.62 + 0.4 * M.sin(t * 4.3))); if (h.hour === 3 && n > 0.2 && far < 0.06 && h.dawn < 0.94) { far += dt * 0.09; h.dawn += dt * 0.09; }
     };
@@ -55,7 +56,7 @@
   function near(z, x) { cam.zf = z; cam.hold = x === undefined ? null : x; cam.fast = 8; }
   function look(z, x) { H.jump(S, z, x); }                                    // CUT
   function back(z) { S.P.free = S.V.free = false; cam.hold = null; cam.zf = z || 1; cam.zt = z || 1; cam.foc = (S.P.x + S.V.x) / 2; cam.look = 0; cam.fast = 10; }      // CUT to both
-  function hit(c, d, y) { H.land(c, S, d); if (y !== undefined) { c.L.y = y; c.L.airborne = y < 0; } }
+  function hit(c, d, y) { H.land(c, S, d); D.close(S); if (o.hour === 2 && !o.part) o.part = { x: c.L.x, y: 40, a: 0, k: 1 }; if (y !== undefined) { c.L.y = y; c.L.airborne = y < 0; } }
   function cut(x0, x1) { o.cuts.push(M.min(x0, x1), M.max(x0, x1)); while (o.cuts.length > 16) o.cuts.shift(); }
   function hum(v) { o.ring = v; sfx('big_bell', 0.5, v); sfx('toll', 0.6, 0.6 * v); }
   function dust(x, d, n, step) { for (var i = 0; i < n; i++) k.puff(x + d * i * (step || 16), d * (90 - i * 8), i < 3); }

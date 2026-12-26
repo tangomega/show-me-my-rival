@@ -86,6 +86,7 @@
   function inBox(b, x, y) { return b && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
   function tap(sc, x, y) {
     var F = sc.F, D = R.Duel, b, i;
+    if (deedS) { if (!deedS.done) { b = deedBoxes(); for (i = 0; i < 3; i++) if (inBox(b[i], x, y)) { deedS.id = b[i].id; sfx('select'); } return true; } return false; }
     if (pickS) { b = pickBoxes(sc); for (i = 0; i < b.length; i++) if (inBox(b[i], x, y)) { pickS.k = b[i].k; sfx('select'); } return true; }
     if (!sc.picking || sc.choice !== null) return false;
     b = boxes(sc);
@@ -180,12 +181,30 @@
   // The last stage: he has knelt by his own choice, and the mask comes off (the unmasking all forms of fight 7 share).
   function* outro(sc, over) {
     yield* ending(sc, 'won');
+    if (sc.def.unmask && soot(sc)) { yield* deed(sc); return; }
     if (sc.def.ends !== false || sc.def.unmask) { if (R.Unmask && R.Unmask.play) { var hud = sc.hud; sc.hud = false; yield* R.Unmask.play(sc, sc.def.unmask ? { pose: 'kneel', record: R.Under.record(['G', 'G', 'G', 'G', 'G', 'G']) } : { pose: 'kneel' }); sc.hud = hud; } }
   }
+  // The day played alone ends with him on his knees and what you do with him: the three deeds of the look (src/rooms/duel_deeds.js).
+  // Inside fight 7 the frame has its own end (the unmasking, then karma).
+  var deedS = null, DEEDS = [['break', 'BREAK HIM'], ['letup', 'LET HIM UP'], ['betray', 'BETRAY HIM']];
+  function deedBoxes() { var y = R.Engine.H - 44; return DEEDS.map(function (d, i) { return { id: d[0], s: d[1], x: 2 + i * 59, y: y, w: 58, h: 24 }; }); }
+  function* deed(sc) {
+    var st = mine(sc), room = R.Fort.rooms.duel, hud = sc.hud, t; sc.hud = false;
+    yield* run(sc, st.kneel(), 'duelK'); deedS = { id: null }; sc.taps = 0; yield function () { return deedS.id; }; t = room.text[deedS.id]; st.deed(deedS.id); deedS = { id: deedS.id, done: true, s: null };
+    yield 0.1; while (st.busy()) yield 0; deedS.s = t.after[0]; sc.taps = 0; yield 1; yield function () { return sc.taps > 0; }; sc.taps = 0; deedS = null; sc.cover = null; sc.hud = hud;
+  }
+  function drawDeed(g) {
+    var D = R.D, E = R.Engine, b, i, l; if (!deedS) return;
+    if (deedS.done) { if (deedS.s) { l = R.Font.wrap(deedS.s, E.W - 16); D.rect(g, 0, E.H - 26 - l.length * 10, E.W, l.length * 10 + 8, 1); for (i = 0; i < l.length; i++) R.Font.draw(g, l[i], E.W >> 1, E.H - 21 - (l.length - i) * 10, 10, { align: 'center' }); } return; }
+    b = deedBoxes(); D.rect(g, 0, b[0].y - 16, E.W, 60, 1);
+    for (i = 0; i < 3; i++) { D.rect(g, b[i].x, b[i].y, b[i].w, b[i].h, 10); D.rect(g, b[i].x + 1, b[i].y + 1, b[i].w - 2, b[i].h - 2, 1); R.Font.draw(g, b[i].s, b[i].x + 29, b[i].y + 9, 10, { align: 'center' }); }
+  }
+  R.Duel.deeds = function () { return deedS && !deedS.done ? deedBoxes() : null; };      // for tests
   function* lost(sc, over) { yield* ending(sc, 'lost'); }
   R.Duel.won = outro; R.Duel.lost = lost;
 
   function draw(g, sc) {
+    if (deedS) { drawDeed(g); return; }
     var D = R.D, r = sc.rect, E = R.Engine, T = thumbS, cx = r.x + (r.w >> 1), i;
     if (fly) {
       var u = fly.t < 0 ? 0 : fly.t > 1 ? 1 : fly.t, e = u * u * (3 - 2 * u), x = fly.from.x + (fly.to.x - fly.from.x) * e, y = fly.from.y + (fly.to.y - fly.from.y) * e - Math.sin(u * Math.PI) * 30;
@@ -238,7 +257,7 @@
   }
   R.Duel.thumbing = function () { return thumbS ? thumbS.who : null; };      // for tests: who is down and being decided on
   // The scene has made its stage; the duel puts its own in its place. Every step is another hour of the morning.
-  function enterAs(n, i) { return function (sc) { sc.duelStood = false; if (R.DuelSoot && R.DuelSoot.ready() && !R.DuelSoot.off) { sc.stage = R.DuelSoot.stage(sc, i); sc.stage.thumb = function () { return thumbS; }; return; } if (!R.DuelStage || !R.Beats || !R.Beats.body) return; sc.stage = R.DuelStage.stage({ W: sc.rect.w, H: sc.rect.h, sc: sc, step: n }); sc.stage.thumb = function () { return thumbS; }; }; }
+  function enterAs(n, i) { return function (sc) { sc.duelStood = false; deedS = null; if (R.DuelSoot && R.DuelSoot.ready() && !R.DuelSoot.off) { sc.stage = R.DuelSoot.stage(sc, i); sc.stage.thumb = function () { return thumbS; }; return; } if (!R.DuelStage || !R.Beats || !R.Beats.body) return; sc.stage = R.DuelStage.stage({ W: sc.rect.w, H: sc.rect.h, sc: sc, step: n }); sc.stage.thumb = function () { return thumbS; }; }; }
   R.Bus.on('exchange', function (e) { var sc = R.Scenes && R.Scenes.fight, st = sc && sc.stage && sc.stage.after ? sc.stage : null; if (st && e.form === 'duel') st.res = e.res; });
   var i, def;
   // Played alone, the four stages follow one another: won goes on, lost begins the stage again. No book in a fair duel.

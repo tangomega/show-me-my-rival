@@ -208,15 +208,17 @@
   function near(S, x, xv, z) { var k = S.kit, P = S.P, V = S.V; k.halt(P); k.halt(V); P.x = P.px = x; V.x = V.px = xv; P.y = V.y = 0; P.hidden = V.hidden = S.st.empty = false; look(S); jump(z || 1, (x + xv) / 2); }  // a cut to the two of them
   function gone(S) { S.P.hidden = S.V.hidden = S.st.empty = true; S.kit.halt(S.P); S.kit.halt(S.V); S.P.y = S.V.y = 0; jump(1, 180); }                    // from here on they are drawn by this file, as small as it takes
 
-  // hour 0. Far and tiny: he, who has just been thrown against it, strikes the great sword himself, and it answers with the sun
-  moment('won', function* (S, Q) { yield* [won0, won1, won2, won3][cl(S.o.hour | 0, 0, 3)](S, Q); }, function (S) {
+  // each ending needs you on one side of him (the last one on his right): over him, to be seen, so that nobody changes places in a cut
+  function* over1(S) { var k = S.kit, P = S.P, V = S.V, d = S.o.hour === 3 ? -1 : 1; if ((V.x - P.x) * d > 0) return; k.halt(P); k.halt(V); jump(1.1, (P.x + V.x) / 2); P.flip = d > 0; play(P, 'crouchland', 0.2, 0, 1); yield 0.2; sfx('leap', 0.8); play(P, 'flip', 0.5, 1, 5); k.hop(P, cl(V.x - d * 58, 60, 300), 62, 0.5); P.land = 'land'; yield 0.55; look(S); yield 0.15; }
+
+  // hour 0. Far and tiny: he gets up from his knee, greets you, and strikes the great sword himself, and it answers with the sun
+  moment('won', function* (S, Q) { yield* over1(S); yield* [won0, won1, won2, won3][cl(S.o.hour | 0, 0, 3)](S, Q); }, function (S) {
     var o = S.o, n = o.hour; o.turn = 1; o.dawn = 1; o.slab = n === 1 ? 1 : 0; o.hold = false; o.part = null; o.wind = 0.15; S.P.x = 128; S.V.x = 232;
     if (n === 3) { if (S.V.clip !== 'dd_kneel') play(S.V, 'dd_kneel', 0.001, 4, 4); play(S.P, 'stand', 0.3); S.dd.told = true; } else stand(S);
   });
   function* won0(S, Q) {
     var k = S.kit, P = S.P, V = S.V, o = S.o, g0 = 9, hit = 0, T;
-    o.dawn = 1; near(S, 104, 142, 1.35); V.flip = true; play(V, 'launch', 0.2); k.go(V, 171, 0.13, k.eLin); play(P, 'thrust', 0.4, 2, 3); yield 0.13;
-    V.x = 170; sfx('bell', 0.42, 1); sfx('hit', 0.4); k.shake(7); k.silhouette(3); k.hold(0.12); o.ring = 0.7; o.hold = true; k.puff(178, -60, true); play(V, 'slam', 0.3, 0, 0); buzz([50]); yield 0.32; play(V, 'kneel', 0.3); yield 0.55;
+    o.dawn = 1; near(S, 104, 168, 1.35); V.flip = true; play(V, 'kneel', 0.001, 0, 0); play(P, 'stand', 0.2); o.hold = true; yield 0.6;
     play(V, 'rise', 0.5); play(P, 'du_rest', 0.4); cam(1.6, 146, 2); yield 0.55; play(V, 'du_salute', 0.9, 0, 1); sfx('draw', 1.2, 0.4); yield 0.95;
     // the cut to the edge of the field
     gone(S); o.hold = false; V.flip = false; play(V, 'stand'); play(P, 'stand'); T = now();
@@ -258,7 +260,7 @@
   }
   function* won1(S, Q) {
     var k = S.kit, P = S.P, V = S.V, o = S.o, gap = 80, shut = 0, drop = 0, t0, i;
-    near(S, 138, 222, 1.2); play(P, 'thrust', 0.3, 3, 3); play(V, 'stagger', 0.4); sfx('stone', 0.4, 1); sfx('land', 0.4); k.shake(6); o.turn = 0.02; yield 0.3;
+    near(S, 138, 222, 1.2); play(P, 'stand', 0.2); play(V, 'kneel', 0.001, 0, 0); yield 0.45; sfx('stone', 0.4, 1); sfx('land', 0.4); k.shake(6); o.turn = 0.02; yield 0.3;
     for (i = 0; i < 3; i++) { o.slab = 0.3 + i * 0.35; sfx('stone', 0.6 - i * 0.1, 1); k.shake(4 + i * 2); k.puff(P.x - 20 + i * 18, -30 + i * 30, true); yield 0.14; }
     play(P, 'float', 1); P.sink = true; k.lift(P, 74, 0.62, k.eIn); play(V, 'sprint'); k.go(V, 170, 0.42, k.eIn); sfx('dash', 0.8); cam(1.5, 150, 6); yield* over(0.46, u => { o.turn = 0.02 + 0.24 * u; });
     // the cut to the hands
@@ -315,9 +317,11 @@
     };
     yield 0.8; play(V, 'du_low', 1.6, 0, 1); play(P, 'du_low', 1.6, 0, 1); sfx('heartbeat', 0.7, 0.8); yield 0.9; sfx('heartbeat', 0.65, 0.8); yield 0.9; k.halt(P); sfx('heartbeat', 0.6, 0.8); yield 0.6;
     c = now(); play(P, 'du_low', 2, 2, 3); play(V, 'du_low', 2, 2, 3); sfx('whoosh_f', 0.6); sfx('clang', 0.5); yield* over(0.09, u => { xp = lerp(132, 44, u); xv = lerp(44, 132, u); }); k.hold(0.12);
+    // cut, near: the two blades go through one another, and time stands
+    near(S, 208, 152, 1.9); P.flip = true; V.flip = false; Q.fr = null; k.pose(P, 'du_low', 2); k.pose(V, 'du_low', 2); k.go(P, 199, 0.3, k.eLin); k.go(V, 161, 0.3, k.eLin); k.spark(180, -26, 10, -PI / 2, 5, 170, 23, 21); k.ring(180, -26, 30, 1, 0.3, 23, 3); sfx('clang', 0.7); yield 0.05; k.hold(0.3); yield 0.12; k.silhouette(8); yield 0.14;
     // cut: back to back. Nobody moves
     near(S, 128, 234); P.flip = true; V.flip = false; Q.fr = null; play(P, 'du_low', 2, 3, 3); play(V, 'du_low', 2, 3, 3); cam(1, 180, 9); yield 1.35;
-    k.blood(V.x, -30, 5, PI); sfx('tick', 0.5, 0.6); play(P, 'stand', 0.9); play(V, 'stand', 0.9); yield 0.8; play(P, 'turnaway', 0.001, 0, 0); P.flip = false; V.flip = true; play(P, 'stand', 0.3); play(V, 'stand', 0.3); cam(1.3, 206, 1.4); yield 0.75;
+    k.blood(V.x, -30, 5, PI); sfx('tick', 0.5, 0.6); play(P, 'stand', 0.9); play(V, 'stand', 0.9); yield 0.8; play(P, 'turnaway', 0.001, 0, 0); P.flip = false; V.flip = true; play(P, 'stand', 0.3); play(V, 'stand', 0.3); cam(1.22, 181, 1.4); yield 0.75;
     play(V, 'du_plant', 0.9, 0, 3); yield 0.52; sfx('stone', 0.5, 0.9); k.shake(2.4); k.puff(V.x - 14, -20, false); yield 0.5; play(V, 'dd_kneel'); yield 1.5; sfx('step', 0.4, 0.7); cam(1, 180, 1.3); yield 0.5;
     // behind him the great sword leans, and falls, and for a long time there is no sound
     o.wind = 0.02; yield* over(2, u => { o.turn = 0.7 * u; }); sfx('final_blow', 0.35, 1); sfx('land', 0.3); sfx('bell', 0.25, 0.8); k.shake(9); buzz([120]); o.wind = 0.6; k.puff(60, -80, true); k.puff(280, 80, true); yield* over(1, u => { o.turn = 0.7 + 0.3 * u; }); yield 0.4;
@@ -339,10 +343,10 @@
   var enter = make(function* (S, Q) {
     var k = S.kit, P = S.P, V = S.V, t0, U = 0, far = 1; near(S, 128, 232); gone(S); play(P, 'walk'); play(V, 'du_rest'); P.haste = 0.9; sfx('gust', 0.5, 0.8); t0 = now();
     Q.fr = (g, ox, fy, H) => {
-      if (!far) return; var i, q, x, z, p = now() - t0; tiny(g, S, V, 90, fy - 8, 0.52, { dir: -1, rim: B4, edge: B5 }); tiny(g, S, P, -14 + U * 60, fy - 3 - U * 4, 0.6 - 0.06 * U, { dir: 1, rim: B4, edge: B5 });
+      if (!far) return; var i, q, x, z, p = now() - t0; tiny(g, S, V, 90, fy - 8, 0.52, { dir: -1, rim: B4, edge: B5 }); tiny(g, S, P, -14 + U * 60, fy - 3 - U * 4, 0.6 - 0.06 * U, { dir: 1, rim: B5, edge: B5 });
       for (i = 0; i < 5; i++) { z = 5 + h(i, 2, 72) * 5; x = (i * 74 + 40 - p * (14 + z * 3) + 740) % 370 - 40; q = (h(i, 3, 72) - 0.5) * 26; seg(g, INK, x, fy + 90, x + q, fy - 52 - z * 5, z); seg(g, INK, x + q * 0.8 - 17, fy - 26 - z * 5, x + q * 0.8 + 17, fy - 30 - z * 5, z * 0.7); seg(g, BONE[3], x - z / 2, fy + 90, x + q - z / 2, fy - 52 - z * 5, 0.5); }
     };
-    var i = 0; yield* over(3.4, u => { var s = (u * 9 | 0); U = u; if (s !== i) { i = s; sfx('step', 0.7 + (s & 1) * 0.06, 0.45); } });
+    var i = 0; yield* over(2.5, u => { var s = (u * 7 | 0); U = u; if (s !== i) { i = s; sfx('step', 0.7 + (s & 1) * 0.06, 0.45); } });
     far = 0; play(P, 'stand'); P.haste = 1; near(S, 122, 238); jump(1.7, 226); yield 0.5; play(V, 'du_salute', 1.5); yield 0.45; sfx('draw', 0.8, 0.6); yield 0.75; jump(1.7, 134); play(P, 'du_salute', 1.1); yield 0.35; sfx('draw', 1.2, 0.5); yield 0.7;
     jump(1, 180); cam(1.15, 180, 2); k.go(P, 128, 0.7); k.go(V, 232, 0.7); play(P, 'du_walk'); play(V, 'du_walk'); sfx('bell', 0.5, 0.6); S.o.ring = 0.5; yield 0.7;
   }, function (S) { S.P.haste = 1; stand(S); });

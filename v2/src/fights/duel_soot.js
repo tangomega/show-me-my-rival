@@ -15,6 +15,7 @@
 
   DS.stage = function (sc, n) {
     var D = R.DuelRoom, MO = D.moments, E = R.Engine, S, T = { classic: true, soot: true, size: 0, res: null, heLet: false, blunted: null, thumb: null }, co = null, down = null, told = false, pick0;
+    if (n === 1) D.seen = {};
     if (R.Grit.stain) R.Grit.stain.set('', 0); R.Grit.use('ash');
     sc.floors = [E.H - 139, E.H - 78];      // under their feet: one row of small buttons and one line of text while you choose; the shadows on the ground when the hand is away
     S = T.S = R.Classic.stage(sc, SET); R.Fort.make(S, SET); D.hour(S, n - 1); S.mid = 180; pick0 = S.pick;
@@ -26,12 +27,14 @@
       co = E.co(function* () {
         while (prev && !prev.done) yield 0;
         S.busy = true; S.pace = null; S.st.breathe(false); if (!o.narrow) sc.wide = 1;
-        yield* S.st.quick(gen);
+        if (o.pace) S.kit.ts(o.pace); try { yield* S.st.quick(gen); } finally { if (o.pace) S.kit.ts(1); }
         if (o.then) o.then();
         if (!o.stay) { if (!o.wide) sc.wide = 0; S.busy = false; S.st.breathe(true); }
       });
       return co.done ? 0 : 1;
     }
+    // the ceremony in full once a stage; after that it is a habit between the two of them
+    var shown1 = {}; function again(n) { var a = shown1[n]; shown1[n] = 1; return a ? 1.7 : 1.15; }
     T.busy = function () { return !!(co && !co.done); };
     T.skip = function () { if (S.st.long) S.st.skip = true; };
     // who holds whose blade, from the rule
@@ -46,7 +49,7 @@
       // whoever throws a blade he held fights with it: it is off his back and in his hand, with the other's strip on it
       ['p', 'r'].forEach(function (q) { if (full && full[q].held) { S.held[q] = null; side[q].carry = (q === 'p' ? 'r' : 'p') + full[q].k; } });
       S.raw = w && bl && bl[w] > 1 && !res.last && !(full && full[w].held) ? bl[w] : 0; if (S.raw) { a = bluntMove(); S.pick = function () { return a; }; if (S.raw >= 5) { T.size = 1; } }
-      S.finish = !!res.last && w === 'p';
+      S.finish = !!res.last;
       try { yield* S.exchange(res, x); } finally { S.pick = pick0; S.P.carry = S.V.carry = undefined; }
       S.finish = false; if (res.last) { S.busy = true; S.st.breathe(false); }
     };
@@ -55,10 +58,10 @@
     T.after = function (res) {
       var i, e, y = null; for (i = 0; i < res.ev.length; i++) { e = res.ev[i]; if (e.t === 'room' && e.what === 'yours') y = e; }
       if (!y || sc.F.over || res.chosenShown) { if (!sc.F.over) T.sync(); return 0; }
-      return run(MO.take(S, y.to === 'r' ? 'r' : 'p', y.k, T.size), { then: T.sync });
+      return run(MO.take(S, y.to === 'r' ? 'r' : 'p', y.k, T.size), { then: T.sync, pace: again('take') });
     };
-    T.choose = function (by, kinds, shown) { return run(MO.choose(S, by, kinds, shown), { stay: true }); };
-    T.chosen = function (by, k) { return run(MO.chosen(S, by, k), { then: T.sync }); };
+    T.choose = function (by, kinds, shown) { return run(MO.choose(S, by, kinds, shown), { stay: true, pace: again('choose') }); };
+    T.chosen = function (by, k) { return run(MO.chosen(S, by, k), { then: T.sync, pace: again('chosen') }); };
     T.letGo = function (side) { return run(MO.letGo(S, side, 'S'), { narrow: true }); };
     T.fall = function (side) { down = null; return run(MO.fall(S, side), { stay: true, then: function () { down = side; } }); };
     T.cutHim = function () { down = null; run(MO.cut(S), { then: T.sync }); };
@@ -67,6 +70,8 @@
     T.enter = function () { return run(S.fort.enter(S)); };
     T.won = function () { return run(MO.won(S), { stay: true }); };
     T.lost = function () { return run(MO.lost(S), { stay: true }); };
+    T.kneel = function () { return run(S.fort.kneel(S), { stay: true }); };
+    T.deed = function (id) { return run(S.fort[id](S), { stay: true }); };
     T.pose = function (who, name) { if (name === 'rise' && who === 'he' && down === 'r') T.raised(false); };      // how a stage ends is told by won and lost, not by a pose
     T.show = function (what) { return run(MO[what].apply(null, [S].concat([].slice.call(arguments, 1)))); };      // for films
 

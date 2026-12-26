@@ -3,7 +3,7 @@
 (function (R) {
   'use strict';
   if (!R.DuelRoom || !R.Rig7 || !R.Grit || !R.Grit.kit) return;
-  var D = R.DuelRoom, H = R.Fort.H, K = R.Grit.kit, M = Math, PI = M.PI, G = R.Rig7, V7 = G.POSE.rival, P7 = G.POSE.player, U = R.Grit.stain.HUES[0], INK = K.INK, PR = K.P, h3 = K.h, cl = H.cl, near = H.near, jump = H.jump, loose = H.loose, ground = H.ground, stone = H.stone, clang = H.clang, land = H.land;
+  var D = R.DuelRoom, H = R.Fort.H, K = R.Grit.kit, M = Math, PI = M.PI, G = R.Rig7, V7 = G.POSE.rival, P7 = G.POSE.player, U = R.Grit.stain.HUES[0], INK = K.INK, PR = K.P, h3 = K.h, cl = H.cl, near = H.near, jump = H.jump, loose = H.loose, ground = H.ground, stone = H.stone, clang = H.clang, land = function (c, S, d) { H.land(c, S, d); D.close(S); if (S.o.hour === 2 && !S.o.part) S.o.part = { x: c.L.x, y: 40, a: 0, k: 1 }; return d; };
   var RED = [PR.cloth[4], PR.cloth[3], PR.cloth[4], PR.cloth[2]], HOOD = [PR.wood[5], PR.wood[4], PR.wood[5], PR.wood[3]];
   function F(g, c, x, y, w, h) { K.fill(g, c, x, y, w, h); }
   function ink(g, x, y, w, h) { K.fill(g, INK, x, y, w, h); }
@@ -33,7 +33,7 @@
 
   // == THE FAR EYE
   // The hour as one painting, 180 wide, the floor at row 0. Three drawings of each. b(x, y): how light it is, 0..6; the strokes break it up
-  var UP = 250, DN = 124, SKY = {}, SW = [], DAY = 1;
+  var UP = 340, DN = 124, SKY = {}, SW = [], DAY = 1;
   function lev(x, y) { return K.st(M.round(x * 0.32 - y * 1.1), M.round(x * 0.32 + y * 1.1)); }  // level strokes, upright ones on the steel
   function up(x, y) { return lev(y, x); }
   function tone(v, x, y, amp, seed) { return cl(M.floor(v + (lev(x + seed * 17, y + seed * 29) - 0.5) * amp + (K.fl(x + seed * 40, y) - 0.5) * 0.7 + 0.5), 0, 6); }
@@ -284,14 +284,14 @@
 
   // Your cut goes over his head and he has guarded for nothing. You put your blade away. Then the sky behind him comes apart along the cut
   add('F', 'sky', 'hz', function* (c, A, L, d, S, k, q, o) {
-  var e = end(S, d), w, u = { k: 0 }, hr = o.hour;
+  var e = end(S, d), w, u = { k: 0 }, hr = o.hour, n;
   near(S, 1.1); k.play(L, 'du_plant', 0.4); k.pose(A, 'iaidraw', 0); k.go(A, S.mid - d * 32, 0.36, k.eIO); yield 0.36; k.play(A, 'iaidraw', 0.4, 0, 1); hush(S, 0.6); yield 0.6; k.play(L, 'tell_G', 0.1, 0, 2); k.play(A, 'iaidraw', 0.3, 2, 3); k.sfx('screen_cut'); k.sfx('swing', 0.5); k.line(L.x - d * 150, -56, L.x + d * 150, -112, 8, 0.3); k.kick(0, -4); yield 0.4;
   mute(k); k.play(L, 'stand', 0.3); yield 0.4; k.play(L, 'dy_nod', 0.4, 1, 1); yield 0.45; k.play(A, 'sheathe7', 0.8); k.play(L, 'stand', 0.3); yield 0.62; k.sfx('sheathe', 1);  // he looks down at himself. Nothing
   w = far(S, { x: 90, shade: hr === 3 ? 0 : 1, sx: 90 - d * 58, p: { x: 90 - d * 18 }, r: { x: 90 + d * 20 } }); k.play(A, 'stand'); yield 0.4;
   function edgeOf(i, s) { return -98 - (i - 90) * d * 0.36 + s * (u.k * (20 + 20 * K.big(i, s + 5, 22))) + (K.fl(i, v3(w.t)) - 0.5) * 3 * u.k; }
   w.sky.push(function (g, fy) { for (var i = 0, a, b; i < 180 * M.min(1, u.k * 5); i++) { var x = d > 0 ? i : 179 - i; a = edgeOf(x, -1); b = edgeOf(x, 1); F(g, hr === 1 ? U[6] : INK, x, fy + a - 3, 1, b - a + 6); F(g, hr === 1 ? INK : U[hr === 2 ? 1 : 6], x, fy + a, 1, b - a); if (hr % 3 && K.fl(x, 3) > 0.5) F(g, U[3], x, fy + a + (b - a) * h3(x, 2, 2), 1, 3); if (K.st(x, 9) > 0.7) F(g, U[hr === 1 ? 6 : hr ? 3 : 4], x, fy + b, 1, 9 * u.k); } });
   k.sfx('thunder', 0.5); k.sfx('gust', 0.4); tw(u, 'k', 0.12, 0.3, 'in'); yield 0.34; w.jolt = 2; k.sfx('door_burst', 0.4); k.sfx('big_bell', 0.5); tw(u, 'k', 1, 0.7, 'out'); L.flip = d < 0; k.play(L, 'dy_up', 0.4, 0, 1); yield 0.5; w.jolt = 0; yield 0.9;  // he turns round and looks at it
-  back(S); o.part = { x: S.mid, y: -98, a: -0.34 * d, k: 1 }; at(A, S.mid - d * 40); jump(S, 1.25, S.mid + d * 10); k.play(L, 'stand', 0.2); yield 0.3; L.flip = d > 0; k.play(L, 'dy_nod', 0.5, 1, 1); k.sfx('tick', 0.6); yield 0.4; land(c, S, d); L.flip = d > 0; k.line(L.x - 9, -40, L.x + 9, -16, 3, 0.4, RED[0], RED[0]); k.sfx('final_blow', 0.8); k.play(L, 'du_down', 0.7); k.hold(0.12); loose(S, 1.05); yield 1;  // it was for him too
+  back(S); o.part = { x: S.mid, y: -98, a: -0.34 * d, k: 1 }; at(A, S.mid - d * 40); jump(S, 1.25, S.mid + d * 10); k.play(L, 'stand', 0.2); yield 0.3; L.flip = d > 0; k.play(L, 'dy_nod', 0.5, 1, 1); k.sfx('tick', 0.6); yield 0.4; n = { y: -190 }; q.front.push(function (g, ox, fy) { if (n.y < -34) for (var i = -1; i < 2; i++) dry(g, i ? INK : U[hr === 1 ? 6 : 5], L.x - ox - d * 130, fy + n.y + 46 + i * 5, L.x - ox + d * 130, fy + n.y - 46 + i * 5, i ? 4 : 8, 0, 1, 6 + i); }); k.sfx('whoosh_s', 0.4); tw(n, 'y', -34, 0.22, 'in'); yield 0.23; land(c, S, d); L.flip = d > 0; k.line(L.x - 9, -40, L.x + 9, -16, 3, 0.4, RED[0], RED[0]); k.sfx('final_blow', 0.8); k.play(L, 'du_down', 0.7); k.hold(0.12); loose(S, 1.05); yield 1;  // it was for him too
   k.play(A, 'land', 0.3); k.go(A, e.a + d * 10, 0.5, k.eIO); yield 0.4;
   });
 
@@ -302,7 +302,7 @@
   k.play(A, 'sprint'); k.play(L, 'sprint'); tw(w.p, 'x', 90 - d * 14, 0.3, 'in'); tw(w.r, 'x', 90 + d * 14, 0.3, 'in'); for (n = 0; n < 4; n++) { k.sfx('step', 0.8 + n * 0.15); yield 0.062; } k.cut(L, 'strike', 0.05); k.play(A, 'guard', 0.05, 0, 1); yield 0.05;
   w.over.push(function (g, fy) { if (u.a <= 0) return; dry(g, U[o.hour === 2 ? 0 : 6], 0, fy - 9, 180, fy - 9, 3, 0, 1, 4); }); w.sky.push(function (g, fy) { if (u.a > 0) F(g, o.hour === 2 ? INK : U[6], 0, 0, 180, fy); }); k.sfx('screen_cut'); k.sfx('clang', 0.5); u.a = 1; tw(w.p, 'x', 90 + d * 13, 0.05); tw(w.r, 'x', 90 - d * 13, 0.05); k.play(A, 'dy_past'); k.play(L, 'dy_past'); w.jolt = 4; yield 0.08; k.hold(0.24); yield 0.06; u.a = 0; w.jolt = 0; w.hum = 0.4; tw(w, 'hum', 0, 0.8); mute(k); yield 0.9;
   back(S); at(A, S.mid + d * 25); at(L, S.mid - d * 25); A.flip = d < 0; L.flip = d > 0; k.pose(A, 'dy_past', 1); k.pose(L, 'dy_past', 1); jump(S, 1.35, S.mid); r.on = 1; q.front.push(function (g, ox, fy, t) { if (!r.on) return; for (var i = 0; i < 6; i++) F(g, RED[i & 3], L.x - ox + d * 16 + M.sin(r.y * 0.09) * 9 + i * 2 * M.cos(r.y * 0.13), fy + r.y + M.sin(i + r.y * 0.1) * 2, 3, 3); }); tw(r, 'y', -2, 1.5, 'lin'); hush(S, 1.4);
-  yield 0.8; k.play(A, 'dy_nod', 0.3, 3, 3); yield 0.72; k.sfx('tick', 0.5); land(c, S, -d); L.flip = d > 0; L.white = 12; k.halt(L); k.play(L, 'du_down', 0.8); k.sfx('final_blow', 0.6); k.sfx('land', 0.5); yield 0.7; S.st.top = 'r'; k.cam.zf = 1.1; k.cam.hold = L.x - d * 16; A.flip = d > 0; k.play(A, 'walk'); A.haste = 1.6; n = L.x - d * 62; k.go(A, n, 1.2, k.eLin); yield 1.2; A.haste = 1; A.flip = d < 0; L.flip = d > 0; k.play(A, 'dy_nod', 0.6, 2, 4); S.mid = L.x - d * 30; yield 0.6; r.on = 0;  // only then he sinks. You walk back past him
+  yield 0.8; k.play(A, 'dy_nod', 0.3, 3, 3); yield 0.72; k.sfx('tick', 0.5); land(c, S, -d); L.flip = d > 0; L.white = 12; k.halt(L); k.play(L, 'du_down', 0.8); k.sfx('final_blow', 0.6); k.sfx('land', 0.5); yield 0.7; S.st.top = 'r'; k.cam.zf = 1.1; k.cam.hold = L.x - d * 16; if (o.hour !== 3) { n = L.x - d * 62; A.flip = d > 0; k.play(A, 'crouchland', 0.2, 0, 1); yield 0.2; k.sfx('leap', 0.8); k.play(A, 'flip', 0.5, 1, 5); k.hop(A, n, 62, 0.5); A.land = 'land'; yield 0.56; A.flip = d < 0; } else { k.play(A, 'stand', 0.3); yield 0.4; A.flip = d > 0; } L.flip = d > 0; k.play(A, 'dy_nod', 0.6, 2, 4); S.mid = L.x - d * 30; yield 0.6; r.on = 0;  // only then he sinks. You go back over him; under the sword you stay, the last crossing starts from there
   });
 
   // == THE BLOW THAT IS STOPPED
