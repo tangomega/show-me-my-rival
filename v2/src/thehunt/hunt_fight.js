@@ -19,7 +19,7 @@
     if (r.won === 'p') return (r.same ? 'BOTH ' + a : a + ' BEATS ' + b) + (has('sword') ? '. ONE SWORD LESS' : has('hold') ? '. HE IS DOWN' : '. HE SHRUGS' + (r.back ? '. +1 HEALTH' : ''));
     return (r.same ? 'BOTH ' + a : b + ' BEATS ' + a) + '. YOU LOSE ' + r.dmg + (has('loose') ? '. HE IS UP AGAIN' : has('open') ? '. NOW YOUR ' + k + ' CAN HURT HIM' : '');
   }
-  function strip() { var F = sc.F, s = N.sit(F), q = N.known(F).filter(function (z) { return z.sit === s; })[0]; if (!q || !F.r.hand[q.k]) return null; return ['HE, ' + U.HE[s] + ': ' + NAME[q.k] + ' ' + q.n + ' OF ' + q.of, F.shy === s ? 'YOU MADE HIM PAY FOR IT. MAYBE A TRAP' : F.held ? 'HE IS DOWN. LAND ANYTHING' : 'THAT IS NOW']; }
+  function strip() { var F = sc.F, s = N.sit(F), q = N.known(F).filter(function (z) { return z.sit === s; })[0]; if (!q || !F.r.hand[q.k]) return null; return [U.HE[s] + ': ' + NAME[q.k] + ' ' + q.n + ' OF ' + q.of, F.shy === s ? 'HE NOTICED. MAYBE A TRAP' : F.held ? 'HE IS DOWN. LAND ANYTHING' : 'THAT IS NOW']; }
   function* card(lines) { sc.cardLines = lines; sc.taps = 0; yield 0.3; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sfx('select'); }
   function* say(text, sec, c) { sc.line = text; sc.lineC = c || 0; sc.taps = 0; var t = sec; while (t > 0 && !sc.taps) { yield 0.05; t -= 0.05; } sc.taps = 0; }
   function seen(q) { var s = R.Save.data.seen; if (s['h_' + q]) return true; s['h_' + q] = true; return false; }
@@ -36,7 +36,7 @@
       was = N.clone(F); r = c === 'run' ? N.run(F, R.HuntGame.rng) : N.resolve(F, c, R.HuntGame.rng); r.was = was; R.HuntGame.keep(F); if (sc.o.log) sc.o.log(r);
       e = r.ev; sc.strip = null; sc.line = null; sc.last = r; if (r.p) sc.view.p.hand[r.p]--; sc.view.r.hand[r.r]--; if (sc.view.hid && sc.view.hid.indexOf(r.r) >= 0 && N.seen(sc.view)[r.r] < 0) sc.view.hid.splice(sc.view.hid.indexOf(r.r), 1);
       if (F.over) music(null, 0.4); sc.wide = 1; w = F.both ? (e.indexOf('sword') >= 0 || e.indexOf('stab') >= 0 ? 6 : 2) : r.dmg || (e.indexOf('dull') >= 0 ? 2 : 6);
-      if (r.run) { hit(r); yield* safe(M.run(S, sc, r)); }
+      if (r.run) { hit(r); w = sc.line; sc.line = null; yield* safe(M.run(S, sc, r)); sc.line = w; }
       else {
         if (was.held) S.down = true;
         yield* safe(S.exchange({ p: r.p, r: r.r, won: r.won === 'x' ? null : r.won, w: w, dmg: r.dmg, last: false }, { hit: function () { hit(r); } })); S.down = false;
@@ -47,7 +47,7 @@
         if (r.won === 'r' && !F.over && !F.both && sc.films < 1 && (r.dmg >= 5 || (r.dmg >= 3 && F.hp <= 4))) { sc.films++; yield 0.3; yield* film(); }
       }
       if (F.over) break;
-      sc.wide = 0; sc.view = N.clone(F); sc.lag = F.hp; if (e.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!r.run && !seen('hand')) { yield 0.5; yield* card(['NEW HANDS', 'WHEN ONE OF YOU HAS ONE KIND LEFT, BOTH HOLD SIX AGAIN. HIS HITS START AT 1.']); } }
+      sc.wide = 0; sc.view = N.clone(F); sc.lag = F.hp; if (e.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!r.run && !seen('hand')) { yield 0.5; yield* card(['NEW HANDS', 'WHEN ONE OF YOU HAS ONE KIND LEFT, BOTH HOLD SIX AGAIN.' + (F.both ? '' : ' HIS HITS START AT 1.')]); } }
     }
     yield* finish(r);
   }

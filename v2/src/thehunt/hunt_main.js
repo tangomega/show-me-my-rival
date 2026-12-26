@@ -13,8 +13,13 @@
     E.go('hfight', { i: i, F: F, again: S.again, log: function (r) { if (G.log) G.log(r); }, done: function (q) {
       S.turns += q.F.turn; S.F = null;
       if (!q.won) { S.falls++; S.again++; save(); G.go(i); return; }
-      S.again = 0; if (i < 4) { save(); G.go(i + 1); return; } S.end = q.end; S.played++; save(); E.go('hend', {}, 0.5);
+      S.again = 0; if (i < 4) { G.learn(); save(); G.go(i + 1); return; } S.end = q.end; S.played++; save(); E.go('hend', {}, 0.5);
     } }, 0.3);
+  };
+  // He notices which of his habits you have used: after every stage the one you know best is gone, and another takes its place.
+  G.learn = function () {
+    var h = S.habits, all = N.known({ habits: h, seen: S.seen }).sort(function (a, b) { return b.of - a.of; })[0], i, s, ks; if (!all) return;
+    for (i = 0; i < h.length; i++) if (h[i][0] === all.sit) { s = ['open', 'hurt', 'hit'].filter(function (q) { return !h.some(function (z) { return z[0] === q; }); })[0]; ks = N.KS.filter(function (k) { return !h.some(function (z) { return z[1] === k; }); }); delete S.seen[all.sit]; delete S.seen[s]; h[i] = [s, ks[Math.floor(G.rng.next() * ks.length)]]; break; }
   };
   G.fresh = function (i) { S = fresh(); save(); G.go(i || 0); };
 

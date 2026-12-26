@@ -7,7 +7,7 @@
   'use strict';
   var U = R.HuntUI = {}, INK = 1, BONE = 10, DIM = 5, SOFT = 7, EDGE = 4, BACK = 2, RED = 18, BLOOD = 16, HOT = 21, WHITE = 23, KS = ['S', 'G', 'F'];
   var NAME = U.NAME = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
-  U.HE = { open: 'WITH A NEW HAND', hurt: 'AFTER YOU HIT HIM', hit: 'AFTER HE HITS YOU' };
+  U.HE = { open: 'HIS NEW HAND', hurt: 'ONCE HE IS HIT', hit: 'ONCE HE HITS' };
   function T(g, s, x, y, c, a, k) { R.Font.draw(g, s, Math.round(x), Math.round(y), c, { align: a || 'left', scale: k || 1 }); }
   U.T = T;
   function box(g, x, y, w, h, c, e) { R.D.rect(g, x, y, w, h, e); R.D.rect(g, x + 1, y + 1, w - 2, h - 2, c); }
@@ -39,8 +39,8 @@
   // One fact about a blow, the one that matters; and who lands it if he throws the same.
   function fact(F, k) {
     var o = R.Hunt.isOpen(F, k);
-    if (F.held) return [F.swords > 0 ? 'PULLS IT OUT' : '', true];
-    if (F.both) return o ? ['PUTS ONE IN', true] : F.his.indexOf(k) >= 0 ? ['NOTHING', false] : ['ARMS HIM', false];
+    if (F.held) return [F.swords > 0 ? 'SWORD OUT' : '', true];
+    if (F.both) return o ? ['SWORD IN', true] : F.his.indexOf(k) >= 0 ? ['NOTHING', false] : ['ARMS HIM', false];
     return o ? [F.grip ? 'THROWS HIM' : 'HURTS HIM', true] : [F.hp < F.max ? '+1 HEALTH' : 'NOTHING', false];
   }
   function same(F, k) { var h = R.Hunt.seen(F), t; if (!(h[k] > 0) && !h.q) return ['NO TIE', false]; if (F.both) return ['TIE: BOTH', false]; t = R.Hunt.tie(F, k); return [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
@@ -58,15 +58,15 @@
       T(g, NAME[b.k], b.x + 28, b.y + 36, fg, 'center'); T(g, n ? f[0] : 'SPENT', b.x + 28, b.y + 47, !n ? EDGE : hot ? fg : dn ? SOFT : DIM, 'center');
       if (n) { s = same(F, b.k); T(g, s[0], b.x + 28, b.y + 57 + Math.min(4, (b.h - 68) >> 2), hot ? fg : dn ? SOFT : DIM, 'center'); }
     }
-    if (F.roadMax) { on = F.road > 0 && !F.held; dn = sc.pressed === 'run'; var on; box(g, 2, L.more, 176, L.moreH, dn ? BONE : BACK, on ? 6 : EDGE); T(g, on ? 'RUN (' + F.road + ' LEFT): NEW HANDS' + (F.open.length ? ', HE OWES NOTHING' : '') : 'NOWHERE LEFT TO RUN', 90, L.more + 6, dn ? INK : on ? BONE : DIM, 'center'); if (F.road > 0) T(g, 'HIS HIT TAKES ' + R.Hunt.weight(F), 90, L.strip + (sc.strip ? 99 : 4), SOFT, 'center'); }
+    if (F.roadMax) { on = F.road > 0 && !F.held; dn = sc.pressed === 'run'; var on; box(g, 2, L.more, 176, L.moreH, dn ? BONE : BACK, on ? 6 : EDGE); T(g, on ? 'RUN (' + F.road + ')' + (F.open.length ? ': LOSE THE RED, NEW HANDS' : ': NEW HANDS') : F.held ? 'YOU HAVE HIM' : 'NOWHERE LEFT TO RUN', 90, L.more + 6, dn ? INK : on ? BONE : DIM, 'center'); if (F.road > 0) T(g, 'HIS HIT TAKES ' + R.Hunt.weight(F), 90, L.strip + (sc.strip ? 99 : 4), SOFT, 'center'); }
     else if (!F.both) T(g, 'HIS HIT TAKES ' + R.Hunt.weight(F), 90, L.more + 5, F.hp <= R.Hunt.weight(F) ? HOT : SOFT, 'center');
-    else T(g, F.his.length ? 'HE IS ARMED WITH ' + F.his.map(function (q) { return NAME[q]; }).join(', ') : 'HE IS NOT ARMED YET', 90, L.more + 5, F.his.length ? HOT : SOFT, 'center');
+    else T(g, F.his.length > 2 ? 'EVERY BLOW OF HIS IS ARMED' : F.his.length ? 'HIS ' + F.his.map(function (q) { return NAME[q]; }).join(' AND ') + (F.his.length > 1 ? ' ARE' : ' IS') + ' ARMED' : 'HE IS NOT ARMED YET', 90, L.more + 5, F.his.length ? HOT : SOFT, 'center');
     g.restore();
   };
   U.rows = function (s) { var ls = R.Font.width(s) <= 168 ? [s] : [], q = s.split('. '), i; if (!ls.length) for (i = 0; i < q.length; i++) ls = ls.concat(R.Font.wrap(q[i] + (i < q.length - 1 ? '.' : ''), 168)); return ls; };
   U.line = function (g, sc, y, c) {
     var ls = U.rows(sc.line), i, w; if (sc.picking && ls.length > 2) ls = ls.slice(-2);
-    for (i = 0; i < ls.length; i++) { w = R.Font.width(ls[i]) + 8; R.D.rect(g, (180 - w) >> 1, y - (ls.length - i) * 11 - 1, w, 11, INK); T(g, ls[i], 90, y - (ls.length - i) * 11 + 1, c, 'center'); }
+    for (i = 0; i < ls.length; i++) { w = R.Font.width(ls[i]) + 8; R.D.rect(g, (180 - w) >> 1, y - (ls.length - i) * 11 - 1, w, 11, c === RED ? RED : INK); T(g, ls[i], 90, y - (ls.length - i) * 11 + 1, c === RED ? WHITE : c, 'center'); }
   };
 
   // The last sword is in your hand: three rows, each a deed
