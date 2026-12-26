@@ -11,26 +11,26 @@
   if (!R.Rig7 || !R.Rig7.visage) return;
   var G = R.Rig7, C = G.C, P7 = C.P7, mat = C.mat, M = Math, RAD = M.PI / 180, NI = P7.night, ST = P7.steel, BO = P7.bone, CL = P7.cloth, V7 = G.POSE.rival, U7 = G.POSE.player, LONG = 57, REACH = 45, ME = null, SW = 0;
 
-  // the ink of this room: as in the Nave, but bone that is not white stays an even grey, so what he carries is ash and what he strikes with is white
+  // the ink of this room: as in the Nave, but bone that is not white stays an even grey, so all his bones are ash: a white bone is always yours
   if (R.Grit && R.Grit.INKS) { R.Grit.INKS.yard = function (c, l, f, s, e, w, him) { if (him && w === 'bone' && l < 0.75) return l > 0.5 ? (f < 26 ? BO[1] : BO[3]) : l > 0.3 ? (f < 40 ? NI[0] : BO[2]) : l > 0.1 ? BO[1] : NI[0]; return R.Grit.INKS.ash(c, l, f, s, e, w, him); }; R.Grit.TEAR.yard = [52, 32]; R.Grit.PLAIN.yard = 1; }
 
   function stock() { var r = R.Fort && R.Fort.rooms.bones, o = r && r.o; return o && o.stock !== undefined ? M.max(0, M.min(7, o.stock)) : 7; }
   function live(P, s, a) { var v = M.max(-1, M.min(1, (a.vx || 0) / 260)) * (a.flip ? -1 : 1), y = M.max(-1, M.min(1, ((a.y || 0) - (s.py || 0)) / 6)); s.py = a.y || 0; s.sw = (s.sw || 0) + (-v * 22 + y * 9 - (s.sw || 0)) * 0.2; ME = a; SW = s.sw + 1.4 * M.sin(s.time * 2.1); if (a.clip === 'idle') { P[3] += M.sin(s.time * 1.7) * 0.25; } }
 
   // ------------------------------------------------------------------ bones
-  var ash = mat([BO[1], BO[3], BO[3]], 0, 3), ashD = mat([BO[0], BO[2], BO[2]], 0, 3), white = mat([BO[3], BO[5], BO[5]], 0, 3), wrapM = mat([NI[0], NI[0], NI[1]], 0, 3), wool = mat([NI[0], NI[0], NI[1]], 0, 3), rag = mat([NI[0], BO[2], BO[3]], 0, 3), ragF = mat([NI[0], NI[0], BO[2]], 0, 3), SCARF = mat([CL[2], CL[3], CL[4]], 0, 3);
+  var ash = mat([BO[1], BO[3], BO[3]], 0, 3), ashD = mat([BO[0], BO[2], BO[2]], 0, 3), edge = mat([NI[0], NI[0], NI[0]], 0, 3), wrapM = mat([NI[0], NI[0], NI[1]], 0, 3), wool = mat([NI[0], NI[0], NI[1]], 0, 3), rag = mat([NI[0], BO[2], BO[3]], 0, 3), ragF = mat([NI[0], NI[0], BO[2]], 0, 3), SCARF = mat([CL[2], CL[3], CL[4]], 0, 3);
   function knob(x, y, nx, ny, w, r, m) { C.cap(x + nx * w, y + ny * w, r, x + nx * w, y + ny * w, r, m); C.cap(x - nx * w, y - ny * w, r, x - nx * w, y - ny * w, r, m); }
   // [angle from the spine, how far it stands out, where in the mouth, dark]
   var FAN = [[4, 34, 0, 0], [30, 27, -2.6, 0], [-22, 28, 2.4, 1], [46, 22, -3.6, 1], [17, 32, -1.4, 1], [-9, 25, 1.2, 0], [60, 18, -4.4, 0]], WICK = [-5.6, 0, -6.6, 15, 6.2, 15, 4.8, 0], HOOPS = [3.4, 8, 12.4];
   function wickSh(x, y) { return y > 12.6 ? BO[3] : M.abs(y - 3.4) < 0.8 || M.abs(y - 8) < 0.8 ? BO[3] : x < -4.6 - y * 0.05 ? BO[3] : M.abs(x) % 3 < 1 ? BO[2] : NI[0]; }
   function basket(K) {
-    if (ME && ME.nofan) return; var U = K.U, F = K.F, s = K.sin < 0 ? -1 : 1, k = 5.2 + 4.2 * M.abs(K.sin), x = K.neck[0] - F[0] * k * s - U[0] * 16.5, y = K.neck[1] - F[1] * k * s - U[1] * 16.5, a = M.atan2(U[1], U[0]) / RAD - 90 + 9 * s, n = stock(), i, q, t, c, z, mx, my, ex, ey, ca = M.cos(a * RAD), sa = M.sin(a * RAD);
-    for (i = n - 1; i >= 0; i--) { q = FAN[i]; t = (a + 90 + (q[0] + SW * (0.6 + i * 0.1)) * s) * RAD; c = M.cos(t); z = M.sin(t); mx = x + ca * q[2] * s - sa * 11; my = y + sa * q[2] * s + ca * 11; ex = mx + c * q[1]; ey = my + z * q[1]; C.next(); C.cap(mx, my, 1.5, ex, ey, 1.5, q[3] ? ashD : ash); knob(ex, ey, -z, c, 1.7, 1.9, q[3] ? ashD : ash); }
+    if (ME && ME.nofan) return; var U = K.U, F = K.F, s = K.sin < 0 ? -1 : 1, k = 5.2 + 4.2 * M.abs(K.sin), x = K.neck[0] - F[0] * k * s - U[0] * 16.5, y = K.neck[1] - F[1] * k * s - U[1] * 16.5, a = M.atan2(U[1], U[0]) / RAD - 90 + 9 * s, n = stock(), i, j, q, t, c, z, mx, my, ex, ey, ca = M.cos(a * RAD), sa = M.sin(a * RAD);
+    for (j = 0; j < 2; j++) for (i = n - 1; i >= 0; i--) { q = FAN[i]; t = (a + 90 + (q[0] + SW * (0.6 + i * 0.1)) * s) * RAD; c = M.cos(t); z = M.sin(t); mx = x + ca * q[2] * s - sa * 11; my = y + sa * q[2] * s + ca * 11; ex = mx + c * q[1]; ey = my + z * q[1]; if (!j) { if (i === n - 1) C.next(); C.cap(mx, my, 3, ex, ey, 3, edge); knob(ex, ey, -z, c, 1.7, 3.5, edge); continue; } C.next(); C.cap(mx, my, 1.5, ex, ey, 1.5, q[3] ? ashD : ash); knob(ex, ey, -z, c, 1.7, 1.9, q[3] ? ashD : ash); }
     C.next(); C.poly(WICK, wickSh, x, y, a, s);
   }
   function weapon(K) {
     if (ME && ME.bare || K.L < 2) return; var a = K.s * RAD, c = M.cos(a), s = M.sin(a), x = K.grip[0], y = K.grip[1], L = K.L, b = M.max(7, LONG * M.min(1, L / REACH + 0.15) - L), x0 = x - c * b, y0 = y - s * b, x1 = x + c * L, y1 = y + s * L, i, u;
-    if (y1 < 2.6) { y1 = 2.6; } C.next(); C.cap(x0, y0, 1.9, x1, y1, 2.1, white); knob(x0, y0, -s, c, 1.9, 2.3, white); knob(x1, y1, -s, c, 2.2, 2.9, white);
+    if (y1 < 2.6) { y1 = 2.6; } C.next(); C.cap(x0, y0, 1.9, x1, y1, 2.1, ash); knob(x0, y0, -s, c, 1.9, 2.3, ash); knob(x1, y1, -s, c, 2.2, 2.9, ash);
     C.next(); C.cap(x - c * 3.4, y - s * 3.4, 2.3, x + c * 4, y + s * 4, 2.3, wrapM); for (i = 0; i < 2; i++) { u = L * (0.52 + i * 0.13); C.cap(x + c * u, y + s * u, 2.4, x + c * (u + 1.6), y + s * (u + 1.6), 2.4, wrapM); }
   }
 
@@ -77,6 +77,6 @@
   R.MasonBasket = function (g, x, y, n, hue, deg) {
     var m = R.Grit.stain.HUES[hue || 0], f = R.Grit.kit.fill, i, j, w, s = M.sin((deg || 0) * RAD), c = M.cos((deg || 0) * RAD); function at(u, v, col, a, b) { f(g, col, x + u * c + v * s - a / 2, y - v * c + u * s - b / 2, a, b); }
     for (i = n - 1; i >= 0; i--) if (R.BonesRoom && R.BonesRoom.bone) { w = (90 - (FAN[i][0] - 14) * 0.7) * RAD; at(0, 0, m[0], 1, 1); R.BonesRoom.bone(g, x + (M.cos(w) * 22) * c + (6 + M.sin(w) * 18) * s, y - (6 + M.sin(w) * 18) * c + (M.cos(w) * 22) * s, w / RAD - (deg || 0), 34, 'd', hue); }
-    for (j = 0; j <= 16; j++) { w = 10 + j * 0.24; at(0, j, m[0], w + 3, 2); if (j === 4 || j === 9) at(-1, j, m[3], w - 2, 1); if (j === 15) at(0, j, m[5], w, 1); }
+    for (j = 0; j <= 16; j++) { w = 10 + j * 0.24; at(0, j, m[0], w + 3, 2); at(0, j, m[1], w, 1); for (i = -1; i < 2; i++) at(i * w * 0.3, j, m[3], 2, 1); if (j === 4 || j === 9) at(-1, j, m[5], w - 1, 1); if (j === 15) at(0, j, m[5], w, 1); }
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

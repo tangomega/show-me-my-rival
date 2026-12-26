@@ -68,6 +68,10 @@
   // bone q goes home, in sec
   function into(n, q, sec) { if (q && q.of) hand(q); if (n.i >= 0) { B.lay(S, n.i, 'r', q ? q.x : n.x, q ? q.y : n.y, sec || 0.16); if (q) gone(q); } else if (q) { throwTo(q, n.x, n.y, sec || 0.16, 6, 400); q.back = true; } }
 
+  // there fast, without the page turning to speed lines (the lens looks at k.go and k.lift only)
+  function shoot(a, x, t, e) { a.md = 0; R.Engine.tween(a, 'x', x, t, e || 'lin'); }
+  function soar(a, y, t, e) { k.halt(a); a.airborne = true; R.Engine.tween(a, 'y', y, t, e || 'out'); }
+
   // ================================================================ words that several moves use
   function add(cell, id, flags, fn) {
     F.add('bones', cell, id, 'r', flags, function* (c, A, L, d, s) {
@@ -84,22 +88,36 @@
   function stay(x) { return H.cl(x, 104, 256); }
   // from up on the wall to the floor, from ledge to ledge, a different way for each height
   function* down(L, row, d, x) {
-    var n, x0 = L.x; for (n = row - 1; n >= 0; n--) { k.play(L, n & 1 ? 'tumble' : 'flung', 0.24); k.hop(L, x0 + (x - x0) * (row - n) / (row + 1), 3, 0.17, -B.SILL[n]); yield 0.17; k.halt(L); sfx('land', 1.2 - n * 0.15, 0.7); sfx('stone', 1.2, 0.5); k.shake(2); chips(L.x, -B.SILL[n], 5, d); }
-    k.play(L, 'launch', 0.2, 1, 3); k.hop(L, x, 4, 0.18); yield 0.18; thud(L, 0.6); L.flip = d > 0; k.play(L, 'slam', 0.24, 2, 4); yield 0.16;
+    var n, x0 = L.x; for (n = row - 1; n >= 0; n--) { k.play(L, n & 1 ? 'tumble' : 'flung', 0.24); shoot(L, x0 + (x - x0) * (row - n) / (row + 1), 0.17); soar(L, -B.SILL[n], 0.17, 'in'); yield 0.18; k.halt(L); sfx('land', 1.2 - n * 0.15, 0.7); sfx('stone', 1.2, 0.5); k.shake(2); chips(L.x, -B.SILL[n], 5, d); }
+    k.play(L, 'launch', 0.2, 1, 3); k.hop(L, x, 4, 0.18); yield 0.18; thud(L, 0.4); L.flip = d > 0; k.play(L, 'slam', 0.24, 2, 4); yield 0.16;
   }
 
   // ================================================================ S: his Strike beats your Feint
-  // He stands a bone against the empty niche, throws you at it, and stamps the two of you in.
+  // the lowest row: no throw. The bone across your chest, he walks you backwards into the niche, and one flat boot does the rest
+  function* shovedin(c, A, L, d, n, q) {
+    var y = n.y + 17, x0 = A.x, w = L.x > n.x ? 1 : -1, i, p = null, u;
+    near(1.2, (A.x + L.x) / 2); A.bare = true; k.play(A, 'hb_draw', 0.2); clack(1); k.play(L, 'dash', 0.1); k.go(L, x0 + d * 46, 0.2, k.eIO); yield 0.14; k.cut(L, 'feint', 0.2); sfx('dash', 1.3, 0.5); yield 0.12;
+    k.play(A, 'hb_hold', 0.1); q.mid = 0; q.add = 14; k.go(A, L.x - d * 27, 0.1, k.eIn); yield 0.1; tap(L, -26, d, 0.4); clack(0.7, 1); k.play(L, 'caught', 0.2, 1, 3); yield 0.12;
+    if (w * d > 0) { sfx('whoosh_f', 0.7, 0.7); u = L.x; st.top = 'r'; k.play(L, 'stagger', 0.3, 0, 1); k.go(L, u - d * 40, 0.24, k.eIO); k.go(A, u + d * 14, 0.24, k.eIO); yield 0.13; A.flip = d > 0; L.flip = d < 0; yield 0.12; }      // the niche is behind him: he turns you round by it, like a door
+    p = L.x > A.x ? 1 : -1; near(1.3, n.x + (A.x - n.x) * 0.35); k.play(A, 'press', 0.2, 0, 1); A.bare = false; gone(q); q = bone({ x: 0, y: -27, a: 90, len: 34 }); S.fx.hook = (function (was) { return function (dt) { was(dt); if (q.fly || q.free) return; q.x = (A.x + L.x) / 2 + p * 3; q.y = L.y - 26; }; })(S.fx.hook);
+    yield 0.1; k.play(L, 'skid', 0.3); u = M.max(0.2, M.abs(L.x - n.x) / 190); k.go(L, n.x, u, k.eIO); k.go(A, n.x - p * 30, u, k.eIO); for (i = 0; i < 3; i++) { sfx('step', 0.6 + i * 0.1, 0.8); k.puff(L.x, p * 40, false); yield u / 3; }
+    k.halt(L); L.y = -9; L.airborne = true; k.play(L, 'hb_splay', 0.1); tap(L, -28, p, 0.6); sfx('stone', 0.6); chips(n.x, -26, 10, -p); k.go(A, n.x - p * 46, 0.18, k.eOut); k.play(A, 'land', 0.2); yield 0.2; sfx('silence', 1, 0.24); yield 0.12;      // it is a little too small for you
+    k.cut(A, 'bigboot', 0.1); k.go(A, n.x - p * 34, 0.1, k.eIn); yield 0.1; into(n, q, 0.03); H.land(c, S, p); L.y = y; L.airborne = true; L.x = L.px = n.x; k.play(L, 'hb_splay', 0.05, 1, 1); k.ring(n.x, -28, 40, 1, 0.24, 23, 4); sfx('door_burst', 0.8, 0.8); sfx('guard_break', 0.6); chips(n.x, -28, 18, p); chips(n.x, -28, 14, -p); k.shake(6); k.hold(0.05); o.dust = 0.6; yield 0.34;
+    near(1, 180); k.play(A, 'land', 0.2); k.go(A, x0, 0.34, k.eIO); A.flip = d < 0; if ((A.x - x0) * d > 0) st.top = 'r'; k.play(L, 'launch', 0.2, 1, 3); k.hop(L, stay(x0 + d * 56), 8, 0.34); yield 0.34; thud(L, 0.5); L.flip = d > 0; k.play(L, 'slam', 0.2, 2, 4); k.play(A, 'idle', 0.3); yield 0.2; k.play(L, 'rise', 0.26); yield 0.24;
+  }
+
+  // He stands a bone against the empty niche, throws you at it, and stamps the two of you in. (The lowest row: shovedin)
   add('S', 'ramhome', 'h', function* (c, A, L, d, n) {
     var y = n.y + 19, x0 = A.x, row = n.i < 0 ? 2 : B.ROW(n.i), q = held(A), t;
+    if (row === 0 && n.i >= 0) { yield* shovedin(c, A, L, d, n, q); return; }
     near(1.15, (A.x + L.x) / 2); A.bare = true; k.play(A, 'hb_draw', 0.2); clack(1); k.play(L, 'dash', 0.1); k.go(L, x0 + d * 50, 0.2, k.eIO); yield 0.16; k.cut(L, 'feint', 0.24); k.go(L, x0 + d * 36, 0.2, k.eIO); sfx('dash', 1.3, 0.5); yield 0.05;
     q.back = true; throwTo(q, n.x + 5, n.y, 0.16, 5, 360); sfx('whoosh_s', 1.4, 0.7); k.play(A, 'catch', 0.2, 0, 1); yield 0.17; clack(0.7, 1); q.a = 76; k.shake(1.5); yield 0.05;                                      // past you. You look after it
     k.cut(A, 'catch', 0.06); k.go(A, L.x - d * 38, 0.06); yield 0.06; k.play(L, 'caught', 0.2, 1, 3); L.airborne = true; tap(L, -26, d, 0.4); sfx('grab', 0.8); k.lift(L, -14, 0.12, k.eOut); k.go(L, A.x + d * 28, 0.12); yield 0.18;
-    k.cut(A, 'hurl', 0.2); wide(n); k.go(L, A.x - d * 22, 0.12, k.eIn); yield 0.11; L.flip = d > 0; k.play(L, 'flung'); L.trail = 0.3; sfx('whoosh_s', 0.7); t = 0.2 + 0.03 * row; k.go(L, n.x, t, k.eLin); k.lift(L, y, t, k.eOut); yield t;
+    k.cut(A, 'hurl', 0.2); wide(n); shoot(L, A.x - d * 22, 0.11, 'in'); yield 0.12; L.flip = d > 0; k.play(L, 'flung'); L.trail = 0.3; sfx('whoosh_s', 0.7); t = 0.2 + 0.03 * row; shoot(L, n.x, t); soar(L, y, t); yield t + 0.02;
     k.halt(L); L.airborne = true; k.play(L, 'hb_splay'); tap(L, y - 20, d, 0.9); sfx('stone', 0.6); sfx('crack', 0.8); q.a = 90; k.go(q, 0, 0); chips(n.x, y - 16, 14, -d); o.dust = 0.7; A.flip = n.x < A.x; yield 0.12;                                        // it is half in
     k.play(A, 'leap', 0.08); A.trail = 0.4; k.puff(A.x, -d * 60, true); k.hop(A, n.x - d * 21, 16 + 8 * row, 0.3, y - 2); sfx('leap', 0.8); yield 0.19; k.cut(A, 'bigboot', 0.1); sfx('silence', 1, 0.2); yield 0.1;
     into(n, q, 0.03); H.land(c, S, d); L.y = y; L.airborne = true; k.play(L, 'hb_splay', 0.05, 1, 1); k.ring(n.x, y - 20, 46, 1, 0.24, 23, 4); sfx('door_burst', 0.8, 0.8); sfx('guard_break', 0.6); chips(n.x, y - 18, 22, d); chips(n.x, y - 18, 16, -d); k.shake(6); o.dust = 1; yield 0.16;      // it is in
-    A.airborne = true; k.play(A, 'flip', 0.36, 1, 5); k.hop(A, stay(x0 + d * 12), 12, 0.36); yield* down(L, row, d, stay(n.x + 6)); put(A, null, 0); k.play(A, 'land', 0.2); sfx('land', 1, 0.6); yield 0.1; k.play(L, 'rise', 0.28); k.play(A, 'idle', 0.3); yield 0.24;
+    A.airborne = true; k.play(A, 'flip', 0.36, 1, 5); shoot(A, stay(x0 + d * 12), 0.36); soar(A, 0, 0.36, 'in'); yield* down(L, row, d, stay(n.x + 6)); put(A, null, 0); k.play(A, 'land', 0.2); sfx('land', 1, 0.6); yield 0.1; k.play(L, 'rise', 0.28); k.play(A, 'idle', 0.3); yield 0.24;
   });
 
   // One bone goes up, another one is the bat: it goes through your trick, into you, and off you into the wall.
@@ -181,7 +199,7 @@
       if (!O) { O = document.createElement('canvas'); O.width = 360; O.height = 360; O = O.getContext('2d'); O.imageSmoothingEnabled = false; } O.setTransform(1, 0, 0, 1, 0, 0); O.clearRect(0, 0, 360, 360); O.setTransform(2, 0, 0, 2, 0, 0); R.Art.live7(O, A, 90, 100, st.clock, 0, 0);
       g.save(); g.imageSmoothingEnabled = false; g.translate(X, Y); g.rotate(-w.a * d); g.drawImage(O.canvas, -90, -100 + 74, 180, 180); g.restore();
     }
-    near(1.1, 190); k.play(L, 'guard', 0.2, 0, 2); sfx('guard_up', 0.8, 0.5); q = held(A); A.bare = true; k.play(A, 'hb_draw', 0.18); clack(1); yield 0.16; A.flip = d > 0; k.play(A, 'sprint', 0.3, 0, 5); k.go(A, px + d * 12, 0.18, k.eIO); X = stay(px + d * 50); k.go(L, X, 0.4, k.eIO); yield 0.16;      // he runs from you, and you go after him behind your guard
+    near(1.1, 190); k.play(L, 'guard', 0.2, 0, 2); sfx('guard_up', 0.8, 0.5); q = held(A); A.bare = true; k.play(A, 'hb_draw', 0.18); clack(1); yield 0.16; A.flip = d > 0; k.play(A, 'sprint', 0.3, 0, 5); shoot(A, px + d * 12, 0.18, 'io'); X = stay(px + d * 50); k.go(L, X, 0.4, k.eIO); yield 0.16;      // he runs from you, and you go after him behind your guard
     k.play(A, 'leap', 0.1, 1, 2); k.lift(A, -28, 0.12, k.eOut); k.go(A, px, 0.12); yield 0.1; q.back = true; throwTo(q, px, py, 0.05, 0, 0); q.a = 90; yield 0.05; sfx('stone', 0.6); sfx('crack', 1.2, 0.7); k.shake(3); chips(px, py, 12, d); gone(q); i = bone({ x: px, y: py, a: 90, len: 15 });
     A.flip = d < 0; k.play(A, 'hb_hang'); k.halt(A); A.x = A.px = px; A.y = 0; A.airborne = false; near(1.12, 204); A.hidden = false; S.fx.front.unshift(ring); w.on = true; w.v = 0.3; A.hidden = true; w.a = -0.5; k.play(L, 'guard', 0.1, 1, 2);
     for (u = 0; u < 1; u += 0.0166 / 0.62) { a0 = w.a; w.a = -0.5 - 0.3 * M.sin(M.min(1, u * 4) * PI / 2) + (2 * PI + 1.62) * u * u * (1.6 - 0.6 * u); w.v = H.cl((w.a - a0) * 7, 0.2, 2.2); if (M.floor(u * 6) !== M.floor((u - 0.027) * 6)) { sfx('whoosh_f', 0.7 + u * 0.5, 0.7); clack(1.4, 0.3); } yield 0.0166; }      // once round, over the top
@@ -210,8 +228,8 @@
     // The wall is full. What looks like one more heap of bones before it gets up, and has them on its back. He takes the lowest one out, and all of it comes down behind him. It was not for you. Now it will be.
     enter: stage(function* (P, V) {
       var m = S.mid, x = m + 40, q, i;
-      o.wall = ['p', 'r', 'p', 'p', 'r', 'r', 'r', 'p', 'r']; o.line = null; P.free = V.free = true; P.x = P.px = m - 92; P.flip = false; V.x = V.px = x; V.flip = false; k.play(V, 'hb_heap'); near(1.02, m); cam.foc = m; k.play(P, 'walk'); k.go(P, m - 40, 1.3, k.eLin); for (i = 0; i < 4; i++) { yield 0.33; sfx('step', 0.8 + (i & 1) * 0.1, 0.6); }
-      k.play(P, 'stand', 0.3); yield 0.35; clack(1.7, 0.4); yield 0.4; clack(1.4, 0.6); near(1.3, m + 14); yield 0.3; sfx('curtain', 0.6, 0.5); k.play(V, 'hb_rest', 0.5); for (i = 0; i < 4; i++) { clack(1.5 - i * 0.18, 0.5); yield 0.12; } k.play(P, 'guard', 0.3, 0, 1); yield 0.3;      // the heap gets up
+      o.wall = ['p', 'r', 'p', 'p', 'r', 'r', 'r', 'p', 'r']; o.line = null; P.free = V.free = true; P.x = P.px = m - 92; P.flip = false; V.x = V.px = x; V.flip = false; k.play(V, 'hb_heap'); near(1.02, m); cam.foc = m; k.play(P, 'walk'); k.go(P, m - 40, 1.3, k.eLin); for (i = 0; i < 4; i++) { yield 0.3; sfx('step', 0.8 + (i & 1) * 0.1, 0.6); if (i & 1) { clack(1.9 - i * 0.1, 0.7); k.lift(V, -3, 0.05); chips(x, -14, 3, -1); yield 0.06; k.lift(V, 0, 0.05); k.go(V, x + (i > 1 ? 0 : 2), 0.05); } }
+      k.play(P, 'stand', 0.3); yield 0.3; clack(1.4, 0.6); near(1.3, m + 14); yield 0.3; sfx('curtain', 0.6, 0.5); k.play(V, 'hb_rest', 0.5); for (i = 0; i < 4; i++) { clack(1.5 - i * 0.18, 0.5); yield 0.12; } k.play(P, 'guard', 0.3, 0, 1); yield 0.3;      // the heap gets up
       V.flip = true; clack(1, 0.7); yield 0.6; near(1.1, m + 6); k.play(V, 'hb_behind', 0.3); V.flip = true; k.go(V, 224, 0.3, k.eIO); yield 0.34; sfx('grab', 0.7); sfx('stone', 1.4, 0.7); k.shake(1.2);                                       // one hand back, on the lowest
       o.wall[2] = null; q = held(V); q.side = 'p'; k.play(V, 'hb_behind', 0.4, 1, 1); k.go(V, 214, 0.4, k.eIO); sfx('string', 0.5, 0.7); yield 0.3; k.play(V, 'hb_offer', 0.3); yield 0.3; sfx('silence', 1, 0.6); near(1, m); yield 0.5; sfx('crack', 0.6, 0.9); chips(180, -90, 6, 1); yield 0.4;      // and nothing happens
       B.fall(S); sfx('thunder', 0.8, 0.7); k.play(P, 'skid', 0.3); k.go(P, m - 58, 0.4, k.eOut); for (i = 0; i < 9; i++) { k.shake(4 - i * 0.3); k.puff(130 + 100 * h(i, 3, 7), i & 1 ? 60 : -60, true); sfx('land', 1.3 - i * 0.05, 0.6); if (i % 3 === 0) sfx('stone', 0.6 + i * 0.07, 0.8); yield 0.13; }      // he has not even turned his head
@@ -245,17 +263,25 @@
       k.play(V, 'walk'); V.flip = d < 0; x = sw.x - d * 17; V.flip = x < V.x; st.top = 'r'; k.go(V, x, M.abs(x - V.x) / 80, k.eLin); near(1.25, 180 + d * 8); yield M.abs(x - V.x) / 80; k.play(V, 'hb_offer', 0.24); V.flip = d < 0; yield 0.24; sfx('draw', 0.8, 0.8); for (i = 1; i <= 7; i++) { sw.y = -12 - 7 * i; sw.a = PI / 2 + 0.16 + i * 0.25; sw.x = V.x + d * (17 - 5 * i / 1.6); yield 0.03; } sw.on = false; clack(0.6, 1); k.shake(1); k.play(V, 'hb_rest', 0.3); yield 0.2;      // your sword goes in with the others. It is about as long
       V.flip = d > 0; k.play(V, 'walk'); k.go(V, V.x + (d > 0 ? 110 : -110), 2.2, k.eLin); near(1, 180); yield 0.3; door.lit = 0; sfx('candle_out', 0.6); yield 0.4;
       // the wall
+      // one field of it with a man in it, painted once, three drawings: niche, hood, three bones. Two sizes, so that it stays torn ink far off too
+      var CELL = {}; function field(me, d, v) {
+        var q = me + '_' + d + v, cv = CELL[q], g, i, j, e, w; if (cv) return cv; cv = CELL[q] = document.createElement('canvas'); cv.width = 54 * d; cv.height = 44 * d; g = cv.getContext('2d'); g.scale(d, d); B.stone(g, 0, 0, 54, 44, d > 1); if (me) B.cell(g, 27, 44, 40, 35, 1);
+        if (d < 2) {                                                       // far off: a dark hole, a hood, two bones. No more than that can be read
+          for (i = 0; i < 36; i++) { e = (h(i, v, 54) - 0.5) * 3; if (!me) { g.fillStyle = R.Pal.hex[INK]; g.fillRect(8 + e, 9 + i, 38, 1); } if (i < 9) continue; w = i < 22 ? 4 + (i - 9) * 0.5 : 11 + (i - 22) * 0.1; g.fillStyle = R.Pal.hex[INK]; g.fillRect(27 - w - 3, 9 + i, w * 2 + 6, 1); g.fillStyle = R.Pal.hex[WOOD[me ? 5 : h(i, v, 52) < 0.2 ? 2 : 3]]; g.fillRect(27 - w, 9 + i, w * 2, 1); }
+          for (i = 0; i < 2; i++) { j = i ? 11 : 38; g.fillStyle = R.Pal.hex[INK]; g.fillRect(4, j - 2, 46, 6); g.fillStyle = R.Pal.hex[MT[me ? 6 : i ? 3 : 4]]; g.fillRect(5, j - 1 + (v & 1), 44, 3); } return cv;
+        }
+        for (i = 0; i < 25 * d; i++) { j = i / d; e = (h(i >> 1, v, 51) - 0.5) * 2; w = j < 10 ? 2 + M.sqrt(j) * 1.7 : 5 + (j - 10) * 0.3; g.fillStyle = R.Pal.hex[INK]; g.fillRect(27 - w - 2, 18 + j, w * 2 + 4, 1 / d); g.fillStyle = R.Pal.hex[WOOD[h(i, v, 52) < 0.25 ? 2 : me ? 4 : 3]]; g.fillRect(27 - w + e * 0.5, 18 + j, w * (h(i, v, 53) < 0.3 ? 1.3 : 1.8), 1 / d); if (j > 3 && j < 9) { g.fillStyle = R.Pal.hex[INK]; g.fillRect(26, 18 + j, 5, 1 / d); } }
+        B.bone(g, 27, 40, 171, 46, 'r'); B.bone(g, 27, 32, 184, 46, 'r'); B.bone(g, 27, 15, 175, 46, 'r'); return cv;
+      }
       function cells(g, ox, fy) {
-        var s = M.pow(0.37, z.k), W = 54 * s, Hh = 44 * s, H0 = R.Engine.H, cx = 90, cy = fy - 34 + (H0 * 0.52 - fy + 34) * M.min(1, z.k * 1.2), c, r, X, Y, w = M.max(2, 34 * s), hh = M.max(2, 35 * s), a = M.ceil(90 / W) + 1, b = M.ceil(H0 / Hh) + 1, v = M.floor(T * 6) % 3, D, on, me, t, j; fill(g, INK, 0, 0, 180, H0);
-        for (r = -b; r <= b; r++) { Y = cy - r * Hh; if (Y < -Hh || Y > H0 + Hh) continue; if (s > 0.2) fill(g, MT[2], 0, Y + hh / 2 + 1, 180, 1); for (c = -a; c <= a; c++) {
-          X = cx + c * W; me = !c && !r; D = M.hypot(c, r * 0.85); on = me || z.lit > D + h(c + 60, r + 60, 8) * 2.4; if (!on) { fill(g, MT[1], X - w / 2, Y - hh / 2, w, hh); continue; } t = c === 1 && !r; if (t && z.next < 1) { fill(g, MT[1], X - w / 2, Y - hh / 2, w, hh); continue; }
-          j = s > 0.35 ? (h(c + 60, r + 60, v + 5) - 0.5) * 2 : 0; fill(g, MT[me || t ? 6 : h(c + 60, r + 60, v) > 0.85 ? 3 : 2], X - w / 2 + j, Y - hh / 2, w, hh); if (s > 0.35) for (j = 0; j < 6; j++) fill(g, me ? MT[4] : MT[1], X - w / 2 + h(j, c, v) * w * 0.8, Y - hh / 2 + h(j, r, v + 3) * hh, 5 * s, 2 * s); if (t) continue;      // the one beside yours is empty, and the light is on
-          j = 2 * s; fill(g, INK, X - 9 * s, Y - 8 * s, 18 * s, 25 * s); fill(g, INK, X - 7 * s, Y - 17 * s, 14 * s, 12 * s); fill(g, WOOD[5], X - 5 * s, Y - 16 * s, 10 * s, 9 * s); fill(g, WOOD[me ? 4 : 3], X - 6 * s, Y - 6 * s, 9 * s, 15 * s); fill(g, INK, X - 1 * s, Y - 13 * s, 5 * s, 5 * s);
-          for (j = 0; j < 3; j++) { if (s < 0.5 && j === 1) continue; D = Y + [9, -3, -18][j] * s; if (s > 0.5) B.bone(g, X, D, [171, 186, 176][j], 45 * s, 'r'); else { fill(g, INK, X - 21 * s, D - 1, 42 * s, 3); fill(g, MT[me ? 6 : j ? 3 : 4], X - 21 * s, D, 42 * s, 1); if (!j) fill(g, RED[me ? 4 : 3], X - 12 * s, D, 4 * s, 1); } }
+        var s = M.pow(0.37, z.k), W = 54 * s, Hh = 44 * s, H0 = R.Engine.H, cx = 90, cy = fy - 12 + (H0 * 0.56 - fy + 12) * M.min(1, z.k * 1.2), c, r, X, Y, a = M.ceil(90 / W) + 1, b = M.ceil(H0 / Hh) + 1, v = M.floor(T * 6) % 3, D, on, me, t, d = s > 0.62 ? 2 : 1; fill(g, INK, 0, 0, 180, H0); g.imageSmoothingEnabled = false;
+        for (r = -b; r <= b; r++) { Y = cy - r * Hh; if (Y < 0 || Y - Hh > H0) continue; for (c = -a; c <= a; c++) {
+          X = cx + c * W; me = !c && !r; D = M.hypot(c, r * 0.85); t = c === 1 && !r; on = !t && (me || z.lit > D + h(c + 60, r + 60, 8) * 2.4); var x0 = M.round(X - W / 2), y0 = M.round(Y - Hh), w = M.round(X + W / 2) - x0, hh = M.round(Y) - y0;
+          if (on) g.drawImage(field(me ? 1 : 0, d, (v + (c * 7 + r * 3 + 300) % 3) % 3), x0, y0, w, hh); else B.stone(g, x0, y0, w, hh, d > 1); if (t && z.next >= 1) B.cell(g, X, Y, 40 * s, 35 * s, 1);      // the one beside yours is empty, and the light is on
         } }
       }
-      z.next = 0; z.on = true; o.walled = true; X.end = true; X.cover = cells; sfx('big_bell', 0.4, 0.9); near(1, 180); yield 0.2; for (i = 0; i <= 126; i++) { n = i / 126; z.k = n * n * (3 - 2 * n); z.lit = i < 16 ? 0 : M.pow((i - 16) / 110, 1.7) * 36; if (i % 14 === 6) { sfx('ember', 1.3 - n * 0.7, 0.3 + n * 0.3); clack(1.6 - n, 0.3 + 0.3 * n); } if (i === 50 || i === 92) sfx('bell_far', 0.6 - n * 0.2, 0.6); yield 0.0166; }
-      yield 0.4; sfx('silence', 1, 0.4); yield 0.3; z.next = 1; sfx('tick', 0.5, 1.2); sfx('big_bell', 0.3, 0.7); yield 1;
+      z.next = 0; z.on = true; o.walled = true; X.end = true; X.cover = cells; sfx('big_bell', 0.4, 0.9); near(1, 180); yield 0.2; for (i = 0; i <= 112; i++) { n = i / 112; z.k = n * n * (3 - 2 * n); z.lit = i < 16 ? 0 : M.pow((i - 16) / 96, 1.7) * 36; if (i % 14 === 6) { sfx('ember', 1.3 - n * 0.7, 0.3 + n * 0.3); clack(1.6 - n, 0.3 + 0.3 * n); } if (i === 50 || i === 92) sfx('bell_far', 0.6 - n * 0.2, 0.6); yield 0.0166; }
+      sfx('silence', 1, 0.4); yield 0.3; z.next = 1; sfx('tick', 0.5, 1.2); sfx('big_bell', 0.3, 0.7); yield 0.8;
     }, null)
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -23,7 +23,7 @@
   var EL = 102, ER = 258, MID = 180, LEN = ER - EL, PITCH = 13, GY = -14, HAND = 25, PW = 10, C = 210;      // PW: how wide a plank is, C: how fast a wave runs
   function X(i) { return MID + (i - 5.5) * PITCH; }
   function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function fresh() { A = { t: -1, age: 0, load: { p: 0, r: 0 }, air: { p: 0, r: 0 }, fall: [], strands: [], rings: [], loose: 0, creak: 1, tearT: [9, 9], pulse: 0, scare: 0, n: 0, own: [], due: [] }; }
+  function fresh() { A = { t: -1, age: 0, load: { p: 0, r: 0 }, air: { p: 0, r: 0 }, fall: [], strands: [], rings: [], loose: 0, creak: 1, tearT: [9, 9], pulse: 0, scare: 0, n: 0, own: [], due: [], red: [] }; }
   fresh();
   function sfx(n, p, v) { if (!S || !S.o.quiet) H.sfx(n, p, v); }
 
@@ -126,7 +126,7 @@
   function scale(p) { var q = R.Lens7.state(), z = p.Z = q.gl && !q.dead && q.sw > 90 && q.sw < 180 ? 180 / q.sw : 1; p.X = function (x) { return 90 + (x - RAW - 90) * z; }; return p; }
   function back(p, strip) {                                                 // strip: only the rows round the floor are wanted
     var g = p.g, q = p.q, v = p.v, m = p.m, fy = p.fy, o = p.o, dn = o.down * 78, i, x, y, n, Zm = p.Z, deep = M.round(fy + dn * 0.45), cx = p.cx + 90 - MID;
-    fill(g, m[1], 0, 0, 180, 700); x = M.round(90 - 130 - cx * 0.12); g.drawImage(q.gap[v].get(p.hue), x, deep - TOP); if (!strip) river(p, 90 - cx * 0.16, deep);
+    fill(g, m[1], 0, 0, 180, 700); x = M.round(90 - 130 - cx * 0.12); g.drawImage(q.gap[v].get(p.hue === 2 ? 'bridgegold' : p.hue), x, deep - TOP); if (!strip) river(p, 90 - cx * 0.16, deep);
     g.drawImage(q.walls[v].get(p.hue), M.round(90 - 130 - cx * 0.3), M.round(fy + dn * 0.25) - TOP); if (!strip) { birds(p, deep); stuff(p, false); }
     // the cliffs: their edge is where the bridge ends
     g.drawImage(q.left[v].get(p.hue), M.round(p.X(EL)) - 80, fy - TOP + M.round(GY * (Zm - 1))); g.save(); g.scale(-1, 1); g.drawImage(q.right[v].get(p.hue), -M.round(p.X(ER)) - 80, fy - TOP + M.round(GY * (Zm - 1))); g.restore();
@@ -157,6 +157,7 @@
     for (i = 0; i < 12; i++) if (o.planks[i]) {
       at(X(i)); x = p.X(P0[0]); y = p.fy + P0[1] * z; s = cl(P0[2], -9, 9); if (o.cut > 0 && M.abs(s) > 1) { n = PW * z * 0.5; a = M.atan(s); for (j = -n; j <= n; j++) fill(g, m[0], x + j * M.cos(a) - 1, y + j * M.sin(a), 4 * z, 1); continue; }
       n = PW * z; for (j = 0; j < n; j++) { w = h(j >> 1, i, 51) * 1.4; a = M.round(y + (j - n / 2) / z * s * z); fill(g, m[0], x - n / 2 + j, a, 1, 4.6 * z + w); if (h(j >> 1, i, 52 + p.v) > 0.3) fill(g, m[h(j >> 2, i, 53) > 0.6 ? 4 : 3], x - n / 2 + j, a, 1, 1); }      // one board, light along its upper edge
+      if (A.red[i]) for (j = 0; j < n; j++) { w = h(j, i, 57); if (w < 0.45 * A.red[i]) fill(g, R.Pal.R7.cloth[w < 0.12 ? 3 : 2], x - n / 2 + j, M.round(y + (j - n / 2) / z * s * z), 1, w < 0.1 ? 4 * z : 1); }      // blood is on the wood, and goes with it
       fill(g, m[0], x - n / 2 + 1, y - z, 2 * z, 1); fill(g, m[0], x + n / 2 - 3 * z, y - z, 2 * z, 1);
     } else if (h(i, 1, 54) > 0.3) { at(X(i) - 4 + 8 * h(i, 2, 54)); n = (3 + 6 * h(i, 3, 54)) * z; for (j = 0; j < n; j++) fill(g, m[0], p.X(P0[0]) + M.sin(p.t * 3 + i + j * 0.2) * j * 0.16, p.fy + (P0[1] + 3) * z + j, 1, 1); }      // the end of the cord that held it
     for (i = 0; i < A.strands.length; i++) { a = A.strands[i]; at(a.x); x = p.X(P0[0]); y = p.fy + P0[1] * z; n = a.l * M.min(1, a.t * 9) * z; s = a.t < 0.6 ? M.sin(a.t * 40) * (0.6 - a.t) * 3 : 0; for (j = 0; j < n; j++) { w = j / n; fill(g, m[0], x + a.d * (M.sin(w * 2.6) * n * 0.55) + s * j * 0.4, y - M.sin(w * 3.4 + 0.2) * n * 0.6, 1, 1); } if (a.t < 0.12) { fill(g, m[0], x - 4, y - 5, 2, 2); fill(g, m[0], x + 3, y - 7, 2, 1); } }
@@ -171,7 +172,7 @@
     for (x = EL; x < ER; x++) { y = M.round((Y(x) - handUp(x) + 4) * 2) / 2; g.fillRect(M.round((x - ox) * 2) / 2, fy + y, 1, 1); } for (i = 0; i < 13; i += 2) { x = X(i) - 6.5; y = Y(x); g.fillRect(M.round(x - ox), M.round(fy + y - handUp(x) + 4), 1, M.round(handUp(x))); }
   }
 
-  var place = R.Grit.place({ id: 'bridge', bounds: [40, 320], flakes: 9, wind: 0.25, rush: function (p) { var m = p.m; return [m[5], m[4], m[6], m[3], m[5], m[0]]; }, build: build,
+  var place = R.Grit.place({ id: 'bridge', bounds: [10, 350], flakes: 9, wind: 0.25, rush: function (p) { var m = p.m; return [m[5], m[4], m[6], m[3], m[5], m[0]]; }, build: build,
     back: function (p) { LP = scale(p); back(p); }, floor: function () { /* the bridge is laid over what the stage puts on a floor: see hook */ } });
   function arena(o) { var q = place(o), b = q.back; q.back = function (g, t, cam, op) { RAW = cam && cam.x || 0; if (!S || S.o !== o || !o.planks) return; step(o, t); LP = null; b.call(q, g, t, cam, op); }; return q; }
   // there is no floor for a shadow, dust or blood to lie on: what the stage laid there is painted over with the depth
@@ -182,19 +183,27 @@
   // and no dust: nothing here has any. (The stage's puffs are taken out before they are drawn; slabs and cracks in a floor as well)
   if (R.Art.fx7 && R.Art.fx7.front) (function (f) { R.Art.fx7.front = function (g, pool) { var i, l, e; if (on()) { for (i = 0; i < pool.dust.t.length; i++) pool.dust.t[i] = 9; l = R.Art.hit7 && R.Art.hit7._ev; if (l) for (i = 0; i < l.length; i++) { e = l[i]; if (e.on && (e.k === 'wall' || e.k === 'slab' || e.k === 'gash' || e.k === 'dust')) e.on = false; } } return f.apply(this, arguments); }; })(R.Art.fx7.front);
 
+  // no floor for blood and scars either: what lies there is on the planks (A.red)
+  // the colour of an ending comes as a torn stain, never with edges as long as a ruler. And gold is gold here, not cream: the gap is the largest pale thing in the game
+  (function (f) { R.Grit.kit.torn = function (g, x, y, r) { var i, a, q, s, n = 420, b = R.Grit.beat(); if (r < 40 || !on()) return f.apply(this, arguments); g.beginPath(); for (i = 0; i < n; i++) { a = i / n; q = r * (0.8 + 0.3 * (R.Grit.kit.big(a * 46 % 46 < 23 ? a * 46 : 46 - a * 46, 5, 1) * 0.7 + 0.3 * h(M.floor(a * 90), 1, 91))) + 9 * h(i, 2, 91) + 5 * h(i, b, 92); s = a * M.PI * 2; g.lineTo(M.round(x + M.cos(s) * q), M.round(y + M.sin(s) * q)); } g.closePath(); }; })(R.Grit.kit.torn);
+  R.Grit.stain.HUES.bridgegold = [0, 0, 0, 1, 2, 3, 4].map(function (i, j) { return j ? R.Pal.R7.gold[i] : R.Pal.R7.night[0]; });
+  if (R.Art.fx7 && R.Art.fx7.floor) (function (f) { R.Art.fx7.floor = function () { if (!on()) f.apply(this, arguments); }; })(R.Art.fx7.floor);
+
   // the rule has broken planks: the first goes at once, the others a moment after each other
   function sync(Z, n, all) { var o = Z.o, j = 0, i; A.due.length = 0; while (o.left - A.due.length > n) { if (!j++ || all) { i = B.next(Z); if (i < 0) break; B.drop(Z, i); } else A.due.push(0.13 * (j - 1)); } }
 
   F.room('bridge', { phrases: false, name: 'THE ROPE BRIDGE', arena: arena, who: R.Rig7.BODY.bridge ? 'bridge' : 'r1', near: 65, far: 73, mid: 180, span: [172, 188], walkSpeed: 24, music: 'room_draught',
     options: function () { return { planks: [true, true, true, true, true, true, true, true, true, true, true, true], left: 12, ropes: 0, wave: [], sway: 0.08, down: 0, downT: 0, keep: false, cut: 0, cutX: MID, grip: { p: false, r: false }, quiet: false }; }, text: {
       look: 'HE CLIMBS UP BY THE LAST ROPE.', says: '"IT HELD US BOTH. LONGER THAN I THOUGHT."',
-      break: { act: 'YOU CUT THE ROPE.', after: ['THE BRIDGE SWINGS HOME WITHOUT HIM.', 'NOBODY WILL CROSS HERE AGAIN.'] },
+      break: { act: 'YOU CUT THE ROPE.', after: ['HE TOOK THE POLE WITH HIM.', 'NOBODY WILL CROSS HERE AGAIN.'] },
       letup: { act: 'YOU HOLD THE ROPE. HE WALKS HOME ON IT.', after: ['ONE ROPE, AND BOTH OF YOU ON IT.', 'IT HOLDS.'] },
       betray: { act: 'YOU HOLD THE ROPE. THEN YOU OPEN YOUR HANDS.', after: ['THE POLE CAUGHT ITSELF BETWEEN THE CLIFFS.', 'HE DID NOT REACH FOR IT.'] } } });
+  // with three planks or fewer neither of you wants to land the next blow, and both show it while you choose
+  R.Classic.sets.f_bridge.rest = function (Z) { if (Z.o.left > 3 || Z.o.cut > 0 || !(Z.o.left > 0)) return; [Z.P, Z.V].forEach(function (a) { if (a.clip === 'idle') Z.kit.play(a, 'br_worry', 0.3); }); };
   F.on('bridge', {
     floors: function (L, HI) { return [M.max(M.min(L.y - 40, 140), L.y - 84), M.min(HI - 60, M.round(HI * 0.55))]; },
-    start: function (Z, F0) { var o = Z.o, n = F0 && F0.planks !== undefined ? F0.planks : 12, i; S = Z; fresh(); o.wave.length = 0; for (i = 0; i < 12; i++) o.planks[i] = true; o.left = 12; o.ropes = 0; while (o.left > n && (i = B.next(Z)) >= 0) { o.planks[i] = false; o.left--; } o.ropes = o.left <= 3 ? 2 : o.left <= 7 ? 1 : 0; if (Z.st) { Z.st.rise = 0; R.NightSets.place(Z, MID, 32.5); hook(Z.st, null); } },
-    hit: function (Z, F0, r) { var L = r.won === 'p' ? Z.V : Z.P; if (!r.won) return; B.hit(Z, L.x, 0.7 + 0.25 * (r.dmg || 1)); if (!Z.o.keep) sync(Z, F0.planks); },
+    start: function (Z, F0) { var o = Z.o, n = F0 && F0.planks !== undefined ? F0.planks : 12, i; S = Z; fresh(); o.wave.length = 0; for (i = 0; i < 12; i++) o.planks[i] = true; o.left = 12; o.ropes = 0; while (o.left > n && (i = B.next(Z)) >= 0) { o.planks[i] = false; o.left--; } o.ropes = o.left <= 3 ? 2 : o.left <= 7 ? 1 : 0; if (Z.kit && !Z.kit.bone) (function (f) { Z.kit.bone = true; Z.kit.spark = function (x, y, n, d, sp, v, a, b) { if (on()) { a = R.Pal.R7.bone[5]; b = R.Pal.R7.bone[3]; } return f.call(this, x, y, n, d, sp, v, a, b); }; })(Z.kit.spark); if (Z.st) { Z.st.rise = 0; R.NightSets.place(Z, MID, 32.5); hook(Z.st, null); } },
+    hit: function (Z, F0, r) { var L = r.won === 'p' ? Z.V : Z.P; if (!r.won) return; var q = B.under(L.x); if (q >= 0 && r.dmg > 0) A.red[q] = M.min(1, (A.red[q] || 0) + 0.25 * r.dmg); B.hit(Z, L.x, 0.7 + 0.25 * (r.dmg || 1)); if (!Z.o.keep) sync(Z, F0.planks); },
     turn: function (Z, F0) { Z.o.keep = false; Z.o.downT = 0; Z.o.grip.p = Z.o.grip.r = false; sync(Z, F0.planks, true); }
   });
 

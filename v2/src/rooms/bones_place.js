@@ -10,6 +10,8 @@
 //   falling  0         1 = every bone comes down now and the wall is empty again (goes back to 0 by itself, 1.3 s)
 //   dust     0..1      dust before the wall (sinks by itself)            crack  0..1  a crack runs up through the wall: 0.5 and 1 by themselves as the fight goes
 //   stock    0..7      how many bones are left in his basket (bones_body.js draws them)            lamp  0..1  1 = every niche has its light, 0 = the wall is dark (deeds)
+//   hush     false     true: a line that is there now is not shown yet (the last blows play it themselves); the place shows it when hush is false again, unless line has been set by then
+//   ruin     0..1      the wall comes down for good, from the top, and leaves stumps        glim  -1  index of an empty niche with a light in it
 //   heap     [x, x]    where the two heaps of bones lie on the ground, yours and his; null = none   threads 1   0 = no red threads (they are cut)
 // R.BonesRoom   (y is minus upwards, as everywhere)
 //   NX(i), NY(i)       world place of the middle of a niche          SILL [12, 56, 100]  ROW(i) COL(i)
@@ -73,7 +75,7 @@
   function boneAt(side) {                                                // lying: u along it, w across. Yours is thicker and whole; his is thin, chipped, and tied
     return function (x, y, v, X, Y) {
       var u = x - 25, a = M.abs(u), w = y - 8 + M.sin(u * 0.13) * 0.7, e = BL / 2 - 4, r, k, o = 9, f = fl(X + v * 31, Y + v * 7), z = side === 'p' ? 1 : 0.88; r = (2.2 + 1.5 * M.pow(a / e, 4)) * z; if (a < e + 1) o = M.abs(w) - r; for (k = -1; k < 2; k += 2) o = M.min(o, M.sqrt((a - e) * (a - e) + (w - k * 2.8) * (w - k * 2.8)) - (u > 0 ? 3.7 : 3.3) * z);
-      o += (f - 0.5) * 0.9; if (side === 'c') return o > -0.6 && o < 1 && f > 0.3 ? 6 : o < 0 && f > 0.86 ? 5 : -1; if (o > 1.6) return -1; if (o > 0) return 0; if (side === 'r' && (a > 4 && a < 9 || u > -1.4 && u < 0.4)) return w + (u % 2) < -1 ? 9 : w > 1.2 ? 7 : 8;
+      o += (f - 0.5) * 0.9; if (side === 'c') return o > -0.6 && o < 1 && f > 0.3 ? 6 : o < 0 && f > 0.86 ? 5 : -1; if (o > 1.6) return -1; if (o > 0) return 0; if (side === 'r' && u > -1.6 && u < 0.6) return w + (u % 2) < -1 ? 9 : w > 1.2 ? 7 : 8;
       if (M.abs(w - 0.3 - M.sin(u) * 0.5) < 0.4 && u > -3 && u < (side === 'p' ? 6 : 3)) return side === 'p' ? 3 : 0; if (a > e - 1.5 && M.abs(w) < 0.7) return side === 'p' ? 3 : 0;
       if (side === 'd') return w > 1 ? 1 : f < 0.2 ? 1 : 3; return side === 'p' ? (w > 1.5 ? 4 : f < 0.07 ? 3 : 6) : w > 1.4 ? 3 : f < 0.12 ? 2 : w < -1.2 ? 5 : 4;
     };
@@ -104,7 +106,7 @@
   var Q = null;
 
   // ================================================================ the clock
-  function fresh() { return { wall: [null, null, null, null, null, null, null, null, null], fresh: -1, line: null, two: { p: [], r: [] }, falling: 0, dust: 0, crack: 0, stock: 7, lamp: 1, heap: [92, 268], threads: 1 }; }
+  function fresh() { return { wall: [null, null, null, null, null, null, null, null, null], fresh: -1, line: null, two: { p: [], r: [] }, falling: 0, dust: 0, crack: 0, stock: 7, lamp: 1, heap: [78, 282], threads: 1, hush: false, ruin: 0, glim: -1 }; }
   function make(o) { return (A = { o: o, t: -1, fly: [], drop: [], chips: [], key: '', glow: [0, 0, 0, 0, 0, 0, 0, 0, 0], line: 0, snap: 0, S: null }); }
   function flying(i) { return A.fly.some(function (q) { return q.i === i; }); }
   function step(o, t) {
@@ -115,7 +117,7 @@
     if (A.snap > 0 && (A.snap -= dt) <= 0) { A.snap = 0; o.falling = 0; }
     for (i = A.drop.length; i--;) { q = A.drop[i]; if ((q.t += dt) < 0) continue; if (!q.lie) { q.vy += 520 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.a += q.va * dt; if (q.y > -4) { q.y = -4; if (!q.n) H.sfx('land', 1.2 + 0.4 * h(i, 5, 5), 0.5); q.n = (q.n || 0) + 1; q.vy *= -0.32; q.vx *= 0.5; q.va *= 0.3; if (q.n > 2) { q.lie = 1; q.la = (h(i, 7, 5) - 0.5) * 50; q.z = 4 + 34 * h(i + (q.x | 0), 8, 5); } } } } if (A.drop.length > 14) A.drop.splice(0, 1);
     for (i = A.chips.length; i--;) { q = A.chips[i]; q.t += dt; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > 0 || q.t > 2) A.chips.splice(i, 1); }
-    o.dust = M.max(0, o.dust - dt * 0.5); w = o.wall.join() + A.fly.length; if (w !== A.key) { A.key = w; i = ROOM.lines(o.wall.map(function (c, n) { return c && flying(n) ? 'x' : c; })); o.two = i.two; if (i.line && !o.line) o.line = i.line; } A.line = o.line ? M.min(1, A.line + dt * 3) : 0;
+    o.dust = M.max(0, o.dust - dt * 0.5); w = o.wall.join() + A.fly.length; if (w !== A.key) { A.key = w; i = ROOM.lines(o.wall.map(function (c, n) { return c && flying(n) ? 'x' : c; })); o.two = i.two; A.found = i.line && !o.line ? i.line : null; } if (A.found && !o.hush) { if (!o.line) o.line = A.found; A.found = null; } A.line = o.line ? M.min(1, A.line + dt * 3) : 0;
   }
 
   // ================================================================ the picture
@@ -126,13 +128,13 @@
   function thread(p, c, x0, y0, x1, y1, sag, w, wob) { var i, n = 14, x, y, u, px = x0, py = y0; for (i = 1; i <= n; i++) { u = i / n; x = x0 + (x1 - x0) * u + wob * M.sin(p.t * 21 + u * 7) * u * (1 - u) * 4; y = y0 + (y1 - y0) * u + sag * 4 * u * (1 - u) + wob * M.sin(p.t * 27 + u * 5) * u * (1 - u) * 4; stroke(p, INK, px, py, x, y, w + 2); px = x; py = y; } px = x0; py = y0; for (i = 1; i <= n; i++) { u = i / n; x = x0 + (x1 - x0) * u + wob * M.sin(p.t * 21 + u * 7) * u * (1 - u) * 4; y = y0 + (y1 - y0) * u + sag * 4 * u * (1 - u) + wob * M.sin(p.t * 27 + u * 5) * u * (1 - u) * 4; stroke(p, c, px, py, x, y, w); px = x; py = y; } }
   function danger(p, o) {                                                // an empty niche that would make three
     var g = p.g, Z = p.Z, red = ramp(p.hue); ['p', 'r'].forEach(function (s) { o.two[s].forEach(function (l) {
-      var e = l.filter(function (i) { return !o.wall[i]; })[0], x, y, i, k, u, w, b = 0.5 + 0.5 * M.sin(p.t * 5); if (e === undefined) return; x = p.X(ROOM.NX(e)); y = p.Y(ROOM.NY(e));
+      var e = l.filter(function (i) { return !o.wall[i]; })[0], x, y, i, k, u, w, b = 0.5 + 0.5 * M.sin(p.t * 5), dim = A.S && A.S.busy; if (e === undefined) return; x = p.X(ROOM.NX(e)); y = p.Y(ROOM.NY(e));
       if (s === 'p') {                                                 // chalk: the outline of the bone that is still missing, and its ledge is lit
         drawBone(g, p.q.bc[near(p)][p.v].get(p.hue), x, y, LEAN.p + 1.5 * M.sin(p.t * 4), Z * (0.97 + 0.05 * b)); w = p.Y(-SILL[ROOM.ROW(e)]); for (i = 0; i < 14; i++) fill(g, p.m[i % 3 ? 6 : 5], x + (h(i, p.v, 41) - 0.5) * 36 * Z, w - 1 - (i % 4 ? 0 : 2), 3 + 8 * h(i, 3, 41), 1); k = NW * Z; for (i = 0; i < 7; i++) { u = h(i, p.v, 42) * NH * Z; fill(g, p.m[5], x - k + 1, w - u, 1, 3 + 5 * b); fill(g, p.m[5], x + k - 2, w - u, 1, 3 + 5 * b); }
       } else if (o.threads) {                                          // his threads reach in, and tug; the ledge crumbles
         if (!o.two.p.some(function (q) { return q.indexOf(e) >= 0; })) put(p, p.q.r, ROOM.NX(e) - NW, -SILL[ROOM.ROW(e)] - NH);
-        for (i = 0; i < l.length; i++) { k = l[i]; if (k === e) continue; thread(p, red[9], p.X(ROOM.NX(k)), p.Y(ROOM.NY(k)), x + (ROOM.NX(k) > ROOM.NX(e) ? 5 : ROOM.NX(k) < ROOM.NX(e) ? -5 : 0) * Z, y + 5 * Z, 5 * Z * (1 - b), M.max(1, 1.4 * Z), Z); }
-        stroke(p, red[9], x - 5 * Z, y + 5 * Z, x + 5 * Z, y + 5 * Z, 2 * Z); stroke(p, red[8], x + 4 * Z, y + 5 * Z, x + (5 + 3 * M.sin(p.t * 3)) * Z, y + 14 * Z, M.max(1, Z)); stroke(p, red[8], x - 4 * Z, y + 5 * Z, x + (-6 + 3 * M.sin(p.t * 3.4 + 1)) * Z, y + 12 * Z, M.max(1, Z));
+        for (i = 0; i < l.length; i++) { k = l[i]; if (k === e) continue; thread(p, red[dim ? 7 : 9], p.X(ROOM.NX(k)), p.Y(ROOM.NY(k)), x + (ROOM.NX(k) > ROOM.NX(e) ? 7 : ROOM.NX(k) < ROOM.NX(e) ? -7 : 0) * Z, y + 3 * Z, (4 + 5 * (1 - b)) * Z, 1, Z * 0.6); }
+        for (i = -1; i < 2; i += 2) for (k = 0; k < 9; k++) stroke(p, red[dim ? 7 : 8], x + (i * 7 + M.sin(p.t * 3 + k * 0.7 + i) * k * 0.4) * Z, y + (3 + k * 1.5) * Z, x + (i * 7 + M.sin(p.t * 3 + (k + 1) * 0.7 + i) * (k + 1) * 0.4) * Z, y + (4.5 + k * 1.5) * Z, 1);      // loose ends
       }
       w = p.Y(-SILL[ROOM.ROW(e)]); for (i = 0; i < 6; i++) { u = K.md(h(i, e, 43) + p.t * 0.9, 1); fill(g, p.m[i & 1 ? 5 : 3], x + (h(i, e, 44) - 0.5) * 34 * Z, w + u * u * 34 * Z, 1 + (i % 3 === 0 ? Z : 0), 1 + (i & 1)); }
     }); });
@@ -151,17 +153,23 @@
     var x = p.X(290 + 3 * M.sin(p.t * 0.7)), y = p.Y(-88 + 2 * M.sin(p.t * 0.9)), Z = p.Z, i; stroke(p, INK, p.X(290), -4, x, y, 3 * Z); for (i = -4; i < y; i += 4) fill(p.g, p.m[2], p.X(290) + (x - p.X(290)) * i / M.max(1, y), i + (M.floor(p.t * 0) & 1), 1, 2);
     for (i = 0; i < 4; i++) drawBone(p.g, p.q.bd[near(p)][(p.v + i) % 3].get(p.hue), x + (i - 1.5) * 4 * Z, y + 16 * Z, 82 + i * 6 + 3 * M.sin(p.t * 0.7), Z * 0.8); stroke(p, INK, x - 8 * Z, y + 14 * Z, x + 8 * Z, y + 15 * Z, 4 * Z); stroke(p, p.m[3], x - 7 * Z, y + 13 * Z, x + 7 * Z, y + 14 * Z, Z);
   }
+  function ruin(p, k) {                                                  // what stood over the stumps is gone: black, and a torn edge that takes the last light
+    var x, y, a, b, n; for (x = 0; x < 180; x += 2) { a = p.cx + x / p.Z; b = M.abs((x - 90) / p.Z + RAW + 90 - X0); a = (x - 90) / p.Z + RAW + 90; n = 9 + 30 * big(a + 300, 7, 11) + 7 * h(a >> 2, 3, 71) + M.max(0, b - 62) * 0.8; y = p.Y(-(n + (WH - n) * (1 - k) + (k < 1 ? 26 * h(a >> 3, 5, 71) : 0))); fill(p.g, INK, x, 0, 2, y); fill(p.g, p.m[h(a >> 2, p.v, 72) > 0.3 ? 5 : 3], x, y, 2, 1 + 2 * h(a >> 2, 4, 72)); if (k < 1 && h(x, p.v, 73) > 0.6) fill(p.g, p.m[3], x, y - 12 * h(x, 6 + p.v, 73) * p.Z, 3 * p.Z, 2 * p.Z); }
+  }
+  // one niche of a wall without end (the loss), middle of its floor at x, y: kind 0 dark and empty, 1 lit, 2 his. w, hh its size on the screen
+  ROOM.cell = function (g, x, y, w, hh, kind) { if (!Q) return; var s = kind === 0 ? null : Q[kind === 1 ? 'p' : 'r'], v = M.floor(R.Engine.time * 6) % 3; g.imageSmoothingEnabled = false; if (s) g.drawImage(s[w > 24 ? 1 : 0][v].get(0), M.round(x - w / 2), M.round(y - hh), M.round(w), M.round(hh)); else g.drawImage(Q.wall[w > 24 ? 1 : 0][v].get(0), (WW / 2 - NW) * (w > 24 ? 2 : 1), (WH - S0 - PY - NH) * (w > 24 ? 2 : 1), 2 * NW * (w > 24 ? 2 : 1), NH * (w > 24 ? 2 : 1), M.round(x - w / 2), M.round(y - hh), M.round(w), M.round(hh)); };
+  ROOM.stone = function (g, x, y, w, hh, near) { if (!Q) return; var k = near ? 2 : 1; g.imageSmoothingEnabled = false; g.drawImage(Q.wall[near ? 1 : 0][M.floor(R.Engine.time * 6) % 3].get(0), (WW / 2 - PX / 2) * k, (WH - S0 - 2 * PY) * k, PX * k, PY * k, M.round(x), M.round(y), M.round(w), M.round(hh)); };      // one whole field of it, with its empty niche
   function back(p) {
     var g = p.g, o = p.o, i, q, s, k, n, w, x, y; Q = p.q; scale(p); n = near(p); step(o, p.t); fill(g, p.m[0], 0, 0, 180, p.fy + 2); put(p, p.q.wall, X0 - WW / 2, -WH);
     for (i = 0; i < 9; i++) {
-      s = o.wall[i]; if (s && flying(i)) s = null; if (!s) { if (o.lamp < 0.5) put(p, p.q.r, ROOM.NX(i) - NW, -SILL[ROOM.ROW(i)] - NH); continue; }
+      s = o.wall[i]; if (s && flying(i)) s = null; if (!s) { if (o.glim === i) put(p, p.q.p, ROOM.NX(i) - NW, -SILL[ROOM.ROW(i)] - NH); else if (o.lamp < 0.5) put(p, p.q.r, ROOM.NX(i) - NW, -SILL[ROOM.ROW(i)] - NH); continue; }
       k = A.glow[i] > 0.86 ? 'hot' : s === 'p' && o.lamp < 0.2 ? 'r' : s; put(p, p.q[k], ROOM.NX(i) - NW, -SILL[ROOM.ROW(i)] - NH);
     }
     danger(p, o); if (o.crack > 0.02) crack(p, o.crack);
     for (i = 0; i < 9; i++) { s = o.wall[i]; if (!s || flying(i)) continue; x = p.X(ROOM.NX(i)); y = p.Y(ROOM.NY(i)); if (s === 'p') drawInk(g, x + 4 * p.Z, y + 2 * p.Z, LEAN.p, p); w = A.glow[i] > 0.6 ? M.sin(p.t * 70) * (A.glow[i] - 0.6) * 14 : 0; drawBone(g, p.q['b' + s][n][p.v].get(p.hue), x, y, LEAN[s] + w, p.Z); }
     if (o.line && A.line > 0) { streak(p, o); for (i = 0; i < 3; i++) { k = o.line[i]; if (o.wall[k]) drawBone(g, p.q['b' + o.wall[k]][n][p.v].get(p.hue), p.X(ROOM.NX(k)), p.Y(ROOM.NY(k)), LEAN[o.wall[k]], p.Z); } }
     if (R.Soot) for (i = 0; i < 3; i++) { w = M.round(9 * p.Z); R.Soot.sign(g, KS[i], p.X(ROOM.NX(i)) - w / 2, p.Y(-10.5) + 2, w, p.m[4]); w = M.round(14 * p.Z); R.Soot.sign(g, KS[i], p.X(ROOM.NX(i)) - w / 2, p.Y(-S0 - 3 * PY - 17), w, p.m[5]); }
-    tackle(p); if (o.heap) o.heap.forEach(function (X, j) { if (X !== null) put(p, p.q.heap[j], X - 32, -26); });
+    if (o.ruin > 0) ruin(p, o.ruin); tackle(p); if (o.heap) o.heap.forEach(function (X, j) { if (X !== null) put(p, p.q.heap[j], X - 32, -26); });
     for (i = 0; i < A.drop.length; i++) { q = A.drop[i]; if (!q.lie) drawBone(g, p.q['b' + q.side][n][p.v].get(p.hue), p.X(q.x), p.Y(q.y), q.a, p.Z); }
     for (i = 0; i < A.fly.length; i++) { q = A.fly[i]; s = q.t / q.d; for (k = 2; k >= 0; k--) { w = M.max(0, s - k * 0.09); drawBone(g, p.q[k ? 'bd' : 'b' + q.side][n][p.v].get(p.hue), p.X(q.x + (ROOM.NX(q.i) - q.x) * w), p.Y(q.y + (ROOM.NY(q.i) - q.y) * w - 26 * w * (1 - w)), LEAN[q.side] + 540 * (1 - w) * (q.side === 'p' ? 1 : -1), p.Z * (k ? 0.8 : 1)); } }
     for (i = 0; i < A.chips.length; i++) { q = A.chips[i]; fill(g, p.m[q.c], p.X(q.x), p.Y(q.y), q.w * p.Z, 2 * p.Z); }
@@ -185,7 +193,7 @@
 
   // ================================================================ the room
   F.room('bones', { name: 'THE OSSUARY', arena: arena, who: R.Rig7.BODY.mason ? 'mason' : 'r1', options: fresh, mid: X0, span: [160, 200], near: 56, far: 62, walk: 'walk', walkSpeed: 30, ink: R.Grit.INKS.yard ? 'yard' : 'ash', music: 'nave',
-    text: { look: 'HE FEELS BEHIND HIM. THE BASKET IS EMPTY.', says: '"ONE NICHE IS STILL OPEN."', break: { act: 'PULL OUT THE LOWEST BONE.', after: ['HE HELD THE WALL AS LONG AS HE COULD.', 'THEN THERE WAS NO WALL.'] }, letup: { act: 'GIVE HIM ONE OF YOURS.', after: ['HE STOOD ON YOUR SHOULDERS FOR THE LAST.', 'THE WALL IS FULL. IT HOLDS.'] }, betray: { act: 'CLEAR HIM A NICHE TO REST IN.', after: ['HE LAY DOWN IN IT. HE THANKED YOU.', 'THREE BONES MAKE A GOOD LOCK.'] } } });
+    text: { look: 'HE FEELS BEHIND HIM. THE BASKET IS EMPTY.', says: '"ONE NICHE IS STILL OPEN."', break: { act: 'PULL OUT THE LOWEST BONE.', after: ['HE HELD THE WALL AS LONG AS HE COULD.', 'THEN THERE WAS NO WALL.'] }, letup: { act: 'GIVE HIM ONE OF YOURS.', after: ['HE STOOD ON YOUR SHOULDERS FOR THE LAST.', 'THE WALL IS FULL. IT HOLDS.'] }, betray: { act: 'CLEAR HIM A NICHE TO REST IN.', after: ['HE CREPT INTO IT. HE THANKED YOU.', 'THREE BONES MAKE A GOOD LOCK.'] } } });
   // the upper row: the nine niches, small. Yours white and leaning right, his red and leaning left, the one that ends it a ring of light or of thread
   if (R.NightRooms) R.NightRooms.add('bones', { top: function (g, FT, y, sc, U) {
     var i, x, z, q, w = FT.wall || [], t = R.Soot; R.NightRooms.row(g, FT, y, sc, U); q = ROOM.lines(w);

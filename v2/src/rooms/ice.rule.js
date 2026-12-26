@@ -22,6 +22,6 @@
     cards: function () { return [[['THE ICEHOUSE', 'EVERY BLOW THAT LANDS SLIDES YOU BOTH ONE STEP. STRIKE, GUARD AND FEINT EACH SLIDE THEIR OWN WAY.', 'WHOEVER IS HIT OVER THE EDGE GOES INTO THE WATER.', 'BLOWS ARE NOT USED UP IN HERE.']]]; },
     fact: function (F, k) { return goes(F, k) >= RIM ? ['HE GOES IN', true] : [goes(F, k) === RIM - 1 ? 'TO THE RIM' : 'INWARD', false]; },
     foot: function (F) { var q = KS.filter(function (k) { return goes(F, k) >= RIM; }); return q.length ? 'OVER THE EDGE: ' + q.map(function (k) { return WORD[k]; }).join(' OR ') : 'NO BLOW GOES OVER FROM HERE'; },
-    told: function (r, F, head) { return head + '. ' + (F.over && F.over.by === 'water' ? (r.won === 'p' ? 'HE GOES IN' : 'YOU GO IN') : lost(r) + '. YOU BOTH SLIDE'); }
+    told: function (r, F, head) { return head + '. ' + (F.over && F.over.by === 'water' ? (r.won === 'p' ? 'HE GOES IN' : 'YOU GO IN') : lost(r)); }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

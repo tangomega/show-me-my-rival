@@ -23,7 +23,7 @@
   var OUTS = { S: [1, 0], G: [0, -1], F: [-1, 1] }, TW = 340, TH = 170, BW = 360, SW = 256;
 
   // an ink like ash, but whoever stands before black water has a thin edge of bone on what looks up
-  G.INKS.rime = function (c, l, f, s, e, w, him) { if (e && (w === 'night' || w === 'stone' || !him && w === 'wood') && f > 34) { var m = G.stain.hue && G.stain.ramp(); return m ? m[4] : f > 120 ? P7.bone[4] : P7.bone[3]; } return G.INKS.ash(c, l, f, s, e, w, him); };
+  G.INKS.rime = function (c, l, f, s, e, w, him) { if (e && (w === 'night' || w === 'stone' || !him && w === 'wood') && f > (him ? 12 : 34)) { var m = G.stain.hue && G.stain.ramp(); return m ? m[4] : f > (him ? 60 : 120) ? P7.bone[him ? 5 : 4] : P7.bone[3]; } return G.INKS.ash(c, l, f, s, e, w, him); };
   G.TEAR.rime = [44, 26]; G.PLAIN.rime = 1;
 
   // ================================================================ the shape of the floe: its far and its near rim, in units from its middle
@@ -33,12 +33,14 @@
   var CUT = [[1, 0.35, 100], [0.05, 1, 42], [-1, 0.4, 97], [0.05, -1, 40]], X0 = -120, X1 = 128;
   function line(q, u) { var i = 0; while (i + 4 < q.length && q[i + 2] < u) i += 2; return q[i + 1] + (q[i + 3] - q[i + 1]) * (u - q[i]) / (q[i + 2] - q[i]); }
   var TT = [], LL = []; (function () { for (var u = X0; u <= X1; u++) { TT.push(line(TOP, u) + (h(u >> 3, 1, 201) - 0.5) * 1.6); LL.push(line(LOW, u) + (h(u >> 3, 2, 201) - 0.5) * 1.6); } })();
-  var SPAN = [0, 0];
+  var SPAN = [0, 0], CB = 0.42;
+  function big(x, s) { var i = M.floor(x), f = x - i; return h(i, s, 230) * (1 - f) + h(i + 1, s, 230) * f; }
   // the floe's column at u -> SPAN, false if there is none. n corners are gone; piece >= 0: only that corner
   function span(u, n, piece) {
     if (u < X0 || u > X1) return false; var i = M.min(TT.length - 1, M.round(u - X0)), t = TT[i], b = LL[i], j, c, e, r = (h(M.round(u) >> 2, 7, 202) - 0.5) * 4;
     for (j = 0; j < (piece >= 0 ? piece + 1 : n); j++) { c = CUT[j]; e = (c[2] + r * M.abs(c[1]) - c[0] * u) / c[1]; if (j === piece) { if (c[1] > 0) t = M.max(t, e); else b = M.min(b, e); } else if (c[1] > 0) b = M.min(b, e); else t = M.max(t, e); }
-    if (b - t < (piece >= 0 ? 5 : 1)) return false; SPAN[0] = t; SPAN[1] = b; return true;
+    if (A && piece < 0) for (j = 0; j < A.cut.length; j++) { c = A.cut[j]; b = M.min(b, (c[1] - c[0] * u + (big(u / 7 + 40, c[1] | 0) - 0.5) * 12 + (h(M.round(u) >> 1, 3, 230) - 0.5) * 3) / CB); }      // sawn or broken off by a last blow: a slanting line, its thick side towards us
+    if (b - t < (piece >= 0 ? 5 : A && A.cut.length ? 7 : 1)) return false; SPAN[0] = t; SPAN[1] = b; return true;
   }
   function X(a) { return C0 + STEP * (a[0] + a[1] / 2); } function Y(a) { return DEEP * a[1] + SLOPE * STEP * (a[0] + a[1] / 2); }
   function sh() { return SLOPE + (A ? A.tilt : 0) * 0.17; }
@@ -47,26 +49,27 @@
   function vOf(o) { return DEEP * o.at[1]; }
   function rimAt(o, d) { var v = vOf(o), u, n = M.floor(o.broken || 0); for (u = d > 0 ? X1 : X0; u * d > 0; u -= d) if (span(u, n, -1) && SPAN[0] - 1 <= v && SPAN[1] + 1 >= v) return C0 + u; return C0; }
   var I = R.IceRoom = {
-    STEP: STEP, X: X, Y: Y, OUT: function (k) { var w = OUTS[k]; return [STEP * (w[0] + w[1] / 2), Y(w)]; },
+    cuts: true, STEP: STEP, X: X, Y: Y, OUT: function (k) { var w = OUTS[k]; return [STEP * (w[0] + w[1] / 2), Y(w)]; },
     slide: function (S) { if (S.o.next) S.o.at = S.o.next.slice(); S.go(X(S.o.at)); }, rim: rimAt,
     over: function (o) { var a = o.next; return !!a && M.max(M.abs(a[0]), M.abs(a[1]), M.abs(a[0] + a[1])) >= 3; },
     back: function (o, x) { var u = (x === undefined ? A.u : x - C0); return span(u, o.broken | 0, -1) ? row(o, u, SPAN[0]) : 0; }, front: function (o, x) { var u = (x === undefined ? A.u : x - C0); return span(u, o.broken | 0, -1) ? row(o, u, SPAN[1]) : 0; },
-    drops: drops, chip: function (x, y, d) { if (ST && ST.st) ST.st.fx.burst('shard', x, y, 7, { dir: d > 0 ? -0.6 : M.PI + 0.6, spread: 1, speed: 1.3, colors: [23, 22, 21] }); }, state: function () { return A; }
+    drops: drops, chip: function (x, y, d) { if (ST && ST.st) ST.st.fx.burst('shard', x, y, 7, { dir: d > 0 ? -0.6 : M.PI + 0.6, spread: 1, speed: 1.3, colors: [23, 22, 0, 19] }); }, state: function () { return A; }
   };
 
   // ================================================================ what moves by itself
-  function fresh() { A = { t: -1, u: 0, v: 0, tilt: 0, bob: 0, turn: 0, crk: [], n: 0, brk: [], S: 0, G: 0, F: 0, drop: [], skate: [], si: 0, sp: 0, was: 0, lap: 1 }; }
+  function fresh() { A = { t: -1, u: 0, v: 0, tilt: 0, bob: 0, turn: 0, crk: [], n: 0, brk: [], S: 0, G: 0, F: 0, drop: [], skate: [], si: 0, sp: 0, was: 0, lap: 1, cut: [] }; }
   fresh();
   function drops(x, y, n, d) { while (n-- > 0 && A.drop.length < 60) A.drop.push({ x: x + (M.random() - 0.5) * 14, y: y, vx: (M.random() - 0.5) * 120 + (d || 0) * 70, vy: -60 - 170 * M.random(), w: M.random() < 0.35 ? 3 : 2, f: y + 6 }); }
   // a crack: from the landing to the rim, in two or three arms that turn sharply
   function crack(o, x) {
     var u = K0.cl(x - C0, X0 + 20, X1 - 20), v = A.v - SLOPE * (u - A.u), n = A.crk.length, arms = [], i, j, a, l, q, p, a0 = h(n, 3, 203) * 6.28; if (span(u, 0, -1)) v = K0.cl(v, SPAN[0] + 3, SPAN[1] - 3);
-    for (i = 0; i < 3; i++) { p = [u, v]; a = a0 + i * 2.1 + h(n, i, 204); q = [u, v]; for (j = 0; j < 9; j++) { l = 9 + 13 * h(n * 9 + j, i, 205); a += (h(n * 9 + j, i, 206) - 0.5) * 1.7; q = [q[0] + M.cos(a) * l * 1.5, q[1] + M.sin(a) * l * 0.62]; p.push(q[0], q[1]); if (!span(q[0], 0, -1) || q[1] < SPAN[0] || q[1] > SPAN[1] || i === 2 && j > 2) break; } arms.push(p); }
-    A.crk.push({ a: arms, t: 0 }); if (A.crk.length > 12) A.crk.shift();
+    for (i = 0; i < 2; i++) { p = [u, v]; a = a0 + i * 2.8 + h(n, i, 204); q = [u, v]; for (j = 0; j < 9; j++) { l = 9 + 13 * h(n * 9 + j, i, 205); a += (h(n * 9 + j, i, 206) - 0.5) * 1.7; q = [q[0] + M.cos(a) * l * 1.5, q[1] + M.sin(a) * l * 0.62]; p.push(q[0], q[1]); if (!span(q[0], 0, -1) || q[1] < SPAN[0] || q[1] > SPAN[1] || i === 1 && j > 4) break; } arms.push(p); }
+    A.crk.push({ a: arms, t: 0 }); if (A.crk.length > 4) A.crk.shift();
   }
   function step(o, t) {
     var dt = t - A.t, k, i, q, g, D = 0; if (dt === 0) return; if (dt < 0 || dt > 0.3) dt = A.t < 0 ? 0 : 0.016; A.t = t; k = 1 - M.exp(-dt * 8);
     A.u += (X(o.at) - C0 - A.u) * k; A.v += (vOf(o) - A.v) * k; g = K0.cl((X(o.at) - C0) / 48, -1, 1) + (o.tip || 0); A.tilt += (g - A.tilt) * (1 - M.exp(-dt * 4)); o.tilt = K0.cl(A.tilt, -1, 1); if (o.tip) o.tip *= M.exp(-dt * 2.6);
+    q = ST && ST.ic && ST.ic.o === o ? ST.ic.open.filter(function (n) { return !n.r; }) : []; if (q.length < A.cut.length) A.cut.length = 0; while (A.cut.length < q.length) { i = q[A.cut.length]; A.cut.push([i.e, i.e * (i.x - C0) + CB * A.v]); }
     A.bob = M.sin(t * 1.3) * 1.2 * (1 - (o.calm || 0) * 0.7); A.turn += dt * (5 + 260 * (o.spin || 0)); if (o.spin) { o.spin *= M.exp(-dt * 2.2); if (o.spin < 0.01) o.spin = 0; }
     ['S', 'G', 'F'].forEach(function (n) { var w = o.edge && o.edge.indexOf(n) >= 0 ? 1 - (o.calm || 0) * 0.8 : 0; A[n] += (w - A[n]) * (1 - M.exp(-dt * 3)); D = M.max(D, A[n]); });
     while (A.n < o.cracks.length) crack(o, o.cracks[A.n++]); if (o.cracks.length < A.n) { A.n = o.cracks.length; A.crk.length = 0; }
@@ -87,12 +90,12 @@
         var u = x - 170, w = y - 85, s = K.st(x * 0.7 + y * 0.9 + v * 31, y * 2 - x * 0.35 + v * 13), f = K.fl(x + v * 17, y), i, d, r, c;
         for (i = 0; i < 5; i++) { r = 30 + 17 * i; d = M.sqrt(M.pow(u - 70 + i * 36, 2) + M.pow((w + 34 - i * 15) * 2.4, 2)); if (M.abs(d - r) < 0.8 && f > 0.35 && M.atan2(w + 34 - i * 15, u - 70 + i * 36) * (i & 1 ? 1 : -1) > -0.6) return 4; }
         // two old breaks that froze together again: a straight seam, and one side of it is duller than the other
-        c = u * 0.8 + w * 2.1 + 22; d = u * 1.1 - w * 1.5 - 46; if (M.abs(c) < 1 && s > 0.3 || M.abs(d) < 1.1 && c > 0 && s > 0.3) return 3; r = c < 0 && d < 0 ? 5 : d > 0 && c > 0 ? 5 : 6; return s < (r === 5 ? 0.16 : 0.05) ? 4 : s > 0.86 && r === 5 ? 6 : r;
+        c = u * 0.8 + w * 2.1 + 22; d = u * 1.1 - w * 1.5 - 46; if (M.abs(c) < 1 && s > 0.3 || M.abs(d) < 1.1 && c > 0 && s > 0.3) return 3; r = c < 0 && d < 0 ? 5 : d > 0 && c > 0 ? 5 : 6; if (w < -4 + u * 0.05) return s < 0.2 ? 3 : s > 0.62 ? 5 : 4; if (w < 0 && f > 0.4) return 4; if (M.abs(w - 30 + u * 0.22) < 1 && s > 0.35) return 3; return s < (r === 5 ? 0.16 : 0.05) ? 4 : s > 0.86 && r === 5 ? 6 : r;
       }),
       // the broken side of it: upright facets, darker the deeper
       side: K.sheets(128, 48, function (x, y, v) { var k = x + y * 0.35, c = M.floor(k / 12.8) % 10, i = k - M.floor(k / 12.8) * 12.8, s = K.st(y * 2 + v * 11, x * 2 + v * 23), n = h(c, 1, 207), l = 4 - M.floor(n * 3); if (y < 1.5 || i < 1.1) return 0; if (y > 30 + 10 * h(c, 2, 207)) return s > 0.7 ? 1 : 0; return s < 0.12 ? l - 2 : s > 0.88 ? l + 1 : y > 16 + 8 * h(c, 3, 207) ? M.max(1, l - 1) : l; }),
       // black water: long torn strokes, few
-      sea: K.sheets(SW, 220, function (x, y, v) { var q = 1 + y / 90, a = K.st(x * 0.5 / q + v * 5, y * 3 / q + v * 3), b = K.big(K.md(x + 128, SW) * 0.45, y * 2, 17), e = M.min(1, M.min(x, SW - 1 - x) / 14); if (b * e < 0.6) return 0; return a > 0.72 ? (y < 20 || y > 60 && a > 0.86 ? 3 : 2) : a > 0.45 ? 1 : 0; }),
+      sea: K.sheets(SW, 220, function (x, y, v) { if (y < 86) { var z = 1 - M.abs(y - 44) / 46, n = K.st((x >> 1) + v * 5, y * 3 + v * 3), l = 0.55 * n + 0.45 * K.big(M.abs(x - 128) * 0.6 + 50, y * 2.4, 13); if (z > 0 && l < 0.2 + z * 0.62) return l < z * 0.45 ? 4 : l < z * 0.68 ? 3 : 2; } var q = 1 + y / 90, a = K.st(x * 0.5 / q + v * 5, y * 3 / q + v * 3), b = K.big(K.md(x + 128, SW) * 0.45, y * 2, 17), e = M.min(1, M.min(x, SW - 1 - x) / 14); if (b * e < 0.6) return 0; return a > 0.72 ? (y < 20 || y > 60 && a > 0.86 ? 3 : 2) : a > 0.45 ? 1 : 0; }),
       // the far wall: sawn blocks in stacks, no two as high, some slipped
       wall: K.sheets(BW, 120, function (x, y, v) {
         var c = M.floor(x / 45), hh = 40 + M.floor(3.9 * h(c, 1, 208)) * 20, Y = 119 - y, r = M.floor(Y / 20), dx = x - c * 45 - (h(c, r, 209) - 0.5) * 12, yy = Y - r * 20 + dx * 0.05 * (h(c, r, 212) - 0.5) * 3, s = K.st(x * 1.3 + v * 19, y * 2 + v * 7), k = h(c, r, 210); if (Y > hh || dx < 3 || dx > 40 || k < 0.1) return 0;
@@ -109,11 +112,13 @@
     tongs(p, hz); for (i = 0; i < 3; i++) g.drawImage(q.sea[v].get(p.hue), M.round(-K0.md(p.cx * 0.55 + A.turn * 1.6 + M.sin(p.t * 0.7) * 5, SW)) + i * SW - 0, hz); fill(g, m[3], 0, hz, 180, 1); for (i = 0; i < 9; i++) fill(g, m[0], h(i, v, 211) * 180, hz, 8 + 14 * h(i, v, 212), 1);
     floats(p, hz);
   }
-  // the iron that lifted the blocks once: two great tongs on chains, open
+  // the iron that lifted the blocks once: two great pairs of tongs on chains, each still holding one
   function tongs(p, hz) {
-    var i, j, x, y, a, l, g = p.g, m = p.m; for (i = 0; i < 2; i++) {
+    var i, j, x, y, a, l, s, c, w, g = p.g, m = p.m; for (i = 0; i < 2; i++) {
       x = K0.md(60 + i * 170 - p.cx * 0.42 - A.turn * 1.2, 300) - 60; a = M.sin(p.t * 0.8 + i * 2) * 0.05 + A.tilt * 0.06; l = M.max(20, hz - 44 - i * 16); for (j = 0; j < l; j += 5) { y = j; fill(g, m[2], x + a * j - (j % 10 ? 0 : 1), y, j % 10 ? 1 : 3, 4); }
-      x += a * l; y = l; for (j = 0; j < 30; j++) { var s = M.sin(j / 30 * 2.7) * 15 - (j > 25 ? (j - 25) * 1.4 : 0), c = j < 8 ? 4 - j : -1; fill(g, m[j % 7 < 2 ? 4 : 3], x - s - 1, y + j, 3, 1); fill(g, m[j % 7 < 2 ? 2 : 3], x + s - 1, y + j, 3, 1); if (c > 0) fill(g, m[3], x - 3, y - c, 6, 1); }
+      // two bent arms crossed at a bolt, the points turned in, and a sawn block between them
+      x += a * l; y = l; w = 13; for (j = 0; j < 17; j++) { fill(g, m[j < 2 ? 3 : 1], x - w + j * 0.1 - 1, y + 17 + j, w * 2 + 2, 1); if (j > 1 && j < 16) { fill(g, m[2], x - w, y + 17 + j, 2, 1); fill(g, m[3], x - w + 5 + j * 0.8, y + 17 + j, 3, 1); } }
+      for (j = -7; j < 23; j++) { s = j < 5 ? (5 - j) * 0.9 : M.sin(M.min(1, (j - 5) / 15) * M.PI * 0.62) * 17; if (j > 18) s -= (j - 18) * 2.2; c = m[(j & 7) < 2 ? 3 : 4]; fill(g, c, x - s - 1, y + j, 3, 1); fill(g, c, x + s - 1, y + j, 3, 1); } fill(g, m[5], x - 1, y + 4, 3, 3); fill(g, m[3], x - 7, y - 8, 15, 2);
     }
   }
   // splinters of other floes, sharp, a long way off
@@ -138,28 +143,36 @@
     flush(p);
   }
   function stroke(p, a, b, c, d, l, tone, w) { var x0 = p.X(C0 + a + (p.o.dx || 0)), x1 = p.X(C0 + c + (p.o.dx || 0)), y0 = p.fy + row(p.o, a, b) * p.Z, y1 = p.fy + row(p.o, c, d) * p.Z, n = M.max(1, M.ceil(M.max(M.abs(x1 - x0), M.abs(y1 - y0)))), i; if (x0 < -4 && x1 < -4 || x0 > 184 && x1 > 184) return; for (i = 0; i <= n; i++) put(l, tone, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, 1); }
+  function feet(u, v) { return M.abs(v - A.v + SLOPE * (u - A.u)) < 11 && M.abs(u - A.u) < 62; }      // where they stand the ice stays clean
   function marks(p) {
     var i, j, k, q, a, n, w, bn = p.o.broken | 0; function on(u, v) { return span(u, bn, -1) && v > SPAN[0] && v < SPAN[1]; }
-    for (i = 0; i < A.skate.length; i++) { q = A.skate[i]; w = A.t - q[5]; if (w > 9 || !on(q[0], q[1]) || !on(q[2], q[3])) continue; if (w > 5 && (i & 1)) continue; stroke(p, q[0], q[1] + 1, q[2], q[3] + 1, 0, w < 1.2 ? 1 : 3, 1); }
-    for (i = 0; i < A.crk.length; i++) { q = A.crk[i]; for (j = 0; j < q.a.length; j++) { a = q.a[j]; n = M.min(a.length / 2 - 1, q.t * 30); for (k = 0; k < n; k++) { if (!on(a[k * 2], a[k * 2 + 1]) || !on(a[k * 2 + 2], a[k * 2 + 3])) break; if (k + 1 > n) break; stroke(p, a[k * 2], a[k * 2 + 1], a[k * 2 + 2], a[k * 2 + 3], 1, 0, k < 2 ? 3 : 2); if (k < 3) stroke(p, a[k * 2], a[k * 2 + 1] + 1.4, a[k * 2 + 2], a[k * 2 + 3] + 1.4, 2, 3, 1); } } }
-    flush(p);
+    for (i = 0; i < A.skate.length; i++) { q = A.skate[i]; w = A.t - q[5]; if (w > 2.6 || !on(q[0], q[1]) || !on(q[2], q[3])) continue; if (w > 1.6 && (i & 1)) continue; stroke(p, q[0], q[1] + 1, q[2], q[3] + 1, 0, w < 0.7 ? 1 : w < 1.5 ? 3 : 4, 1); }
+    for (i = 0; i < A.crk.length; i++) { q = A.crk[i]; for (j = 0; j < q.a.length; j++) { a = q.a[j]; n = M.min(a.length / 2 - 1, q.t * 30); for (k = 0; k < n; k++) { if (!on(a[k * 2], a[k * 2 + 1]) || !on(a[k * 2 + 2], a[k * 2 + 3])) break; if (k + 1 > n) break; if (q.t > 0.9 && (feet(a[k * 2], a[k * 2 + 1]) || feet(a[k * 2 + 2], a[k * 2 + 3]) || feet((a[k * 2] + a[k * 2 + 2]) / 2, (a[k * 2 + 1] + a[k * 2 + 3]) / 2))) { stroke(p, a[k * 2], a[k * 2 + 1], a[k * 2 + 2], a[k * 2 + 3], 0, 4, 1); continue; } stroke(p, a[k * 2], a[k * 2 + 1], a[k * 2 + 2], a[k * 2 + 3], 1, 0, k < 4 ? 3 : 2); if (k < 4) stroke(p, a[k * 2], a[k * 2 + 1] + 1.4, a[k * 2 + 2], a[k * 2 + 3] + 1.4, 2, 3, 1); } } }
+    flush(p); signs(p);
+  }
+  // the kind that throws somebody over from here is cut into the ice at the rim it goes over: big, black, with a white shake
+  function signs(p) {
+    if (p.o.over || !p.o.edge || !R.Soot || !R.Soot.sign) return; ['S', 'G', 'F'].forEach(function (k) {
+      if (A[k] < 0.35 || p.o.edge.indexOf(k) < 0) return; var w = I.OUT(k), u = A.u, v = A.v, q = { S: [0.94, 0.05], G: [-0.35, -0.6], F: [-0.5, 0.62] }[k], i, z = M.round(17 * p.Z), x, y; for (i = 0; i < 60; i++) { if (!span(u + q[0] * 3, p.o.broken | 0, -1) || v + q[1] * 3 < SPAN[0] || v + q[1] * 3 > SPAN[1]) break; u += q[0] * 3; v += q[1] * 3; }
+      i = k === 'S' ? 20 : 13; u -= q[0] * i; if (k === 'G') { u = A.u; v = A.v + 9; } else v -= q[1] * 20; if (k === 'S') v -= 4; x = K0.cl(p.X(C0 + u) - z / 2, 5, 175 - z); y = p.fy + row(p.o, u, v) * p.Z - z / 2; if (M.floor(A.t * 3) % 4 === 3) return; R.Soot.sign(p.g, k, x + 1, y + 1, z, p.m[3]); R.Soot.sign(p.g, k, x, y, z, p.m[0]); w = 0; });
   }
   // the water rises where the next blow would throw somebody in. A torn wall of it: black, a white lip, strokes that run up
   function swell(p, k, x0, x1, base, high, lean, seed, body) {
     if (k < 0.04) return; var g = p.g, m = p.m, Z = p.Z, c, x, y, e, s, H1, n, j, t = p.t, a = M.max(0, p.X(x0)), b = M.min(180, p.X(x1)), w = p.X(x1) - p.X(x0);
     for (c = a; c < b; c++) {
-      x = (c - 90) / Z + RAW; e = (c - p.X(x0)) / w; e = M.min(1, M.min(e, 1 - e) * 4); s = (body ? 0.46 : 0.24) + (body ? 0.54 : 0.76) * M.max(tooth(x / 58 * lean + t * 0.22 + seed), 0.72 * tooth(x / 37 * lean + t * 0.35 + seed * 1.7)); s *= 0.8 + 0.2 * M.sin(t * 1.7 + seed); H1 = high * k * e * s * Z; if (H1 < 2) continue; y = p.fy + base(x + 90) * Z;
+      x = (c - 90) / Z + RAW; e = (c - p.X(x0)) / w; e = M.min(1, M.min(e, 1 - e) * 4); s = (body ? 0.4 : 0.24) + (body ? 0.6 : 0.76) * M.max(roll(x / 74 * lean + t * 0.55 + seed), 0.6 * roll(x / 43 * lean + t * 0.8 + seed * 1.7)); s *= 0.86 + 0.14 * M.sin(t * 2.1 + seed); H1 = high * k * e * s * Z; if (H1 < 2) continue; y = p.fy + base(x + 90) * Z;
       n = h(c >> 1, p.v, 219 + seed); j = 2 + H1 * 0.13 * (0.5 + n); put(0, body || 0, c, y - H1, 1, H1 + 2); if (body) { e = 2 + 9 * h(c >> 1, p.v, 227) * h(c >> 3, 4, 227); put(1, 1, c, y + 1, 1, e); if (n > 0.6) put(1, 4, c, y + e, 1, 1); } if (body && n < 0.35) put(2, n < 0.12 ? 0 : 1, c, y - H1 * (0.75 - n), 1, H1 * 0.4); put(3, 6, c, y - H1, 1, j); if (n > 0.3) put(4, 3, c, y - H1 + j, 1, 1 + 3 * n);
       e = h(c >> 2, p.v, 220); if (e > 0.4) put(4, e > 0.8 ? 4 : body ? 3 : 2, c, y - H1 * (0.72 - 0.4 * h(c >> 3, 2, 220)), 1, 1 + H1 * 0.2 * e); if (n > 0.9) put(5, 6, c - lean * 4, y - H1 - (3 + 20 * h(c, p.v, 221)) * k * Z, 2, 2 + (c & 1));
     }
     flush(p);
   }
+  function roll(q) { q -= M.floor(q); return q < 0.72 ? 0.5 - 0.5 * M.cos(q / 0.72 * M.PI) : 0.5 + 0.5 * M.cos((q - 0.72) / 0.28 * M.PI); }      // it swells slowly and falls over quickly
   function tooth(q) { q -= M.floor(q); return q < 0.8 ? M.pow(q / 0.8, 1.7) : 1 - (q - 0.8) / 0.2; }
   function floor(p) {
     var o = p.o, i, q, w, g = p.g, m = p.m, cx = X(o.at), fx = o.dx || 0; if (LP !== p) scale(p);
-    swell(p, A.G, cx - 130, cx + 100, function (x) { var u = K0.cl(x - C0, X0 + 14, X1 - 14); span(u, 0, -1); return row(o, u, SPAN[0]) + 5; }, 70, -1, 1, 2);
-    swell(p, A.S, C0 + 84, C0 + 230, function (x) { return row(o, 100, 6) + 10; }, 80, -1, 4, 2);
-    swell(p, 0.7 * M.max(A.G, A.F) * (o.at[0] + o.at[1] / 2 < -0.9 ? 1 : 0), C0 - 230, C0 - 84, function (x) { return row(o, -100, 6) + 10; }, 74, 1, 7, 2);
+    swell(p, A.G, cx - 130, cx + 100, function (x) { var u = K0.cl(x - C0, X0 + 14, X1 - 14); span(u, 0, -1); return row(o, u, SPAN[0]) + 5; }, 34, -1, 1, 2);
+    swell(p, A.S, C0 + 84, C0 + 230, function (x) { return row(o, 100, 6) + 10; }, 40, -1, 4, 2);
+    swell(p, 0.7 * M.max(A.G, A.F) * (o.at[0] + o.at[1] / 2 < -0.9 ? 1 : 0), C0 - 230, C0 - 84, function (x) { return row(o, -100, 6) + 10; }, 38, 1, 7, 2);
     for (i = 0; i < A.brk.length; i++) { q = A.brk[i]; w = M.min(1, q.t * 1.4); slab(p, i, i, CUT[i][0] * (11 * w + 16 * (1 - M.exp(-q.t * 0.35))), CUT[i][1] * (10 * w + 14 * (1 - M.exp(-q.t * 0.35))) * (CUT[i][1] > 0.9 ? 1.8 : 1) + M.sin(p.t * 1.4 + i) * 1.3, (i & 1 ? 1 : -1) * (0.1 + 0.4 * M.sin(M.min(1, q.t * 1.2) * M.PI))); }
     slab(p, o.broken | 0, -1, 0, 0, 0); marks(p); wash(p);
   }

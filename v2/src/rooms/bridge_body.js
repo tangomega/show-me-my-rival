@@ -7,9 +7,10 @@
 //   br_poke   short thrust with the knob, contact 2: it is 66 before him, 24 high     br_mow  the pole sweeps low over the deck, contact 2: 60 before him, 5 high     br_flail  over his head and down, contact 3: 58 before him, 6 high     br_butt  he turns and the rear end comes round, contact 2: 56 before him, 30 high
 //   br_block  the pole across him, both hands, braced (loop)     br_vault  the pole stands, he goes up along it, both feet out before him, contact 3: soles 30 before him, 30 high     br_mast  the pole planted upright, he squats behind it (loop)
 //   br_hang   hangs by one hand, the pole in the other (loop): the hand is 48 over his feet, so V.y = 48 + Y(V.x) with grip.r = true puts it on the deck rope     br_hang2  the same with both hands, no pole     br_across  the pole lies across the ropes, he hangs under it with both hands: 48 as well
+//   br_take   br_give with empty hands     br_worry  nearly no plank left: feet wide on the bare ropes, the pole held far away from you, he looks down (loop); yours: a toe that tries the wood (loop)
 //   br_split  no plank left: one foot on each side, far apart, he sways (loop)     br_drop  falls on his back, arms up, no pole (loop)     br_give  on one knee, holds the pole out to you with both hands (loop)
 // Yours ('player'), the same names: br_hang, br_hang2 (hand 38 over your feet), br_split, br_drop, br_give (a hand held out), br_teeter (arms out, one leg, loop)
-// R.BridgeRoom.pole(g, x, y, deg, len, bend, z)   the pole by itself: x y its middle on the screen, bend units its ends hang, z size
+// R.BridgeRoom.pole(g, x, y, deg, len, bend, z)   the pole by itself: x y its middle on the screen, bend units its ends hang, z size     .stick(g, x, y, a, l, m, bend, z)   the same from his hand
 (function (R) {
   'use strict';
   if (!R.Rig7 || !R.Rig7.visage) return;
@@ -34,11 +35,11 @@
   var A0 = [0, 0], B0 = [0, 0];
   function pole(K) {
     var a = K.L - POLE, b = K.L, n = 26, i, d = C.D; if (K.L < 3) return; C.next();
-    for (i = 0; i <= n; i++) { spot(K, a + (b - a) * i / n, B0); if (B0[1] < -3) B0[1] = -3; if (i) { C.line(A0[0], A0[1] - 1 / d, B0[0], B0[1] - 1 / d, NI[0], 2); if (d < 1.5) C.line(A0[0], A0[1] - 2 / d, B0[0], B0[1] - 2 / d, NI[0], 2); C.line(A0[0], A0[1], B0[0], B0[1], d < 1.5 && i % 6 === 0 ? ST[3] : ST[5], 1); } A0[0] = B0[0]; A0[1] = B0[1]; }
+    for (i = 0; i <= n; i++) { spot(K, a + (b - a) * i / n, B0); if (B0[1] < -3) B0[1] = -3; if (i) { C.line(A0[0], A0[1] - 1 / d, B0[0], B0[1] - 1 / d, NI[0], 2); if (d < 1.5) C.line(A0[0], A0[1] - 2 / d, B0[0], B0[1] - 2 / d, NI[0], 2); C.line(A0[0], A0[1], B0[0], B0[1], i % 4 === 1 ? BO[4] : i % 4 === 3 ? NI[0] : ST[2], 1); } A0[0] = B0[0]; A0[1] = B0[1]; }
     for (i = 0; i < 2; i++) { spot(K, i ? b : a, B0); if (B0[1] > -3) { C.next(); C.cap(B0[0], B0[1], 2.9, B0[0] + 0.1, B0[1], 2.9, KNOB); } }
     C.next(); for (i = -1; i < 2; i += 2) { spot(K, a + (i < 0 ? 6 : POLE - 6), B0); C.line(B0[0] - 1, B0[1] + 1.4, B0[0] + 1, B0[1] - 1.8, BO[3], 1); }
   }
-  var KNOB = mat([NI[0], ST[1], ST[4]], 0, 3), quilt = mat([NI[0], NI[0], NI[1]], 0, 3), wrapM = mat([BO[0], BO[2], BO[3]], 0, 3), wrapF = mat([NI[0], BO[0], BO[2]], 0, 3), SCARF = mat([CL[2], CL[3], CL[4]], 0, 3), ROPE = mat([BO[1], BO[2], BO[3]], 0, 3);
+  var KNOB = mat([NI[0], ST[1], ST[2]], 0, 3), quilt = mat([NI[0], NI[0], NI[1]], 0, 3), wrapM = mat([BO[0], BO[2], BO[3]], 0, 3), wrapF = mat([NI[0], BO[0], BO[2]], 0, 3), SCARF = mat([CL[2], CL[3], CL[4]], 0, 3), ROPE = mat([BO[1], BO[2], BO[3]], 0, 3);
   function joint(o, a, b, l1, l2, side) { var dx = b[0] - a[0], dy = b[1] - a[1], d = M.sqrt(dx * dx + dy * dy) || 0.01, p, q; if (d > l1 + l2 - 0.02) { p = d * l1 / (l1 + l2); q = 0; } else { p = (d * d + l1 * l1 - l2 * l2) / (2 * d); q = M.sqrt(M.max(0, l1 * l1 - p * p)); } o[0] = a[0] + dx / d * p - side * dy / d * q; o[1] = a[1] + dy / d * p + side * dx / d * q; }
   function second(K, B) {                                               // the far hand takes hold where it can reach
     var d, dx, dy, l, best = null, bd = 1e9, L = B.arm[0] + B.arm[1] - 0.6; if (K.fg > 0.5 || K.L < 3) return; for (d = -20; d <= 20; d += 2) { if (M.abs(d) < 8) continue; spot(K, d, A0); dx = A0[0] - K.shF[0]; dy = A0[1] - K.shF[1]; l = M.sqrt(dx * dx + dy * dy); l = M.max(0, l - L) * 20 + M.abs(M.abs(d) - 13) + (d < 0 ? 0 : 2); if (l < bd) { bd = l; best = d; } }
@@ -56,9 +57,13 @@
   }
   function wrap(K) { var n = K.neck, U = K.U, F = K.F; C.next(); C.cap(n[0] - F[0] * 4 + U[0] * 0.4, n[1] - F[1] * 4 + U[1] * 0.4, 2.5, n[0] + F[0] * 3.6 + U[0] * 0.2, n[1] + F[1] * 3.6 + U[1] * 0.2, 2.7, SCARF); }
   function endCol(U, V, T, inner) { return V > 0.88 && M.abs(U - 0.5) < (V - 0.88) * 4 ? 0 : U > 0.62 ? CL[2] : CL[4]; }
-  // the mask: broad and low, two level cuts wide apart. It looks along the rope and at nothing else
-  function plain(D) { var v = G.visage, V = v.V, t = V.t, c = V.c, e = V.e, n = V.n; v.row(c - n - t, e, n, NI[0], t); if (!V.side) v.row(c + t, e, M.max(2 * t, M.min(n, V.w - c - 2 * t)), NI[0], t); v.row(c - (V.side ? 0 : t), e + 2 * t, t, BO[2], M.round(1.6 * D)); v.row(c - 2 * t, M.round(V.h * 0.8), 3 * t, BO[2], t); }
-  var HOOD = [-6.2, -4.6, -7, 0, -5.8, 4.8, -2.4, 7.4, 2, 7, 4.8, 4, 4.4, -3, 2, -6];
+  // the mask: a bald white shield, larger than the head behind it, two level cuts and nothing else. It stands before the hood, whose torn points stick out behind
+  var MASK = [-4.4, -3.8, -5.2, 0, -4.8, 4, -2.4, 6.8, 1, 7.2, 4, 5.2, 5.2, 1, 4.6, -3.4, 2.4, -6.4, -0.6, -7, -3, -6];
+  function face(K) {
+    var yaw = C.near(0, 29 + K.look), s = M.sin(yaw * RAD), w = 0.6 + 0.4 * M.abs(M.cos(yaw * RAD)), a = C.step(K.r, 12), r = a * RAD, o = 2 * s, e = 1.3 * s; if (M.abs(yaw) > 104) return;      // from behind: a hood and nothing on it
+    C.next(); C.poly(MASK, function (x, y) { x -= e; if (y > -0.6 && y < 1.1 && (x > 1.1 && x < 3.3 || x < -1.1 && x > -3.3)) return NI[0]; return y < -5.2 || x + e < -4 ? BO[2] : BO[4]; }, K.head[0] + o * M.cos(r), K.head[1] - 0.4 + o * M.sin(r), a, w, 1);
+  }
+  var HOOD = [-6.4, -5.4, -10.4, -4.4, -7.4, -1, -11.4, 1.8, -7.2, 3.4, -8.8, 7.8, -4.2, 7.2, -2.6, 11, 0.8, 7.4, 3.6, 5, 3.4, -4, 0, -7];
 
   function over(f, p) { var r = {}, k; for (k in f) r[k] = f[k]; for (k in p) r[k] = p[k]; return r; }
   function flat(s, y) { return { h: [-1, 7.2 + y], n: [0.8, 19.6 + y], b: -0.5, f: [11.6, 0], g: [-11.6, 0], a: [6.6, 17.6 + y * 1.4], s: s, r: -4 }; }
@@ -79,7 +84,7 @@
       var B = this, near = K.swN && !K.sb; second(K, B); C.next(); C.sheet(K.enB, 0); C.next(); C.sheet(K.enA, 0);
       if (!near) { C.arm(K, B, false, 0); pole(K); C.arm(K, B, false, 2); } C.arm(K, B, true, 0);
       C.leg(K, B, true); C.leg(K, B, false); torso(K); if (near) C.arm(K, B, false, 1); wrap(K);
-      C.next(); C.poly(HOOD, NI[0], K.head[0] - 0.6, K.head[1], C.step(K.r, 12)); G.visage.head(K, NI[0], BO[4], BO[3], BO[2], plain);
+      C.next(); C.poly(HOOD, NI[0], K.head[0] - 0.6, K.head[1], C.step(K.r, 12)); face(K);
       if (near) pole(K); C.arm(K, B, true, 2); if (near) C.arm(K, B, false, 2); now.bend = now.flap = 0;
     }
   });
@@ -96,7 +101,7 @@
   clip('br_butt', [160, 90, 60, 140, 240], { contact: 2, fast: 0.05 }, [p(-1, 9, -1, 22, [9.4, 0], [-9.4, 0], [4, 20], -20, { l: 20, r: -4 }), p(0, 9, 0, 22, [8, 0], [-8, 0], [2, 21], -80, { l: 18, y: 30, r: -4 }), p(2, 9, 3.4, 22, [10.6, 0], [-9.6, 0], [5, 23.4], 186, { l: 22, sb: 1, y: 60, r: -6 }), p(2, 9, 3, 22, [10.6, 0], [-9.6, 0], [5, 23.4], 184, { l: 22, sb: 1, y: 50, r: -6 }), p(0, 9.6, 0.6, 23, [9.4, 0], [-9.4, 0], [6, 20.6], 366, { r: -4 })]);
   clip('br_block', [500, 500], { loop: true, fast: 0.06 }, [p(-3, 8, -3.4, 21, [9.6, 0], [-11, 0], [10, 24], 64, { l: 20, r: -4 }), p(-3, 7.6, -3.4, 20.4, [9.6, 0], [-11, 0], [10, 23.4], 66, { l: 20, r: -5 })]);
   clip('br_vault', [170, 130, 120, 70, 260], { contact: 3, fast: 0.07 }, [p(-1, 7, 3, 18, [9, 0], [-9.6, 0], [9, 22], -90, { l: 12, r: -10 }), p(-3, 17, 0, 28, [2, 7], [-7, 5], [7, 33], -80, { l: 18, r: -4 }), p(-4, 28, -9, 37, [5, 23], [1, 20], [2, 40], -82, { l: 22, r: 20 }), p(-1, 27, -11, 32, [20, 23], [19, 27], [-4, 40], -78, { l: 22, r: 36 }), p(-2, 16, -3, 28, [9, 6], [1, 4], [6, 33], -84, { l: 18, r: 4 })]);
-  clip('br_mast', [900, 900], { loop: true, fast: 0.12 }, [p(-3, 6.6, -1, 19, [8.6, 0], [-11, 0], [11, 25], -90, { l: 14, r: -8 }), p(-3, 6.2, -1.2, 18.4, [8.6, 0], [-11, 0], [11, 24.6], -90, { l: 14, r: -11 })]);
+  clip('br_mast', [900, 900], { loop: true, fast: 0.12 }, [p(-3, 6.6, -1, 19, [8.6, 0], [-11, 0], [13, 13], -90, { l: 6, r: -8 }), p(-3, 6.2, -1.2, 18.4, [8.6, 0], [-11, 0], [13, 12.6], -90, { l: 6, r: -11 })]);
   clip('br_hang', [700, 700], { loop: true, fast: 0.12 }, [p(-4, 12, -2, 24.6, [-3, 0.6], [-9, 2.4], [-9, 18], 14, { l: 20, o: [3, 41.4], oe: 1, fg: 1, r: 12 }), p(-5.6, 12.2, -2.6, 24.7, [-7, 0.8], [-12, 3.4], [-10, 18.4], 8, { l: 20, o: [3, 41.4], oe: 1, fg: 1, r: 16 })],
     [p(-3, 9, -1, 18, [-2, 0.4], [-7, 2], [-6, 11], 210, { o: [2, 28], oe: 1, fg: 1, r: 14 }), p(-4, 9.2, -1.4, 18.2, [-5, 0.8], [-9, 3], [-7, 11], 206, { o: [2, 28], oe: 1, fg: 1, r: 18 })]);
   clip('br_hang2', [700, 700], { loop: true, fast: 0.12 }, [p(-2, 12, -1, 25, [2, 0.4], [-5, 1.6], [4, 41.4], 0, { l: 0, o: [-5, 41.4], oe: 1, fg: 1, r: 8 }), p(-3.4, 12.2, -1.6, 25, [-2, 0.6], [-8, 2.6], [4, 41.4], 0, { l: 0, o: [-5, 41.4], oe: 1, fg: 1, r: 12 })],
@@ -108,11 +113,18 @@
     [p(0, 9, -7, 12, [9, 16], [6, 19], [-2, 24], 0, { l: 0, o: [-10, 24], fg: 1, r: 60 }), p(0, 9.4, -7, 11.6, [10, 18], [4, 16], [-5, 25], 0, { l: 0, o: [-7, 25], fg: 1, r: 66 })]);
   clip('br_give', [900, 900], { loop: true, fast: 0.14 }, [p(-3, 6.4, 1, 18.4, [8, 0], [-10, 0], [8, 15], 4, { l: 27, r: -14 }), p(-3, 6.2, 1.2, 18, [8, 0], [-10, 0], [8.4, 14.6], 2, { l: 27, r: -18 })],
     [p(-2, 5.4, 2.4, 13.6, [6, 0], [-8, 0], [-5, 9], 200, { o: [13, 9], fg: 1, r: -14 }), p(-2, 5.2, 2.8, 13.2, [6, 0], [-8, 0], [-5, 9], 200, { o: [13.6, 8], fg: 1, r: -18 })]);
+  clip('br_take', [900, 900], { loop: true, fast: 0.14 }, [p(-3, 6.4, 1, 18.4, [8, 0], [-10, 0], [13, 15], 4, { l: 0, o: [14, 12], fg: 1, r: -8 }), p(-3, 6.2, 1.2, 18, [8, 0], [-10, 0], [13.4, 14.4], 2, { l: 0, o: [14.4, 11.6], fg: 1, r: -12 })]);
+  clip('br_worry', [420, 340, 420, 700], { loop: true, fast: 0.16 }, [p(-3, 6, -5, 17.6, [15, 0], [-15, 0], [-12, 24], 104, { l: 14, r: -30 }), p(-2, 6.6, -4, 18.4, [15, 0], [-15, 0], [-12, 26], 100, { l: 14, r: -34 }), p(-4, 6, -6, 17.4, [15, 0], [-15, 0], [-13, 23], 108, { l: 14, r: -26 }), p(-3, 6.2, -5, 18, [15, 0], [-15, 0], [-12, 24.6], 103, { l: 14, r: 2 })],
+    [p(-3, 9.4, -4, 18.4, [8, 3], [-6, 0], [-9, 15], 200, { o: [-10, 22], fg: 1, r: -26 }), p(-3, 9, -3.6, 18, [9, 0], [-6, 0], [-9, 16], 200, { o: [-10, 20], fg: 1, r: -34 }), p(-3, 9.4, -4, 18.4, [8, 3], [-6, 0], [-9, 15], 200, { o: [-10, 22], fg: 1, r: -26 }), p(-4, 9.6, -5, 18.8, [6, 4], [-6, 0], [-9, 15], 200, { o: [-11, 23], fg: 1, r: -8 })]);
   clip('br_teeter', [200, 200, 200], { loop: true, fast: 0.08 }, null, [p(0, 10, -2, 19, [1, 0], [-7, 5], [9, 22], 20, { o: [-11, 19], fg: 1, r: 12 }), p(1, 10, 3, 18.8, [1, 0], [-9, 8], [10, 15], -10, { o: [-9, 24], fg: 1, r: -14 }), p(0, 9.6, 0, 18.8, [1, 0], [7, 6], [11, 19], 40, { o: [-11, 15], fg: 1, r: 4 })]);
 
-  // the pole without him
-  (R.BridgeRoom = R.BridgeRoom || {}).pole = function (g, x, y, deg, len, bend, z) {
-    var c = M.cos(deg * RAD), s = -M.sin(deg * RAD), i, e, X, Y, m = R.Grit.stain.HUES[R.Grit.stain.k >= 0.6 ? R.Grit.stain.hue : 0], f = R.Grit.kit.fill, st = M.abs(c) > M.abs(s); z = z || 1; len = (len || POLE) * z; bend = (bend === undefined ? 5 : bend) * z;
-    for (i = -len / 2; i <= len / 2; i += 0.7) { e = i / (len / 2); X = x + c * i; Y = y + s * i + bend * e * e; f(g, m[0], X - (st ? 0 : 1), Y - (st ? 1 : 0), st ? 1 : 3, st ? 3 : 1); f(g, m[6], X, Y - (st ? 1 : 0), 1, 1); } for (i = -1; i < 2; i += 2) f(g, m[0], x + c * i * len / 2 - 2 * z, y + s * i * len / 2 + bend - 2 * z, 5 * z, 5 * z);
+  // the pole without him, as he holds it: dark, the light worn off in dashes, a grey knob on both ends. stick: x y his hand, a in radians on the screen, l before it and m behind it, bend: how far its middle is pushed, z size
+  var RB = R.BridgeRoom = R.BridgeRoom || {};
+  RB.stick = function (g, x, y, a, l, m, bend, z, hang) {
+    var t = R.Grit.stain.HUES[R.Grit.stain.k >= 0.6 ? R.Grit.stain.hue : 0], c = M.cos(a), s = M.sin(a), n = l + m, i, j, u, b, px, py; z = z || 1; hang = (hang === undefined ? 5 * (n < 60 ? 0.5 : 1) : hang) * z * M.abs(c);
+    function dot(q, X, Y, w, h) { g.fillStyle = R.Pal.hex[t[q]]; g.fillRect(M.round(X * 2) / 2, M.round(Y * 2) / 2, w, h); }
+    for (j = 0; j < 2; j++) for (i = -m; i <= l; i += 0.7) { u = (i + m) / n; b = bend ? bend * 4 * u * (1 - u) : 0; px = x + (c * i - s * b) * z; py = y + (s * i + c * b) * z + hang * (2 * u - 1) * (2 * u - 1); if (!j) dot(0, px - 1.5, py - 1.5, 3, 3); else { b = M.floor((i + m) / 4) & 3; if (b !== 3) dot(b === 1 ? 6 : 3, px - 0.5, py - 1, 1, 1); } }
+    for (j = 0; j < 2; j++) { i = j ? l : -m; px = x + c * i * z; py = y + s * i * z + hang; dot(0, px - 3, py - 2.5, 6, 5); dot(0, px - 2.5, py - 3, 5, 6); dot(3, px - 2, py - 1.5, 4, 3); dot(5, px - 1.5, py - 2, 2, 1.5); }
   };
+  RB.pole = function (g, x, y, deg, len, bend, z) { len = (len || POLE) / 2; RB.stick(g, x, y, -deg * RAD, len, len, 0, z, bend); };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
