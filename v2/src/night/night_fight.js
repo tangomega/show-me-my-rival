@@ -46,7 +46,7 @@
     var o = sc.o, F = sc.F, S = sc.stage, i, c, r;
     music(o.music); sc.hud = false;
     if (S.church) mid();
-    if (o.intro !== 'none') { sc.wide = 1; if (R.NightSets.enter[S.name]) yield* R.NightSets.enter[S.name](S); sc.wide = 0; }
+    if (o.intro !== 'none') { sc.wide = 1; if (S.fort) { if (S.fort.enter) { S.busy = true; S.st.breathe(false); yield* S.fort.enter(S); S.busy = false; S.st.breathe(true); } } else if (R.NightSets.enter[S.name]) yield* R.NightSets.enter[S.name](S); sc.wide = 0; }
     sc.hud = true; if (S.church) { yield* S.settle(); }
     if (o.say && o.say.first) yield* say(o.say.first, 2.4, 18);
     sc.line = null; for (i = 0; i < (o.cards || []).length; i++) yield* card(o.cards[i][0], o.cards[i][1]);
@@ -68,7 +68,7 @@
       sc.wide = 1; yield* blow(r, was); if (r.ev.indexOf('sword') >= 0) yield* pull(); if (!F.over) sc.wide = 0;
       if (F.room === 'hunt' && r.won === 'r' && !F.over && (r.dmg >= 5 || F.p.hp <= 5) && sc.beaten < 2) { yield 0.5; yield* beaten(); }
       sc.view = N.clone(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
-      if (F.over) break;
+      if (F.over) break; if (S.fort && S.fort.turn) S.fort.turn(S, F, r);      // what the place does as the fight goes on
       if (r.ev.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!R.Save.data.seen.nhand) { R.Save.data.seen.nhand = true; yield 0.5; yield* card(['NEW HANDS', 'AS SOON AS ONE OF YOU HAS ONLY ONE KIND LEFT, BOTH HOLD ALL SIX BLOWS AGAIN.' + (F.room === 'nave' ? '' : ' HITS START AT 1 AGAIN.')]); } }
       if (r.ev.indexOf('heavy') >= 0) { sfx('guard_break', 0.5); sc.stage.kit.shake(4); if (!R.Save.data.seen.nheavy) { R.Save.data.seen.nheavy = true; yield 0.4; yield* card(['THE FLOOR GIVES', 'FROM NOW ON EVERY BLOW PUSHES 1 STEP MORE. HIS TOO.']); } else yield* say('THE FLOOR GIVES. EVERY BLOW PUSHES 1 MORE', 1.6); }
       if (F.room === 'kiln' && r.ev.indexOf('glow') >= 0 && !R.Save.data.seen.nglow) { R.Save.data.seen.nglow = true; yield 0.7; yield* card(r.won === 'p' ? ['YOUR ' + WORD[r.p] + ' GLOWS', 'LAND ANOTHER ' + WORD[r.p] + ' AND HE FALLS.'] : ['HIS ' + WORD[r.r] + ' GLOWS', 'IF HE LANDS ANOTHER ' + WORD[r.r] + ', YOU FALL.']); }
@@ -81,8 +81,8 @@
     var F = sc.F, S = sc.stage, church = S.church, d, w, x;
     if (church) { S.st.anchor = R.NightSets.at(was); d = (R.NightSets.at(F) - S.st.anchor) / R.NightSets.PACE; w = r.won ? r.push * 2.2 : 1; if (F.over) d *= 0.8; }
     else { d = undefined; w = r.dmg || (r.ev.indexOf('sword') >= 0 ? 7 : 2); }
-    S.finish = !!(church && F.over && F.over.winner === 'p');            // the blow that puts him out of his gate may have moves of its own (flag 'z')
-    yield* S.exchange({ p: r.p, r: r.r, won: r.won, w: w, dmg: r.dmg || r.push, last: !!(F.over && F.room === 'kiln') }, { push: d, hit: function () {
+    S.finish = !!((church || S.fort) && F.over && F.over.winner === 'p');            // the blow that puts him out of his gate may have moves of its own (flag 'z')
+    yield* S.exchange({ p: r.p, r: r.r, won: r.won, w: w, dmg: r.dmg || r.push, last: !!(F.over && (F.room === 'kiln' || S.fort && F.over.winner === 'r')) }, { push: d, hit: function () {
       sc.view = N.clone(F); if (!F.over && F.fresh) { sc.view.p.hand = N.clone(was.p.hand); sc.view.r.hand = N.clone(was.r.hand); sc.view.p.hand[r.p]--; sc.view.r.hand[r.r]--; }
       sc.view.now = null; sc.line = told(r, F); sc.lineC = r.won === 'r' ? 18 : 0; if (r.won) buzz(r.won === 'r' ? [30 + Math.min(60, w * 7)] : [12]);
       if (church) { S.mid = R.NightSets.at(F); }
@@ -120,7 +120,7 @@
     var o = sc.o, F = sc.F, S = sc.stage, won = F.over.winner === 'p';
     sc.strip = null; sc.more = []; sc.picking = false;
     if (!won) {
-      sfx('you_died'); yield 0.8; if (F.room === 'hunt' && R.HuntShow && R.HuntShow.ready()) yield* R.HuntShow.fall(sc, r.r, {}); else if (S.church) yield* thrown(); else yield 1.6;
+      sfx('you_died'); yield 0.8; if (F.room === 'hunt' && R.HuntShow && R.HuntShow.ready()) yield* R.HuntShow.fall(sc, r.r, {}); else if (S.church) yield* thrown(); else if (S.fort && S.fort.lost) yield* S.fort.lost(S); else yield 1.6;
       o.done({ won: false, F: F }); return;
     }
     if (F.room === 'hunt') { sc.line = null; yield* R.NightSets.kneel(S); yield* choice(o.kneel); o.done({ won: true, F: F, deed: sc.deed }); return; }
