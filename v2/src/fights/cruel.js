@@ -391,7 +391,7 @@
     },
     draw: function (g, sc) { if (sc.stage && sc.stage.soot) sc.stage.marks(g); if (sc.hud && (mine(sc) || (sc.def && sc.def.form === 'cruel'))) { turns(g, sc); if (mine(sc)) threat(g, sc); } },
     outro: function* (sc, over) {                                           // the end of it all: it bows, the mask comes off, and what stays is the empty room
-      if (sc.stage.soot) { yield* sc.stage.end(over && over.finisher); return; }
+      if (sc.stage.soot) { yield* sc.stage.end(over && over.finisher); if (over) over.told = true; return; }      // it has shown what the last blow did: no card on top (scenes/fight.js)
       sc.hud = false; if (R.Unmask && R.Unmask.play) yield* R.Unmask.play(sc, {});
       sc.line = null; if (mine(sc)) { sc.stage.rival('none'); sc.stage.st.threat = false; sc.stage.st.gone = true; } sc.hud = true;
     },

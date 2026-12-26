@@ -37,7 +37,7 @@
     S.turnInto = function* (n) { var f = S.o.form; if (n <= f) return; yield* scene((function* () { while (S.o.form < n) { if (S.o.form < n - 1) { R.Pale.form(S, n - 1); } if (R.Pale.turns[n]) yield* R.Pale.turns[n](S); else R.Pale.form(S, n); } yield* R.Pale.stance(S); })()); };
     S.won = function* (n) { S.over = null; if (n && n > S.o.form) { sc.lookNow = n; yield* S.turnInto(n); } else { yield* R.Pale.stance(S); yield 0.4; } sc.hud = false; sc.cover = nothing; };
     // beaten: it kneels, it holds the mask out, and the blow that put it down is what you do
-    S.end = function* (kind) { yield* scene((function* () { yield* S.fort.kneel(S); var w = S.fort.wait ? S.fort.wait(S) : null, t = 0, r; while (w && t < 1.6) { r = w.next(); if (r.done) break; yield r.value; t += typeof r.value === 'number' && r.value > 0 ? r.value : 1 / 60; } yield* S.fort[D[kind] || 'break'](S); })(), true); yield 1.2; sc.hud = true; S.scene = false; sc.cover = null; };
+    S.end = function* (kind) { yield* scene((function* () { yield* S.fort.kneel(S); var w = S.fort.wait ? S.fort.wait(S) : null, t = 0, r; while (w && t < 1.6) { r = w.next(); if (r.done) break; yield r.value; t += typeof r.value === 'number' && r.value > 0 ? r.value : 1 / 60; } yield* S.fort[D[kind] || 'break'](S); })(), true); yield 1.6; };      // the last picture stays until the page after the fight
     S.lost = function* () { yield* scene(S.fort.lost(S), true); yield 1; };
     return S;
   };
