@@ -1,74 +1,153 @@
-// SHOW ME MY RIVAL 2.0 - the fortress as a picture (scene 'nmap', and the title 'title'). The picture is 270 wide and is laid under the
-// engine's 180 wide buffer (E.under), so its pixels are finer than the text's. R.NightMap.paint(state) paints it once for a state:
-//   { rooms: { nave: 'new'|'lamp'|'dark'|'ajar', kiln: ... }, open: ['kiln'], at: {x,y} | null, names: true }
+// SHOW ME MY RIVAL 2.0 - the fortress in soot (scene 'nmap', and the title 'title'): one black torn mass before a pale brushed sky, nine rooms on three floors and a stair.
+// It is painted here, in the pixels of the fight (180 wide), in the hand of a_soot.js: three layings of the same drawing, baked when a scene begins, shown in turn.
+//   rooms: { nave: 'new'|'lamp'|'dark'|'ajar', kiln: ... }     what you did there: nothing yet | let him up (gold) | broke him (red) | betrayed him (violet)
+// A room you can go to is lit bone. A room where you did something holds the colour of it, and it has run down the wall. Every other room is nailed shut.
 (function (R) {
   'use strict';
-  var M = R.NightMap = { W: 270, H: 375 }, IM = {}, cv = null, c = null, RM = { nave: [12, 171], kiln: [84, 262] }, E, T;
-  var CELLS = [['BELL TOWER', 12, 80], ['DRAUGHT', 84, 80], ['BLOOD MOON', 190, 80], ['NAVE', 12, 171], ['FEAST', 84, 171], ['STAGE', 190, 171], ['WAKE', 12, 262], ['KILN', 84, 262], ['LEAK', 190, 262]];
-  var PATH = { 'nave-kiln': [[46, 232], [160, 232], [160, 323], [118, 323]], 'kiln-nave': [[118, 323], [160, 323], [160, 232], [46, 232]], 'nave-out': [[46, 232], [-20, 232]], 'kiln-out': [[118, 323], [160, 323], [160, 232], [-20, 232]] };
-  M.load = function () { if (IM.base) return; var k, D = R.NightMapData; for (k in D) { IM[k] = new Image(); IM[k].src = D[k]; } };
-  M.ready = function () { return !!(IM.base && IM.base.complete && IM.base.width); };
-  M.paint = function (s, t) {
-    var i, q, k, w; if (!cv) { cv = document.createElement('canvas'); cv.width = M.W; cv.height = M.H; c = cv.getContext('2d'); }
-    if (!M.ready()) { c.fillStyle = '#05070d'; c.fillRect(0, 0, M.W, M.H); return cv; }
-    c.drawImage(IM.base, 0, 0);
-    for (k in RM) if (s.rooms[k]) c.drawImage(IM[k + '_' + s.rooms[k]], RM[k][0], RM[k][1]);
-    if (s.names) for (i = 0; i < CELLS.length; i++) { q = CELLS[i]; k = q[0].toLowerCase(); w = R.Font.width(q[0]); R.Font.draw(c, q[0], q[1] + Math.round((68 - w) / 2), q[2] + 67, s.open.indexOf(k) >= 0 ? 22 : s.rooms[k] ? 10 : 6); }
-    for (i = 0; i < s.open.length; i++) if (RM[s.open[i]]) { q = RM[s.open[i]]; k = Math.floor((t || 0) * 3) & 1; frame(q[0], q[1], 68, 64, k ? 23 : 22); }
-    if (s.open.indexOf('out') >= 0) { k = Math.floor((t || 0) * 3) & 1; frame(0, 203, 9, 32, k ? 23 : 22); }
-    if (s.at) { w = Math.floor((t || 0) * 5) & 1; c.save(); if (s.back) { c.translate(Math.round(s.at.x) * 2, 0); c.scale(-1, 1); } c.drawImage(IM.you, Math.round(s.at.x) - 16, Math.round(s.at.y) - 32 - (s.walk ? w : 0)); c.restore(); }
-    return cv;
+  var S = R.Soot, M = Math, P = R.Pal.R7, NM = R.NightMap = { W: 180, H: 250 }, E, T, FORT = [], SKY = {}, ROOM = {}, RUNS = {}, W = 180, H = 250, GR = 212;
+  var RX = [16, 61, 128], RY = [60, 116, 172], RW = 42, RH = 40;
+  var NAMES = [['bell tower', 'BELLS'], ['draught', 'DRAUGHT'], ['blood moon', 'MOON'], ['nave', 'NAVE'], ['feast', 'FEAST'], ['stage', 'STAGE'], ['wake', 'WAKE'], ['kiln', 'KILN'], ['leak', 'LEAK']];
+  var CELLS = NAMES.map(function (q, i) { return { id: q[0], s: q[1], x: RX[i % 3], y: RY[M.floor(i / 3)] }; }), CELL = {}; CELLS.forEach(function (c) { CELL[c.id] = c; });
+  var HUE = { dark: 1, lamp: 2, ajar: 3 }, STAIR = [[111, 156], [122, 170], [109, 184], [122, 198], [111, 212]];
+  function stair(up) { var s = STAIR.slice(); return up ? s.reverse() : s; }
+  var PATH = { 'nave-kiln': [[37, 156]].concat(stair(), [[88, 212]]), 'kiln-nave': [[88, 212]].concat(stair(true), [[37, 156]]), 'nave-out': [[37, 156], [-10, 156]], 'kiln-out': [[88, 212]].concat(stair(true), [[-10, 156]]) };
+
+  // ------------------------------------------------------------------ what stands in each room, cut out of its light. L: the light, 0: ink, D: what the light only touches
+  function arch(p, L) { p.arch(21, 40, 19, 17, L, 21); }
+  var IN = {
+    'bell tower': function (p, L, D) { arch(p, L); p.rect(20, 2, 2, 12, 0); p.poly([17, 12, 25, 12, 28, 26, 32, 31, 10, 31, 14, 26], 0); p.disc(21, 33, 2.4, 0); p.line(14, 28, 27, 28, D, 1); p.rect(2, 37, 38, 3, 0); p.line(29, 31, 34, 40, 0, 1); },
+    draught: function (p, L, D) { arch(p, L); [[8, 5, 26], [18, 2, 20], [29, 6, 24]].forEach(function (q, i) { p.poly([q[0], q[1], q[0] + 7, q[1], q[0] + 12, q[1] + q[2] * 0.7, q[0] + 5 + i * 2, q[1] + q[2], q[0] + 3, q[1] + q[2] * 0.6], 0); p.line(q[0] + 3, q[1] + 3, q[0] + 7, q[1] + q[2] * 0.7, D, 1); }); p.line(3, 34, 20, 33, D, 1); p.line(16, 36, 38, 35, D, 1); p.rect(2, 38, 38, 2, 0); },
+    'blood moon': function (p, L, D) { p.disc(21, 21, 19, D); p.disc(21, 21, 16, L); p.disc(27, 17, 4, D); p.disc(14, 26, 3, D); p.disc(17, 13, 2, D); p.line(21, 1, 21, 40, 0, 1.6); p.line(2, 21, 40, 21, 0, 1.6); p.line(7, 7, 35, 35, 0, 1); p.line(35, 7, 7, 35, 0, 1); },
+    nave: function (p, L, D) { arch(p, L); p.rect(2, 6, 4, 34, 0); p.rect(13, 0, 3, 40, 0); p.rect(27, 0, 3, 40, 0); p.rect(36, 8, 4, 32, 0); p.poly([6, 10, 13, 4, 13, 9, 6, 16], 0); p.poly([30, 4, 36, 10, 36, 16, 30, 9], 0); p.rect(8, 30, 1, 9, 0); p.rect(33, 30, 1, 9, 0); p.rect(2, 38, 38, 2, 0); },
+    feast: function (p, L, D) { p.rect(2, 8, 38, 32, L); p.poly([2, 8, 21, 2, 40, 8], L); p.rect(5, 26, 32, 3, 0); p.rect(8, 28, 2, 10, 0); p.rect(32, 28, 2, 10, 0); p.disc(20, 24, 5, 0, 3); p.rect(11, 20, 2, 6, 0); p.rect(29, 21, 3, 5, 0); [4, 34].forEach(function (x) { p.rect(x, 17, 3, 21, 0); }); p.line(12, 6, 12, 14, 0, 1); p.poly([10, 13, 15, 13, 14, 19, 11, 19], 0); p.line(28, 6, 28, 12, 0, 1); p.disc(28, 13, 2, 0); p.rect(2, 38, 38, 2, 0); },
+    stage: function (p, L, D) { p.rect(2, 4, 38, 36, L); p.poly([2, 4, 40, 4, 40, 9, 30, 13, 21, 9, 12, 13, 2, 9], 0); p.poly([2, 4, 11, 4, 9, 20, 5, 33, 2, 33], 0); p.poly([31, 4, 40, 4, 40, 33, 37, 33, 33, 20], 0); p.line(6, 10, 5, 28, D, 1); p.line(36, 10, 37, 28, D, 1); p.rect(2, 33, 38, 7, 0); p.rect(5, 35, 32, 1, D); p.rect(20, 20, 3, 13, 0); p.disc(21.5, 18, 2.4, 0); p.line(17, 23, 26, 20, 0, 1.4); },
+    wake: function (p, L, D) { arch(p, L); p.poly([9, 26, 33, 26, 35, 30, 7, 30], 0); p.rect(9, 29, 24, 9, 0); p.rect(12, 32, 18, 1, D); p.disc(14, 24.5, 2.2, 0); p.poly([15, 25, 30, 23, 32, 26, 15, 27], 0); p.rect(5, 18, 1, 20, 0); p.rect(36, 18, 1, 20, 0); p.rect(4, 14, 3, 4, 0); p.rect(35, 14, 3, 4, 0); p.rect(2, 38, 38, 2, 0); },
+    kiln: function (p, L, D) { p.rect(2, 4, 38, 36, 0); p.arch(21, 38, 17, 14, D, 18); p.arch(21, 38, 14, 12, 0, 15); p.arch(21, 38, 13, 11, L > 1 ? 4 : 1, 14); [[12, 24, -2], [18, 15, 2], [25, 21, -1], [30, 27, 2]].forEach(function (q) { p.poly([q[0] - 5, 38, q[0] - 3, q[1] + 9, q[0] + q[2], q[1], q[0] + 3, q[1] + 8, q[0] + 5, 38], L > 1 ? 6 : 2); }); p.rect(4, 2, 1, 14, D); p.disc(4.5, 17, 1.6, D); p.rect(37, 2, 1, 9, D); p.poly([25, 31, 40, 31, 37, 34, 34, 34, 35, 39, 28, 39, 30, 34, 27, 34], 0); p.line(26, 31, 39, 31, L, 1); p.rect(2, 38, 38, 2, 0); },
+    leak: function (p, L, D) { p.rect(2, 6, 38, 34, L); p.disc(21, 7, 19, L, 5); p.rect(2, 11, 24, 4, 0); p.rect(23, 11, 4, 10, 0); p.rect(21, 20, 8, 2, 0); p.rect(24, 23, 2, 3, 0); p.rect(25, 28, 1, 5, 0); p.rect(2, 34, 38, 6, 0); p.disc(25, 35, 9, D, 1.4); p.disc(25, 35, 5, 0, 0.8); p.rect(33, 6, 2, 28, 0); p.line(8, 15, 8, 20, 0, 1); }
   };
-  function frame(x, y, w, h, col) { c.fillStyle = R.Pal.hex[col]; c.fillRect(x - 1, y - 1, w + 2, 2); c.fillRect(x - 1, y + h - 1, w + 2, 2); c.fillRect(x - 1, y - 1, 2, h + 2); c.fillRect(x + w - 1, y - 1, 2, h + 2); }
-  // lays it under the buffer, its top at y (engine pixels)
-  M.under = function (g, y, dim) { g.clearRect(0, y, 180, 250); R.Engine.under = function (x, ox, oy, k) { x.save(); x.imageSmoothingEnabled = (180 * k) % 270 !== 0; x.drawImage(cv, ox, oy + y * k, 180 * k, 250 * k); if (dim) { x.globalAlpha = dim; x.fillStyle = '#05070d'; x.fillRect(ox, oy + y * k, 180 * k, 250 * k); } x.restore(); }; };
+  function lit(id, v) { return S.keep('mr' + id + v, function () { var p = S.plate(RW, RH), c = CELL[id]; IN[id](p, 5, 3); return p.ink(v, { warp: 0.55, seed: c.x * 3 + c.y }); }); }
+  function nailed(c, i, v) {                                         // shut: you can just see what stands in there
+    return S.keep('mn' + i + v, function () {
+      var p = S.plate(RW + 6, RH), q = S.plate(RW, RH), x, y, n; IN[c.id](q, 1, 2); for (y = 0; y < RH; y++) for (x = 0; x < RW; x++) p.a[y * (RW + 6) + x + 3] = q.a[y * RW + x];
+      BOARDS[i].forEach(function (b, j) { var l = 1 + (i * 5 + j * 3) % 4, r = 43 + (i * 3 + j) % 4; p.line(l, b[0] + 1, r, b[1] + 1, 0, 8); p.line(l, b[0], r, b[1], 2, 5); p.line(l, b[0] - 2, r, b[1] - 2, 3, 1); [l + 4, r - 5].forEach(function (z) { p.rect(z, b[0] + (b[1] - b[0]) * (z - l) / (r - l) - 1, 2, 2, 0); }); });
+      return p.ink(v, { warp: 0.4, seed: i * 19 });
+    });
+  }
+
+  var BOARDS = [[[24, 19]], [[13, 16], [31, 27]], [[29, 33]], [], [[13, 11], [25, 30]], [[24, 20]], [[14, 19], [31, 30]], [[30, 27]], [[12, 9], [27, 31]]];
+
+  // ------------------------------------------------------------------ the mass
+  var PLATE = null, STEPS = [];
+  function plate() {
+    if (PLATE) return PLATE; var p = PLATE = S.plate(W, H), i, x, y;
+    // rock, and the road that ends at the gate
+    p.poly([0, 222, 9, 214, 13, 200, 170, 200, 176, 212, 180, 216, 180, 250, 0, 250], 0); p.poly([0, 156, 18, 156, 18, 163, 11, 164, 8, 170, 6, 164, 0, 163], 0); p.rect(3, 163, 3, 60, 0); p.rect(0, 151, 1, 6, 0); p.rect(5, 150, 1, 6, 0); p.rect(10, 151, 1, 6, 0); p.line(0, 151, 11, 152, 0, 1);
+    // walls: the left one leans, the right one has lost its corner
+    p.poly([12, 52, 174, 56, 175, 120, 177, 212, 9, 214, 12, 158, 13, 104], 0); p.poly([9, 214, 13, 160, 13, 214], 0); p.poly([172, 118, 178, 122, 178, 160, 180, 168, 180, 220, 170, 220], 0); p.poly([12, 88, 7, 96, 7, 104, 12, 108], 0); p.rect(173, 96, 4, 9, 0); p.poly([174, 70, 178, 74, 178, 80, 174, 84], 0);
+    for (x = 62, i = 0; x < 104; x += 8, i++) p.rect(x, 49 - (i & 1), 5, 6, 0); for (x = 130, i = 0; x < 172; x += 8, i++) if (i !== 3) p.rect(x, 51 + (i & 1), 5, 6, 0);
+    // the bell tower, the stair's tower, a chimney over the Kiln, a stump
+    p.poly([15, 56, 16, 34, 13, 34, 13, 30, 59, 30, 59, 34, 57, 34, 58, 56], 0); p.poly([12, 31, 32, 7, 34, -2, 36, 7, 60, 31], 0); p.arch(28, 46, 3, 5, 3, 5); p.arch(44, 46, 3, 5, 3, 5); p.rect(33, 1, 2, 4, 0);
+    p.poly([103, 60, 105, 22, 102, 22, 101, 15, 128, 15, 128, 22, 125, 22, 127, 60], 0); for (x = 102; x < 128; x += 7) p.rect(x, 11, 4, 5, 0); p.arch(115, 44, 3, 6, 5, 6);
+    p.poly([76, 52, 77, 36, 75, 36, 75, 33, 86, 33, 86, 36, 85, 52], 0); p.poly([155, 58, 156, 44, 160, 41, 163, 45, 167, 39, 170, 44, 170, 60], 0);
+    p.line(142, 54, 142, 30, 0, 1.4); p.poly([143, 30, 156, 33, 151, 36, 157, 41, 143, 40], 0);
+    // small hard lights in the stone
+    [[20, 44], [90, 46], [109, 30], [121, 53], [160, 50]].forEach(function (q) { p.rect(q[0], q[1], 1, 4, 6); });
+    // the stair: a shaft, a landing on every floor
+    p.poly([106, 66, 115, 58, 124, 66, 125, 212, 105, 212], 0); for (i = 0; i < 5; i++) { x = i & 1; y = 100 + i * 28; if (y > 212) break; steps(p, x ? 122 : 109, y, x ? 109 : 122, y + (y + 14 > 212 ? 0 : 14)); if (y + 28 <= 212) steps(p, x ? 109 : 122, y + 14, x ? 122 : 109, y + 28); }
+    function steps(p, x0, y0, x1, y1) { var n = 6, k, X = x0 < x1 ? 1 : -1; for (k = 0; k < n; k++) STEPS.push([M.round(M.min(x0 + X * k * 2.4, x0 + X * (k + 1) * 2.4)), M.round(y0 + (y1 - y0) * k / n)]); }
+    // the ledges he walks on
+    [100, 156, 212].forEach(function (y) { p.rect(13, y, 162, 2, 0); p.line(14, y, 175, y, 2, 1); });
+    return p;
+  }
+  // under it: the light of the sky on wet rock, and roots of the wall
+  function fort(v) { if (!FORT[v]) CELLS.forEach(function (c, i) { nailed(c, i, v); }); return FORT[v] || (FORT[v] = plate().ink(v, { warp: 0.85 })); }
+  function sky(v, top) {                                              // top: where the fortress begins on this screen
+    var k = v + ',' + top + ',' + E.H; if (SKY[k]) return SKY[k]; if (v === 0) SKY = {};
+    return (SKY[k] = S.from(180, E.H, function (x, y) {
+      var q = y - top, dx = x - 140, dy = q - 24, r = M.sqrt(dx * dx + dy * dy) + (S.fl(x + v * 30, y) - 0.5) * 6 + (S.big1(x + v * 40, y, 9) - 0.5) * 6, s = S.st(x + v * 17, y + v * 29), f = S.fl(x + v * 40, y), t; if (q > 226) return 0;
+      if (r < 35) return s < 0.04 ? 5 : 6; if (r < 38) return 3;
+      t = r < 62 ? 5 : 4; if (S.big1(x * 0.55 + y * 0.5, y * 1.6 - x * 0.3, 26, 4) > 0.66) t = 3; if (y < 26 - S.big1(x, 3, 14) * 20) t = 3; if (q > 150 && t > 3) t = 5; return S.brush(t, s, f);
+    }).get(0));
+  }
+  function runs(id, v, hue) {                                        // what ran down the wall from the window
+    return S.keep('mu' + id + v, function () { var z = CELL[id].x; return S.from(46, 46, function (x, y) { var c = M.floor(x / 2), l = 4 + M.pow(R.Grit.h(c, z, 81), 3) * 42 * (1 - M.abs(x - 23) / 34), s = S.st(x * 3 + z, y + v * 9), w = R.Grit.h(c, z, 82) < 0.24; if (x < 3 || x > 42) return -1; if (y < 3) return s < 0.2 ? 2 : 4; if (w || y > l) return -1; return y > l - 2 ? 4 : s > 0.6 ? 3 : 2; }); }).get(hue);
+  }
+  NM.load = function () { /* nothing to fetch: it is painted */ }; NM.ready = function () { return true; };
+  NM.bake = function (top) { E = R.Engine; NM.next = { top: top, n: 1 }; fort(0); sky(0, top); };
+  NM.more = function () { var q = NM.next; if (!q || q.n > 2) return; fort(q.n); sky(q.n, q.top); q.n++; };          // the other two layings, one for each picture that follows
+
+  function flame(g, x, y, i, t) { var n = M.floor(t * 9 + i * 3), h = 2 + M.floor(R.Grit.h(n, i, 3) * 3); g.fillStyle = R.Pal.hex[P.gold[4]]; g.fillRect(x, y - h, 1, h); if (h > 3) { g.fillStyle = R.Pal.hex[P.gold[5]]; g.fillRect(x, y - 2, 1, 1); } }
+  function windows(g, id, v, y, hue, mark, k) {                      // k: 0..1, how far the colour has run
+    var c = CELL[id]; if (!hue || k < 1) g.drawImage(lit(id, v).get(0), c.x, y + c.y);
+    if (hue && k > 0) { g.save(); if (k < 0.7) S.spread(g, c.x + 21, y + c.y + 24, k * 60 + 2); g.drawImage(lit(id, v).get(hue), c.x, y + c.y); g.restore(); if (k > 0.4) { var l = M.round(46 * M.min(1, (k - 0.4) / 0.6)); g.drawImage(runs(id, v, hue), 0, 0, 46, l, c.x - 2, y + c.y + 37, 46, l); } }
+    if (id === 'nave' && mark !== 'dark') { flame(g, c.x + 8, y + c.y + 30, 1, E.real); flame(g, c.x + 33, y + c.y + 30, 2, E.real); }
+  }
+  // s: { rooms, open, at, back, walk, names, pour: id of the room whose colour is running now, k }; y: the top of the fortress
+  NM.draw = function (g, s, t, y) {
+    var v = NM.next && NM.next.n > 2 ? S.beat() : 0, i, c, m, hue, on, u, x; NM.more(); g.drawImage(sky(v, y), 0, 0);
+    for (i = 0; i < 16; i++) { u = 1 - ((R.Grit.h(i, 1, 2) + t * (0.02 + R.Grit.h(i, 2, 2) * 0.03)) % 1); x = (R.Grit.h(i, 3, 2) * 220 + M.sin(t + i) * 7 + t * 5) % 200 - 10; R.D.rect(g, x, y - 20 + u * 220, 1 + (i % 3), 1 + (i & 1), S.INK); }
+    if (s.him) him(g, 114, y + 12, t);
+    g.drawImage(fort(v).get(0), 0, y); R.D.rect(g, 0, y + H - 1, 180, 400, S.INK);
+    for (i = 0; i < STEPS.length; i++) { R.D.rect(g, STEPS[i][0], y + STEPS[i][1], 3, 3, P.steel[0]); R.D.rect(g, STEPS[i][0], y + STEPS[i][1], 3, 1, (i + v) % 7 ? S.DUST : S.DEEP); }
+    for (i = 0; i < CELLS.length; i++) {
+      c = CELLS[i]; m = s.rooms[c.id]; on = s.open.indexOf(c.id) >= 0; hue = HUE[m] || 0;
+      if (hue || on || m === 'new' && (s.at || c.id === 'nave') && c.id === 'nave') windows(g, c.id, v, y, hue, m, s.pour === c.id ? s.k : 1); else g.drawImage(nailed(c, i, v).get(0), c.x - 3, y + c.y);
+      if (s.names) { if (on) { u = M.floor(t * 3) & 1; S.stroke(g, c.x - 1, y + c.y + 42, RW + 2, 11, 0, u ? 6 : 5, 3, false); T(g, c.s, c.x + 21, y + c.y + 44, S.INK, 'center'); } else T(g, c.s, c.x + 21, y + c.y + 44, m && m !== 'new' ? S.WHITE : S.DUST, 'center'); }
+    }
+    if (s.open.indexOf('out') >= 0) { u = M.floor(t * 3) & 1; S.stroke(g, -3, y + 167, 33, 15, 0, 0, 9, false, true); R.D.poly(g, [6 - u, y + 170, 2 - u, y + 174.5, 6 - u, y + 179], S.WHITE); T(g, 'OUT', 9, y + 171, S.WHITE); }
+    if (s.at) S.you(g, s.at.x, y + s.at.y + 1, s.walk ? M.floor(t * 9) : 0, s.back);
+  };
+  function him(g, x, y, t) {                                         // on the highest stone, before the sun: the one the title means
+    var i, a, b, px = x - 3, py = y - 10, n = 15; for (i = 0; i < n; i++) { a = x + 2 + i * 2.1; b = y - 9 + M.sin(t * 5 - i * 0.55) * i * 0.3 - i * 0.14; R.D.rect(g, a, b, 3, M.max(1, 3 - i * 0.12), i % 5 === 3 ? P.cloth[2] : P.cloth[4]); if (i > 3) R.D.rect(g, a, b + 3 + M.sin(t * 6 - i * 0.5) * 1.6, 2, 1, P.cloth[3]); }
+    S.him(g, x, y); R.D.line(g, x - 5, y - 9, x - 9, y, S.INK, 1);
+  }
 
   function sfx(n, p, v) { try { R.Audio.sfx(n, { pitch: p || 1, vol: v === undefined ? 1 : v }); } catch (e) { /* silent */ } }
   function music(n) { try { R.Audio.music(n, 1.2); } catch (e) { /* silent */ } }
-  function button(g, b, down) { R.NightUI.box(g, b.x, b.y + (down ? 1 : 0), b.w, b.h, down ? 1 : 10, down ? 10 : 1); T(g, b.s, b.x + (b.w >> 1), b.y + (b.h >> 1) - 3 + (down ? 1 : 0), down ? 10 : 1, 'center'); }
+  function button(g, b, down) { S.paper(g, b.x, b.y + (down ? 1 : 0), b.w, b.h, 40 + b.s.length % 3, { kind: down ? 2 : b.soft ? 3 : 0 }); R.NightUI.T(g, b.s, b.x + (b.w >> 1), b.y + (b.h >> 1) - 3 + (down ? 1 : 0), down || b.soft ? S.BONE : S.INK, 'center'); }
   function hitB(bs, x, y) { for (var i = 0; i < bs.length; i++) if (x >= bs[i].x && x < bs[i].x + bs[i].w && y >= bs[i].y - 2 && y < bs[i].y + bs[i].h + 2) return bs[i].id; return null; }
-  M.button = button; M.hitB = hitB;
+  NM.button = button; NM.hitB = hitB;
 
   // ------------------------------------------------------------------ the map between two fights
   var sc = {
     enter: function (o) {
-      E = R.Engine; T = R.NightUI.T; M.load(); sc.o = o; sc.t = 0; sc.line = o.line; sc.gone = null; sc.pressed = null; sc.s = { rooms: o.rooms, open: o.open.slice(), at: { x: o.from === 'kiln' ? 118 : 46, y: o.from === 'kiln' ? 323 : 232 }, names: true, back: false, walk: false }; music(o.music || 'bonfire');
-      sc.top = Math.max(E.safe.top || 0, 0); if (E.H - sc.top > 345) sc.top += Math.min(16, (E.H - sc.top - 345) >> 1);
-      var y = E.H - 22 - Math.min(8, E.safe.bottom || 0), n = o.go.length, w = Math.floor((174 - (n - 1) * 4) / n); sc.bs = o.go.map(function (q, i) { return { id: q.id, s: q.s, x: 3 + i * (w + 4), y: y, w: w, h: 18 }; });
+      E = R.Engine; T = R.NightUI.T; sc.o = o; sc.t = 0; sc.line = o.line; sc.gone = null; sc.pressed = null; sc.s = { rooms: o.rooms, open: o.open.slice(), at: { x: o.from === 'kiln' ? 88 : 37, y: o.from === 'kiln' ? 212 : 156 }, names: true, back: false, walk: false, pour: HUE[o.rooms[o.from]] ? o.from : null, k: 0 }; music(o.music || 'bonfire');
+      sc.top = M.max(E.safe.top || 0, 0); sc.top += M.max(0, M.min(44, M.round((E.H - sc.top - 324) * 0.62))); NM.bake(sc.top); if (sc.s.pour) E.after(0.7, function () { sfx('splash', 0.6, 0.7); });
+      var y = E.H - 22 - M.min(8, E.safe.bottom || 0), n = o.go.length, w = M.floor((174 - (n - 1) * 4) / n); sc.bs = o.go.map(function (q, i) { return { id: q.id, s: q.s, x: 3 + i * (w + 4), y: y, w: w, h: 18 }; });
     },
-    update: function (dt) { sc.t += dt; },
+    update: function (dt) { sc.t += dt; sc.s.k = M.max(0, M.min(1, (sc.t - 0.6) / 2.2)); sc.s.k = 1 - (1 - sc.s.k) * (1 - sc.s.k); },
     draw: function (g) {
-      var i, y = sc.top + 252, ls, f = sc.o.file || []; R.D.rect(g, 0, 0, 180, E.H, 1); M.paint(sc.s, sc.t); M.under(g, sc.top);
-      ls = R.Font.wrap(sc.line, 172); for (i = 0; i < ls.length && y < sc.bs[0].y - 9; i++, y += 9) T(g, ls[i], 90, y, 10, 'center');
-      y += 3; for (i = 0; i < f.length; i++) { if (y > sc.bs[0].y - 9) break; T(g, f[i], 90, y, i ? 22 : 6, 'center'); y += 9; }
+      var i, y = sc.top + 232, ls, f = sc.o.file || [], b = sc.bs[0].y - 9; NM.draw(g, sc.s, sc.t, sc.top);
+      ls = R.Font.wrap(sc.line, 172); if (E.H - sc.top > 345) y += 8; for (i = 0; i < ls.length && y < b; i++, y += 9) T(g, ls[i], 90, y, S.BONE, 'center');
+      y += 5; for (i = 0; i < f.length; i++) { if (y > b) break; T(g, f[i], 90, y, i ? S.WHITE : S.GREY, 'center'); y += 9; }
       if (!sc.gone) for (i = 0; i < sc.bs.length; i++) button(g, sc.bs[i], sc.pressed === sc.bs[i].id);
     },
     at: function (x, y) {
-      var h = hitB(sc.bs, x, y), mx = x * 1.5, my = (y - sc.top) * 1.5, i, q; if (h || sc.gone) return h;
-      for (i = 0; i < CELLS.length; i++) { q = CELLS[i]; if (mx >= q[1] && mx < q[1] + 68 && my >= q[2] && my < q[2] + 77) return q[0].toLowerCase(); }
-      return mx < 12 && my > 195 && my < 240 ? 'out' : null;
+      var h = hitB(sc.bs, x, y), my = y - sc.top, i, q; if (h || sc.gone) return h; if (x < 15 && my > 122 && my < 168) return 'out';
+      for (i = 0; i < CELLS.length; i++) { q = CELLS[i]; if (x >= q.x - 1 && x < q.x + RW + 1 && my >= q.y - 1 && my < q.y + 54) return q.id; }
+      return null;
     },
     down: function (x, y) { sc.pressed = sc.at(x, y); },
-    up: function (x, y) { var k = sc.at(x, y), p = sc.pressed; sc.pressed = null; if (!k || k !== p || sc.gone) return; if (sc.s.open.indexOf(k) >= 0) sc.leave(k); else { sfx('clank', 0.7, 0.6); sc.line = k === 'nave' ? 'YOU COME FROM THERE.' : 'NAILED SHUT. THIS ROOM IS NOT BUILT YET.'; } },
+    up: function (x, y) { var k = sc.at(x, y), p = sc.pressed; sc.pressed = null; if (!k || k !== p || sc.gone) return; if (sc.s.open.indexOf(k) >= 0) sc.leave(k); else { sfx('clank', 0.7, 0.6); sc.line = k === sc.o.from ? 'YOU COME FROM THERE.' : k === 'out' ? 'THE GATE IS SHUT.' : 'THE ' + k.toUpperCase() + '. NAILED SHUT. THIS ROOM IS NOT BUILT YET.'; } },
     key: function (k) { var i = +k - 1; if (sc.gone) return; if (sc.bs[i]) sc.leave(sc.bs[i].id); else if (sc.bs.length === 1) sc.leave(sc.bs[0].id); },
     leave: function (k) {
-      var pa = PATH[sc.o.from + '-' + k]; sc.gone = k; sc.s.open = []; sfx('select');
-      E.co(function* () { var i, a, b, d, t, n = 0; sc.s.walk = true; for (i = 0; i + 1 < pa.length; i++) { a = pa[i]; b = pa[i + 1]; d = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]); sc.s.back = b[0] < a[0]; for (t = 0; t < d; t += 2.6) { sc.s.at.x = a[0] + (b[0] - a[0]) * t / d; sc.s.at.y = a[1] + (b[1] - a[1]) * t / d; if (n++ % 12 === 0) sfx('step', 0.7 + (n % 24 ? 0.08 : 0), 0.6); yield 0.016; } } sc.o.done(k); });
+      var pa = PATH[sc.o.from + '-' + k]; if (!pa) { sc.gone = k; sc.o.done(k); return; } sc.gone = k; sc.s.open = []; sfx('select');
+      E.co(function* () { var i, a, b, d, t = 0, n = 0; sc.s.walk = true; for (i = 0; i + 1 < pa.length; i++) { a = pa[i]; b = pa[i + 1]; d = M.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])); sc.s.back = b[0] < a[0]; for (; t < d; t += 1.05) { sc.s.at.x = a[0] + (b[0] - a[0]) * t / d; sc.s.at.y = a[1] + (b[1] - a[1]) * t / d; if (n++ % 13 === 0) sfx('step', 0.7 + (n % 26 > 13 ? 0.08 : 0), 0.6); yield 0.016; } t -= d; } sc.o.done(k); });
     }
   };
 
   // ------------------------------------------------------------------ the title
   var ti = {
-    enter: function (o) { E = R.Engine; T = R.NightUI.T; M.load(); ti.t = 0; ti.pressed = null; ti.o = o; music('title'); ti.make(); },
-    make: function () { var y = E.H - 24 - Math.min(8, E.safe.bottom || 0), m = R.Save.data.settings.muted; ti.bs = [{ id: 'go', s: ti.o.goon ? 'GO ON' : 'GO IN', x: 3, y: y - 24, w: 174, h: 21 }, { id: 'mute', s: m ? 'SOUND: OFF' : 'SOUND: ON', x: ti.o.goon ? 92 : 3, y: y, w: ti.o.goon ? 85 : 174, h: 18 }]; if (ti.o.goon) ti.bs.push({ id: 'new', s: 'FIRST NIGHT', x: 3, y: y, w: 85, h: 18 }); },
+    enter: function (o) { E = R.Engine; T = R.NightUI.T; ti.t = 0; ti.pressed = null; ti.o = o; music('title'); ti.make(); ti.top = M.max((E.safe.top || 0) + 40, ti.bs[0].y - 226); NM.bake(ti.top); ti.s = { rooms: o.rooms, open: [], at: null, names: false, him: true }; },
+    make: function () { var y = E.H - 24 - M.min(8, E.safe.bottom || 0), m = R.Save.data.settings.muted; ti.bs = [{ id: 'go', s: ti.o.goon ? 'GO ON' : 'GO IN', x: 3, y: y - 24, w: 174, h: 21 }, { id: 'mute', s: m ? 'SOUND: OFF' : 'SOUND: ON', x: ti.o.goon ? 92 : 3, y: y, w: ti.o.goon ? 85 : 174, h: 18, soft: true }]; if (ti.o.goon) ti.bs.push({ id: 'new', s: 'FIRST NIGHT', x: 3, y: y, w: 85, h: 18, soft: true }); },
     update: function (dt) { ti.t += dt; },
     draw: function (g) {
-      var by = ti.bs[0].y, st = E.safe.top || 0, top = Math.max(st + 4, by - 254), i, ly = Math.max(st + 6, Math.min(top + 10, Math.round((top + st) / 2) - 4)); R.D.rect(g, 0, 0, 180, E.H, 1); M.paint({ rooms: ti.o.rooms, open: [], at: null, names: false }, ti.t); M.under(g, top, 0);
-      R.D.rect(g, 24, ly - 3, 132, 36, 1); T(g, 'SHOW ME', 90, ly, 10, 'center', 2); T(g, 'MY RIVAL', 90, ly + 17, 18, 'center', 2);
+      var i, st = E.safe.top || 0, room = ti.top - st, h = S.fit('MY RIVAL', 32, 166), y; h = M.min(h, M.floor((room + 2) / 2.5)); y = st + M.max(5, M.round((room - h * 2.3) * 0.42)); NM.draw(g, ti.s, ti.t, ti.top);
+      S.big(g, 'SHOW ME', 7, y, h, S.INK); S.big(g, 'MY RIVAL', 7, y + M.round(h * 1.26), h, S.INK);
       for (i = 0; i < ti.bs.length; i++) button(g, ti.bs[i], ti.pressed === ti.bs[i].id);
     },
     down: function (x, y) { ti.pressed = hitB(ti.bs, x, y); },
-    up: function (x, y) { var k = hitB(ti.bs, x, y), p = ti.pressed; ti.pressed = null; if (k && k === p) ti.press(k); else if (!k && x > 126 && y < ti.bs[0].y - 150) { E.debug = !E.debug; sfx('tick'); } },      // a tap on the moon: pictures a second, on the screen
+    up: function (x, y) { var k = hitB(ti.bs, x, y), p = ti.pressed; ti.pressed = null; if (k && k === p) ti.press(k); else if (!k && x > 126 && y < ti.bs[0].y - 150) { E.debug = !E.debug; sfx('tick'); } },      // a tap on the sun: pictures a second, on the screen
     key: function (k) { ti.press(k === 'n' && ti.o.goon ? 'new' : 'go'); },
     press: function (k) { sfx('select'); if (k === 'mute') { var s = R.Save.data.settings; s.muted = !s.muted; R.NightGame.mute(); R.Save.commit(); ti.make(); return; } ti.o.done(k); }
   };

@@ -39,6 +39,7 @@
 
   function* card(lines, pic) { sc.cardLines = lines; sc.cardAt = E.real; sc.cardPic = pic || null; sc.taps = 0; yield 0.3; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sfx('select'); }
   function* say(text, sec, c) { sc.line = text; sc.lineC = c || 0; sc.taps = 0; var t = sec; while (t > 0 && !sc.taps) { yield 0.05; t -= 0.05; } sc.taps = 0; }
+  function church(q) { return !!q.stage.church; }
   function mid() { if (sc.stage.church) { sc.stage.mid = R.NightSets.at(sc.F); } }
 
   function* main() {
@@ -51,7 +52,7 @@
     sc.line = null; for (i = 0; i < (o.cards || []).length; i++) yield* card(o.cards[i][0], o.cards[i][1]);
     while (!F.over) {
       if (!F.now) N.seal(F, R.Game.rng); R.NightGame.keep(F);
-      sc.bet = false; sc.view = N.clone(F); sc.strip = strip(); moreNow();
+      sc.bet = false; sc.view = N.clone(F); sc.strip = strip(); moreNow(); if (church(sc) && !F.now.bet) sc.line = null;           // the last blow has been told; now it is about the next
       if (!R.Save.data.seen.nbet && (F.now.bet || N.mayBet(F, 'p'))) { R.Save.data.seen.nbet = true; yield* card(['THE BET', 'ONCE A HAND EACH OF YOU MAY BET. WHOEVER LANDS THAT BLOW PUSHES 1 STEP MORE.', 'THE OTHER MAY GIVE WAY INSTEAD: 1 STEP, AND NO BLOW FALLS.']); }
       if (F.now.bet) { sc.line = 'HE BETS 1 STEP MORE'; sc.lineC = 18; sfx('bet'); buzz([14]); }
       sc.choice = null; sc.picking = true; yield function () { return sc.choice !== null; }; sc.picking = false; c = sc.choice;
@@ -145,8 +146,8 @@
     enter: function (o) {
       E = R.Engine; N = R.Night; U = R.NightUI; sc = scene; sc.o = o; sc.F = o.F; sc.view = N.clone(o.F); sc.lag = { p: o.F.p.hp, r: o.F.r.hp };
       sc.wide = 0; sc.wideK = 0; sc.hud = false; sc.hudOff = false; sc.cover = null; sc.line = null; sc.lineC = 0; sc.strip = null; sc.more = []; sc.cardLines = null; sc.cardPic = null; sc.picking = false; sc.choosing = false; sc.kneel = null; sc.kneelDown = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.bet = false; sc.beaten = 0; sc.beatN = o.beats || 0; sc.slide = 0; sc.kk = 0;
-      var L = U.layout(); sc.floors = [L.y - 27, Math.min(E.H - 60, L.y + 34)];
-      if (o.F.room === 'hunt') R.NightSets.ROAD.shed = 6 - o.F.swords; sc.stage = R.NightSets.make(sc, o.set); if (sc.stage.church) sc.stage.mid = R.NightSets.at(o.F); R.NightSets.place(sc.stage, sc.stage.mid, 38);
+      var L = U.layout(); sc.floors = [L.y - 27, Math.min(E.H - 52, L.y + 42)];
+      if (o.F.room === 'hunt') R.NightSets.ROAD.shed = 6 - o.F.swords; sc.stage = R.NightSets.make(sc, o.set); if (sc.stage.church) sc.stage.mid = R.NightSets.at(o.F); R.NightSets.place(sc.stage, sc.stage.mid, sc.stage.church ? 33 : 38);
       sc.co = E.co(main);
     },
     tapped: function () { if (sc.taps > 0) { sc.taps = 0; return true; } return false; },
@@ -157,7 +158,7 @@
       l.p = l.p > v.p.hp ? Math.max(v.p.hp, l.p - dt * 14) : v.p.hp; l.r = l.r > v.r.hp ? Math.max(v.r.hp, l.r - dt * 14) : v.r.hp;
     },
     draw: function (g) {
-      var L = U.layout(), y; R.D.rect(g, 0, 0, E.W, E.H, 1); if (sc.cover) sc.cover(g, sc); else sc.stage.draw(g); if (sc.stage.arm) arm(g); if (sc.hud && !sc.hudOff && !sc.cover && !sc.stage.P.hidden) you(g);
+      var L = U.layout(), y; R.D.rect(g, 0, 0, E.W, E.H, 1); if (sc.cover) sc.cover(g, sc); else sc.stage.draw(g); if (sc.stage.arm) arm(g); if (sc.hud && !sc.hudOff && !sc.cover && !sc.stage.P.hidden && sc.wideK < 0.3) you(g);               // whose body is whose is said while you think, not over the blow
       if (sc.hud && !sc.hudOff && !sc.cover) { U.top(g, sc); U.hand(g, sc); }
       if (sc.choosing) U.choices(g, sc);
       if (sc.line && !sc.cardLines && !sc.cover) { y = sc.choosing ? E.H - U.kneelH - 8 : sc.hudOff || !sc.hud ? E.H - 26 : Math.min(E.H - 12, L.y + sc.slide - 1); U.line(g, sc, y, sc.lineC || 10); }

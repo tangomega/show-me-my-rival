@@ -107,12 +107,13 @@
 
   function lines() {
     if (S.night > 1) return S.known.length ? ['YOUR HABITS, IN HIS HANDS:'].concat(S.known.map(function (q) { return R.NightUI.HE[q.sit] + ': ' + WORD[q.k] + ' ' + q.n + ' OF ' + q.of; })) : [];
-    var k = N.known({ seen: S.seen }); return ['YOUR FILE ON HIM:'].concat(k.length ? k.map(function (q) { return R.NightUI.HE[q.sit] + ': ' + WORD[q.k] + ' ' + q.n + ' OF ' + q.of; }) : ['NOTHING SURE YET.']);
+    var k = N.known({ seen: S.seen }), d = S.next && S.next.deed; if (d === 'break' && k.length) return ['YOUR FILE ON HIM:', 'WORTH NOTHING NOW.'];
+    return [d === 'betray' && k.length ? 'YOUR FILE ON HIM, WHICH LIES NOW:' : 'YOUR FILE ON HIM:'].concat(k.length ? k.map(function (q) { return R.NightUI.HE[q.sit] + ': ' + WORD[q.k] + ' ' + q.n + ' OF ' + q.of; }) : ['NOTHING SURE YET.']);
   }
   function step() {
     var s = S.step;
     if (s === 'nave' || s === 'gate' || s === 'kiln' || s === 'road') { fight(s); return; }
-    if (s === 'map1') { E.go('nmap', { rooms: S.rooms, open: ['kiln'], from: 'nave', line: 'YOU ARE IN. MOST DOORS ARE NAILED SHUT. BELOW YOU SOMETHING IS BURNING.', file: lines(), go: [{ id: 'kiln', s: 'DOWN: THE KILN' }], done: function () { S.step = 'kiln'; save(); step(); } }, 0.35); return; }
+    if (s === 'map1') { E.go('nmap', { rooms: S.rooms, open: ['kiln'], from: 'nave', line: { break: 'HIS GATE IS SHUT, AND HIS BREAD IS YOURS: +5 HEALTH. HE WILL FIGHT IN A WAY YOU DO NOT KNOW.', letup: 'HE STAYS BEHIND BY THE CANDLES. YOU GOT NOTHING. WHAT YOU KNOW ABOUT HIM STAYS TRUE.', betray: 'HE IS OUT THERE, HURT: 4 HEALTH LESS. WHAT YOU KNOW ABOUT HIM IS A LIE NOW.' }[S.next && S.next.deed] || 'YOU ARE IN. MOST DOORS ARE NAILED SHUT. BELOW YOU SOMETHING IS BURNING.', file: lines(), go: [{ id: 'kiln', s: 'DOWN: THE KILN' }], done: function () { S.step = 'kiln'; save(); step(); } }, 0.35); return; }
     if (s === 'map2') { E.go('nmap', { rooms: S.rooms, open: ['kiln', 'out'], from: 'nave', line: 'THE GATE IS OPEN BEHIND YOU. DOWN AGAIN, OR OUT, INTO THE HUNT.', file: lines(), go: [{ id: 'kiln', s: 'DOWN: KILN' }, { id: 'out', s: 'OUT: THE HUNT' }], done: function (k) { S.step = k === 'kiln' ? 'kiln' : 'road'; save(); step(); } }, 0.35); return; }
     if (s === 'map3') { E.go('nmap', { rooms: S.rooms, open: ['out'], from: 'kiln', line: 'THERE IS ONE WAY OUT, AND HE IS ON IT.', file: lines(), go: [{ id: 'out', s: 'OUT: THE HUNT' }], done: function () { S.step = 'road'; save(); step(); } }, 0.35); return; }
     if (s === 'file') { file('DAWN', function () { S.step = 'mask'; save(); step(); }); return; }

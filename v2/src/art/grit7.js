@@ -45,7 +45,7 @@
       if (w === 'steel') return l > 0.5 ? WHITE : l > 0.3 && s > 90 ? P.bone[3] : him && s > 200 ? P.steel[2] : INK;
       if (w === 'gold') return P.gold[4];
       if (w === 'cloth') return l > 0.7 ? (f > 26 ? P.cloth[4] : P.cloth[2]) : l > 0.5 ? (s > 96 ? P.cloth[3] : P.cloth[1]) : l > 0.3 && s > 150 ? P.cloth[2] : INK;
-      if (e && f > 70) return m ? m[4] : P.bone[3];
+      if (e && f > 34) return m && G.stain.hue ? m[4] : him ? P.bone[2] : P.bone[4];
       if (him) return l > 0.5 && s > 200 ? P.steel[2] : INK;
       return l > 0.62 && f > 44 ? P.wood[5] : l > 0.44 && s > 100 ? P.wood[4] : l > 0.3 && s > 170 ? P.wood[3] : INK;
     },
@@ -82,7 +82,7 @@
       q = ((y - ay) & 127) * N + ((x - ax) & 127); w = RAMP[c] || 'night';
       n = !I[o - 1] || !I[o + 1] || !I[o - W] || !I[o + W]; e = !n && (!I[o - 2 * W] || !I[o - 2] || !I[o + 2]) ;
       if (n && (w === 'night' || LEV[c] < 0.5) && FINE[((y + jy) & 127) * N + ((x + jx) & 127)] < t[0] && M.abs(x - hx) + M.abs(y - hy) > hr) { T[o] = 0; continue; }
-      T[o] = ink(c, LEV[c] || 0, FLAKE[q], STROKE[q], e && y < hy + 46 * D && !I[o - 2 * W], w, him);
+      T[o] = ink(c, LEV[c] || 0, FLAKE[q], STROKE[q], G.style === 'ash' ? !n && (!I[o - 2 * W] || !I[o - 2]) : e && y < hy + 46 * D && !I[o - 2 * W], w, him);
     }
     for (y = y0; y <= y1; y++) for (x = x0, o = y * W + x0; x <= x1; x++, o++) I[o] = T[o];
     // lumps of ink outside the line, and dry strokes behind what is fast
@@ -116,8 +116,11 @@
   }
   G.rush = { k: 0, x: 0, y: 0 };                                     // the place smears behind a dash or a fall: painted by the rough places themselves, not by the lens
   if (R.Art.hit7) (function (F, L) {
+    var run = 0, start = -9, end = -9;
     R.Art.hit7.frame = function () { var r = F.apply(this, arguments), o = R.Lens7.over, p = o.paint; if (r && G.style && p && !p.grit) { o.paint = function (V, q) { p(V, q); tornPlate(q); }; o.paint.grit = true; } return r; };
-    R.Art.hit7.lights = function () { var r = L.apply(this, arguments), q = R.Lens7.look; if (G.style && q) { G.rush.k = q.drag || 0; G.rush.x = q.dragX || 0; G.rush.y = q.dragY || 0; q.drag = 0; } return r; };
+    R.Art.hit7.lights = function () { var r = L.apply(this, arguments), q = R.Lens7.look; if (G.style && q) { var T = R.Engine.time, on = q.drag > 0 ? 1 : 0;
+      if (on && G.style === 'ash' && !run) { if (T - end > 0.3 && T - start < 4.5 && T > start) on = 0; else if (T - end > 0.3) start = T; } if (run && !on) end = T; run = on;      // in the Nave the place gives way to strokes once in a while, not at every dash
+      G.rush.k = on; G.rush.x = q.dragX || 0; G.rush.y = q.dragY || 0; q.drag = 0; } return r; };
   })(R.Art.hit7.frame, R.Art.hit7.lights);
 
   // dry strokes of a wide brush over the whole page, in the tones m (dark to light); fy the floor, u how far the place has run
@@ -129,5 +132,12 @@
     }
   };
 
-  function use(s) { G.style = INKS[s] ? s : ''; R.Rig7.skin = G.style ? skin : null; }
+  if (R.Art.fx7 && R.Art.fx7.ghosts) (function (F) { R.Art.fx7.ghosts = function () { if (G.style !== 'ash') return F.apply(this, arguments); }; })(R.Art.fx7.ghosts);      // no flat brown shapes behind a run: the dry strokes do that
+  // In the Nave the strokes of steel have no colour either: the brush's tones (fx7.js) are changed in place and given back elsewhere
+  var KEEP = null;
+  function strokes(plain) {
+    var B = R.Art.fx7 && R.Art.fx7.brush, T = B && B.TONE, k, i, m; if (!T) return; if (!KEEP) { KEEP = {}; for (k in T) KEEP[k] = T[k].slice(); }
+    m = [P.bone[5], P.bone[5], P.bone[4], P.bone[3], P.stone[4], P.steel[1]]; for (k in KEEP) for (i = 0; i < KEEP[k].length; i++) T[k][i] = plain && 'SGFXNE'.indexOf(k) >= 0 ? B.pack(m[Math.min(5, i)]) : KEEP[k][i];
+  }
+  function use(s) { strokes(s === 'ash'); G.style = INKS[s] ? s : ''; R.Rig7.skin = G.style ? skin : null; }
 })(globalThis.RIVAL = globalThis.RIVAL || {});

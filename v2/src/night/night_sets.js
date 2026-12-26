@@ -16,8 +16,8 @@
   }
   function church(o) { var rough = R.Art.gritNave ? R.Art.gritNave(o) : null; return function () { if (rough && R.Grit.style) return rough; var a = R.Art.ROOMS.nave; return { id: 'nave', back: function (g, t, cam, op) { a.bg(g, t, cam, op); upward(g, a.prime(), op.floorY - cam.y); }, front: a.fg, o: o, style: 1, tag: 'n', bounds: [-20, 440], light: R.Art.LIGHT6.nave, prime: a.prime }; }; }
   var on = options(), og = options();
-  R.Classic.set('n_nave', { own: true, arena: church(on), who: 'r1', pwho: 'ash7', near: 76, far: 92, walkSpeed: 30, mid: 200, o: on, lamp: [1, 0.86, 0.62] });
-  R.Classic.set('n_gate', { own: true, arena: church(og), who: 'k4', pwho: 'ash7', near: 76, far: 92, walkSpeed: 30, mid: 200, o: og, lamp: [0.8, 0.9, 1] });
+  R.Classic.set('n_nave', { own: true, brisk: true, ghost: [96, 95], arena: church(on), who: 'r1', pwho: 'ash7', near: 66, far: 84, walkSpeed: 30, mid: 200, o: on, lamp: [1, 0.86, 0.62] });
+  R.Classic.set('n_gate', { own: true, ghost: [96, 95], arena: church(og), who: 'k4', pwho: 'ash7', near: 66, far: 84, walkSpeed: 30, mid: 200, o: og, lamp: [0.8, 0.9, 1] });
   var ROAD = N.ROAD = { souls: 40, k: 0.55, karma: { heat: 1, time: 1, trust: 0, step: 2, broken: null, found: false, lying: false, sign: null, signs: [] }, shed: 3 };      // shed: how many of the six swords have left his back
   R.Classic.set('n_road', { own: true, arena: function () { return {}; }, act: 8, actOpts: ROAD, who: 'k8', pwho: 'ash7', near: 84, far: 100, walkSpeed: 22, mid: 90 });
 
@@ -27,6 +27,7 @@
   N.PACE = 34;
 
   N.make = function (sc, name) {
+    if (R.Grit && R.Grit.stain) R.Grit.stain.set('', 0);
     if (R.Grit) R.Grit.use(name === 'n_road' ? '' : name === 'kiln' ? 'soot' : 'ash');                 // the hand each place is painted in (src/art/grit7.js); the road keeps the hunt's own
     var S = R.Classic.stage(sc, name), set = R.Classic.sets[name], o = set.o, k = S.kit, q, z;
     S.name = name; S.o = o || {}; S.church = !!o;
@@ -42,7 +43,7 @@
   };
   // A new start on the same stage: where they stand, nothing left over from the scene before.
   N.place = function (S, x, w) {
-    var k = S.kit, P = S.P, V = S.V; k.reset(); k.black(0); k.dark(0); S.st.anchor = null; S.mid = x; w = w || 38;
+    var k = S.kit, P = S.P, V = S.V; k.reset(); k.black(0); k.dark(0); S.st.anchor = null; S.mid = x; w = w || 33;
     P.hidden = V.hidden = false; P.free = V.free = false; P.down = V.down = false; P.y = V.y = 0; k.halt(P); k.halt(V); P.x = P.px = x - w; V.x = V.px = x + w; P.flip = false; V.flip = true; k.play(P, 'idle'); k.play(V, 'idle');
     S.st.cam.hold = null; S.st.cam.zf = 0; S.st.cam.fast = 6; S.st.cam.foc = x; S.over = null; S.busy = false; S.pace = null;
   };

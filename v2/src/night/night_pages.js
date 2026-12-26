@@ -6,30 +6,43 @@
   function music(n, f) { try { R.Audio.music(n, f || 1); } catch (e) { /* silent */ } }
   function para(g, s, x, y, w, c, n) { var ls = R.Font.wrap(s, w), i; for (i = 0; i < ls.length; i++) { if (n !== undefined) { if (n <= 0) return y; T(g, ls[i].slice(0, n), x, y, c); n -= ls[i].length + 1; } else T(g, ls[i], x, y, c); y += 10; } return y; }
 
-  // His file on you: where you stand between the three things you can do to somebody on his knees; a sentence of his; how you fought, as counts.
+  // His file on you: three stains as large as your deeds, the word for what you are becoming, how you fought, and last and largest a sentence of his.
   // o: { night, deeds: {break,letup,betray}, word, says, counts: [{sit,k,n,of}], him: what you know of him or null, did: tonight's deeds, button, done }
+  var S = R.Soot, M = Math, AT = [['break', 'BROKE'], ['letup', 'LET UP'], ['betray', 'BETRAYED']];
   var fi = {
     enter: function (o) { E = R.Engine; U = R.NightUI; T = U.T; fi.o = o; fi.t = 0; fi.pressed = null; fi.b = [{ id: 'go', s: o.button, x: 3, y: E.H - 25 - Math.min(8, E.safe.bottom || 0), w: 174, h: 21 }]; music('bonfire'); sfx('type'); },
-    update: function (dt) { var a = fi.t; fi.t += dt; if (Math.floor(a * 9) !== Math.floor(fi.t * 9) && fi.t < 9) sfx('type', 1, 0.25); },
+    update: function (dt) { var a = fi.t, b = fi.t += dt; if (b > 1.6 && Math.floor(a * 9) !== Math.floor(b * 9) && b < 6) sfx('type', 1, 0.25); if (a < 0.4 && b >= 0.4) sfx('splash', 0.6, 0.6); },
     draw: function (g) {
-      var D = R.D, o = fi.o, y = 8 + (E.safe.top || 0), n = Math.floor(fi.t * 34), i, q, d = o.deeds, all = d.break + d.letup + d.betray || 1, x, yy, A = [90, 0], B = [38, 52], C = [142, 52], extra = Math.max(0, Math.min(40, E.H - 330));
-      D.rect(g, 0, 0, 180, E.H, 1); D.rect(g, 6, y + 3, 171, E.H - y - 34, 4); D.rect(g, 4, y, 171, E.H - y - 34, 10); D.rect(g, 4, y, 171, 14, 18); T(g, 'HIS FILE ON YOU', 10, y + 4, 10); T(g, 'NIGHT ' + o.night, 168, y + 4, 10, 'right');
-      y += 24 + (extra >> 2); D.line(g, A[0], y + A[1] + 4, B[0], y + B[1], 1, 1); D.line(g, A[0], y + A[1] + 4, C[0], y + C[1], 1, 1); D.line(g, B[0], y + B[1], C[0], y + C[1], 1, 1);
-      T(g, 'LET HIM UP', 90, y - 8, 1, 'center'); T(g, 'BROKE HIM', 38, y + 57, 1, 'center'); T(g, 'BETRAYED', 142, y + 57, 1, 'center');
-      x = (A[0] * d.letup + B[0] * d.break + C[0] * d.betray) / all; yy = y + ((A[1] + 4) * d.letup + B[1] * d.break + C[1] * d.betray) / all; if (fi.t > 0.6 && d.break + d.letup + d.betray) { D.rect(g, x - 3, yy - 3, 7, 7, 10); D.rect(g, x - 2, yy - 2, 5, 5, 18); }
-      y += 70; T(g, o.word, 90, y, 18, 'center'); y += 14 + (extra >> 3); y = para(g, o.says, 12, y, 156, 1, n) + 6 + (extra >> 3); n -= o.says.length;
-      D.rect(g, 12, y - 4, 150, 1, 6);
-      if (n > 0) { y = para(g, 'HOW YOU FOUGHT, WHETHER YOU KNEW IT OR NOT', 12, y, 156, 18, n) + 3; n -= 44; if (!o.counts.length && n > 0) { y = para(g, 'NO TWO MOMENTS ALIKE. HE WILL HAVE TO GUESS.', 12, y, 156, 1, n) + 4; n -= 44; } for (i = 0; i < o.counts.length && n > 0; i++) { q = o.counts[i]; y = para(g, U.YOU[q.sit] + ': ' + U.NAME[q.k] + ' ' + q.n + ' OF ' + q.of, 12, y, 158, 1, n) + 1; n -= 34; }
-        if (o.counts.length && n > 0) { y = para(g, 'WHOEVER SITS IN THE GATE TOMORROW FIGHTS LIKE THIS.', 12, y + 2, 156, 18, n) + 2; n -= 52; } }
-      i = E.H - 34 - (E.safe.top || 0);                                // below it, if there is room: your side of the same night
-      if (n > 0 && o.did.length && y + 12 + o.did.length * 10 < i) { D.rect(g, 12, y, 150, 1, 6); y = para(g, 'WHAT YOU DID', 12, y + 5, 156, 18, n) + 1; n -= 12; for (q = 0; q < o.did.length && n > 0; q++) { y = para(g, { kiln: 'KILN: ', nave: 'NAVE: ', gate: 'GATE: ', road: 'HUNT: ' }[o.did[q].room] + { break: 'YOU BROKE HIM', letup: 'YOU LET HIM UP', betray: 'YOU BETRAYED HIM' }[o.did[q].deed], 12, y, 158, 1, n); n -= 24; } y += 3; }
-      if (n > 0 && o.him && y + 32 < i) { D.rect(g, 12, y, 150, 1, 6); y = para(g, 'YOUR FILE ON HIM', 12, y + 5, 156, 18, n) + 1; n -= 16; if (!o.him.length) para(g, 'NOTHING SURE.', 12, y, 158, 1, n); for (q = 0; q < o.him.length && n > 0 && y + 10 < i; q++) { y = para(g, U.HE[o.him[q].sit] + ': ' + U.NAME[o.him[q].k] + ' ' + o.him[q].n + ' OF ' + o.him[q].of, 12, y, 158, 1, n); n -= 30; } }
+      var o = fi.o, t = fi.t, top = 3 + (E.safe.top || 0), end = fi.b[0].y - 4, h = end - top, tall = h > 300, y = top, i, q, d = o.deeds, n, r, cy, x, ls, z, zh, most = 'break', all = d.break + d.letup + d.betray, room, y0;
+      R.D.rect(g, 0, 0, 180, E.H, S.INK); S.paper(g, 1, top, 178, h, 71, { deep: 5 });
+      S.stroke(g, -4, y + 5, 190, 19, 0, 0, 34, false, true); S.big(g, 'HIS FILE ON YOU', 9, y + 9, 12, S.WHITE); T(g, 'NIGHT ' + o.night, 172, y + 11, S.BONE, 'right');
+      // the stains
+      cy = y + (tall ? 59 : 50); for (i = 0; i < 3; i++) { n = d[AT[i][0]]; if (n > d[most]) most = AT[i][0]; x = [33, 90, 147][i]; if (n) { r = Math.min(tall ? 34 : 28, (tall ? 20 : 16) + Math.sqrt(n - 1) * 8); S.stain(g, x, cy, r, i + 1, 3 + i, Math.min(1, (t - 0.4 - i * 0.35) / 0.9)); } else S.stain(g, x, cy, 3, 0, 9 + i, 1);
+        if (t > 0.7 + i * 0.35) { if (n) S.big(g, String(n), x, cy - 6, 13, i === 1 ? S.INK : S.WHITE, { align: 'center' }); T(g, AT[i][1], x, cy + (tall ? 32 : 26), n ? S.INK : S.GREY, 'center'); } }
+      y = cy + (tall ? 46 : 38); z = S.fit(o.word, tall ? 18 : 16, 160, 9); if (AT.filter(function (q) { return d[q[0]] === d[most]; }).length > 1) all = 0; if (t > 1.5) { S.stroke(g, 2, y - 4, 176, z + 10, all ? S.HUE[most] : 0, all ? most === 'letup' ? 4 : 3 : 0, 35, true, true); S.big(g, o.word, 90, y + 1, z, most === 'letup' && all ? S.INK : S.WHITE, { align: 'center', dry: 0, n: Math.floor((t - 1.5) * 30) }); }
+      y += z + (tall ? 13 : 8);
+      // how you fought, as counts: bars of cuts
+      if (t > 2.2) { T(g, 'HOW YOU FOUGHT', 10, y, S.DEEP); y += 11; if (!o.counts.length) { T(g, 'NO TWO MOMENTS ALIKE.', 10, y, S.INK); y += 10; } for (i = 0; i < o.counts.length; i++, y += 11) if (t > 2.4 + i * 0.25) { q = o.counts[i]; T(g, U.YOU[q.sit], 10, y, S.INK); S.sign(g, q.k, 98, y - 2, 11, S.INK); T(g, U.NAME[q.k], 112, y, S.INK); T(g, q.n + '/' + q.of, 171, y, S.INK, 'right'); } if (o.counts.length) { T(g, 'TOMORROW HE FIGHTS LIKE THIS.', 10, y + 1, S.DEEP); y += 11; } } else y += 11 + Math.max(1, o.counts.length) * 11 + (o.counts.length ? 11 : 0);
+      // the last sentence is his, and it takes what is left of the page
+      y0 = y + 3; room = end - y0 - 9; for (z = tall ? 19 : 17; z > 8; z--) { ls = S.wrap(o.says, z, 160); zh = Math.round(z * 1.42); if (ls.length * zh <= room) break; }
+      y = y0 + Math.max(2, (room - ls.length * zh) >> 1) + 3; n = Math.floor((t - 3.2) * 30); if (n > 0) { S.stroke(g, 6, y0, Math.min(168, n * 12) >> 3 << 3, 2, 0, 1, 36, false, true); for (i = 0; i < ls.length && n > 0; i++, y += zh) { S.big(g, ls[i], 10, y, z, S.INK, { n: Math.min(ls[i].length, n), dry: 0 }); n -= ls[i].length + 1; } }
       R.NightMap.button(g, fi.b[0], fi.pressed);
     },
     down: function (x, y) { fi.pressed = R.NightMap.hitB(fi.b, x, y); },
     up: function (x, y) { var k = R.NightMap.hitB(fi.b, x, y), p = fi.pressed; fi.pressed = null; if (fi.t < 9 && !(k && fi.t > 5)) { fi.t = 20; return; } if (k && k === p) { sfx('seal'); fi.o.done(); } },
     key: function () { if (fi.t < 9) { fi.t = 20; return; } sfx('seal'); fi.o.done(); }
   };
+
+  // The white face, h half its height. It comes at you until there is only its inside
+  function mask(g, x, y, h, dark) {
+    var j, k, w, e, n = S.beat(), c = R.Pal.hex[dark ? S.INK : S.WHITE], q = R.Pal.hex[S.INK], a = Math.max(0, Math.round(y - h)), b = Math.min(E.H, Math.round(y + h)), row = function (cx, hw, col) { g.fillStyle = col; g.fillRect(Math.round(cx - hw), j, Math.max(1, Math.round(hw * 2)), 1); };
+    for (j = a; j < b; j++) {
+      k = (j - y) / h; w = (k < -0.1 ? Math.sqrt(1 - (k + 0.1) * (k + 0.1) / 0.82) : 1 - Math.pow((k + 0.1) / 1.1, 2.4) * 0.82) * h * 0.66; if (!(w > 0)) continue; e = (R.Grit.h(j, n, 91) - 0.5) * 2.4; row(x + e * 0.3, w + 2, q); row(x + e * 0.4, w + e * 0.5, c); if (dark) continue;
+      g.fillStyle = R.Pal.hex[S.ASH]; g.fillRect(Math.round(x + w * 0.62 + e), j, Math.max(1, Math.round(w * 0.36)), 1); if (j % 3 === 0) g.fillRect(Math.round(x + w * 0.3 + e * 3), j, Math.round(w * 0.3), 1);
+      e = 1 - Math.pow((k + 0.06) / 0.1, 2); if (e > 0) { e = Math.sqrt(e) * h * 0.17; row(x - h * 0.27, e, q); row(x + h * 0.25, e, q); } if (k > 0.42 && k < 0.47) row(x, h * 0.13, q); if (k > 0.02 && k < 0.24) row(x + h * 0.03, h * 0.014 + k * h * 0.08, R.Pal.hex[S.ASH]);
+      if (k < -0.2 || k > 0.3) { e = x - h * 0.27 + Math.sin(k * 9) * h * 0.03; if (k > 0.3 && k < 0.62 || k < -0.35) { g.fillStyle = R.Pal.hex[S.GREY]; g.fillRect(Math.round(e), j, 1, 1); } }
+    }
+  }
 
   // Dawn. Somebody has to sit in it. o: { done }
   var ma = {
@@ -48,9 +61,9 @@
     draw: function (g) {
       var D = R.D, m = ma.mask, y = E.H - 58, i, ls; D.rect(g, 0, 0, 180, E.H, 1); if (!ma.black) ma.stage.draw(g); D.rect(g, 0, E.H - 76, 180, 76, 1);
       if (ma.slit && !ma.black) { i = E.H - 170; D.rect(g, 0, 0, 180, i, 1); D.rect(g, 0, i + 62, 180, E.H, 1); }
-      if (m >= 0 || ma.ask) { i = ma.ask ? 0 : m; R.Mask.draw(g, 90, (ma.ask ? 78 : 78 + i * (E.H / 2 - 78)), Math.round(54 + i * i * E.H * 1.7), { col: R.Pal.hex[i > 0.75 ? 1 : 10], edge: R.Pal.hex[1] }); }
-      if (ma.line) { ls = R.Font.wrap(ma.line, 160); for (i = 0; i < ls.length; i++) T(g, ls[i], 90, y + i * 11, 10, 'center'); }
-      if (ma.ask) { R.NightUI.box(g, 20, y + 4, 140, 20, 10, 1); T(g, 'PUT ON THE MASK', 90, y + 11, 1, 'center'); }
+      if (m >= 0 || ma.ask) { i = ma.ask ? 0 : m; mask(g, 90, ma.ask ? 84 : 84 + i * (E.H / 2 - 84), 34 + i * i * E.H * 1.5, i > 0.75); }
+      if (ma.line) { ls = R.Font.wrap(ma.line, 160); S.slab(g, y - 14, 90, true); for (i = 0; i < ls.length; i++) T(g, ls[i], 90, y + i * 11, S.BONE, 'center'); }
+      if (ma.ask) { S.paper(g, 14, y + 1, 152, 26, 44); S.big(g, 'PUT ON THE MASK', 90, y + 8, 12, S.INK, { align: 'center' }); }
     },
     down: function () {}, up: function (x) { if (x > -999) ma.taps++; }, key: function () { ma.taps++; }
   };
@@ -59,7 +72,7 @@
   var pa = {
     enter: function (o) { E = R.Engine; U = R.NightUI; T = U.T; pa.o = o; pa.t = 0; pa.pressed = null; pa.b = [{ id: 'go', s: o.button, x: 3, y: E.H - 25 - Math.min(8, E.safe.bottom || 0), w: 174, h: 21 }]; if (o.music !== undefined) music(o.music); },
     update: function (dt) { pa.t += dt; },
-    draw: function (g) { var i, y = Math.round(E.H * 0.3), j, ls; R.D.rect(g, 0, 0, 180, E.H, 1); T(g, pa.o.head, 90, y - 26, 18, 'center', 2); for (i = 0; i < pa.o.lines.length; i++) { ls = R.Font.wrap(pa.o.lines[i], 160); for (j = 0; j < ls.length; j++, y += 11) if (pa.t > i * 0.7) T(g, ls[j], 90, y, 10, 'center'); y += 6; } R.NightMap.button(g, pa.b[0], pa.pressed); },
+    draw: function (g) { var i, y = Math.round(E.H * 0.3), j, ls, v = S.beat(), z = S.fit(pa.o.head, 30, 160); R.D.rect(g, 0, 0, 180, E.H, S.INK); g.drawImage(S.keep('pg' + v + E.H, function () { return S.from(180, E.H, function (x, y) { var d = Math.abs(y - E.H * 0.3 + 22 - (x - 90) * 0.16) + (S.big1(x + v * 30, y, 7) - 0.5) * 26 + (S.fl(x + v * 40, y) - 0.5) * 12, s = S.st(x + v * 17, y + v * 29); return d < 27 ? S.brush(d < 20 ? 5 : 4, s, 0.5) : d < 32 ? 2 : S.brush(d < 90 ? 1 : 0, s, 0.6); }); }).get(0), 0, 0); S.big(g, pa.o.head, 90, y - 38, z, S.INK, { align: 'center' }); y += 34; for (i = 0; i < pa.o.lines.length; i++) { ls = R.Font.wrap(pa.o.lines[i], 160); for (j = 0; j < ls.length; j++, y += 11) if (pa.t > i * 0.7) T(g, ls[j], 90, y, S.BONE, 'center'); y += 6; } R.NightMap.button(g, pa.b[0], pa.pressed); },
     down: function (x, y) { pa.pressed = R.NightMap.hitB(pa.b, x, y); }, up: function (x, y) { var k = R.NightMap.hitB(pa.b, x, y), p = pa.pressed; pa.pressed = null; if (k && k === p) { sfx('select'); pa.o.done(); } }, key: function () { sfx('select'); pa.o.done(); }
   };
   R.Scenes = R.Scenes || {}; R.Scenes.nfile = fi; R.Scenes.nmask = ma; R.Scenes.npage = pa;

@@ -14,7 +14,7 @@
   var HUES = [[INK, P.steel[0], P.steel[1], P.stone[4], P.bone[3], P.bone[4], P.bone[5]],
     [INK, P.cloth[0], P.cloth[1], P.cloth[2], P.cloth[3], P.cloth[4], P.cloth[5]],
     [INK, P.gold[0], P.gold[1], P.gold[2], P.gold[3], P.gold[4], P.gold[5]],
-    [INK, P.violet[0], P.violet[1], P.violet[2], P.night[4], P.violet[4], P.steel[5]]];
+    [INK, P.violet[0], P.violet[1], P.violet[2], P.violet[3], P.violet[4], P.steel[5]]];
   var DEED = { break: 1, letup: 2, betray: 3 };
   var ST = G.stain = {
     hue: 0, k: 0, x: 0, y: -30, t: 0, HUES: HUES, DEED: DEED,
@@ -46,16 +46,16 @@
   }
   function wall(v, night) {
     return sheet(PER * 4, UP, function (X, Y) {
-      var x = X, y = Y - UP, i = M.floor(x / PER), nx = md(x, PER) - PER / 2, s = st(x + v * 17, y + v * 29), f = fl(x + v * 40, y), d = lancet(nx, y, 41, -112, 74) + (big(md(x, PER * 4) + v * 31, y, 8) - 0.5) * 6 + (f - 0.5) * 4, a, q, sill = -9;
+      var x = X, y = Y - UP, i = M.floor(x / PER), nx = md(x, PER) - PER / 2, s = st(x + v * 17, y + v * 29), f = fl(x + v * 40, y), d = lancet(nx, y, 41, -138, 78) + (big(md(x, PER * 4) + v * 31, y, 8) - 0.5) * 6 + (f - 0.5) * 4, a, q, sill = -9;
       if (y > sill) return y > -7 + f * 3 ? 0 : 2;
-      if (d < 0) { if (d > -3) return f < 0.24 ? 2 : 0; if (d > -14 && y > -200) return s > 0.8 ? 2 : s < 0.12 ? 1 : 0; return s > 0.985 ? 1 : 0; }
+      if (d < 0) { if (d > -3) return f < 0.24 ? 2 : 0; if (d > -14 && y > -226) return s > 0.8 ? 2 : s < 0.12 ? 1 : 0; return s > 0.985 ? 1 : 0; }
       if (abs(nx) < 1.3 + f && y < -58) return 0;                      // the stone between the panes
       if (y < -56 - f * 1.5 && y > -61) return 0;                      // the ledge they stand on
       if (y < -60 && y > -146) {
         a = nx < 0 ? -1 : 1; if (robe(nx - a * 17 + (f - 0.5) * 2, y + 60, i * 2 + (a > 0 ? 1 : 0))) return s > 0.9 && nx * a < 14 ? 2 : 0;
         q = M.sqrt((nx - a * 17) * (nx - a * 17) + (y + 122) * (y + 122)); if (abs(q - 13) < 1.1 && f > 0.2) return 0;       // a thin ring round every bowed head
       }
-      if (night) return d > 20 ? (s > 0.72 ? 4 : s < 0.2 ? 2 : 3) : d > 8 ? (s > 0.8 ? 3 : 2) : s > 0.8 ? 2 : 1;
+      if (night) return d > 16 ? (s > 0.42 ? 4 : s < 0.12 ? 2 : 3) : d > 6 ? (s > 0.6 ? 3 : 2) : s > 0.7 ? 2 : 1;
       if (d > 15) return s > 0.9 ? 4 : s < 0.1 ? 4 : y > -40 && s < 0.3 ? 4 : 5; if (d > 6) return s > 0.7 ? 5 : s < 0.16 ? 3 : 4; return s > 0.74 ? 4 : s < 0.2 ? 2 : 3;
     });
   }
@@ -76,7 +76,7 @@
     return sheet(PER * 5, DN, function (X, Y) {
       var k = 1 + Y / 60, u = md((X - 230) / k + 460, PER) - 46, s = st(M.round(X * 0.6) + v * 31, Y * 5 + v * 13), f = fl(X + v * 9, Y); if (Y < 2) return s > 0.4 ? 3 : 0;
       if (Y > 7 && Y < 9.5 || Y > 27 && Y < 30) return s > 0.3 && f > 0.15 ? 4 : 0; if (Y >= 9 && Y <= 28) return s > 0.93 ? 2 : 0;
-      return abs(u) < 27 && s > 0.62 + Y / 300 ? (Y < 34 ? 4 : 3) : s > 0.94 ? 2 : 0;
+      return abs(u) < 27 && s > (Y < 34 ? 0.5 : 0.74) + Y / 300 ? (Y < 34 ? 5 : Y < 60 ? 3 : 2) : s > 0.95 ? 2 : 0;
     });
   }
   // ---------------------------------------------------------------- the end of the nave
@@ -106,7 +106,7 @@
     x = -md(cx * FAR + 14, PER); a = 180 * near; g.drawImage(q.dusk[v].get(hue), x, fy - UP); f = M.round(180 - a * 1.15);
     g.save(); g.beginPath(); for (j = 0; j < 40; j++) { i = f + M.round((G.h(j, v, 31) - 0.5) * 26); g.rect(i, fy - UP + j * 8, 400, 8); } g.clip(); g.drawImage(q.wall[v].get(hue), x, fy - UP); g.restore();
     if (op > 0.04 && sd < 330) {                                       // the day: everything behind the piers is burnt white from the gate on
-      g.save(); torn(g, sd, fy - 50, 40 + op * 330); g.clip(); g.drawImage(q.sun[v].get(hue), M.round(sd) - 130, fy - 250); if (sd - 130 > 0) fill(g, m[4], 0, fy - UP, sd - 130, UP); if (sd + 130 < 180) fill(g, m[4], sd + 130, fy - UP, 180, UP); g.restore();
+      g.save(); torn(g, sd, fy - 50, 40 + op * 330); g.clip(); for (j = 0; j < 60; j++) fill(g, m[j < 14 ? 1 + (G.h(j, v, 61) * 2 | 0) : j < 30 ? 2 + (G.h(j, v, 62) * 2 | 0) : 3], 0, fy - 420 + j * 3, 180, 3); g.drawImage(q.sun[v].get(hue), M.round(sd) - 130, fy - 250); if (sd - 130 > 0) fill(g, m[4], 0, fy - UP, sd - 130, UP); if (sd + 130 < 180) fill(g, m[4], sd + 130, fy - UP, 180, UP); g.restore();
     }
     // the piers
     for (i = 0; i < 6; i++) {
@@ -135,7 +135,7 @@
   function flakes(g, t, cx, fy, o, m) { var i, u, x, y, op = open(o); for (i = 0; i < 22 + op * 26; i++) { u = md(G.h(i, 1, 2) - t * (0.03 + G.h(i, 2, 2) * 0.05), 1); x = md(G.h(i, 3, 2) * 230 + sin(t * 1.1 + i) * 9 - cx * (0.6 + G.h(i, 6, 2) * 0.7) - t * op * (60 + i * 5), 220) - 20; y = -8 - u * 180; fill(g, i % 3 ? INK : m[4], x, fy + y, 1 + G.h(i, 4, 2) * 3 * abs(sin(t * 2 + i)), 1 + (i & 1)); } }
 
   function make(o) {
-    var A = { id: 'nave', style: 1, tag: 'n', bounds: [-20, 440], o: o };
+    var A = { snug: true, id: 'nave', style: 1, tag: 'n', bounds: [-20, 440], o: o };
     A.pal = [INK, P.night[1]].concat(P.steel, P.bone, P.stone, P.cloth, P.gold, P.wood, P.violet, P.night);
     A.prime = function () { build(); }; A.warm = function () { build(); return true; };
     A.back = function (g, t, cam, op) {

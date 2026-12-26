@@ -7,10 +7,15 @@
 //   steps: [4, 3]                       your steps, his steps
 //   lab: true                           hands are refilled before every blow, so any script is legal
 //   blows: ['S>F his_id', 'G>S', ...]   your kind > his kind, then the id of a move (optional), then 'bet' (you bet) or 'hebets'
+//   bets: true                          the bet is allowed (in the game it comes with the second night); your own bets are never refused here
+//   title: 200                          begins on the title and goes in after so many frames
+//   only: 'break'|'letup'|'betray'      only the scene that shows what the deed changed (R.NaveDeeds.after)      say: a line under it
+//   scene: ['nledger', {page: 1}]       only this scene (its o may hold no functions)
 //   deed: 'break'|'letup'|'betray'      what you do when he kneels
 //   after: 4                            seconds still filmed when the script is over        think: 50  frames before each pick
 //   cap: 0|1|N                          1 every frame (jpg), N every Nth frame, 0 none      sheet: [t0, t1, cols, rows]  a contact sheet of this span (seconds)
 //   sheets: true                        one contact sheet for each blow, 24 pictures evenly spread from its start to its end
+//   capFrom: 4000                       pictures only from this frame on
 //   ms: 7, seed: 5, view: '390x844', scale: 1 }
 'use strict';
 const pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'), fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -24,16 +29,25 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
     const R = RIVAL, E = R.Engine, K = window.K = { k: 0, last: 0, i: 0, log: [], au: [], done: 0, left: null };
     for (const f of ['sfx', 'music', 'place', 'sour', 'pummel', 'beat', 'heat', 'duck']) if (typeof R.Audio[f] === 'function') { const o = R.Audio[f]; R.Audio[f] = function (...a) { K.au.push([K.k, f, ...a.map(x => x === undefined ? null : x)]); return o.apply(this, a); }; }
     if (!J.intro) R.Save.data.seen = new Proxy({}, { get: () => true, set: () => true, has: () => true });
-    R.NightGame.fresh(Object.assign(J.intro ? {} : { again: true }, J.from || {})); R.NightGame.step();
+    R.NightGame.fresh(Object.assign(J.intro ? {} : { again: true }, J.from || {})); if (J.title) { K.title = J.title; R.NightGame.title(); } else R.NightGame.step();
+    R.Night.heYields = (h => function (F, g) { return J.bets ? false : h(F, g); })(R.Night.heYields);
+    if (J.scene) { K.left = (J.after || 6) * 60; E.go(J.scene[0], Object.assign({ done: () => {} }, J.scene[1])); }
+    K.only = () => { K.left = (J.after || 8) * 60; const sc = R.Scenes.nfight; K.log.push([K.k, 'only']); E.co(function* () { sc.hud = false; sc.hudOff = true; sc.picking = false; sc.strip = null; sc.more = []; if (J.say) sc.line = J.say; sc.lineC = J.sayC || 0; yield* R.NaveDeeds.after(sc.stage, J.only); }); };
     window.stepTo = (n, cap) => {
       const fr = [], cv = document.getElementById('game');
       for (let i = 0; i < n && !K.done; i++) {
         window.__now += 1000 / 60; const f = window.__raf; window.__raf = null; E.paused = false; if (f) f(window.__now); K.k++;
         const S = R.Scenes, sc = S.nfight, is = q => E.sceneName === q, wait = K.k - K.last > (J.think || 50);
-        if (is('nfight') && sc.F) {
+        if (K.title && --K.title <= 0 && is('title')) { K.title = 0; S.title.press('go'); }
+        if (J.only && K.only && is('nfight') && sc.picking) { K.only(); K.only = null; }
+        if (is('nfight') && sc.F && !J.only) {
+          if (J.bets) sc.F.bets = true;
           if (J.steps && !K.set) { K.set = 1; sc.F.p.steps = J.steps[0]; sc.F.r.steps = J.steps[1]; sc.F.p.max = J.steps[0]; sc.F.r.max = J.steps[1]; sc.stage.mid = R.NightSets.at(sc.F); R.NightSets.place(sc.stage, sc.stage.mid, 38); if (!J.intro) sc.view = R.Night.clone(sc.F); }
-          if (sc.cardLines && K.k - K.last > (J.card || 100)) { K.last = K.k; sc.key('x'); }
-          else if (sc.choosing && K.k - K.last > (J.ponder || 100)) { if (J.deed) { K.last = K.k; K.log.push([K.k, 'deed ' + J.deed]); sc.key({ break: '1', letup: '2', betray: '3' }[J.deed]); K.left = (J.after || 14) * 60; J.deed = null; } else if (K.left === null) K.left = (J.after || 4) * 60; }
+          if (sc.cardLines !== K.cl) { K.cl = sc.cardLines; K.ck = K.k; } if (!!sc.choosing !== K.cho) { K.cho = !!sc.choosing; K.chk = K.k; }
+          if (sc.line !== K.ln) { K.ln = sc.line; K.lk = K.k; } if (sc.hudOff && sc.line && !sc.choosing && K.k - K.lk === (J.text || 1e9)) sc.taps++;
+          if (sc.choosing && J.deed && K.k - K.chk === (J.ponder || 100) - 26) sc.pressed = J.deed;
+          if (sc.cardLines && K.k - K.ck > (J.card || 100) + (sc.cardLines.length > 3 ? 45 : 0)) { K.last = K.k; sc.key('x'); }
+          else if (sc.choosing && K.k - K.chk > (J.ponder || 100)) { if (J.deed) { sc.pressed = null; K.last = K.k; K.log.push([K.k, 'deed ' + J.deed]); sc.key({ break: '1', letup: '2', betray: '3' }[J.deed]); K.left = (J.after || 14) * 60; J.deed = null; } else if (K.left === null) K.left = (J.after || 4) * 60; }
           else if (sc.picking && !sc.cardLines && sc.choice === null && wait) {
             if (K.open) { K.open.push(K.k, sc.stage.last); K.open = null; }
             const q = J.blows[K.i]; if (!q) { if (K.left === null) K.left = (J.after || 1) * 60; }
@@ -43,8 +57,9 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
           }
           if (K.open && sc.stage.last && !sc.stage.busy && sc.choice === null && K.k - K.open[0] > 30) { K.open.push(K.k, sc.stage.last); K.open = null; }
         }
+        if (E.sceneName !== K.sn) { K.sn = E.sceneName; K.log.push([K.k, 'scene ' + K.sn]); }
         if (K.left !== null && --K.left <= 0) K.done = 1;
-        if (cap && K.k % cap === 0) fr.push([K.k, cv.toDataURL('image/jpeg', 0.96)]);
+        if (cap && K.k >= (J.capFrom || 0) && K.k % cap === 0) fr.push([K.k, cv.toDataURL('image/jpeg', 0.96)]);
       }
       return { fr, done: K.done, k: K.k };
     };
