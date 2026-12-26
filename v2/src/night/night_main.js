@@ -128,8 +128,8 @@
   G.room = function (id, o) {
     var q = R.Fort.rooms[id], t = q.text || {}, F; o = o || {}; if (!S) S = fresh(); S.habits = S.habits || N.draw(R.Game.rng, 3); S.log = []; G.keep = function () { /* a room by itself is not kept */ };
     function deed(n, name, d) { d = d || {}; return { name: name, act: d.act || '', price: n === 'letup' ? 'YOU GET NOTHING FOR IT.' : n === 'break' ? 'YOU GET 5 HEALTH NEXT ROOM, BUT CANNOT READ HIM THERE.' : 'HE COMES BACK HURT, BUT YOUR FILE ON HIM LIES.', after: d.after || [] }; }
-    F = N.start({ room: 'room', hp: q.hp || 20, hpMax: q.hp || 20, hpR: q.hpR || 20, hpRMax: q.hpR || 20, habits: N.clone(S.habits), hold: 0.6, bet: false });
-    E.go('nfight', { room: id, set: 'f_' + id, F: F, music: q.music || 'nave', cards: [], intro: o.intro || 'long', mine: false, known: [], beats: 0, say: null, kneel: { look: t.look, says: t.says, break: deed('break', 'BREAK HIM', t.break), letup: deed('letup', 'LET HIM UP', t.letup), betray: deed('betray', 'BETRAY HIM', t.betray) }, done: function (r) { if (r.won) G.title(); else G.room(id, { intro: 'none' }); } }, 0.35);
+    var rule = R.NightRooms.defs[id], w = { room: rule ? id : 'room', hp: q.hp || 20, hpMax: q.hp || 20, hpR: q.hpR || 20, hpRMax: q.hpR || 20, habits: N.clone(S.habits), hold: 0.6, bet: false }, z; if (rule) for (z in rule.fight || {}) w[z] = rule.fight[z]; F = N.start(w);
+    E.go('nfight', { room: id, set: 'f_' + id, F: F, music: q.music || 'nave', cards: rule && rule.cards && o.intro !== 'none' ? rule.cards(F) : [], intro: o.intro || 'long', mine: false, known: [], beats: 0, say: null, kneel: { look: t.look, says: t.says, break: deed('break', 'BREAK HIM', t.break), letup: deed('letup', 'LET HIM UP', t.letup), betray: deed('betray', 'BETRAY HIM', t.betray) }, done: function (r) { if (r.won) G.title(); else G.room(id, { intro: 'none' }); } }, 0.35);
   };
 
   function boot() {
