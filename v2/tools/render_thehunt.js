@@ -1,9 +1,10 @@
 // Dev-only: the sound of the Hunt (v2/src/thehunt/hunt_sound.js) rendered in Chromium without speakers, and measured, since nobody here can listen.
-//   node v2/tools/render_thehunt.js raw|takes|old|music|fight|load [name ...] [out=/tmp/huntsnd] [sec=24]
+//   node v2/tools/render_thehunt.js raw|takes|old|music|film|fight|load [name ...] [out=/tmp/huntsnd] [sec=24]
 //   raw     every take as it is made: seconds, attack in ms, centre of its spectrum, how far apart the two most alike takes are (dB); how long the making took
 //   takes   every take through the game's own way out, alone: loudness of the loudest 0.1 s, the same for a phone (nothing under 280 Hz), peak; writes a wav and a spectrogram of each name
 //   old     each old name as it was in the Hunt until now, and as it is with R.HuntSound.on(): full speakers, phone, peak, and how much of a rise it is over the music
 //   music   each stage, calm and with danger 1: LUFS, phone, peak, strokes a second, and tests: stop after h_out, a held man, his blow on the one, one voice after music(null)
+//   film    the sound of a played part: in=<out.json of record_thehunt.js> writes in.wav, as long as the part
 //   fight   40 s of a fight made up of everything, stage after stage; voices, peak, errors
 'use strict';
 const fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -85,6 +86,10 @@ const mono = (r) => { const m = new Float32Array(r.L.length); for (let i = 0; i 
       { const F = { hp: 6, max: 12, t: 1, swords: 2, all: 3, his: [] }, at = 7.45, ev = [[0, 'H.on'], [0, 'music', 'hunt2', 0.05]], x = await run(10, ev), y = await run(10, ev.concat([[at, 'H.hear', F, 1, { won: 'r', dmg: 4, ev: [] }]])), on = (r) => lv(r, at, at + 0.08) - lv(r, at - 0.08, at); console.log('his hard blow is the one: the band rises by ' + f1(on(y)) + ' dB at that moment (left alone ' + f1(on(x)) + ')'); if (on(y) < on(x) + 2) fail('his blow'); }
       r = await run(9, [[0, 'H.on'], [0, 'music', 'hunt1', 0.05], [2, 'pummel', true]].concat(Array.from({ length: 20 }, (_, i) => [2.4 + i * 0.13, 'sfx', 'hit', { pitch: 0.7 + i * 0.03 }]), [[5.6, 'sfx', 'final_blow', { pitch: 0.6 }], [7.4, 'pummel', false]])); console.log('he has you: peak ' + f1(db(peak(r.L, r.R))) + ' dB, voices ' + r.most); wav(path.join(opt.out, 'pummel.wav'), r.L, r.R, SR); picture(path.join(opt.out, 'pummel.png'), [mags(mono(r), 256)], SR);
     }
+  }
+  if (mode === 'film') {
+    const d = JSON.parse(fs.readFileSync(opt.in, 'utf8')), n = Math.ceil(d.sec * SR), r = await run(d.sec, [[0, 'H.on']].concat(d.au.filter((e) => e[1] !== 'init')));
+    wav(opt.in.replace(/\.json$/, '.wav'), r.L.subarray(0, n), r.R.subarray(0, n), SR); console.log(opt.in + ' ' + f1(d.sec) + ' s: peak ' + f1(db(peak(r.L, r.R))) + ' dB, LUFS ' + f1(lufs(r.L, r.R)) + ', phone ' + f1(lufs(phone(r.L), phone(r.R))) + ', made in ' + f1(r.ms / 1000) + ' s');
   }
   if (mode === 'fight' || mode === 'load') {
     const ev = [[0, 'H.on'], [0, 'H.state', { stage: 1 }], [0, 'music', 'hunt1', 0.3]], at = (t, ...l) => l.forEach((x) => ev.push([t + x[0], 'sfx', x[1], x[2] || {}]));
