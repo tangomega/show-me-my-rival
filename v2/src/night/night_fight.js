@@ -167,9 +167,9 @@
       if (sc.line && !sc.cardLines && !sc.cover) { y = sc.choosing ? (sc.stage.fort && sc.stage.fort.lineTop || E.H - U.kneelH - 8) : sc.hudOff || !sc.hud ? E.H - 26 : Math.min(E.H - 12, L.y + sc.slide - 1); U.line(g, sc, y, sc.lineC || 10); }
       if (sc.cardLines) U.card(g, sc.cardLines, { pic: sc.cardPic });
     },
-    down: function (x, y) { sc.pressed = U.hit(sc, x, y); if (sc.pressed) sfx('tick'); },
+    down: function (x, y) { sc.pressed = U.hit(sc, x, y); if (sc.pressed) sfx('tick'); thumb(); },
     up: function (x, y) {
-      var k = U.hit(sc, x, y), p = sc.pressed; sc.pressed = null;
+      var k = U.hit(sc, x, y), p = sc.pressed; sc.pressed = null; thumb();
       if ((sc.picking && !sc.cardLines) || sc.choosing) { if (k && k === p && sc.choice === null) act(k); return; }
       if (x > -999) sc.taps++;
     },
@@ -184,6 +184,7 @@
   function arm(g) { var a = sc.stage.arm, st = sc.stage.st, P = sc.stage.P, V = sc.stage.V, z = Math.abs(P.x - V.x) > 4 ? Math.abs(st.screenX(P) - st.screenX(V)) / Math.abs(P.x - V.x) : 1.4, x = Math.round(st.screenX(V)), y = Math.round(sc.stage.floor - (7 + a.lift) * z), w = Math.round(15 * z), h = Math.max(3, Math.round(3.4 * z)), q = a.dead ? Math.round(5 * z) : 0;
     R.D.rect(g, x - w - 1, y - 1, w + 2, h + 2 + q, 1); R.D.rect(g, x - w + 5, y, w - 5, h, a.dark ? 4 : 18); R.D.rect(g, x - w + 5, y, w - 5, 1, a.dark ? 7 : 19); R.D.rect(g, x - w, y + q, 6, h, a.dark ? 22 : 10); R.D.rect(g, x - w - 2, y + q, 2, 1, a.dark ? 22 : 10); R.D.rect(g, x - w - 2, y + q + h - 1, 2, 1, a.dark ? 22 : 10); }
   function you(g) { var st = sc.stage.st, P = sc.stage.P, V = sc.stage.V, f = st.face(P), z, x, y; if (!f) return; z = Math.abs(P.x - V.x) > 4 ? Math.abs(st.screenX(P) - st.screenX(V)) / Math.abs(P.x - V.x) : 1.4; if (z > 2.4) return; x = Math.max(12, Math.min(168, f.x)); y = Math.max(U.layout().top + 34, f.y - Math.round(9 * z) - 11); R.D.rect(g, x - 9, y - 2, 19, 11, 1); U.T(g, 'YOU', x + 1, y, 23, 'center'); }
+  function thumb() { var o = sc.stage && sc.stage.o, p = sc.pressed; if (o && o.S) o.S.pick = sc.picking && (p === 'S' || p === 'G' || p === 'F') ? p : null; }      // a room may react to the button under the thumb
   function act(k) { var d = RM(sc.F); if (sc.picking && d && d.act && d.act(sc.F, k, sc)) { sc.view = N.clone(sc.F); moreNow(); return; } if (k === 'bet') { sc.bet = !sc.bet; sfx('bet', sc.bet ? 1 : 0.8, 0.6); moreNow(); return; } sc.choice = k; }
   R.Scenes = R.Scenes || {}; R.Scenes.nfight = scene;
 })(globalThis.RIVAL = globalThis.RIVAL || {});
