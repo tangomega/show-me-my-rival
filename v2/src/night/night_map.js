@@ -123,7 +123,7 @@
   function music(n) { try { R.Audio.music(n, 1.2); } catch (e) { /* silent */ } }
   function button(g, b, down) { S.paper(g, b.x, b.y + (down ? 1 : 0), b.w, b.h, 40 + b.s.length % 3, { kind: down ? 2 : b.soft ? 3 : 0 }); R.NightUI.T(g, b.s, b.x + (b.w >> 1), b.y + (b.h >> 1) - 3 + (down ? 1 : 0), down || b.soft ? S.BONE : S.INK, 'center'); }
   function hitB(bs, x, y) { for (var i = 0; i < bs.length; i++) if (x >= bs[i].x && x < bs[i].x + bs[i].w && y >= bs[i].y - 2 && y < bs[i].y + bs[i].h + 2) return bs[i].id; return null; }
-  NM.button = button; NM.hitB = hitB;
+  NM.button = button; NM.hitB = hitB; NM.IN = IN; NM.alive = alive; NM.flame = flame; NM.sky = sky; NM.him = him; NM.closer = closer;
 
   // through the window: the picture itself, nearer in whole steps, until the room's light is all there is
   function dive(g, id, k) { var c = CELL[id]; closer(g, [1, 2, 2, 3, 3, 4, 5, 6, 8][M.min(8, M.floor(k * 9))], c.x + 21, sc.top + c.y + 22); }

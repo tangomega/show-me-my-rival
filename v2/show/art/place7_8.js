@@ -5,7 +5,7 @@
 //   heat 0 the rim and his sash | 1 his shadow turns red and reaches for you | 2 the horizon and the edge of his blade | 3 his half of the ground
 // The world is taken away by k: a ruined city, banners, crows | the banners lie | the horizon alone | not even that, and the sun hangs there whole.
 // Woodcut: what is black in front of the sun is cut free of it by a white line. The bodies are drawn once in white, a pixel to each side, under themselves.
-// The wheel is not drawn here: the six stand in his back (body7_8.js). The player's browns become ink (map7).
+// The wheel is not drawn here: the six stand in his back (body7_8.js). The player's browns become ink (map7).  In the rough hands (grit7.js) he keeps them.
 // This file is the first of its four places. The other three (a blade for a bridge, the fall, the page as a clock) are in place7_8b.js: STEP says which.
 (function (R) {
   'use strict';
@@ -170,7 +170,7 @@
   // and in the last of the time he has no greys either
   var LATE = new Uint8Array(256); (function () { for (var i = 0; i < 256; i++) LATE[i] = i; [G1, G2, G3].forEach(function (c) { LATE[c] = INK; }); })();
   function dim(st) { var a = st.r, own = a.map7 || null; if (a.dim8) return; a.dim8 = true; Object.defineProperty(a, 'map7', { configurable: true, get: function () { return st.act === 8 && R.Art.last8 ? LATE : own; }, set: function (v) { own = v; } }); }
-  function dye(st) { var a = st.p, own = a.map7 || null; if (a.dyed8) return; a.dyed8 = true; Object.defineProperty(a, 'map7', { configurable: true, get: function () { return st.act === 8 ? MAP : own; }, set: function (v) { own = v; } }); }
+  function dye(st) { var a = st.p, own = a.map7 || null; if (a.dyed8) return; a.dyed8 = true; Object.defineProperty(a, 'map7', { configurable: true, get: function () { return st.act === 8 && !(R.Grit && R.Grit.style) ? MAP : own; }, set: function (v) { own = v; } }); }
   R.Art.LOOK7[8] = function (q, t, cx, fy, o, st) {
     if (A && st) { A.st = st; dye(st); dim(st); }
     q.pal = PAL; q.amb = [1.1, 1.1, 1.1]; q.body = [1, 1, 1]; q.sky = [0, 0, 0]; q.con = 1; q.flat = 0.85;

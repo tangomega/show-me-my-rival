@@ -43,7 +43,7 @@
       if (F.room === 'kiln' || F.room === 'room' || R.NightRooms.of(F)) { S.stroke(g, 163, y, 17, 12, 0, 3, 2, false); S.head(g, 'r', 171, y + 10); bar(g, 113, y + 3, 50, F.r.hp, F.r.max, sc.lag.r, S.ASH, DUST, true); T(g, String(M.max(0, F.r.hp)), 110, y + 4, S.ASH, 'right'); }
       else { T(g, 'TO PULL OUT', 152, y + 4, BONE, 'right'); for (i = 0; i < 3; i++) { x = 157 + i * 7; D.rect(g, x + 1, y + 1, 1, 11, i < F.swords ? WHITE : DEEP); D.rect(g, x, y + 8, 3, 1, i < F.swords ? BONE : DEEP); D.rect(g, x + 1, y + 11, 1, 1, i < F.swords ? BONE : DEEP); } }
     }
-    y += 18; T(g, 'HE HOLDS', 3, y + 3, GREY);
+    y += 18; n = R.NightThing ? F.r.has : []; T(g, n.length ? 'HAS' : 'HE HOLDS', 3, y + 3, GREY); n.filter(function (t, j) { return n.indexOf(t) === j; }).slice(0, 2).forEach(function (t, j) { var c = n.filter(function (q) { return q === t; }).length; R.NightThing(g, t, 22 + j * 18, y + 1, HIS, INK); if (c > 1) T(g, String(c), 34 + j * 18, y + 5, HIS); });
     for (i = 0; i < 3; i++) {
       k = KS[i]; x = 62 + i * 40; n = F.r.hand[k]; hot = F.r.glow.indexOf(k) >= 0;
       if (F.room === 'hunt' && F.open.indexOf(k) >= 0) { S.stroke(g, x - 6, y - 1, 40, 13, 0, 5, 6, false, true); S.sign(g, k, x, y, 11, INK); S.cuts(g, x + 15, y + 1, n, 9, INK, DUST, 3); continue; }

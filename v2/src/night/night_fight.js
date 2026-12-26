@@ -12,7 +12,7 @@
   // One true line about the blow that just fell.
   function told(r, F) {
     var a = WORD[r.p], b = WORD[r.r], w = r.won, head = r.p === r.r ? 'BOTH ' + a : w === 'p' ? a + ' BEATS ' + b : b + ' BEATS ' + a, k;
-    if (w && r.p === r.r) head += F.room === 'hunt' ? '' : r.even ? (w === 'p' ? ', EVEN: YOUR TURN' : ', EVEN: HIS TURN') : w === 'p' ? ': YOU WERE BEHIND' : ': HE WAS BEHIND';
+    if (w && r.p === r.r) head += F.room === 'hunt' ? '' : (r.used || []).some(function (u) { return u[1] === 'coin'; }) ? (w === 'p' ? '. YOUR COIN WINS IT' : '. HIS COIN WINS IT') : r.even ? (w === 'p' ? '. EVEN, AND HE HAD THE LAST ONE' : '. EVEN, AND YOU HAD THE LAST ONE') : w === 'p' ? ': YOU WERE BEHIND' : ': HE WAS BEHIND';
     if (F.room === 'nave') return head + '. ' + (w === 'p' ? 'HE GOES BACK ' : 'YOU GO BACK ') + r.push;
     k = RM(F); if (k && k.told) return k.told(r, F, head); k = WORD[w === 'p' ? r.p : r.r];
     if (r.ev.indexOf('white') >= 0) return (w === 'p' ? 'YOUR GLOWING ' : 'HIS GLOWING ') + k + ' LANDS';
@@ -21,7 +21,7 @@
   }
   // What your file on him says about this very moment.
   function strip() {
-    var F = sc.F, h = N.habitNow(F), i, q, t; if (!h || F.over) return null; t = F.turned ? 'HE TURNS THIS ONE ROUND' : F.shy === h[0] + h[2] ? 'YOU JUST BEAT IT. IT MAY BE A TRAP' : null;
+    var F = sc.F, h = N.habitNow(F), i, q, t; if (!h || F.over) return null; t = F.turned ? 'HE BEATS YOUR ANSWER TO IT' : F.shy === h[0] + h[2] ? 'YOU JUST BEAT IT. IT MAY BE A TRAP' : null;
     if (sc.o.mine) { for (i = 0; i < sc.o.known.length; i++) { q = sc.o.known[i]; if (q.sit === h[0] && q.k === h[2]) return { s: 'YOU, ' + U.NOW[q.sit] + ': ' + WORD[q.k] + ' ' + q.n + ' OF ' + q.of, t: t || U.COPY[q.sit], c: 22, d: t ? 19 : 10 }; } return null; }
     q = N.known(F); for (i = 0; i < q.length; i++) if (q[i].sit === h[0] && q[i].k === h[2]) return { s: 'HE, ' + U.HE[h[0]] + ': ' + WORD[h[2]] + ' ' + q[i].n + ' OF ' + q[i].of, t: t || U.SO[h[0]], c: 22, d: t ? 19 : 10 };
     return null;
@@ -71,7 +71,7 @@
       if (F.room === 'hunt' && r.won === 'r' && !F.over && (r.dmg >= 5 || F.p.hp <= 5) && sc.beaten < 2) { yield 0.5; yield* beaten(); }
       sc.view = N.clone(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
       if (F.over) break; if (S.fort && S.fort.turn) { c = S.fort.turn(S, F, r); if (c && c.next) yield* c; }      // what the place does as the fight goes on
-      if (r.ev.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!R.Save.data.seen.nhand) { R.Save.data.seen.nhand = true; yield 0.5; yield* card(['NEW HANDS', 'AS SOON AS ONE OF YOU HAS ONLY ONE KIND LEFT, BOTH HOLD ALL SIX BLOWS AGAIN.' + (F.room === 'nave' ? '' : ' HITS START LOW AGAIN.')]); } }
+      if (r.ev.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!R.Save.data.seen.nhand) { R.Save.data.seen.nhand = true; yield 0.5; yield* card(['NEW HANDS', 'AS SOON AS ONE OF YOU HAS ONLY ONE KIND LEFT, BOTH HOLD EVERYTHING AGAIN.' + (F.room === 'nave' ? '' : ' HITS START LOW AGAIN.')]); } }
       if (r.ev.indexOf('heavy') >= 0) { sfx('guard_break', 0.5); sc.stage.kit.shake(4); if (!R.Save.data.seen.nheavy) { R.Save.data.seen.nheavy = true; yield 0.4; yield* card(['THE FLOOR GIVES', 'FROM NOW ON EVERY BLOW PUSHES 1 STEP MORE. HIS TOO.']); } else yield* say('THE FLOOR GIVES. EVERY BLOW PUSHES 1 MORE', 1.6); }
       if (F.room === 'kiln' && r.ev.indexOf('glow') >= 0 && !R.Save.data.seen.nglow) { R.Save.data.seen.nglow = true; yield 0.7; yield* card(r.won === 'p' ? ['YOUR ' + WORD[r.p] + ' GLOWS', 'LAND ANOTHER ' + WORD[r.p] + ' AND HE FALLS.'] : ['HIS ' + WORD[r.r] + ' GLOWS', 'IF HE LANDS ANOTHER ' + WORD[r.r] + ', YOU FALL.']); }
       if (!R.Save.data.seen.nfile && !o.mine && N.known(F).length) { R.Save.data.seen.nfile = true; c = N.known(F)[0]; yield 0.5; yield* card(['YOUR FILE ON HIM', U.HE[c.sit] + ', HE THROWS ' + WORD[c.k] + ': ' + c.n + ' OF ' + c.of + '.', 'WHEN THAT MOMENT COMES AGAIN YOU WILL SEE IT HERE.', 'BUT ONCE YOU HAVE BEATEN IT, HE MAY USE IT AS A TRAP.']); }
@@ -87,7 +87,7 @@
     if (S.fort && S.fort.before) S.fort.before(S, F, r);
     yield* S.exchange({ p: r.p, r: r.r, won: r.won, w: w, dmg: r.dmg || r.push, last: !!(F.over && (F.room === 'kiln' || S.fort && F.over.winner === 'r' && r.won === 'r')) }, { push: d, hit: function () {
       sc.view = N.clone(F); if (!F.over && F.fresh) { sc.view.p.hand = N.clone(was.p.hand); sc.view.r.hand = N.clone(was.r.hand); sc.view.p.hand[r.p]--; sc.view.r.hand[r.r]--; }
-      sc.view.now = null; sc.line = told(r, F); sc.lineC = r.won === 'r' ? 18 : 0; if (r.won) buzz(r.won === 'r' ? [30 + Math.min(60, w * 7)] : [12]);
+      sc.view.now = null; sc.line = told(r, F) + (r.used || []).filter(function (u) { return u[1] === 'coal'; }).map(function (u) { return '. ' + (u[0] === 'p' ? 'YOUR ' : 'HIS ') + u[1].toUpperCase() + ' IS SPENT'; }).join(''); sc.lineC = r.won === 'r' ? 18 : 0; if (r.won) buzz(r.won === 'r' ? [30 + Math.min(60, w * 7)] : [12]);
       if (church) { S.mid = R.NightSets.at(F); } if (S.fort && S.fort.hit) S.fort.hit(S, F, r);
       if (r.ev.indexOf('glow') >= 0 && S.flare) { S.flare(1, 0.9); sfx('clang', 0.8, 0.7); } if (r.ev.indexOf('white') >= 0 && S.flare) { S.flare(2, 1.6); S.jolt(1); sfx('deathblow'); }
     } });

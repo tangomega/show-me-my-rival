@@ -13,7 +13,7 @@
 //       first game's vocabulary (play, cut, go, hop, blow, settle, arc ...), S.st its stage. c.done must be made true by blow(c, ...) or c.fire().
 (function (R) {
   'use strict';
-  var C = R.Classic = { sets: {}, ON: true }, st = null, own = {}, AR = { y: 0, h: 0 }, FLOOR = 196, LOW = 240, FL = [FLOOR, LOW], fl = FLOOR;
+  var C = R.Classic = { sets: {}, ON: true, seen: {}, tick: 0 }, st = null, own = {}, AR = { y: 0, h: 0 }, FLOOR = 196, LOW = 240, FL = [FLOOR, LOW], fl = FLOOR;
 
   C.set = function (name, q) { q.name = name; q.moves = (C.sets[name] && C.sets[name].moves) || q.moves || []; C.sets[name] = q; return q; };
   C.add = function (name, cell, id, who, flags, fn) { var s = C.sets[name] || (C.sets[name] = { name: name, moves: [] }); s.moves.push({ cell: cell, id: id, who: who, heavy: flags.indexOf('h') >= 0, last: flags.indexOf('z') >= 0, light: flags.indexOf('l') >= 0, fn: fn, used: -99 }); };
@@ -57,12 +57,23 @@
     S.update = function (dt) {
       var u = sc.wideK || 0, l = S.live; q = sc.floors || FL; fl = q[0] + Math.round((q[1] - q[0]) * u * u * (3 - 2 * u)); S.floor = fl; s.update(dt);      // your hand slides away, the floor sinks, and there is air above for a leap
       if (l.flare > 0) l.flare = Math.max(0, l.flare - dt / (S.flareT || 0.8)); if (l.jolt > 0) l.jolt = Math.max(0, l.jolt - dt * 1.4);
-      if (!S.busy) { if (S.pace && (S.pace.t -= dt) <= 0) { k.play(S.pace.a, 'idle', 0.24); S.pace = null; plan.t = 0.7 + Math.random() * 1.3; } if (!S.pace) rest(dt); if (set.rest) set.rest(S, dt); }
+      if (S.held && set.ground) set.ground(S, dt);      // one of them is held on the ground while you choose: the set keeps the two of them alive there
+      else if (!S.busy) { if (S.pace && (S.pace.t -= dt) <= 0) { k.play(S.pace.a, 'idle', 0.24); S.pace = null; plan.t = 0.7 + Math.random() * 1.3; } if (!S.pace) rest(dt); if (set.rest) set.rest(S, dt); }
     };
     S.draw = function (g) { s.draw(g); };
 
     S.pick = function (cell, side, o) {
-      var i, m, w, best = null, bw = -99;
+      if (set.once) {
+        // Nothing twice on this stage while another phrase of the cell has not been seen on it; of those left, the one seen longest ago (C.seen: over all stages of the page). Weight only decides between equals
+        var i, m, w, q, best = null, bw = -1e15, U = S.used || (S.used = {});
+        for (i = 0; i < set.moves.length; i++) {
+          m = set.moves[i]; if (m.cell !== cell || (m.who !== 'x' && m.who !== side) || (m.last && !o.last)) continue;
+          q = cell + ':' + m.id; w = Math.random() * 2 - (U[q] || 0) * 1e8 + (C.seen[q] ? C.tick - C.seen[q] : 1e6); if (m.last) w += 1e10; if (m.heavy !== !!o.heavy) w -= m.heavy ? 2.5 : 1.2; if (m.light && o.heavy) w -= 4; if (o.id && m.id === o.id) w += 1e12;
+          if (w > bw) { bw = w; best = m; }
+        }
+        if (best) { q = cell + ':' + best.id; U[q] = (U[q] || 0) + 1; C.seen[q] = ++C.tick; } return best;
+      }
+      i = m = w = 0; best = null; bw = -99;
       for (i = 0; i < set.moves.length; i++) {
         m = set.moves[i]; if (m.cell !== cell || (m.who !== 'x' && m.who !== side) || (m.last && !o.last && !S.finish)) continue;
         w = Math.random() + Math.min(3, (tick - m.used) * 0.5); if (m.last) w += 9; if (m.heavy !== !!o.heavy) w -= m.heavy ? 2.5 : 1.2; if (m.light && o.heavy) w -= 4; if (o.id || S.want) w += m.id === (o.id || S.want) ? 99 : 0;
@@ -80,7 +91,7 @@
       var old = { pm: res.p, rm: res.r, winner: same ? 'clash' : res.won, clash: same, dmgP: res.won === 'r' ? Math.max(1, res.w * 0.5) : 0, dmgR: res.won === 'p' ? Math.max(1, res.w * 0.5) : 0, heavy: heavy, over: res.last ? res.won : null, events: [] };
       yield* s.exchange(old, { push: x && x.push, hit: once, last: !!res.last, heavy: heavy, fatal: !!res.last, scene: m ? { id: S.last, fn: function* (c, A, L, d) { c.fire = function () { if (!c.done) { c.done = true; once(); } }; if (same && res.won) { A = res.won === 'p' ? P : V; L = A === P ? V : P; d = L.x > A.x ? 1 : -1; } c.w = res.w; c.won = res.won; yield* m.fn(c, A, L, d, S); } } : undefined });
       once();
-      if (res.last) { S.over = res.won; } else yield* S.settle();
+      if (res.last) { S.over = res.won; } else if (S.stay) S.stay = false; else yield* S.settle();      // stay: the phrase goes on in a scene of its own (the bare hands of the Hunt)
       S.busy = false; s.breathe(true);
     };
     // back to a distance from which the next blow can start, on their feet and by their own steps

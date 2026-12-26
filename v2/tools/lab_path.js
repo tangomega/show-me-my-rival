@@ -1,0 +1,23 @@
+// Is a door ever a real choice? Bots fight every room with every pair of things (yours, his), then walk thousands of seeds with different ways to choose a door. node v2/tools/lab_path.js [fights a pair] [walks]
+//   A door is worth something if the way of choosing changes how often you win, and if no simple habit (always the easier room, always one thing) does as well as weighing both doors.
+'use strict';
+const fs = require('fs'), path = require('path'), src = path.join(__dirname, '../src'), dir = src + '/rooms'; require(src + '/night/night.rule.js'); require(src + '/night/path.rule.js');
+fs.readdirSync(dir).filter(f => f.endsWith('.rule.js') || f.endsWith('_door.js')).forEach(f => require(path.join(dir, f)));
+const R = globalThis.RIVAL, N = R.Night, A = R.Path, n = +process.argv[2] || 300, walks = +process.argv[3] || 4000, rnd = Math.random, TH = Object.keys(A.THINGS), IDS = Object.keys(A.ROOMS);
+const opt = id => id === 'nave' ? { steps: { p: 4, r: 4 } } : R.NightRooms.defs[id].fight;
+const greedy = F => { const ks = N.kinds(F.r.hand); let b, bv = -1e9; for (const a of N.kinds(F.p.hand)) { let v = 0; for (const k of ks) { const w = N.winner(F, a, k); v += (w === 'p' ? 1 : -1) * N.worth(F, w, w === 'p' ? a : k, false); } v += rnd() * 0.4; if (v > bv) { bv = v; b = a; } } return b; };
+function fight(id, mine, his) { const F = N.start(Object.assign({ room: id, habits: N.draw(rnd, 3), hold: 0.6, mine, his }, opt(id))); let i = 0; while (!F.over && i++ < 300) { N.seal(F, rnd); N.resolve(F, greedy(F), false); } return F.over && F.over.winner === 'p'; }
+const V = {}, C = [null].concat(TH), pct = x => String(Math.round(100 * x)).padStart(3);
+for (const id of IDS) { V[id] = {}; for (const a of C) for (const b of C) if (a !== b || !a) { let w = 0; for (let i = 0; i < n; i++) if (fight(id, a, b)) w++; V[id][a + '/' + b] = w / n; } }
+const avg = l => l.reduce((a, b) => a + b, 0) / l.length;
+console.log('wins in 100 of a one-turn planner\nroom      plain   ' + TH.map(t => t.padStart(6)).join('') + '   (you hold it, he holds one of the others)');
+for (const id of IDS) console.log(id.padEnd(9) + pct(V[id]['null/null']) + '    ' + TH.map(t => pct(avg(TH.filter(o => o !== t).map(o => V[id][t + '/' + o]))).padStart(6)).join('') + '     he holds it: ' + TH.map(t => pct(avg(TH.filter(o => o !== t).map(o => V[id][o + '/' + t]))).padStart(5)).join(''));
+// what a door is worth with everything both of you carry in it (each pair of bags fought once, when it is first asked for)
+const M = {}, val = q => { const k = q.room + '|' + q.bag.p.slice().sort() + '|' + q.bag.r.slice().sort(); if (M[k] === undefined) { let w = 0; for (let i = 0; i < n; i++) if (fight(q.room, q.bag.p, q.bag.r)) w++; M[k] = (w + 0.5) / (n + 1); } return M[k]; };
+const bestThing = {}; TH.forEach(t => bestThing[t] = avg(IDS.map(id => avg(TH.filter(o => o !== t).map(o => V[id][t + '/' + o])))));
+const next = (P, q) => { const n = P.nodes[q.id]; if (!n.up) return 0.7; const Q = JSON.parse(JSON.stringify(P)); A.won(Q, q.id); const l = A.doors(Q).map(k => A.offer(Q, k)); return Math.max(val(l[0]), val(l[1])); };
+const top = f => (d, P) => f(d[0], P) >= f(d[1], P) ? d[0] : d[1];
+const by = { random: d => d[rnd() < 0.5 ? 0 : 1], 'always up': d => d[0], 'weighs both': top(val), 'two fights ahead': top((q, P) => val(q) + next(P, q)), 'worse door': d => val(d[0]) < val(d[1]) ? d[0] : d[1], 'easier room': top(q => V[q.room]['null/null']), 'better thing': top(q => bestThing[q.mine]), 'harder room': top(q => A.ROOMS[q.room].hard), 'fewest bars': top(q => -A.ROOMS[q.room].hard) };
+console.log('\nhow a door is chosen      wins in 100   falls on a walk'); const gap = [], ch = {}; let agree = 0, tot = 0, turn = 0, thingOnly = 0;
+for (const b in by) { let w = 0, f = 0; for (let s = 0; s < walks; s++) { const P = A.build(s * 131 + 7); for (let d; (d = A.doors(P)).length;) { const o = d.map(k => A.offer(P, k)), q = by[b](o, P), v = val(q); if (b === 'random') { gap.push(Math.abs(val(o[0]) - val(o[1]))); tot++; const best = by['weighs both'](o); if (by['easier room'](o) === best && by['better thing'](o) === best) agree++; if (by['two fights ahead'](o, P) !== best) turn++; } w += v; f += (1 - v) / v; A.won(P, q.id); } } console.log('  ' + b.padEnd(24) + pct(w / walks / 6) + '        ' + (f / walks).toFixed(1)); }
+gap.sort((a, b) => a - b); console.log('difference between the two doors, in wins of 100: a tenth under ' + pct(gap[gap.length / 10 | 0]) + ', middle ' + pct(gap[gap.length >> 1]) + ', a tenth over ' + pct(gap[gap.length * 0.9 | 0]) + '\nthe easier room and the better thing point at the same, better door in ' + pct(agree / tot) + ' of 100\nthinking of the next fight too changes the door in ' + pct(turn / tot) + ' of 100');

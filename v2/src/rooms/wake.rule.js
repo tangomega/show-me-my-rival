@@ -9,7 +9,7 @@
   R.NightRooms.add('wake', {
     fight: { hp: 28, hpMax: 28, hpR: 28, hpRMax: 28 },
     start: function (F) { F.coffin = 'r'; },
-    weight: function (F, s, w) { var c = s === 'p' && F.coalOn ? 4 : 0; return F.coffin === s ? (w - c) * 2 + c : w; },      // in full: 2, 4, 6, 8, 10; half of it: 1, 2, 3, 4, 5. The coal stays 4
+    weight: function (F, s, w, k) { var c = N.extra(F, s, k); return F.coffin === s ? (w - c) * 2 + c : w; },      // in full: 2, 4, 6, 8, 10; half of it: 1, 2, 3, 4, 5. What a thing adds is not doubled
     landed: function (F, w, k, res) { res.box = F.coffin; if (F.coffin !== w) return; F.coffin = other(w); res.ev.push('coffin'); if (F.over) F.over.by = 'coffin'; },
     worth: function (F, s, k) { return N.weight(F, s, k) / 4 + 0.4 - (F.coffin === s ? 0.5 : 0); },
     cards: function () { return [[['THE WAKE', 'WHO CARRIES THE COFFIN HITS IN FULL, THE OTHER DOES HALF, AND WHO IS HIT WITH IT CARRIES IT NEXT.', 'HE CARRIES IT FIRST. NO HEALTH LEFT, AND YOU LIE IN IT.']]]; },
