@@ -641,8 +641,10 @@
   function paint(B, K, s) {
     var i, n; clear(); for (i = 0, n = s.cloth.length; i < n; i++) K[s.cloth[i].q.id] = s.cloth[i].g;
     if (K.in > 0.5) scabbard(K, B); B.draw(C, K); finish(); if (B.after) B.after(C, K);
+    if (R.Rig7.skin) R.Rig7.skin(SKIN, B, K);                       // a room's own surface (v2/src/art/grit7.js): it may change every pixel and add some round the edge
     if (K.gl > 0.05) glint(K);
   }
+  var SKIN = { ix: ix, pid: pid, W: W, H: H, X0: X0, Y0: Y0, d: function () { return D; }, box: function () { return [bx0, by0, bx1, by1]; }, grow: grow };
   function keep(s) {
     var y, x, o, k = 0, t = s.raw; s.d = D; s.fx = X0 + K.head[0] * D - bx0; s.fy7 = Y0 - K.head[1] * D - by0; s.rx0 = bx0; s.ry0 = by0; s.rx1 = bx1; s.ry1 = by1; s.x0 = bx0; s.y0 = by0; s.x1 = bx1; s.y1 = by1;
     if (D !== 2 && bx1 >= bx0) { s.x0 = M.max(0, lo2(bx0, X0, D)); s.y0 = M.max(0, lo2(by0, Y0, D)); s.x1 = M.min(W - 1, hi2(bx1, X0, D)); s.y1 = M.min(H - 1, hi2(by1, Y0, D)); }
