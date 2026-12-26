@@ -1,6 +1,6 @@
 // SHOW ME MY RIVAL 2.0 - the Cruel: how it becomes its next form (R.Pale.turns). And the tools for all scenes, R.Pale.X (first part). No change is hidden: the light, the floor and the thing itself go over into the next thing.
-//   2  the doors sink into the floor and take its legs with them. It does not notice, and stays hanging where it was
-//   3  the light lets go of the floor and goes up. So does it: first it bows, further than one can bow, and then it falls, upwards
+//   2  the doors go out one by one, and each is lit again inside it, until it is so full that it does not stand any more; its legs crumble, and the light runs out of it and is the white ground
+//   3  the light lets go of the floor and goes up. So does it: it bows, further than one can bow, its legs grow again out of its hip, upwards, and it stands on the ceiling with one hand still on the floor
 //   4  all the light runs together behind it. One hand on the floor, and it lets itself down round that hand
 //   5  it comes to you, and there is only the door in its head left; then the pillars lift their feet
 (function (R) {
@@ -56,6 +56,11 @@
   };
   X.cam = function (S, z, x, f) { var c = S.st.cam; c.zf = z; c.hold = x; c.fast = f || 5; };
   X.cutTo = function (S, z, x) { var c = S.st.cam; c.zf = z; c.zt = H.cl(1 + (z - 1) * 1.5, 1, 2); c.hold = c.foc = x; c.look = 0; c.punch = 0; c.fast = 9; };      // 1: all of it, 1.7: twice as near
+  // the eye goes in on bodies only, where there is nothing else to see (black): Q.eye = { z: 1..2, x: the world's x in the middle }. They are drawn anew for that size, and by us: X.eyed(S, [who, ...]) in Q.front, the bodies themselves hidden
+  (function () { var L = R.Lens7, f = L && L.state; if (f) L.state = function () { var q = f.apply(L, arguments); if (NOW && NOW.eye && NOW.eye.z > 1.01 && q.sw > 170) q.sw = 180 / NOW.eye.z; return q; }; })();
+  X.eyed = function (S, who) { return function (g, ox, fy) { var E = NOW && NOW.eye, k = S.kit; who.forEach(function (a) { var h = a.hidden; g.save(); if (E) { g.imageSmoothingEnabled = false; g.translate(90, fy); g.scale(E.z, E.z); g.translate(ox - E.x, -fy); } if (typeof a === 'function') a(g, ox, fy); else { a.hidden = false; k.drawActor(g, a, fy, false); a.hidden = h; } g.restore(); }); }; };
+  // a cut: two pictures of black, or the new size and the old place stand in one picture
+  X.black = function* (S, f) { var Q = S.palescene; function b(g) { X.fill(g, INK, 0, -60, 180, 520); } Q.front.push(b); yield 0; f(); yield 0.03; Q.front.splice(Q.front.indexOf(b), 1); };
   X.during = function* (sec, f) { var E = R.Engine, t0 = E.time, u = 0; while (u < 1) { u = cl((E.time - t0) / sec); f(u); if (u < 1) yield 0; } };
   // where a hand is. i: 11 the sword's hand, 16 the other, 2 the neck, 0 the hip
   X.pt = function (a, i) { var s = G.stateOf(a); return { x: a.x + (a.flip ? -1 : 1) * s.P[i], y: a.y - s.P[i + 1] }; };
@@ -68,6 +73,12 @@
       u = X0 * c + Y0 * n; v = -X0 * n + Y0 * c; d = R.PalePlace.maskD(u / w, v + h * 0.46, hw, h); if (e ? d < 0 : d < -1.1 / w) continue; i = u / w; j = v;
       X.fill(g, !e ? INK : inside ? (d < 0.8 ? B4 : INK) : M.abs(j + 0.2 * (s || 1)) < 0.75 && M.abs(M.abs(i) - 1.75 * (s || 1)) < 1.05 * (s || 1) ? INK : i > 2.6 * (s || 1) || j > 4.6 * (s || 1) ? B4 : B5, M.round((x + X0) / q) * q, M.round((y + Y0) / q) * q, q, q);
     }
+  };
+  // a second hand out of the dark: a forearm and three splinters. x, y its wrist, a degrees where it points, l how much of the forearm is in the light
+  X.claw = function (g, x, y, a, l, open) {
+    var q = 0.5, i, j, u, b, w, X0, Y0; function dot(X0, Y0, w, c) { X.fill(g, c, M.round((X0 - w / 2) / q) * q, M.round((Y0 - w / 2) / q) * q, w, w); }
+    for (j = 0; j < 2; j++) { for (u = 0; u <= l; u += 0.5) { w = 1.8 + 0.9 * u / 26 + (j ? 0 : 1); if (j && u > l - 6 && K.h(u * 2 | 0, 3, 5) > (l - u) / 6) continue; dot(x - M.cos(a * RAD) * u, y + M.sin(a * RAD) * u, w, j ? B5 : INK); }
+      for (i = 0; i < 3; i++) for (u = 0; u <= 1; u += 0.04) { b = a + (i - 1) * (8 + 18 * open) * (1 - u * 0.5) + u * 24; X0 = x + M.cos(b * RAD) * u * [10, 14, 11][i]; Y0 = y - M.sin(b * RAD) * u * [10, 14, 11][i]; dot(X0, Y0, 2 * (1 - u) + 0.5 + (j ? 0 : 1), j ? B5 : INK); } }
   };
   // a picture of a body as it stands now, to be moved about as a thing. bits(g, x, y, y0, y1): only what lies between y0 and y1 above its feet; x0, x1 ahead of them
   X.photo = function (a) {
@@ -99,57 +110,90 @@
   // the same pose for one who hangs from a ceiling C above the floor: what was up is down
   function mir(q, C, d) { var r = {}, k; for (k in q) r[k] = q[k]; ['h', 'n', 'f', 'g', 'a', 'o'].forEach(function (k) { if (r[k]) r[k] = [r[k][0], C - r[k][1]]; }); r.s = -(q.s || 0); r.r = -(q.r || 0); r.b = -(q.b || 0); r.e = -(q.e || 1); r.oe = -(q.oe || -1); return mv(r, d || {}); }
 
-  // ================================================================ 2: THE FLOOR TAKES ITS LEGS
+  // ================================================================ 2: THE DOORS GO OUT, AND ARE IN IT
+  // Each door that shuts is lit again inside it: in the hole of its head, between its ribs, down to its hip; and it is pushed up, a joint at a time, until its legs only hang, and crumble. Then the light runs out of it onto the floor, and is the white ground
+  O.clip('d_full', [400, 400, 400, 400, 400, 400], { fast: 0.09 }, [
+    mv(O.STILL, { n: [1, 67], r: 26 }), p([-4, 43], [-1, 71], [7, 0], [-9, 0], [26, 13], -70, [0, 20], { b: 0, fg: 0.9, r: 6 }), p([-3, 50], [0, 78], [6, 7], [-7, 4], [20, 26], -84, [-3, 28], { b: 1, fg: 1, r: 16, u: [0.12, 0, 0, 0] }),
+    p([-1, 60], [1, 88], [4, 17], [-5, 14], [15, 40], -88, [-7, 38], { b: 2, fg: 1, r: 30, u: [0.2, 0, 0, 0] }), p([-1, 60], [0, 88], [4, 17], [-5, 14], [17, 42], -80, [-9, 42], { b: 3, fg: 1, r: 36, u: [0.24, 0, 0, 0] }), p([-3, 48], [8, 72], [6, 5], [-7, 3], [24, 16], -76, [4, 22], { b: -4, fg: 0.6, r: -34 })]);
+  // what burns in it: q.head, q.ribs 0..1 (it fills from above), q.dry 0..1 gone out again from above, q.leg how thick the light in its legs is
+  function paintIn(x, y, b) { var s = K.st(x + b * 41 + 900, y + b * 23 + 900), f = K.fl(x + b * 40 + 900, y + b * 9 + 900); return s < 0.17 && f > 0.25 ? B2 : s > 0.6 || f < 0.12 ? B4 : B5; }
+  function lampHead(g, V, ox, fy, q) {
+    if (q.head < 0.05) return; var h = R.Art.paleAt7(V, 'head'), P = G.stateOf(V).P, a = ((O.rec.charAt(5) === 'F' ? 168 : 0) + P[20] + P[33]) * RAD, f = V.flip ? -1 : 1, c = M.cos(a), s = M.sin(a), x, y, u, v, b = (R.Grit.beat() & 3) % 3, z = 11 - 22 * cl(q.dry * 3), X0 = M.round(h.x - ox), Y0 = M.round(fy + h.y);
+    for (y = -11; y <= 11; y++) for (x = -11; x <= 11; x++) { u = f * x * c + y * s; v = -f * x * s + y * c; if (y > z + (q.dry > 0 ? K.h(x + 12 >> 1, b, 3) * 5 : 0) || !inHole(u, v, 1.5 * q.head - 1)) continue; X.fill(g, paintIn(x, -y, b), X0 + x, Y0 - y, 1, 1); }
+  }
+  // the light in its trunk has the same shape once more; its ribs are the black bars before it
+  function lampRibs(g, V, ox, fy, q) {
+    if (q.ribs < 0.03) return; var h = R.Art.paleAt7(V, 'cage'), P = G.stateOf(V).P, dx = P[2] - P[0], dy = P[3] - P[1], L = M.sqrt(dx * dx + dy * dy) || 1, ux = dx / L, uy = dy / L, f = V.flip ? -1 : 1, x, y, u, v, e, d, i, n, b = (R.Grit.beat() & 3) % 3, X0 = M.round(h.x - ox), Y0 = M.round(fy + h.y), top = 5 + 35 * cl(q.dry * 1.5 - 0.4), end = 40 * q.ribs;
+    for (y = -28; y <= 24; y++) for (x = -24; x <= 24; x++) { u = f * x * uy - y * ux + 5; v = 16 - (f * x * ux + y * uy); n = K.h(x + 30 >> 1, b, 3) * 5; if (v < top + (q.dry > 0.2 ? n : 0) || v > end - (q.ribs < 1 ? n : 0)) continue; d = R.PalePlace.maskD(u, v - 5, 11, 36); if (d < 0) continue; for (e = 0, i = 0; i < 3; i++) { n = u + 11.5; if (n < 15 + i * 2 && M.abs(v - 11 - i * 8 - n * 0.42 + n * n * 0.017) < 1.9 * (1 - n / (16 + i * 2)) + 0.5) e = 1; } X.fill(g, d < 0.9 || e ? INK : paintIn(x, -y, b), X0 + x, Y0 - y, 1, 1); }
+  }
+  function lampLegs(g, V, ox, fy, q) {
+    if (!(q.leg > 0.1)) return; var P = G.stateOf(V).P, f = V.flip ? -1 : 1, i, j, n = 22, hx = P[0], hy = P[1] - 5, kx, ky, u, w, X0, Y0, tx, ty; for (i = 0; i < 2; i++) { tx = P[5 + i * 2]; ty = P[6 + i * 2]; kx = (hx + tx) / 2 + 7 + i * 3; ky = (hy + ty) / 2; for (j = 0; j <= n * 2; j++) { u = j / n / 2; if (u > q.leg * 1.15) break; w = 4.4 * q.leg * (1 - u * 0.82); X0 = (1 - u) * (1 - u) * hx + 2 * u * (1 - u) * kx + u * u * tx; Y0 = (1 - u) * (1 - u) * hy + 2 * u * (1 - u) * ky + u * u * ty; X.fill(g, B5, M.round((V.x + f * X0 - ox - w / 2) * 2) / 2, M.round(fy - Y0), M.max(0.5, M.round(w * 2) / 2), 1.5); } }
+  }
+  X.lamps = function (g, V, ox, fy, q) { lampLegs(g, V, ox, fy, q); lampRibs(g, V, ox, fy, q); lampHead(g, V, ox, fy, q); };
   T[2] = function* (S) {
-    var Q = yield* home(S), k = S.kit, P = S.P, V = S.V, o = S.o, q = { sink: 0, mist: 0, cut: 200, tail: 0, lift: 0 }, ph = null, i, C = over.c_still[0], x, form = 1;
+    var Q = yield* home(S), k = S.kit, P = S.P, V = S.V, o = S.o, q = { head: 0, ribs: 0, leg: 0, dry: 0, wall: 0, eat: 0, tail: 90, fall: 0, end: 0, run: 0 }, i, x, form = 1, shake = 0, fl = [];
+    function hip() { var s = G.stateOf(V).P; return { x: V.x - s[0], y: s[1] - 4 }; }
     Q.paint = function (p) {
-      var i, z, h, g = p.g; if (form > 1) return;
-      X.clip(g, 0, 0, 180, p.fy, function () {
-        for (i = 0; i < 6; i++) { x = X.doorX(i, p.cx); if (x < -30 || x > 210) continue; h = X.doorH(i); z = q.sink * (h + 14) * (0.86 + 0.14 * K.h(i, 7, 2)) + (q.sink > 0.98 ? 40 : 0); X.sheet(p, 'door', x - 16, p.fy - 6 - h + z, 32, h, 40, 190); }
-        for (i = -1; i < 5; i++) { x = i * 108 + 60 - p.cx * 0.8; X.sheet(p, 'pier', x - 15, p.fy - 258 + q.sink * q.sink * 270, 30, 260, 30, 260); }
-        h = 85.5 * q.mist; if (h > 1) for (i = 0; i < 2; i++) X.sheet(p, 'mist', i * 260 - K.md(p.cx * 0.6 + p.t * 5, 260), p.fy - h + 6, 260, 86, 260, 90);
-      });
-      z = 1 - q.sink; if (z > 0.02) for (i = 0; i < 6; i++) { x = X.doorX(i, p.cx); if (x > -40 && x < 220) X.sheet(p, 'beam', x - 35 * (0.4 + 0.6 * z), p.fy + 1, 70 * (0.4 + 0.6 * z), M.max(2, 90 * z), 70, 90); }
-      if (q.mist > 0.04) X.sheet(p, 'wide', 5 - p.cx * 0.1, p.fy, 170, M.max(1, 50 * q.mist), 170, 100);
+      var g = p.g, h, i, w, c, y0, y1, z; if (form > 1 || !q.wall) return; X.wall(p); h = hip(); x = h.x - p.cx;
+      if (q.fall > 0 && q.end < 1) { y0 = p.fy - h.y; y1 = y0 + h.y * q.fall; y0 += h.y * q.end; if (y1 > y0) X.clip(g, x - 20, y0, 40, y1 - y0 + 1, function () { X.sheet(p, 'door', x - 9, p.fy - h.y - 14, 18, h.y + 30, 40, 190); }); }
+      if (q.run > 0) {                                               // it spreads from where it falls
+        for (i = 0; i < 30; i++) { c = i * 6; z = ease((q.run * 210 - M.abs(c + 3 - x)) / 74); if (z <= 0.02) continue; w = z * 85.5; X.clip(g, c, 0, 6, p.fy, function () { for (var j = 0; j < 2; j++) X.sheet(p, 'mist', j * 260 - K.md(p.cx * 0.6 + p.t * 5, 260), p.fy - w + 6, 260, 86, 260, 90); }); }
+        z = cl(q.run * 1.6); X.sheet(p, 'wide', x + (5 - p.cx * 0.1 + 85 - x) * z - 85 * z, p.fy, 170 * z, M.max(1, 50 * z), 170, 100);
+      }
     };
-    for (i = 0; i < 6; i++) o.lit[i] = 0;                                                    // from here on the doors are ours; they look the same
-    Q.front.push(X.body(S, V, function (g, draw, ox, fy) { if (q.cut > 150) draw(); else { g.save(); g.beginPath(); g.rect(0, 0, 180, fy - q.cut); if (ph) g.rect(0, 0, V.x - ox - 13, fy); g.clip(); draw(); g.restore(); } if (ph) X.clip(g, 0, 0, 180, fy, function () { ph.draw(g, V.x - ox, fy + q.sink * 62, -2, 36, -30, 13); }); }));
-    yield 0.05; V.hidden = true; k.play(P, 'stand', 0.3); yield 0.75;
-    // the stones give way under all of it, evenly
-    ph = X.photo(V); q.cut = 34; O.legs = 0; O.add = function (P_) { var u = ease(q.lift); P_[1] -= 6 * (1 - u); P_[3] -= 6 * (1 - u); };
-    sfx('stone', 0.3, 0.9); sfx('hunt_step', 0.5, 0.5); k.shake(1.5); tw(q, 'sink', 1, 2.9, 'in'); X.cam(S, 1.1, S.mid, 1.4);
-    yield 1.1; for (i = 0; i < 3; i++) { sfx('stone', 0.34 + i * 0.05, 0.6); k.shake(1); if (i === 1) { k.play(P, 'guard', 0.4, 0, 1); tw(q, 'mist', 1, 1.6); } yield 0.55; }
-    // what is left of it does not come down. The end of its spine drops out, and the hand leaves the floor
-    k.play(V, 'c_still', 1.1, 0, 0); tw(q, 'lift', 1, 1.1); yield 0.6; ph = null; q.cut = 34; tw(q, 'cut', -2, 0.6, 'in'); sfx('string', 0.5, 0.5); sfx('gust', 0.5, 0.5); yield 0.7;
-    x = V.x; form = 2; A.form(S, 2); o.lit = [1, 1, 1, 1, 1, 1]; V.x = V.px = x; k.play(V, 'c_still'); O.add = null; Q.front.length = 0; V.hidden = false; P.flip = false; yield 0.5; X.off(S);
+    Q.front.push(X.body(S, V, function (g, draw, ox, fy) {
+      function body() { if (q.eat <= 0 && q.tail > 80) { draw(); return; } var i, c, y; g.save(); g.beginPath(); for (i = -60; i < 60; i += 3) { c = K.h(i + 60, 3, 7); y = O.legs ? q.eat - 9 + c * 14 : q.tail + c * 6; if (M.abs(i) > 26 && O.legs) y = -4; g.rect(M.round(V.x - ox) + i, 0, 3, fy - M.max(-4, y)); } g.clip(); draw(); g.restore(); }
+      body(); X.lamps(g, V, ox, fy, q); for (var j = 0; j < fl.length; j++) if (fl[j].y > 0) X.fill(g, fl[j].c ? B5 : B2, fl[j].x - ox, fy - fl[j].y, fl[j].w, 1.5);
+    }));
+    Q.each = function (dt) { var i, f; for (i = 0; i < fl.length; i++) { f = fl[i]; f.v += 150 * dt; f.y -= f.v * dt; f.x += f.d * dt; } };
+    function tremble(n) { shake = n; } O.add = function (P_, t) { if (shake) { P_[1] += M.sin(t * 61) * shake; P_[11] += M.sin(t * 47) * shake * 1.6; P_[2] += M.sin(t * 53) * shake * 0.6; } };
+    V.hidden = true; k.play(P, 'stand', 0.3); yield 0.3;
+    // the first: far from it. And the hole in its head is a door
+    tw(o.lit, 1, 0, 0.12, 'in'); tw(o.lit, 0, 0, 0.12, 'in'); sfx('stone', 0.42, 0.9); yield 0.14; O.dark = 1; tw(q, 'head', 1, 0.1, 'out'); k.play(V, 'd_full', 0.4, 0, 0); sfx('seal', 0.62, 0.7); k.shake(1); yield 0.5;
+    // the second: between its ribs, one gap after another
+    tw(o.lit, 2, 0, 0.12, 'in'); sfx('stone', 0.38, 0.9); yield 0.14; tw(q, 'ribs', 0.62, 0.26, 'lin'); k.play(V, 'd_full', 0.4, 1, 1); sfx('seal', 0.54, 0.8); sfx('string', 0.6, 0.4); k.shake(1.6); k.play(P, 'guard', 0.4, 0, 1); yield 0.46;
+    // the one behind it. Now it is the only light there is; and it does not stand any more
+    for (i = 3; i < 6; i++) tw(o.lit, i, 0, 0.12, 'in'); sfx('land', 0.4, 0.8); yield 0.13; q.wall = 1; tw(q, 'ribs', 1, 0.14, 'lin'); k.play(V, 'd_full', 0.4, 2, 2); sfx('seal', 0.46, 0.9); k.shake(2.4); k.go(P, P.x - 7, 0.4); tremble(0.25); yield 0.42;
+    tw(q, 'leg', 1, 0.16, 'out'); k.play(V, 'd_full', 0.4, 3, 3); sfx('string', 0.5, 0.6); sfx('hunt_step', 0.6, 0.5); tremble(0.5); yield 0.4;
+    // nobody needs them: the legs run out like sand
+    sfx('stone', 0.8, 0.5); sfx('gust', 0.8, 0.4); tw(q, 'eat', 60, 0.8, 'in'); tw(q, 'leg', 0, 0.75, 'lin'); for (i = 0; i < 4; i++) { for (x = 0; x < 9; x++) fl.push({ x: V.x + (x & 1 ? -5 : 6) + (K.h(x, i, 2) - 0.5) * 8, y: 14 + q.eat * 0.8 + K.h(x, i, 5) * 10, v: -10 - K.h(x, i, 3) * 30, d: (K.h(x, i, 4) - 0.5) * 26, w: 1 + (x % 3) * 0.5, c: x & 3 }); yield 0.2; }
+    // more than it can hold
+    k.play(V, 'd_full', 0.3, 4, 4); tremble(0.9); O.legs = 0; q.tail = 56; O.add = (function (f) { return function (P_, t) { P_[1] -= 6; P_[3] -= 6; f(P_, t); }; })(O.add); sfx('hunt_step', 0.44, 0.7); yield 0.3;
+    tremble(0); sfx('silence', 1, 0.4); tw(q, 'fall', 1, 0.16, 'in'); yield 0.15; sfx('splash', 0.5, 0.5); sfx('gust', 0.42, 0.9); k.shake(2); tw(q, 'run', 1, 1.25, 'out'); tw(q, 'dry', 1, 0.8, 'lin'); k.play(P, 'idle', 0.4); yield 0.5;
+    // and it is empty again, and hangs there
+    O.dark = 0; k.play(V, 'd_full', 0.5, 5, 5); tw(q, 'tail', -2, 0.5, 'in'); sfx('string', 0.36, 0.5); yield 0.34; tw(q, 'end', 1, 0.24, 'in'); yield 0.45; q.ribs = q.head = 0; O.add = null;
+    x = V.x; form = 2; A.form(S, 2); o.lit = [1, 1, 1, 1, 1, 1]; V.x = V.px = x; k.play(V, 'c_still'); Q.front.length = 0; Q.each = null; V.hidden = false; P.flip = false; yield 0.55; X.off(S);
   };
 
   // ================================================================ 3: IT FALLS UPWARDS
+  // The light climbs off the floor until there is nothing else. It bows before you, further than one can bow; and out of its hip its legs grow again, upwards. One hand is still on the floor when it stands on the ceiling
   var C3 = 138, BOW = p([-2, 58], [12, 34], [8, 0], [-8, 0], [18, 3], -80, [2, 12], { b: 0, fg: 0.9, r: 10, u: [0, 0, 0, 1] });
-  O.clip('d_bow', [700, 420, 900, 400], { fast: 0.3 }, [over.c_still[0], p([-5, 42], [18, 56], [8, 0], [-8, 0], [32, 8], -76, [12, 14], { b: -5, fg: 0.7, r: -30 }), mv(BOW, { h: [-3, 50], n: [16, 31] }), mv(BOW, { h: [-3, 50], n: [15, 30], r: 24 })]);
-  O.clip('d_upfall', [70, 110, 90, 260, 500], { fast: 0.03, contact: 2 }, [
-    mir(mv(BOW, { h: [-3, 56], n: [15, 36] }), C3, { u: [0.2, 0, 0, 1] }), mir(mv(BOW, { h: [-3, 86], n: [6, 60], a: [10, 26] }), C3, { u: [0.4, 0, 0, 0.7] }),
-    p([-3, 24], [4, 48], [10, 0], [-13, 0], [10, 96], 70, [-10, 70], { b: -4, fg: 1, r: 30, e: -1, u: [0.3, 0, 0, 0] }), p([-3, 34], [2, 60], [8, 0], [-10, 0], [6, 122], 86, [-8, 88], { b: 0, fg: 0.8, r: 20, e: -1 }), over.c_hang[0]]);
+  function lift(q) { return mv(q, { h: [q.h[0], q.h[1] + 6], n: [q.n[0], q.n[1] + 6] }); }      // the same for a body that counts as one with legs
+  O.clip('d_bow', [420, 420, 500], { fast: 0.3 }, [p([-5, 42], [18, 56], [8, 0], [-8, 0], [32, 8], -76, [12, 14], { b: -5, fg: 0.7, r: -30 }), mv(BOW, { h: [-3, 50], n: [16, 31] }), mv(BOW, { h: [-3, 50], n: [15, 30], r: 24 })]);
+  var UP0 = lift(mv(BOW, { h: [-3, 50], n: [15, 30], r: 24, f: [6, 66], g: [-10, 64] })), UP1 = p([-3, 62], [9, 38], [16, 78], [-16, 82], [16, 2], -80, [-4, 20], { b: 1, fg: 1, r: 16, e: -1, u: [0, 0, 0, 0.45] }), UP2 = p([0, 78], [6, 51], [10, 116], [-14, 112], [15, 2], -86, [-10, 34], { b: 1, fg: 1, r: 10, e: -1 }), UP3 = p([-3, 95], [4, 68], [7, 138], [-9, 138], [12, 1.4], -88, [-8, 48], { b: 0, fg: 1, r: 8, e: -1 });
+  O.clip('d_grow', [260, 300, 200, 90, 900], { fast: 0.02 }, [UP0, UP1, mv(UP1, { h: [-3, 64], f: [18, 84], g: [-18, 80] }), UP2, UP3]);
+  O.clip('d_upfall', [60, 90, 160, 500], { fast: 0.02 }, [mir(UP3, C3, {}), p([-3, 32], [2, 58], [8, 0], [-10, 0], [2, 110], 90, [-8, 84], { b: 2, fg: 1, r: 30, e: -1, u: [0.2, 0, 0, 0] }), p([-3, 43], [2, 72], [8, 0], [-10, 0], [44, 78], 50, [-8, 96], { b: -2, fg: 1, r: -14, e: -1 }), p([-3, 40], [3, 67], [8, 0], [-10, 0], [50, 82], 74, [-7, 86], { b: 2, fg: 0.5, r: 10, e: -1 })]);
   T[3] = function* (S) {
-    var Q = yield* home(S), k = S.kit, P = S.P, V = S.V, o = S.o, q = { top: 0, bot: 0 }, x = V.x, i;
+    var Q = yield* home(S), k = S.kit, P = S.P, V = S.V, o = S.o, q = { top: 0, bot: 0 }, i, x3 = S.mid + A.FORMS[3].x;
     // the bank of light comes off the floor and climbs. What it leaves behind is the vault
     Q.paint = function (p) {
       var g = p.g, T_ = p.fy - 79 - q.top * 330, B = p.fy - q.bot * 330, i, y, x0; if (q.bot >= 1) return;
-      function bank() { for (i = 0; i < 2; i++) { x0 = i * 260 - K.md(p.cx * 0.6 + p.t * 5, 260); X.sheet(p, 'mist', x0, T_, 260, 86, 260, 90); for (y = T_ + 82; y < B + 20; y += 38) X.clip(g, 0, y, 180, 38, function () { X.sheet(p, 'mist', x0, y - 48, 260, 86, 260, 90); }); } }
+      function bank() { for (i = 0; i < 2; i++) { x0 = i * 260 - K.md(p.cx * 0.6 + p.t * 5, 260); X.sheet(p, 'mist', x0, T_, 260, 86, 260, 90); for (y = T_ + 80; y < B + 20; y += 32) X.clip(g, 0, y, 180, 32, function () { X.sheet(p, 'mist', x0, y - 54, 260, 90, 260, 90); }); } }
       if (q.top > 0 && q.bot <= 0) { K.fill(g, INK, 0, 0, 180, p.fy); X.clip(g, 0, 0, 180, p.fy, bank); }
       if (q.bot > 0) { K.fill(g, INK, 0, 0, 180, M.max(0, B - 40)); X.clip(g, 0, 0, 180, M.max(0, B - 30), bank); g.save(); g.translate(0, B); g.scale(1, -1); for (i = 0; i < 2; i++) X.clip(g, 0, 0, 180, 60, function () { X.sheet(p, 'mist', i * 260 - K.md(p.cx * 0.6 + p.t * 5, 260), -24, 260, 86, 260, 90); }); g.restore(); }
       if (q.bot < 0.3) X.sheet(p, 'wide', 5 - p.cx * 0.1, p.fy, 170, M.max(1, 50 * (1 - q.bot * 3)), 170, 100);
     };
-    k.play(P, 'stand', 0.3); yield 0.7;
-    // the light first
-    tw(q, 'top', 1, 1.7); sfx('gust', 0.42, 0.8); sfx('stone', 0.3, 0.4); yield 0.5;
-    k.play(V, 'd_bow'); sfx('string', 0.42, 0.5); yield 0.9; k.play(P, 'guard', 0.5, 0, 1); k.go(P, P.x - 6, 0.5); yield 0.85;
-    // head down, and it looks at you like that
-    o.breath = 1; o.ceil = C3; o.form = 3; q.bot = 0.001; tw(q, 'bot', 1, 1.5, 'in'); sfx('gust', 0.7, 0.8); yield 0.75;
-    // it lets go of the ground
-    V.over = true; V.y = -C3; O.legs = 1; k.play(V, 'd_upfall'); k.go(V, S.mid + 26, 0.3, k.eIO); sfx('whoosh_h', 0.6, 0.8); yield 0.19; sfx('slam', 0.5, 0.9); sfx('land', 0.4, 0.9); k.shake(6); k.kick(0, -9); o.breath = 0.86; for (i = 0; i < 5; i++) k.burst('dust', S.mid - 60 + i * 30, -C3 + 8, 3, M.PI / 2, 1.2, 0.5); yield 0.45;
-    tw(o, 'breath', 0, 1.1); sfx('stone', 0.36, 0.8); yield 0.4; k.play(P, 'idle', 0.4); yield 0.8;
-    A.form(S, 3); k.play(V, 'c_hang'); yield 0.2; X.off(S);
+    k.play(P, 'stand', 0.3); yield 0.4;
+    // the light first; and it comes to you, and bows
+    tw(q, 'top', 1, 1.5); sfx('gust', 0.42, 0.8); sfx('stone', 0.3, 0.4); yield 0.3;
+    k.go(V, x3, 1.1, k.eIO); k.play(V, 'd_bow'); sfx('string', 0.42, 0.5); yield 0.6; k.play(P, 'guard', 0.5, 0, 1); k.go(P, P.x - 6, 0.5); yield 0.5;
+    // its head hangs between its hands, and out of its hip come its legs, and find the ceiling
+    O.legs = 1; o.hang = V.x + 2; k.play(V, 'd_grow'); sfx('stone', 0.62, 0.6); yield 0.28; sfx('string', 0.6, 0.5); sfx('guard_break', 0.5, 0.4); yield 0.5; sfx('whoosh_h', 0.6, 0.7); yield 0.09;
+    sfx('land', 0.4, 0.9); sfx('slam', 0.5, 0.6); k.shake(4); k.kick(0, -6); for (i = 0; i < 5; i++) k.burst('dust', x3 - 60 + i * 30, -C3 + 8, 3, M.PI / 2, 1.2, 0.5); yield 0.62;
+    // one hand on the floor yet. It lets go
+    o.breath = 0.5; o.ceil = C3; o.form = 3; q.bot = 0.001; tw(q, 'bot', 1, 1.15, 'in'); sfx('gust', 0.7, 0.8); sfx('tick', 0.5, 0.7);
+    V.over = true; V.y = -C3; k.play(V, 'd_upfall'); sfx('whoosh_f', 0.5, 0.7); k.puff(V.x - 12, -20, false); yield 0.35; k.play(P, 'idle', 0.4); tw(o, 'breath', 0, 0.9); yield 0.4; sfx('stone', 0.36, 0.8); yield 0.65;
+    A.form(S, 3); k.play(V, A.FORMS[3].clip); yield 0.2; X.off(S);
   };
 
   // ================================================================ 4: ROUND ONE HAND
@@ -158,13 +202,15 @@
   O.clip('d_letdown2', [420, 420, 500, 600], { fast: 0.02 }, [W2, p([-20, 56], [4, 60], [-34, 30], [-42, 40], [22, 2], -6, [12, 10], { b: 3, fg: 0.5, r: -50 }), p([-12, 40], [4, 60], [-6, 0], [-34, 4], [28, 2], -6, [4, 12], { b: -3, fg: 0.5, r: -30 }), O.STILL]);
   T[4] = function* (S) {
     var Q = yield* home(S), k = S.kit, P = S.P, V = S.V, o = S.o, q = { run: 0, one: 0 }, door = S.mid + 56, i, form = 3;
-    Q.paint = function (p) {
-      var g = p.g, i, x, w, h, u, D = door - p.cx, a, top = p.fy - C3; if (form > 3 || q.run <= 0) return; X.wall(p);
+    Q.paint = function (p) {                                         // it begins exactly as the vault stands (vault() in cruel_0_place.js: the same numbers)
+      var g = p.g, i, j, x, w, h, u, D = door - p.cx, a, top = p.fy - C3, n0 = M.floor(p.cx * 0.8 / 64), c = K.md(p.cx * 0.8, 64), z, H0 = (o.hang === undefined ? 190 : o.hang) - p.cx; if (form > 3 || q.run <= 0) return; X.wall(p);
+      function slit(x0, w0, h0, r) { u = span(q.run, r, r + 0.55); if (u >= 1) return; w = w0 + (38 - w0) * u; h = h0 + (186 - h0) * u; X.sheet(p, 'slit', x0 + (D - x0) * u - w / 2, top + 2 - 60 * u, w, h, 60, 150); }
       X.clip(g, 0, 0, 180, p.fy, function () {
-        for (i = -1; i < 5; i++) { x = i * 64 + 26 - K.md(p.cx * 0.8, 64); u = span(q.run, 0.05 + 0.1 * (4 - i) * 0.6, 0.62 + 0.1 * (4 - i) * 0.6); if (u >= 1) continue; w = 60 - 22 * u; h = 126 + 60 * u; X.sheet(p, 'slit', x + (D - x) * u - w / 2, top + 2 - 60 * u, w, h, 60, 150); }
+        for (i = -1; i < 5; i++) { z = K.md(i + n0, 16); x = i * 64 + 26 - c; if (K.md(z, 4) === 2 || M.abs(x - H0) < 58) continue; slit(x + K.h(z, 4, 6) * 14, 44 + K.h(z, 5, 6) * 34, M.max(40, (C3 - 8) * (0.62 + K.h(z, 6, 6) * 0.42)), 0.05 + 0.08 * (i + 1)); }
+        slit(H0, 74, C3 - 30, 0.36);
         if (q.one > 0.02) X.sheet(p, 'great', D - 55 * q.one, p.fy - 249, 110 * q.one, 250, 110, 250);
-        u = ease(q.run); for (i = -1; i < 5; i++) { x = i * 64 - 6 - K.md(p.cx * 0.8, 64); a = 13 * (1 - u); x += (D + (i < 2 ? -62 : 62) - x) * u * 0.5; h = top + 4 - 230 * u * u; R.PalePlace.put(g, 'low', x, h, -a, 0.95, 15, 4, p.hue); R.PalePlace.put(g, 'low', x, h, a, 0.95, 15, 4, p.hue); }
-        if (q.run < 0.4) { h = top - 5 - 230 * u * u; if (h > 0) K.fill(g, INK, 0, 0, 180, h); for (i = 0; i < 24; i++) { x = i * 10 - K.md(p.cx, 10); w = K.h((i + M.floor(p.cx / 10)) & 31, 2, 8); K.fill(g, p.m[5], x, h - 2 - w * 3, 7, 5 + w * 3); } K.fill(g, INK, 0, h + 3, 180, 1); }
+        u = ease(q.run); for (i = -1; i < 5; i++) for (j = 0; j < 2; j++) { z = K.md(i + n0, 16); x = i * 64 - 6 - c + (K.h(z, j, 9) - 0.5) * 16; a = (j ? 1 : -1) * (8 + K.h(z, j, 7) * 19) * (1 - u); x += (D + (i < 2 ? -62 : 62) - x) * u * 0.5; h = top - 16 - 210 * u * u; R.PalePlace.put(g, 'rafter', x, h, a, 0.5 + K.h(z, j, 8) * 0.5, 15, 4, p.hue); }
+        if (q.run < 0.45) { h = top - 5 - 230 * u * u; if (h > 0) K.fill(g, INK, 0, 0, 180, h); for (i = 0; i < 24; i++) { x = i * 10 - K.md(p.cx, 10); w = K.h((i + M.floor(p.cx / 10)) & 31, 2, 8); K.fill(g, p.m[5], x, h - 2 - w * 3, 7, 5 + w * 3); K.fill(g, INK, x + 7, h - 5, 3, 14); } K.fill(g, INK, 0, h + 3, 180, 1); }
       });
       if (q.one > 0.02) X.sheet(p, 'wide', D - 85 * q.one, p.fy, 170 * q.one, 100, 170, 100);
     };
@@ -186,7 +232,7 @@
     function eIn(p) { return p * p * p; }
     Q.paint = function (p) {                                       // the door; then what comes before it, which is black, and has a hole
       var g = p.g, u = q.near, d = D + (HX - D) * u * u - p.cx, s = 0.2 + 0.62 * u, z = s / 0.2, hx, hy, i, y, c, r = -8, a; if (five) return; X.wall(p); X.sheet(p, 'great', d - 55, p.fy - 249, 110, 250, 110, 250); X.sheet(p, 'wide', d - 85, p.fy, 170, 100, 170, 100); if (!ph) return;
-      hx = H0.x + (HX - H0.x) * u - p.cx; hy = p.fy + H0.y + (HY - H0.y) * u; g.save(); g.imageSmoothingEnabled = false; g.translate(M.round(hx), M.round(hy)); g.scale(z, z); if (u < 0.6) { ph.draw(g, V.x - H0.x, -H0.y, -30, -H0.y - 13, -60, 80); ph.draw(g, V.x - H0.x, -H0.y, -H0.y - 13, 110, -60, V.x - H0.x - 12); } g.restore();
+      hx = H0.x + (HX - H0.x) * u - p.cx; hy = p.fy + H0.y + (HY - H0.y) * u; g.save(); g.imageSmoothingEnabled = false; g.translate(M.round(hx), M.round(hy)); g.scale(z, z); if (u < 0.6) { ph.draw(g, V.x - H0.x, -H0.y, -30, -H0.y - 13, -60, 80); if (u < 0.03) ph.draw(g, V.x - H0.x, -H0.y, -H0.y - 13, 110, -60, V.x - H0.x - 12); } g.restore();
       c = cl((u - 0.12) / 0.88); if (c > 0) for (i = 0; i < 180; i += 2) { a = M.abs(i - hx); y = hy + 13 * z + M.max(0, a - 6 * z) * (1.5 - c * 1.2) + (1 - c) * 60 * (a > 14 * z ? (a / 14 / z - 1) : 0) + K.h(i, p.v, 3) * 5; if (a < (20 + 90 * c) * z) K.fill(g, INK, i, y, 2, p.fy - y + 120 * c); }       // shoulders
       if (u > 0.7) { c = (1 - u) / 0.3; for (y = 0; y < 330; y += 2) { a = 40 + 150 * c + K.h(y, p.v, 4) * 5; K.fill(g, INK, 0, y, M.max(0, hx - a), 2); K.fill(g, INK, hx + a, y, 200, 2); } K.fill(g, INK, 0, 0, 180, M.max(0, hy - 60 - 190 * c)); if (u > 0.98) for (y = 0; y < 330; y += 1) { a = 1 - (y - hy) * (y - hy) / 4200; a = a > 0 ? M.sqrt(a) * 42 : 0; K.fill(g, INK, 0, y, hx - 2 - a, 1); K.fill(g, INK, hx - 2 + a, y, 200, 1); } }
       if (q.out > 0) { y = hy + 62 - 124 * q.out; K.fill(g, INK, hx - 40, y, 80, 130); }
