@@ -16,7 +16,7 @@
   // ======================== linen. One buffer at two dots a unit; every picture of a sheet is painted anew: torn at the edge, dry strokes along its folds, dark where it is wet
   var BH=0,buf,img,cv,cg,x0,y0,x1,y1,B32=[],bt=0,Z=2,BW=360,MM=null;
   R.Pal.rgb.forEach(function (q,i) {if (q) B32[i]=(255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0;});
-  function wet() {var HH=R.Engine.H*Z | 0; if (BH!==HH) {BH=HH; cv=document.createElement('canvas'); cv.width=BW; cv.height=HH; cg=cv.getContext('2d'); img=cg.createImageData(BW,HH); buf=new Uint32Array(img.data.buffer);} x0=BW; y0=BH; x1=y1 = -1; bt=R.Grit.beat() % 3*41; MM=HUES[ST.k>0.6?ST.hue:0];}
+  function wet() {var HH=R.Engine.H*Z | 0; if (BH!==HH) {BH=HH; cv=document.createElement('canvas'); cv.width=BW; cv.height=HH; cg=cv.getContext('2d',{willReadFrequently:true}); img=cg.createImageData(BW,HH); buf=new Uint32Array(img.data.buffer);} x0=BW; y0=BH; x1=y1 = -1; bt=R.Grit.beat() % 3*41; MM=HUES[ST.k>0.6?ST.hue:0];}
   function lay(g) {var w=x1-x0+1,q=y1-y0+1,y; if (w<1||q<1) return; cg.putImageData(img,0,0,x0,y0,w,q); g.imageSmoothingEnabled=false; g.drawImage(cv,x0,y0,w,q,x0/Z,y0/Z,w/Z,q/Z); for (y=y0; y<=y1; y++) buf.fill(0,y*BW+x0,y*BW+x1+1);}
   function dot(X,Y,c) {X |= 0; Y |= 0; if (X<0||Y<0||X>=BW||Y>=BH) return; buf[Y*BW+X]=c; if (X<x0) x0=X; if (X>x1) x1=X; if (Y<y0) y0=Y; if (Y>y1) y1=Y;}
   function along(a,c) {return K.st((a-c) >> 1,(a+c) >> 1);}
@@ -33,8 +33,17 @@
     }
     return FO[n]={t:T,pegs:pg,sag:s};
   }
-  // tone of a sheet at u across, v down. o: n folds, sd, bend, dirty 0..1, wring (turns of the twist), top: its upper edge is torn too
+  // the tones of one sheet, worked out dot by dot when first asked for and kept while the drawing is the same (a drawing stands a sixth of a second): t -2 not known yet
+  var SK={},SN=0,LO=null,LB=-1,LG=0,LS=null;
+  function skin(o) {
+    var w=cl((o.W||60)*Z | 0,16,320),l=cl((o.L||90)*Z | 0,16,320),k=[o.sd,o.W,o.L,o.bend,o.dirty,o.rag,o.top,o.gone,bt].join(),q=SK[k]; if (q) return q; if (SN++>30) {SK={}; SN=0;}
+    q=SK[k]={w:w,l:l,t:new Int8Array(w*l).fill(-2)}; return q;
+  }
   function tone(u,v,o) {
+    if (o!==LO||bt!==LB||o.gone!==LG) {LO=o; LB=bt; LG=o.gone; LS=skin(o);} var i=u*LS.w | 0,j=v*LS.l | 0,r; if (i<0||j<0||i>=LS.w||j>=LS.l) return tone0(u,v,o); j=j*LS.w+i; r=LS.t[j]; return r===-2?LS.t[j]=tone0(u,v,o):r;
+  }
+  // tone of a sheet at u across, v down. o: n folds, sd, bend, dirty 0..1, wring (turns of the twist), top: its upper edge is torn too
+  function tone0(u,v,o) {
     var g=o.gone||0,e=(0.03+0.1*h(u*23 | 0,o.sd,5)*h(u*7 | 0,o.sd,6)+(o.rag||0)*h(u*11 | 0,o.sd,7))*M.min(1,60/(o.L||60)),s,f,q=M.min(u,1-u),z=M.min(1,90/(o.L||90));
     if (v>1-e||o.top&&v<e*0.7) return -1; s=along(M.round(v*(o.L||90))+bt+o.sd*7,M.round(u*(o.W||60))); if (q<0.035*s+0.004||g&&s<g*1.1) return -1;
     if (v>1-e-0.03*z||q<0.045) return s>0.72?3:0;
@@ -206,7 +215,7 @@ f=fold(o.sd).t[(cl(v,0,0.999)*128 | 0)*128+(cl(u+(o.bend||0)*(v-0.5)*0.2,0,0.999
     if (!Q.sw&&V.clip!=='slam'&&V.clip!=='fy_board'&&V.clip!=='fy_topple'&&V.clip!=='fi_sink') {      // he won the blow and stands. Then the light lies on you, not on him: he starts for the door, and the crutch slips on a wet sheet
       cam(S,1.15,S.mid+d*10,6); if (S.fyTold!==o) {bolt(S,dead?0.75:1); S.fyTold=o;} V.flip=d<0; k.play(V,'stand',0.1); yield 0.3; V.flip=d>0; k.play(V,'fi_limp'); a=V.x-d*18; k.go(V,a,0.34,k.eIn); sfx('clank',0.5,0.8); yield 0.2; ward('heap',S,a-d*4,17); sfx('curtain',1.5,1); yield 0.13; k.play(V,'fy_topple',0.36,0,3); k.go(V,a+d*20,0.34,k.eOut); sfx('whoosh_s',0.7,0.6); yield 0.3; thud(S,V.x,0.7); slapSnd(0.7,0.8); yield 0.14;
    } else {k.play(P,'stand',0.3); yield 0.15;}
-    a=V.x+d * -14; Q.cr = {x:a,y:-12,a:d>0?0.06:PI-0.06}; tw(Q.cr,'x',Q.X(-1),0.5,'out'); tw(Q.cr,'y',-1.6,0.3,'in'); sfx('stg_board',1.2,0.5);      // it slides away from him, towards the light
+    a=V.x+d * -14; Q.cr = {x:a,y:-12,a:d>0?0.06:PI-0.06}; tw(Q.cr,'x',Q.X(-1),0.5,'out'); tw(Q.cr,'y',-1.6,0.3,'in'); sfx('step',1.2,0.5);      // it slides away from him, towards the light
     if (S.fyTold!==o) {bolt(S,dead?0.75:1); S.fyTold=o; yield 0.2;} else if (dead) tw(o,'door',0.75,0.8);
     k.play(P,'walk'); t=cl(M.abs(P.x-Q.X(-28))/110,0.2,0.8); P.flip=Q.X(-28)<P.x; k.go(P,Q.X(-28),t,k.eLin); n0=n=Q.X(Q.sw?34:47); V.flip=n<V.x; if (!Q.sw) k.play(V,'nd_crawl'); a=cl(M.abs(V.x-n)/60,0.3,0.9); k.go(V,n,a,k.eLin); t=M.max(t,a); cam(S,1.3,Q.X(20),4);
     o.sheets=0; n=ward('up')||0; a=0; while (n>0||a<t) {if (n>0) {n--; ward('tear',S,Q.X(-60+h(n,1,77)*120),'fall',n & 1?1 : -1); slapSnd(0.7+h(n,2,77)*0.3,0.45);} yield 0.11; a+=0.11; if (M.abs(P.x-Q.X(-28))<1&&P.clip==='walk') {P.flip=d<0; k.play(P,'stand',0.3);}}
@@ -223,7 +232,7 @@ f=fold(o.sd).t[(cl(v,0,0.999)*128 | 0)*128+(cl(u+(o.bend||0)*(v-0.5)*0.2,0,0.999
     if (Q.sw&&n%3===1) k.play(V,'fd_under',0.9,0,n%2?2:1); if (n % 6===2) {sfx('hunt_breath',0.62,0.5); if (!Q.sw&&!Q.dead&&Q.crept!==3) {Q.crept++; k.go(V,V.x-Q.d*1.6,0.4,k.eIO); sfx('curtain',0.8,0.25);}}
     if (n % 6===3) {P.flip=Q.d>0; k.play(P,'stand',0.3);}                                    // the door is over there
     if (n % 6===4) {P.flip=Q.d<0; k.play(P,'stand',0.3); sfx('step',0.9,0.2);}
-    if (n % 6===5&&Q.cr) {tw(Q.cr,'x',Q.cr.x+(n % 12>6?1.5 : -1.5),0.3); sfx('stg_board',1.6,0.14);}
+    if (n % 6===5&&Q.cr) {tw(Q.cr,'x',Q.cr.x+(n % 12>6?1.5 : -1.5),0.3); sfx('step',1.6,0.14);}
  }
   // the sheet comes off him before you do anything
   function bare(Q,S) {if (!Q.sw) return; var V=S.V; tw(Q.sw,'gone',1,0.35,'in'); V.swath=V.noprop=false; S.kit.play(V,'fd_reach',0.4,0,1); S.kit.go(V,Q.X(47),0.4,S.kit.eIO); sfx('curtain',0.8,0.7); Q.sw=null;}
@@ -233,11 +242,11 @@ f=fold(o.sd).t[(cl(v,0,0.999)*128 | 0)*128+(cl(u+(o.bend||0)*(v-0.5)*0.2,0,0.999
   function* broke(S) {
     var k=S.kit,P=S.P,V=S.V,o=S.o,Q=S.fd||hang(S,V.x>=P.x?1 : -1),d=Q.d,w,b = {on:0,w:22,bar:0,j:0,y:0,x:26,arm:0,t:0,dust:[]},i,n;
     if (!Q.cr) Q.cr = {x:Q.X(-1),y:-1.6,a:d>0?0.06:PI-0.06}; bare(Q,S); k.play(P,'walk'); k.go(P,Q.X(-16),0.4,k.eLin); cam(S,1.5,Q.X(14),3); yield 0.4; k.play(P,'fd_take',0.9,0,1); k.play(V,Q.dead?'fd_reach':'fd_after',1,0,1); yield 0.5; sfx('clank',1.1,0.5); buzz([15]);
-    Q.cr.top=true; tw(Q.cr,'a',PI/2+d*0.12,0.6); tw(Q.cr,'x',Q.X(-5),0.6); k.play(P,'fd_take',0.7,2,3); sfx('stg_board',1,0.6); k.play(V,'fd_after',0.4,0,1); yield 0.6; pass(Q.C,P.x,3); yield 0.16; k.play(V,'fd_after',0.6,2,2); sfx('plash',0.6,0.6); yield 0.15;      // his hand falls; a last sheet comes down past you
+    Q.cr.top=true; tw(Q.cr,'a',PI/2+d*0.12,0.6); tw(Q.cr,'x',Q.X(-5),0.6); k.play(P,'fd_take',0.7,2,3); sfx('step',1,0.6); k.play(V,'fd_after',0.4,0,1); yield 0.6; pass(Q.C,P.x,3); yield 0.16; k.play(V,'fd_after',0.6,2,2); sfx('plash',0.6,0.6); yield 0.15;      // his hand falls; a last sheet comes down past you
     P.hidden=true; Q.cr=null; w=walker(Q,Q.X(-14),function (g,X,Yy,s,w) {you(g,X,Yy,s,w.t,w.eat,true);}); cam(S,1.3,S.mid+d*6,5); ST.pour('break',S.mid,-60,2); tw(w,'s',0.23,1.7,'lin'); tw(w,'x',180,1.6,'io'); tw(w,'t',7*PI,1.7,'lin'); for (i=0; i<6; i++) {sfx('step',0.8+(i & 1)*0.1,0.8-i*0.09); yield 0.27; if (i===2) k.play(V,'fd_after',0.5,1,1); if (i===4) k.play(V,'nd_crawl');}
     tw(w,'eat',1,0.2); tw(o,'door',0,0.35,'in'); sfx('wheel_arm',0.5,0.5); yield 0.34; w.on=0; sfx('door_burst',0.6,0.9); k.shake(4); buzz([40]); yield 0.1;
     // from near: what is left is a slit, and then it is cut in two
-    P.hidden=V.hidden=true; ST.set('break',1); cut(S,1,S.mid); b.on=1; Q.front.push(function (g,ox,fy) {if (b.on) slit(g,b,fy);}); tw(b,'w',12,0.3,'out'); yield 0.3; tw(b,'bar',1,0.13,'in'); sfx('stg_rope',0.6,0.5); yield 0.13; sfx('lock',0.6,1); sfx('clank',0.5,1); sfx('clang',0.45,0.8); k.shake(5); k.kick(4,0); buzz([60]); b.j=-3; tw(b,'j',0,0.16); yield 0.3;
+    P.hidden=V.hidden=true; ST.set('break',1); cut(S,1,S.mid); b.on=1; Q.front.push(function (g,ox,fy) {if (b.on) slit(g,b,fy);}); tw(b,'w',12,0.3,'out'); yield 0.3; tw(b,'bar',1,0.13,'in'); sfx('string',0.6,0.5); yield 0.13; sfx('lock',0.6,1); sfx('clank',0.5,1); sfx('clang',0.45,0.8); k.shake(5); k.kick(4,0); buzz([60]); b.j=-3; tw(b,'j',0,0.16); yield 0.3;
     tw(b,'y',1,0.9,'out'); tw(b,'t',5,0.9); tw(b,'x',5,0.9); sfx('curtain',0.6,0.5); sfx('hunt_breath',0.6,0.7); yield 0.4; sfx('step',0.5,0.4); yield 0.42;      // he comes up out of the dark, along it
     for (i=0; i<3; i++) {tw(b,'arm',1,0.2,'out'); tw(b,'t',5.6+i*0.3,0.2); yield 0.24; tw(b,'arm',0.15,0.06,'in'); yield 0.06; sfx('stone',0.7-i*0.06,1); sfx('shove',0.5,0.7); sfx('clank',0.7,0.4); k.shake(4-i*0.6); b.w=22-i*3; b.j = -4+i; tw(b,'j',0,0.14); for (n=0; n<9; n++) {w=[60+60*M.random(),M.random()*30]; b.dust.push(w); tw(w,1,170+60*M.random(),0.8+M.random()*0.5,'in');} yield 0.08; tw(b,'w',12-i,0.12,'in'); yield 0.24;}      // each time it gives a little, and shuts
     tw(b,'y',0.85,1.2); tw(b,'arm',0.7,0.5); tw(b,'t',7,1.2); sfx('hunt_breath',0.55,0.6); yield 0.6; Q.step=function () {if (Q.t-(Q.k0||0)>1.5) {Q.k0=Q.t; tw(b,'arm',0.95,0.3,'out'); Q.k1=Q.t+0.4;} if (Q.k1&&Q.t>Q.k1) {Q.k1=0; tw(b,'arm',0.6,0.08,'in'); b.w=12; tw(b,'w',10,0.2); sfx('stone',0.5,0.3);}}; yield 0.7;      // by now he only leans on it
@@ -256,7 +265,7 @@ f=fold(o.sd).t[(cl(v,0,0.999)*128 | 0)*128+(cl(u+(o.bend||0)*(v-0.5)*0.2,0,0.999
 
   function* betray(S) {
     var k=S.kit,P=S.P,V=S.V,o=S.o,Q=S.fd||hang(S,V.x>=P.x?1 : -1),d=Q.d,w = {on:0,u:0,sd:6,m:0,low:0},q = {lx:0,lid:0.1,grip:0,fin:1,tap:0},n = {w:44,on:0},c,fig,i;
-    bare(Q,S); k.play(P,'walk'); k.go(P,Q.X(8),0.6,k.eLin); cam(S,1.35,Q.X(20),3); yield 0.5; k.play(P,'fy_haul',0.2); P.flip=d>0; Q.C.push(c=new Cloth({x:P.x-24,y:-130,w:54,l:34,nu:10,nv:6,sd:6,W:110,L:60,n:5,vx:0,vy:90,slack:1,grav:200})); sfx('stg_tear',0.8,0.5); sfx('curtain',0.6,0.7); yield 0.34;      // the last clean one, from the line
+    bare(Q,S); k.play(P,'walk'); k.go(P,Q.X(8),0.6,k.eLin); cam(S,1.35,Q.X(20),3); yield 0.5; k.play(P,'fy_haul',0.2); P.flip=d>0; Q.C.push(c=new Cloth({x:P.x-24,y:-130,w:54,l:34,nu:10,nv:6,sd:6,W:110,L:60,n:5,vx:0,vy:90,slack:1,grav:200})); sfx('curtain_fall',0.8,0.5); sfx('curtain',0.6,0.7); yield 0.34;      // the last clean one, from the line
     P.flip=d<0; k.play(P,'fy_throw',0.3); for (i=0; i<c.p.length; i+=2) {c.q[i]=c.p[i]-d*1.6; c.q[i+1]=c.p[i+1]+1.7;} sfx('whoosh_s',0.5,0.5); yield 0.34; c.on=false; w.from=c.p; w.on=1; Q.front.push(function (g,ox,fy) {if (w.on) shroud(g,V,w,ox,fy);}); tw(w,'u',1,0.75,'io'); yield 0.75; slapSnd(0.6,0.4); k.play(V,'fd_dead'); w.m=1;
     k.play(P,'fd_tuck',0.8,0,2); k.go(P,Q.X(17),0.4,k.eIO); cam(S,1.7,Q.X(26),3); yield 0.4; sfx('curtain',1.1,0.4); yield 0.4; sfx('curtain',1.2,0.3); k.play(P,'fd_tuck',0.5,3,3); sfx('hunt_breath',1.2,0.3); yield 0.9;      // tucked in, up to the chin. Hush. I will be back
     k.play(P,'stand',0.3); yield 0.3; P.flip=d>0; ST.pour('betray',Q.X(40),-10,1.8); yield 0.15; pass(Q.C,P.x,4); yield 0.3; P.hidden=true; Q.cr=null; cam(S,1.15,S.mid+d*8,5); fig=walker(Q,Q.X(12),function (g,X,Yy,s,w) {you(g,X,Yy,s,w.t,w.eat,false);}); tw(fig,'s',0.3,1.5,'lin'); tw(fig,'x',180,1.4); tw(fig,'t',5*PI,1.5,'lin'); for (i=0; i<5; i++) {sfx('step',0.8+(i & 1)*0.1,0.7-i*0.08); yield 0.3;}

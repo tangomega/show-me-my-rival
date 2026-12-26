@@ -58,7 +58,7 @@
   }
 
   // ------------------------------------------------------------------ painting. A buffer of tones 0..6; FT the same for what hangs before the bodies
-  function buffers(n) { if (BH === n) return; BH = n; T = new Uint8Array(W * n); FT = new Uint8Array(W * n); CV = document.createElement('canvas'); CV.width = W; CV.height = n; CG = CV.getContext('2d'); DAT = CG.createImageData(W, n); U32 = new Uint32Array(DAT.data.buffer); FC = document.createElement('canvas'); FC.width = W; FC.height = n; FCG = FC.getContext('2d'); FD = FCG.createImageData(W, n); FU = new Uint32Array(FD.data.buffer); KEY = ''; }
+  function buffers(n) { if (BH === n) return; BH = n; T = new Uint8Array(W * n); FT = new Uint8Array(W * n); CV = document.createElement('canvas'); CV.width = W; CV.height = n; CG = CV.getContext('2d', { willReadFrequently: true }); DAT = CG.createImageData(W, n); U32 = new Uint32Array(DAT.data.buffer); FC = document.createElement('canvas'); FC.width = W; FC.height = n; FCG = FC.getContext('2d', { willReadFrequently: true }); FD = FCG.createImageData(W, n); FU = new Uint32Array(FD.data.buffer); KEY = ''; }
   function tones(hue) { var m = TONES[hue]; if (!m) m = TONES[hue] = R.Grit.stain.HUES[hue].map(function (c) { var q = R.Pal.rgb[c]; return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }); return m; }
   function box(B, c, x, y, w, hh) { var x0 = M.max(0, M.round(x)), x1 = M.min(W, M.round(x + w)), y0 = M.max(0, M.round(y)), y1 = M.min(BH, M.round(y + hh)), i; if (x1 === x0 && w > 0 && x0 < W) x1 = x0 + 1; if (y1 === y0 && y0 < BH) y1 = y0 + 1; for (; y0 < y1; y0++) { i = y0 * W; if (x1 > x0) B.fill(c, i + x0, i + x1); } }
   function line(B, c, x0, y0, x1, y1, th) { var n = M.max(M.abs(x1 - x0), M.abs(y1 - y0)) | 0, i, u = M.abs(x1 - x0) > M.abs(y1 - y0); for (i = 0; i <= n; i++) box(B, c, x0 + (x1 - x0) * i / (n || 1), y0 + (y1 - y0) * i / (n || 1), u ? 1 : th, u ? th : 1); }
@@ -194,7 +194,7 @@
     floor: function () { /* it is in the same picture */ },
     front: function (p) { var i, m = tones(p.hue), c; if (!T) return; P0 = scale(p); paintFront(p); for (i = 0; i < FT.length; i++) { c = FT[i]; FU[i] = c === CLEAR ? 0 : m[c]; } FCG.putImageData(FD, 0, 0); p.g.drawImage(FC, 0, 0); }
   });
-  function arena(o) { var a = place(o), b = a.back; a.back = function (g, t, cam, op) { RAW = cam && cam.x || 0; b.call(a, g, t, cam, op); }; return a; }
+  function arena(o) { var a = place(o), b = a.back; a.back = function (g, t, cam, op) { R.Grit.rush.k = 0; RAW = cam && cam.x || 0; b.call(a, g, t, cam, op); }; return a; }
 
   // a strip of wet cloth between two points
   function cloth(g, x0, y0, x1, y1, w, sag) {

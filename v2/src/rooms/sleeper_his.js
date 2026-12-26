@@ -123,7 +123,7 @@
     var q = { h: 0, x: 0 }, i, x = L.x; S.fx.front.push(function (g, ox, fy) { if (q.h > 0.5) lip(g, q.x - ox, fy, 19, q.h); });
     near(1.18); k.play(A, 'sl_up'); sfx('curtain', 1.7, 0.3); k.play(L, 'sl_sneak'); k.go(L, A.x + d * 54, 0.4, k.eIO); yield 0.4; k.play(L, 'feint', 0.24, 0, 4); sfx('whoosh_f', 1.6, 0.25); yield 0.22; k.play(L, 'flip', 0.24, 1, 5); k.hop(L, A.x + d * 70, 12, 0.24); yield 0.24; k.play(L, 'dash', 0.1); k.go(L, A.x + d * 44, 0.18, k.eIn); yield 0.18;  // your little lies. He only sways
     k.play(L, 'sl_ups'); near(1.4, (A.x + L.x) / 2); o.cloudT = 1; Z('exhale', S); sfx('hunt_breath', 0.4, 0.9); k.go(A, A.x + d * 4, 0.5, k.eIO); yield 0.36; hole(); yield 0.16;
-    k.cut(A, 'sl_chop', 0.045); yield 0.045; o.hush = 0; x = q.x = L.x; H.land(c, S, d); L.x = x; k.play(L, 'sl_nail'); q.h = 13; sfx('crack', 0.5, 1); sfx('slam', 0.7, 1); Z('ring', S, x, 0.6); k.shake(6); k.kick(0, 9); st.top = 'r'; yield 0.16; loose(1.1);
+    k.cut(A, 'sl_chop', 0.045); yield 0.045; o.hush = 0; x = q.x = L.x; H.land(c, S, d); L.x = x; k.play(L, 'sl_nail'); q.h = 13; sfx('crack', 0.5, 1); sfx('land', 0.7, 1); Z('ring', S, x, 0.6); k.shake(6); k.kick(0, 9); st.top = 'r'; yield 0.16; loose(1.1);
     k.play(A, 'sl_you', 0.5); k.go(A, A.x - d * 16, 0.3, k.eOut); yield 0.5; sfx('step', 1.6, 0.3); yield 0.2;
     k.play(L, 'launch', 0.4, 1, 4); L.airborne = true; k.hop(L, S.mid + d * 33, 46, 0.5); L.trail = 0.2; sfx('leap', 0.6, 0.8); for (i = 9; i >= 0; i--) { q.h = 13 * i / 10 + (i === 8 ? 6 : 0); yield 0.022; } home(A, d, 0.4); yield 0.29; off(L); soft(L.x, 0.6); k.play(L, 'crouchland', 0.24, 1, 3); yield 0.2;
   });
@@ -133,7 +133,7 @@
     var x = A.x, y = 34, X = L.x - d * 30, i, q = { h: 0, x: x - d * 4 }; S.fx.back.push(function (g, ox, fy) { if (q.h > 1) lip(g, q.x - ox, fy, 40, q.h); });
     near(1.05); k.play(A, 'sl_crane'); A.airborne = true; k.lift(A, -y, 0.62, k.eIO); sfx('hunt_breath', 0.5, 0.7); k.play(L, 'sl_sneak'); k.go(L, L.x - d * 8, 0.5, k.eIO); X = L.x - d * 36; for (i = 1; i <= 14; i++) { q.h = -A.y + 1; if (i === 9) k.play(L, 'sl_ups'); yield 0.045; }
     k.play(A, 'sl_sail'); k.hop(A, X, 44, 0.66); A.trail = 0.1; hole(); sfx('curtain', 0.8, 0.4); for (i = 1; i <= 12; i++) { q.h = (y + 1) * (1 - i / 12); yield 0.035; } o.hush = 0; yield 0.23;
-    off(A); k.play(A, 'crouchland', 0.2, 1, 2); st.top = 'r'; soft(X, 1.6); sfx('slam', 0.45, 1); sfx('stone', 0.5, 0.6); Z('ring', S, X, 1); k.shake(6); k.kick(0, 9); yield 0.05;
+    off(A); k.play(A, 'crouchland', 0.2, 1, 2); st.top = 'r'; soft(X, 1.6); sfx('land', 0.45, 1); sfx('stone', 0.5, 0.6); Z('ring', S, X, 1); k.shake(6); k.kick(0, 9); yield 0.05;
     off(L); L.airborne = true; k.play(L, 'flung'); L.flip = d > 0; k.go(L, X + d * 47, 0.4, k.eOut); k.lift(L, -84, 0.4, k.eOut); L.trail = 0.3; sfx('leap', 0.5, 0.9); near(1, X + d * 24); yield 0.14; k.play(A, 'sl_bat', 0.4, 0, 1); yield 0.27;
     k.play(L, 'undone', 0.4, 0, 2); k.lift(L, -80, 0.14, k.eIO); hole(); yield 0.14; k.lift(L, -8, 0.26, k.eIn); yield 0.2; k.cut(A, 'sl_bat', 0.05); yield 0.05; o.hush = 0;
     k.halt(L); L.y = -12; H.land(c, S, d); L.airborne = true; L.y = -12; sfx('crack', 0.7, 1); sfx('deathblow', 1.2, 0.8); k.line(A.x + d * 10, -28, L.x + d * 40, -40, 4, 0.16, MT[6], MT[4]); yield 0.05; k.play(L, 'flung'); k.hop(L, S.mid + d * 60, 26, 0.36); L.trail = 0.3; loose(1);
@@ -146,7 +146,7 @@
     near(1.25); k.play(L, 'sl_sneak'); k.go(L, A.x + d * 60, 0.24, k.eIO); yield 0.24; k.play(L, 'sl_stork'); sfx('glass_clink', 0.7, 0.4); Z('shiver', 0.4); L.hurt = 0.05; toes(A, L.x - d * 51, 0.34); yield 0.34;  // something under your foot gave a sound
     near(1.55, L.x - d * 20); k.play(A, 'sl_size', 1.0); for (i = 0; i < 3; i++) { yield 0.12; L.hurt = 0.05; sfx('step', 1.5 + i * 0.25, 0.3); yield 0.2; }
     k.play(A, 'sl_bat', 0.36, 0, 1); k.go(A, A.x - d * 6, 0.3, k.eIO); near(1.3, L.x - d * 16); yield 0.2; hole(); yield 0.2; k.cut(A, 'sl_bat', 0.045); k.go(A, L.x - d * 48, 0.045); yield 0.045; o.hush = 0;
-    H.land(c, S, d); sfx('crack', 0.8, 1); sfx('slam', 0.9, 0.8); Z('ring', S, L.x, 0.5); st.top = 'r'; loose(1.1); yield 0.04; x = S.mid + d * 40; k.play(L, 'whirl'); L.flip = d > 0; k.go(L, x, 0.62, k.eOut); L.trail = 0.3; sfx('whoosh_s', 1.3, 0.7);  // you turn, and turn
+    H.land(c, S, d); sfx('crack', 0.8, 1); sfx('land', 0.9, 0.8); Z('ring', S, L.x, 0.5); st.top = 'r'; loose(1.1); yield 0.04; x = S.mid + d * 40; k.play(L, 'whirl'); L.flip = d > 0; k.go(L, x, 0.62, k.eOut); L.trail = 0.3; sfx('whoosh_s', 1.3, 0.7);  // you turn, and turn
     k.play(A, 'sl_hug', 0.2, 0, 1); yield 0.2; k.play(A, 'sl_hug'); sfx('curtain', 1.8, 0.3); yield 0.4; off(L); L.flip = d > 0; k.play(L, 'stagger', 0.3, 0, 3); k.puff(L.x, 0, false); home(A, d, 0.42); yield 0.42;  // and he holds the blade tight until it has stopped humming
   });
 
