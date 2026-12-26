@@ -193,11 +193,14 @@
     yield* run(sc, st.kneel(), 'duelK'); deedS = { id: null }; sc.taps = 0; yield function () { return deedS.id; }; t = room.text[deedS.id]; st.deed(deedS.id); deedS = { id: deedS.id, done: true, s: null };
     yield 0.1; while (st.busy()) yield 0; deedS.s = t.after[0]; sc.taps = 0; yield 1; yield function () { return sc.taps > 0; }; sc.taps = 0; deedS = null; sc.cover = null; sc.hud = hud;
   }
+  // in soot and bone: a scrap of torn paper that can be tapped, and a line of words on one dry stroke
+  function scrap(g, b, id, dark) { R.Soot.paper(g, b.x, b.y, b.w, b.h, id, { kind: dark ? 3 : 0, deep: 2 }); }
+  function words(g, s, x, y, c, id) { var w = Math.min(180, R.Font.width(s) + 27 >> 3 << 3); R.Soot.stroke(g, Math.round(x - w / 2), y - 3, w, 13, 0, 0, id || 3, false, true); R.Font.draw(g, s, x, y, c === undefined ? R.Soot.BONE : c, { align: 'center' }); }
   function drawDeed(g) {
     var D = R.D, E = R.Engine, b, i, l; if (!deedS) return;
-    if (deedS.done) { if (deedS.s) { l = R.Font.wrap(deedS.s, E.W - 16); D.rect(g, 0, E.H - 26 - l.length * 10, E.W, l.length * 10 + 8, 1); for (i = 0; i < l.length; i++) R.Font.draw(g, l[i], E.W >> 1, E.H - 21 - (l.length - i) * 10, 10, { align: 'center' }); } return; }
-    b = deedBoxes(); D.rect(g, 0, b[0].y - 16, E.W, 60, 1);
-    for (i = 0; i < 3; i++) { D.rect(g, b[i].x, b[i].y, b[i].w, b[i].h, 10); D.rect(g, b[i].x + 1, b[i].y + 1, b[i].w - 2, b[i].h - 2, 1); R.Font.draw(g, b[i].s, b[i].x + 29, b[i].y + 9, 10, { align: 'center' }); }
+    if (deedS.done) { if (deedS.s) { l = R.Font.wrap(deedS.s, E.W - 24); for (i = 0; i < l.length; i++) words(g, l[i], 90, E.H - 21 - (l.length - i) * 11, R.Soot.WHITE, 3 + i); } return; }
+    b = deedBoxes(); R.Soot.slab(g, b[0].y - 8, 60, true);
+    for (i = 0; i < 3; i++) { scrap(g, b[i], 51 + i); R.Font.draw(g, b[i].s, b[i].x + 29, b[i].y + 9, R.Soot.INK, { align: 'center' }); }
   }
   R.Duel.deeds = function () { return deedS && !deedS.done ? deedBoxes() : null; };      // for tests
   function* lost(sc, over) { yield* ending(sc, 'lost'); }
@@ -211,7 +214,10 @@
       x = Math.round(x / 2) * 2; y = Math.round(y / 2) * 2;                // it moves on the picture's own grid
       D.icon(g, fly.k, x - 8, y - 8, 1, 3); D.icon(g, fly.k, x - 7, y - 7, fly.c, 2);
     }
-    if (pickS) {
+    if (pickS && soot(sc)) {
+      var ps = pickBoxes(sc), Z = R.Soot; Z.slab(g, ps[0].y - 20, 90, true); R.Font.draw(g, 'TAKE WHICH OF HIS BLOWS?', cx, ps[0].y - 12, Z.WHITE, { align: 'center' });
+      for (i = 0; i < ps.length; i++) { scrap(g, ps[i], 55 + i); Z.sign(g, ps[i].k, ps[i].x + 18, ps[i].y + 4, 14, Z.INK); R.Font.draw(g, NAME[ps[i].k], ps[i].x + (ps[i].w >> 1), ps[i].y + 20, Z.INK, { align: 'center' }); }
+    } else if (pickS) {
       var pb = pickBoxes(sc);
       D.rect(g, 0, pb[0].y - 17, r.w, 13, 1);
       R.Font.draw(g, 'TAKE WHICH OF HIS BLOWS?', cx, pb[0].y - 11, HOT, { align: 'center' });
@@ -219,11 +225,22 @@
     }
     if (sc.picking && !sc.cardLines && sc.choice === null && !T) {
       var bx2 = boxes(sc), F2 = sc.F;
+      if (soot(sc)) {
+        if (sc.wideK > 0.1) return;      // the hand is still on its way up
+        if (bx2.let) { scrap(g, bx2.let, 58, true); R.Font.draw(g, 'LET GO: -' + Math.min(R.Duel.LETCOST, F2.p.hp - 1), bx2.let.x + (bx2.let.w >> 1), bx2.let.y + 4, R.Soot.WHITE, { align: 'center' }); }
+        if (bx2.own) { scrap(g, bx2.own, 59, true); R.Font.draw(g, NAME[bx2.own.k] + ': ' + (F2.room.own.p ? 'YOUR OWN' : 'HIS, HELD'), bx2.own.x + (bx2.own.w >> 1), bx2.own.y + 4, R.Soot.WHITE, { align: 'center' }); }
+        if (R.Duel.canLet(F2, 'r')) words(g, 'HE MAY LET GO', cx, r.y + 8, undefined, 4); return;
+      }
       if (bx2.let) { D.rect(g, bx2.let.x, bx2.let.y, bx2.let.w, bx2.let.h, HOT); D.rect(g, bx2.let.x + 1, bx2.let.y + 1, bx2.let.w - 2, bx2.let.h - 2, 1); R.Font.draw(g, 'LET GO: -' + Math.min(R.Duel.LETCOST, F2.p.hp - 1), bx2.let.x + (bx2.let.w >> 1), bx2.let.y + 4, HOT, { align: 'center' }); }
       if (bx2.own) { D.rect(g, bx2.own.x, bx2.own.y, bx2.own.w, bx2.own.h, INK); D.rect(g, bx2.own.x + 1, bx2.own.y + 1, bx2.own.w - 2, bx2.own.h - 2, 1); R.Font.draw(g, NAME[bx2.own.k] + ': ' + (F2.room.own.p ? 'YOUR OWN' : 'HIS, HELD'), bx2.own.x + (bx2.own.w >> 1), bx2.own.y + 4, F2.room.own.p ? INK : HOT, { align: 'center' }); }
       if (R.Duel.canLet(F2, 'r')) { var hx = bx2.let && !soot(sc) ? 122 : cx, hy = soot(sc) ? r.y + 6 : r.y + r.h - 50; if (soot(sc)) D.rect(g, hx - 44, hy - 3, 88, 11, 1); R.Font.draw(g, 'HE MAY LET GO', hx, hy, INK, { align: 'center' }); }
     }
-    if (T) {
+    if (T && soot(sc)) {
+      var ty = E.H - 46, S2 = R.Soot, a = T.who === 'r' && !T.touched, q = Math.round(116 * Math.min(1, T.rise));
+      S2.slab(g, ty - 4, a ? 34 : 24, true); D.rect(g, cx - 58, ty + 1, 116, 3, S2.DEEP); for (i = 0; i < 6; i++) if (q > 0) D.rect(g, cx - 58, ty + i, Math.max(1, q - Math.floor(R.Grit.h(i, S2.beat(), 33) * 3)), 1, T.alone ? S2.GREY : S2.BONE);
+      R.Font.draw(g, T.who !== 'r' ? (T.alone ? 'HE TURNS AWAY AND WAITS' : 'HE HOLDS. HE PAYS FOR YOU') : !T.touched ? 'HOLD TO LET HIM RISE' : sc.held ? 'HE IS GETTING UP' : 'LIFTED: THE BLADE COMES DOWN', cx, ty + 10, S2.WHITE, { align: 'center' });
+      if (a) R.Font.draw(g, 'HE WAITS AS LONG AS YOU LIKE', cx, ty + 20, S2.GREY, { align: 'center' });
+    } else if (T) {
       var y0 = soot(sc) ? E.H - 50 : r.y + r.h - 34; if (soot(sc)) D.rect(g, 0, y0 - 4, r.w, T.who === 'r' && !T.touched ? 33 : 23, 1);
       D.rect(g, cx - 51, y0, 102, 7, INK); D.rect(g, cx - 50, y0 + 1, 100, 5, 1);
       D.rect(g, cx - 50, y0 + 1, Math.round(100 * Math.min(1, T.rise)), 5, T.alone ? 7 : INK);
