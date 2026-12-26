@@ -1,0 +1,52 @@
+# The Duel in soot and bone: plan and contract
+
+The merciful last fight. Read `v2/LOOK.md` first (the look, the choreography bar, the tools), then this. Film of the look: `/mnt/project-files/nave-film/fight-1-full.mp4` (stills.png beside it).
+
+What the owner of the game asked for: "the most fair and honorable while also being the most grandeous duel"; Godfrey of Elden Ring, Champion Gundyr: "perfectly fair and honorable, but still very difficult"; "anime levels of presentation and choreography"; "its own unique choreography ... incredibly dynamic and ambitious"; the camera may zoom out; the Rival is one and the same person, never an actual human; no horror. Not cheerful either: grave, open, enormous.
+
+## The idea in one line
+Two people fight one whole day with great courtesy, and the world is not strong enough for it.
+
+**What sets it apart from the other fights:** STILLNESS, then ONE enormous thing. Nobody hurries. A blow is begun with a greeting or a stance held in silence, comes in one stroke, and what it does is seen in the landscape: the plain opens, the clouds part, the great sword hums. He never hits you when you are down, waits while you stand up, gives your blade back hilt first.
+
+| | The Duel |
+| --- | --- |
+| Light | a day told by light alone: a crack on the horizon, a sun, a white page, one long shadow |
+| Space | wide: 100 to 130 between them, blows that cross all of it; from the plain up to the sky and back |
+| Him | a tall still column: long closed coat to the ankles, the longest and straightest blade of the game, point down, scarf that hangs straight and only flies when he moves |
+| One big thing | the great sword, planted, as tall as the sky. It hums when it is struck. It is a sundial: its shadow is the clock |
+| Rhythm | wait, wait, ONE stroke, and the landscape answers |
+
+## The four hours (S.o.hour)
+0. **Before day. The field of swords.** A black plain with hundreds of planted blades, one for everyone who was let up here. No light but a crack of bone along the horizon, which widens as you win (`dawn`). Bodies stand before that crack. The great sword is a black wall in the middle. *Ends:* the last blow drives him into the great sword; it hums, the field answers blade by blade, and he strikes it once himself: the sun comes up along its edge.
+1. **Sunrise. The causeway.** A long stone bridge over fog, a huge flat sun half over the horizon, cut in two by the great sword. Everything throws shadows as long as the picture, towards you: on the paving the two SHADOWS fight at three times their size. The causeway cracks as you win (`slab`). *Ends:* it breaks; he pulls you across by the wrist; a blade spins up across the sun; both climb/are thrown up to the guard of the sword.
+2. **Noon. On the guard of the great sword, above the clouds.** The picture turned over: the page is bone white, the bodies pure black, no shadows, a sea of cloud below in dry brush strokes, the blade going down through it, the grip rising behind them like a tower. They stand on the crossguard. Blows part the clouds and for a moment the plain is seen, tiny, far below. *Ends:* noon breaks: he salutes, both step off, and fight falling down the length of the blade.
+3. **The last light. Under the sword.** The sun low behind them; the shadow of the great sword cuts the plain into a white half and a black half, one of you in each, both seen as cut-outs of the other's colour. The shadow turns like a clock hand as you win. *Ends:* one long standoff, one crossing. Then nothing. Then he plants his blade and kneels, because he chooses to, and the great sword at last leans and falls behind him, slowly, without a sound at first.
+
+## Whose blade is it
+Rule of the fight: **the blow that hits you is yours**. Whoever is hit takes that blade and holds it until he throws it. So blades change hands all the time, and it must be read at a glance: HIS blades carry a strip of his RED scarf at the hilt, YOURS a strip of your BROWN hood. Kinds by shape: Strike long and narrow, Guard broad, Feint short. A held blade is worn on the back of the one who holds it, hilt up, its strip hanging (`S.held = {p: kind|null, r: kind|null}`: p holds one of HIS, r one of YOURS; drawn by duel_body.js, `R.DuelRoom.arms`). No other colour in this fight, except blood (very little) and the deeds.
+
+## Files and owners (nobody touches another's file; `node --check` before every save counts, because one broken file breaks everybody's page)
+Frame (done, ask before changing): `duel_a_set.js`, `duel_z.js`. In moves use `R.DuelRoom.add(cell, id, who, flags, fn, hours)`; look in `duel_a_set.js` at what `S.o` holds: moves change it, the place draws it.
+
+**A. `duel_place.js`** `R.DuelRoom.place = R.Grit.place({id:'duel', ...})`. All four hours, chosen by `o.hour`; `o.dawn` 0..1 changes each hour visibly; `o.turn` 0..1 is the way to the next hour (0: sun rises up the edge of the sword; 1: the bridge breaks and the view climbs up the blade; 2: the view falls down the blade; 3: the great sword falls); `o.ring` hum (draw the sword doubled/shaken in dry strokes, the planted blades tremble; it decays by itself), `o.part`, `o.cuts`, `o.stands`, `o.slab`, `o.wind`. Long shadows of the bodies in hours 1 and 3: the bodies are in `R.Scenes...`, so take them from `R.DuelRoom.stage` if set, or use `S.st.behind`; solve it so the shadow has the outline of the moving body, stretched (see `R.Art.live7` mode 1 in rig7.js). It must look like a painting with huge scale, not like a pattern: near blades large and black at the edges, far ones a pixel. Speed: under 16 ms.
+**B. `duel_body.js`** body `champ` for him (column, see above; `R.Rig7.body('champ', ...)`; copy ideas from `v2/show/art/body7_r1.js`; steel, bone, cloth, night rows), scale a head taller than you; idle = point down, both hands on the pommel, still, only cloth and breath; walk upright, blade carried low behind; his own clips by `R.Rig7.clip` for him AND you: `du_salute` (blade upright before the face, then down), `du_rest`, `du_offer` (blade flat on both palms / hilt first), `du_take`, `du_plant` (drives the point into the ground, both hands), `du_draw` (takes a blade off the back), `du_open` (arms open: come), `du_hand` (holds out a hand), `du_low` (long low lunge with a very straight line), `du_high` (blade straight up in one hand, held), `du_turn` (back turned, blade behind), `du_down` (on one knee, leaning on the blade), `du_seat` (sits on his heels beside someone). Clips exist for both bodies ('rival' and 'player' poses). `R.DuelRoom.arms`: held blades on the backs, and the strips; `R.DuelRoom.dress(S)`. **Deliver the clip names with first poses within your first half hour**, the others build on them; refine after.
+**C. `duel_his.js`** what he wins: S, G, F by 'r', at least 3 each (of them one heavy 'h' each that uses the landscape), and the ties SS, GG, FF, two each. He is never dirty: no kick in the back, no hit on the ground. He waits until you stand. His blows are single, straight, huge.
+**D. `duel_yours.js`** what you win: S, G, F by 'p', at least 3 each (one heavy each), and three last blows (flag 'z'), one per kind, that work at every hour (drive him into the foot of the great sword / part the whole sky / stand back to back and only then he sinks), plus `blunt`: `R.DuelRoom.blunt*(c, A, L, d, S, raw)`, a blow that would have weighed `raw` stops dead on the loser's own blade, held up in one hand without a step, silence, and only a tap arrives.
+**E. `duel_deeds.js`** everything that is not a blow. `R.Fort.on('duel', { enter, kneel, wait, break, letup, betray, lost })` and `R.DuelRoom.moments`, coroutines, S first:
+  - `take(S, by, kind, size)` the blade that hit changes hands. by 'p'|'r': who was hit and takes it. size 0..2. Short (0.7 to 1.4 s), different each time: pulls it out of the ground beside him, it is thrown and caught, he offers it hilt first and you take it ... set `S.held[by] = kind` when it is in his hand. At the end both stand.
+  - `choose(S, by, kinds, shown)` the one who was hit may choose: the other opens his arms/fans his blades before him, planted in the ground. `chosen(S, by, kind)` he takes it.
+  - `letGo(S, side)` drops his last blows for a fresh hand: drives them into the ground, where they stay standing (`S.o.stands`).
+  - `fall(S, side)` at half health one falls: to one knee. Then a thumb decides, `hold(S, side, t, dt)` is called every picture with t = {rise 0..1, swing 0..1, touched, alone}: side 'r': you stand over him; rise = you pull him up by the hand, swing = your blade comes down. side 'p': he holds out his hand and pulls you up (alone: he turned his back, you get up by yourself). `cut(S)` the blade arrived. `raised(S, side, alone)` he stands, a greeting.
+  - `standoff(S)` hour 3: the first time each holds a blade of the other, everything stops.
+  - `won(S)` the end of the hour (table above; hours 0 to 2: 6 to 9 s, hour 3: about 12 s, he kneels), plays `S.o.turn` 0 to 1. `lost(S)`: **the best scene the duel has, keep its content exactly**: he plants your blade in the ground beside you, sits/stands watch over you, a whole day and night go by over you both (the place's light runs through all four hours), then he holds out his hand. No words, about 7 s. Only the drawing is new.
+  - enter: he already stands there, a long way off, you come through the field of swords; a wide shot; he salutes, you answer; only then steel. kneel/break/letup/betray as in LOOK.md, 7 to 10 s each.
+
+Every move ends with both on their feet about 104 apart, or lets the stage settle them. Every x between 60 and 300.
+
+## Tools
+`node v2/tools/build_night.js --out /tmp/<you>/night.html`; film with `v2/tools/night/script.js` as in LOOK.md with `"room":"duel"`. Hour: `"hp":[20,20]` is hour 0, `[20,14]` hour 1, `[20,9]` hour 2, `[20,4]` hour 3 (with `"lab":true`; his health falls, so few blows a script; for last blows use a low health of his). A single moment: `"only":"1 won"`, `"only":"0 take p S 2"`, `"only":"2 choose p S,G,F S"` (hour, name, arguments).
+Look at the contact sheets with the Read tool, and at single frames at 2x. 4 cores for five builders: one film each at a time, short scripts, no polling loops.
+
+## The bar
+Would somebody stop scrolling for this one still? Is it one idea in a sentence that only this fight can have? Are both bodies found at arm's length? Does the landscape answer? Is he courteous in every picture? If not, throw it away and make another.

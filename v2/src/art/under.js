@@ -46,7 +46,7 @@
     var P = typeof o.pose === 'string' ? (POSE[o.pose] || POSE.idle) : (o.pose || POSE.idle), up = o.up === undefined ? 7 : o.up;
     var is = function (j, ch) { return e[j] === ch; };
     var stood = function (j) { return sat(up - j); };                  // 0 folded, 1 standing, for joint j
-    var breath = o.still ? 0 : M.sin(M.floor(t * 6) / 6 * 1.7) * 0.02;
+    var breath = o.still ? 0 : M.sin(t * 1.7) * 0.02;
     // ---- the bones
     var lean = 0.05 + (P.lean || 0) + breath, crouch = M.max(P.crouch || 0, 1 - 0.5 * (stood(0) + stood(1)) * 1), L = 25;
     if (is(0, 's')) lean += 0.14;

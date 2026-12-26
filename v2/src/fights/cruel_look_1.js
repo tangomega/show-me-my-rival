@@ -1,17 +1,17 @@
 // SHOW ME MY RIVAL 2.0 - the Cruel, look of stage 1: IT STANDS FAR TOO STILL, AND IT WALKS SIDEWAYS THROUGH THE PICTURE.
 // At rest nothing of it moves: no tremble, no breath, no trailing cut parts. To strike it does not come toward you:
-// the whole locked picture of it slides flat to the left in hard steps of several pixels, eight a second, its legs
-// not moving, strikes with the arm alone, and slides back the same way.
+// the whole locked picture of it slides flat to the left at one even pace, its legs not moving, the cut parts of it a
+// little late, strikes with the arm alone, and slides back the same way.
 // The one wrong thing: one finger of the hand on the ground keeps another clock. It is one pixel longer, toward you,
 // every half second. It is short again each time the thing comes home.
-// Contract: CRUEL_LOOKS.md. State is in st.he.fx: { x: where it is drawn, to: where it slides to, n: steps taken, c: the finger's clock }
+// Contract: CRUEL_LOOKS.md. State is in st.he.fx: { x: where it is drawn, to: where it slides to, c: the finger's clock }
 (function (R) {
   'use strict';
-  var HZ = 8, STEP = 7, NEAR = 21, CREEP = 0.5, MOST = 16;
+  var PACE = 62, STEP = 7, NEAR = 21, CREEP = 0.5, MOST = 16;
   var REST = { lean: 0, crouch: 0, reach: 0 }, WIND = { lean: 0, crouch: 0, reach: -0.45 }, HIT = { lean: 0, crouch: 0, reach: 1 };
   function fx(st) {
     var f = st.he.fx;
-    if (f.x === undefined) { f.x = st.he.home; f.to = st.he.home; f.n = 0; f.c = 0; f.pose = REST; }
+    if (f.x === undefined) { f.x = st.he.home; f.to = st.he.home; f.c = 0; f.pose = REST; }
     return f;
   }
   R.CruelLooks = R.CruelLooks || {};
@@ -27,20 +27,17 @@
       else if (phase === 'rest') { f.c = 0; }
     },
     update: function (st, dt) {
-      var f = fx(st), n = Math.floor(st.t * HZ), p = st.he.pose, hung = !st.busy && typeof p === 'string' && p.indexOf('hit') === 0;
+      var f = fx(st), p = st.he.pose, hung = !st.busy && typeof p === 'string' && p.indexOf('hit') === 0;
       if (hung) { f.x = f.to = st.he.home - NEAR; f.pose = HIT; f.hung = true; f.c = -1; }   // its blow hangs over you (the offer): it stays where it struck
       else if (f.hung) { f.hung = false; f.to = st.he.home; f.pose = REST; f.c = 0; }
-      if (n !== f.n) {                                                                     // the stepped clock: one hard step, or none
-        f.n = n;
-        if (f.x > f.to) f.x = Math.max(f.to, f.x - STEP); else if (f.x < f.to) f.x = Math.min(f.to, f.x + STEP);
-      }
+      if (f.x > f.to) f.x = Math.max(f.to, f.x - PACE * dt); else if (f.x < f.to) f.x = Math.min(f.to, f.x + PACE * dt);      // one even pace, no start and no stop: it is slid, it does not walk
       if (f.c >= 0 && f.x === st.he.home) f.c += dt;
     },
     body: function (g, o, st) {
       var f = fx(st), D = R.D, bone = o.flat || 10, k, hx, hy, p = st.he.pose, sd = st.rec.endings && st.rec.endings[4] === 'F' ? -1 : 1;
       var own = st.he.up >= 7 && (st.busy || f.hung || p === 'idle' || p === 'ready');       // folding, kneeling, falling: the stage's own poses
       o.x += f.x - st.he.x; o.still = true; o.lag = 0; if (own) o.pose = f.pose;
-      R.Under.draw(g, st.rec, o);
+      st.under(g, st.rec, o);
       if (own && f.pose === REST && f.x === st.he.home && st.rec.most !== 'G') {
         k = Math.min(MOST, Math.floor(Math.max(0, f.c) / CREEP));
         hx = Math.round(o.hand.x); hy = Math.round(o.hand.y);

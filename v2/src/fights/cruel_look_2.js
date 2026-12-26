@@ -30,7 +30,7 @@
       var f = fxOf(st), he = st.he;
       o.still = true; o.lag = 0; o.x += BACK; if (!f.legs) o.legs = false;                                       // nothing of it breathes, nothing trails
       if (f.pose) o.pose = f.pose; else if (typeof he.pose === 'string' && MAP[he.pose]) o.pose = MAP[he.pose];
-      if (f.wrong > 0) { R.Under.draw(g, f.alt || (f.alt = other(st.rec)), o); return false; }
+      if (f.wrong > 0) { st.under(g, f.alt || (f.alt = other(st.rec)), o); return false; }
     },
     move: function (st, phase, x) {
       var f = fxOf(st), he = st.he, w = Math.max(1, (x && x.weight) || 1), wind = 0.34 + Math.min(1, (w - 1) / 10) * 0.5;
