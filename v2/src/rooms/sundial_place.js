@@ -15,6 +15,7 @@
 //   B.split(S, side)   B.now(S)   B.page(x, y)   B.slit(S, side, i)   B.ink(S)   B.plate(g, x, y, h, w, ang)  his cloak by itself; w < 0: seen from behind
 (function (R) {
   'use strict';
+  var fall = 0;
   var M = Math, F = R.Fort, H = F.H, G = R.Grit, h = G.h, PR = R.Pal.R7, INK = PR.night[0], BO = PR.bone, PI = M.PI, TAU = PI * 2, WALK = 34, CAM = 250, UP = 64, RIM = 205, FH = 235, HOURS = [0.62,-0.5,0.95,-0.86,0.34,-1.02,0.78,-0.3];
   var B = R.DialKit = R.DialKit || {}, A = null, ST = null, LP = null, RAW = 0, fill = G.kit.fill, CUR = null, NIGHT = 0;
   function sfx(n, p, v) { H.sfx(n, p, v); }
@@ -152,6 +153,7 @@
       };
     },
     back: function (p) {
+      var sc = R.Scenes.nfight; if (sc && sc.stage && sc.stage.o === p.o && sc.kneel && !sc.choosing) { fall = fall || sc.floors[1]; fall += (R.Engine.H - 104 - fall) * 0.1; sc.floors[0] = sc.floors[1] = M.round(fall); } else fall = 0;      // while he kneels the two stay low in the picture; up only when the cards come
       if (!p.o.fin) return; if (!p.hue) { p.hue = 'sun'; p.m = G.stain.HUES.sun; } LP = scale(p); step(p.o, p.t); LP = scale(p); page(p, p.o.dark); if (!p.o.sweep.on) return; var g = p.g, y, H0 = 700, d, w, j, e, n, b, s, q;
       RP = null; g.save(); g.beginPath(); for (y = -4; y < H0; y += 4) g.lineTo(M.round(region(p, y)[0] + (h(y, p.v, 13) - 0.5) * 3), y); for (y = H0; y > -5; y -= 4) g.lineTo(M.round(region(p, y)[1] + (h(y, p.v, 14) - 0.5) * 3), y); g.closePath(); g.clip(); page(p, p.o.sweep.to); g.restore();
   // the leaf itself: its back is grey (that of a cloak brown), with dry strokes across, and its fold is the blackest line there is
@@ -273,9 +275,9 @@
     options: function () { return { dark: 0, sweep: { k: 0, dir: 1, on: 0, to: 0, from: '' }, turn: 0.35, hour: HOURS[0], rays: { p: 0, r: 0 }, flash: 0, fin: { crack: 0, down: 0, out: 0, x: 146, side: 'p', auto: 1, show: 1, shade: 1 }, stars: 1, low: 0, shade: { p: 1, r: 1 }, bare: 0, ring: 1, plate: 1, scarf: 1 }; },
     text: {
       says: '"STAND WHERE YOU LIKE. IT GETS DARK."',
-      break: { act: 'YOU BRING THE STONE DOWN ON HIM.', after: ['THERE IS NO SHADE LEFT.', 'NOT FOR HIM. NOT FOR YOU.'] },
-      letup: { act: 'YOU LET YOUR SHADOW FALL ON HIM.', after: ['YOU WAIT WITH HIM UNTIL EVENING.', 'THEN IT IS DARK FOR BOTH OF YOU.'] },
-      betray: { act: 'YOU GIVE HIM SHADE. THEN YOU STEP ASIDE.', after: ['HE LEANED INTO IT.', 'IT WAS ONLY YOUR CLOAK.'] } } });
+      break: { act: 'BRING THE STONE DOWN ON HIM.', after: ['THERE IS NO SHADE LEFT.', 'NOT FOR HIM. NOT FOR YOU.'] },
+      letup: { act: 'LET YOUR SHADOW FALL ON HIM.', after: ['YOU WAIT WITH HIM UNTIL EVENING.', 'THEN IT IS DARK FOR BOTH OF YOU.'] },
+      betray: { act: 'GIVE HIM SHADE. STEP ASIDE.', after: ['HE LEANED INTO IT.', 'IT WAS ONLY YOUR CLOAK.'] } } });
   F.on('sundial', {
     floors: function (L, HH) { return [L.y - 27, M.min(HH - 52, L.y + 26)]; },
     start: function (S, F0) {

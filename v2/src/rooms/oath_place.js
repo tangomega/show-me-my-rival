@@ -68,8 +68,8 @@
       // its own shadow falls down and to the right
       a = o - S2*W - S1; if (a >= 0 && x >= S1 && ID[a] !== id && Z[a] > z + 3.4*st) l -= 0.42; else { a = o - (S2 << 1)*W - (S1 << 1); if (a >= 0 && x >= S1 << 1 && ID[a] !== id && Z[a] > z + 9*st) l -= 0.34; }
       s = K.st(M.round(u*1.4 + v*0.7) + id*23 + vv*41,M.round(v*1.6 - u*0.5) + id*11 + 64); n = K.fl(M.round(u*1.2) + id*31 + vv*17,M.round(v*1.2) + 40); l += (s - 0.5)*0.36;
-      // two tones, and where they meet rows of strokes that run round the form
-      a = dn > 0 ? dn + (s - 0.5)*0.9 : 0; hi = i >= 0 && i < up ? (i < pd ? 6 : 3) : id === 1 || a > 0.7 ? 3 : a > 0.25 ? 4 : 5; l -= dn*0.3; if (l > 0.66) t = n < 0.06 ? hi - 2 : l > 1 && hi === 5 ? 6 : hi; else if (l < -0.06) t = s > 0.93 && l > -0.4 ? 1 : 0; else { a = (id === 0 ? u*0.8 + v*0.6 : u + v*v*0.035)/3.6 + (s - 0.5)*0.34; a -= M.floor(a); b = (l + 0.12)/0.8; t = a < b ? (a > b - 0.16 ? hi - 1 : hi) : a < b + 0.2 && l > 0.2 ? 2 : l > 0.3 ? 1 : 0; }
+      // two tones, and where they meet rows of strokes: aslant on the palm, along the fingers (rings round them look like a worm)
+      a = dn > 0 ? dn + (s - 0.5)*0.9 : 0; hi = i >= 0 && i < up ? (i < pd ? 6 : 3) : id === 1 || a > 0.7 ? 3 : a > 0.25 ? 4 : 5; l -= dn*0.3; if (l > 0.66) t = n < 0.06 ? hi - 2 : l > 1 && hi === 5 ? 6 : hi; else if (l < -0.06) t = s > 0.93 && l > -0.4 ? 1 : 0; else { a = id === 0 ? (u*0.8 + v*0.6)/3.6 + (s - 0.5)*0.34 : (v + u*0.16)/3.1 + zig(u + id*17,13,0.8) + (s - 0.5)*0.9; a -= M.floor(a); b = (l + 0.12)/0.8; t = a < b ? (a > b - 0.16 ? hi - 1 : hi) : a < b + 0.2 && l > 0.2 ? 2 : l > 0.3 ? 1 : 0; }
       // where one part ends before another: a cut of ink
       e = z - SEAM*st; if (x > 0 && (a = ID[o - 1]) >= 0 && a !== id && Z[o - 1] < e || x < W - 1 && (a = ID[o + 1]) >= 0 && a !== id && Z[o + 1] < e || y > 0 && (a = ID[o - W]) >= 0 && a !== id && Z[o - W] < e || y < BH - 1 && (a = ID[o + W]) >= 0 && a !== id && Z[o + W] < e) t = 0;
       if (id !== 0 && x < W - 1 && ID[o + 1] >= 0 && ID[o + 1] !== id && ID[o + 1] !== 0) t = 0;
@@ -353,9 +353,9 @@
   // ==== the room
   F.room('oath',{ phrases:false,name:'THE OATH HALL',arena:place,who:R.Rig7.BODY.oath ? 'oath' : 'r1',span:[180,180],mid:180,music:'room_oath',options:function () { return { fingers:0,paid:0,py:0,pc:0,rc:0,crackP:0,crackR:0,hand:{ y:0,x:180,k:0 },dust:0,chalk:1,broken:0,dim:0,hush:0,point:null,far:null,lit:undefined }; },text:{
     says:'"I KEPT COUNT."',
-    break:{ act:'YOU PUT YOUR WEIGHT ON THE STONE.',after:['THE HAND CLOSES.','NOBODY COUNTS IN HERE NOW.'] },
-    letup:{ act:'YOU TAKE ONE BLOW OF IT ON YOURSELF.',after:['THE HAND LETS HIM GO.','HE SALUTES. IT IS NOT FOR SHOW.'] },
-    betray:{ act:'YOU SWEAR HIM PEACE. THEN YOU LET GO.',after:['HE KEPT HIS WORD.','YOU KEPT HIS HAND.'] } } });
+    break:{ act:'PUT YOUR WEIGHT ON IT.',after:['THE HAND CLOSES.','NOBODY COUNTS IN HERE NOW.'] },
+    letup:{ act:'TAKE THE BLAME ON YOURSELF.',after:['THE HAND LETS HIM GO.','HE SALUTES. IT IS NOT FOR SHOW.'] },
+    betray:{ act:'SWEAR HIM PEACE. LET GO.',after:['HE KEPT HIS WORD.','YOU KEPT HIS HAND.'] } } });
   F.on('oath',{
     floors:function (L,HH) { return [M.max(130,L.y - 46),M.min(HH - 78,L.y + 36)]; },      // chalk and fingers stay visible while you choose
     start:function (S,F0) { var o = S.o; fresh(); B.last = null; o.py = F0.oath ? F0.oath.p : 0; o.fingers = F0.oath ? F0.oath.r : 0; o.pc = F0.count ? F0.count.p : 0; o.rc = F0.count ? F0.count.r : 0; o.paid = M.min(o.rc,o.fingers); if (o.crackP) o.crackP = 0; if (S.st) R.NightSets.place(S,S.mid,33); },

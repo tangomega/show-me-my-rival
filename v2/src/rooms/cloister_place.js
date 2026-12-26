@@ -232,9 +232,9 @@
   // the room
   F.room('cloister', { phrases: false, near: 78, far: 78, name: 'THE CLOISTER', arena: arena, who: R.Rig7.BODY.cloister ? 'cloister' : 'r1', span: [110, 250], mid: MID, options: options, music: 'room_draught', text: {
     says: '"MIND THE WAX."',
-    break: { act: 'YOU PINCH OUT HIS LAST FLAME.', after: ['THE WALK IS DARK FROM END TO END.', 'NOBODY COMES TO LIGHT IT.'] },
-    letup: { act: 'YOU LIGHT HIS WICK WITH YOURS.', after: ['YOU LIGHT ALL SEVEN TOGETHER.', 'THE RAIN STOPS.'] },
-    betray: { act: 'YOU SHIELD HIS FLAME. YOU BLOW.', after: ['HE THANKED YOU FOR YOUR HANDS.', 'THEN IT WAS DARK.'] } } });
+    break: { act: 'PINCH OUT HIS LAST FLAME.', after: ['THE WALK IS DARK FROM END TO END.', 'NOBODY COMES TO LIGHT IT.'] },
+    letup: { act: 'LIGHT HIS WICK WITH YOURS.', after: ['YOU LIGHT ALL SEVEN TOGETHER.', 'THE RAIN STOPS.'] },
+    betray: { act: 'SHIELD HIS FLAME, THEN BLOW.', after: ['HE THANKED YOU FOR YOUR HANDS.', 'THEN IT WAS DARK.'] } } });
   F.on('cloister', {
     floors: function (L, HH) { return [L.y - 27, M.max(L.y - 27, M.round(HH * 0.64))]; },
     start: function (S, F0) { fresh(); SS = S; A.row = F0.row || ''; B.now(S, A.row); },
