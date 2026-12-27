@@ -38,6 +38,9 @@
     fact: function (F, k) { return F.les < 3 ? ['BEATS', false] : F.les < 4 ? none() : ['HITS ' + N.weight(F, 'p', k), false]; },
     same: function (F, k) { return F.les < 3 ? [NAME[N.BEATS[k]], false] : F.les < 4 ? none() : null; },
     foot: function (F) { return F.les < 4 ? '' : 'A HIT NOW TAKES ' + N.weight(F, 'p'); },
+    // who knows it all may go in at once, until he means it
+    options: function (F, sc) { return sc.o.skip && F.les < 6 ? [{ id: 'skip', s: 'I KNOW THIS. LET ME IN' }] : []; },
+    act: function (F, id, sc) { if (id !== 'skip' || !sc.o.skip) return false; sc.picking = false; sc.o.skip(); return true; },
     // the order of this turn: [large, small, kind he shows]
     prompt: function (F) {
       var l = F.les, k = SHOWN[l], a = l < 3 ? N.ANS[k] : null;
