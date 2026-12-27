@@ -174,20 +174,24 @@
       for (i = 0; i < 2; i++) {
         b = sc.b[i]; o = A.offer(sc.P, b.id); q = A.ROOMS[o.room]; dn = sc.pressed === b.id || sc.gone === b.id; off = sc.gone && sc.gone !== b.id; y = b.y + (dn && !sc.gone ? 1 : 0); S.paper(g, b.x, y, b.w, b.h, 60 + i, { kind: off ? 1 : dn ? 2 : 0, deep: 2.4 }); k = off ? S.DUST : dn ? S.BONE : S.INK;
         x = b.x + 14; z = i ? -1 : 1; h = y + 11; R.D.poly(g, [x - 7, h + z * 5, x, h - z * 6, x + 7, h + z * 5], k);
-        S.big(g, q.name, b.x + 27, y + 6, S.fit(q.name, 12, 112), k); for (h = 0; h < 5; h++) R.D.rect(g, b.x + 146 + h * 5, y + 7, 3, 8, h < o.d ? (o.d > 3 && !off ? P7.cloth[4] : k) : dn ? S.DEEP : S.ASH); z = [q.want].concat(sc.brief(o)); h = M.max(1, M.floor((b.h - 38) / 10)); if (z.length > h) { x = M.floor(sc.t / 2.4); z = h > 1 ? [z[0]].concat(z.slice(1 + x % (z.length - 1)).concat(z.slice(1)).slice(0, h - 1)) : [z[x % z.length]]; } z.forEach(function (s, j) { T(g, s, b.x + 7, y + 21 + j * 10, off ? k : /^PAYS/.test(s) && !dn ? P7.cloth[4] : s === q.want ? k : dn ? S.ASH : S.DEEP); });
-        z = y + b.h - 17; if (off) continue; S.stroke(g, b.x + 2, z, 91, 14, 0, dn ? 2 : 0, 20 + i, false, true); S.stroke(g, b.x + 93, z, 81, 14, 0, dn ? 2 : 0, 22 + i, false, true);
-        gets(g, b.x + 5, z, 'YOU', o.room, o.mine, o.n, S.WHITE); gets(g, b.x + 95, z, 'HE', o.room, o.his, o.hisN, P7.cloth[5]);
+        S.big(g, q.name, b.x + 27, y + 6, S.fit(q.name, 12, 112), k); for (h = 0; h < 5; h++) R.D.rect(g, b.x + 146 + h * 5, y + 7, 3, 8, h < o.d ? (o.d > 3 && !off ? P7.cloth[4] : k) : dn ? S.DEEP : S.ASH); z = [q.want].concat(sc.brief(o)); h = M.max(1, M.floor((b.h - 38) / 10)); if (z.length > h) { x = M.floor(sc.t / 2.4); z = h > 1 ? [z[0]].concat(z.slice(1 + x % (z.length - 1)).concat(z.slice(1)).slice(0, h - 1)) : [z[x % z.length]]; } z.forEach(function (s, j) { T(g, s, b.x + 7, y + 21 + j * 10, off ? k : s !== q.want && /^(TROPHY:|KEEP) /.test(s) && !dn ? P7.cloth[4] : s === q.want ? k : dn ? S.ASH : S.DEEP); });
+        z = y + b.h - 17; if (off) continue; S.stroke(g, b.x - 6, z, 188, 14, 0, dn ? 2 : 0, 20 + i, false, true);
+        gets(g, b.x + 3, z, 'YOU', o.room, o.mine, o.n, S.WHITE); gets(g, b.x + 91, z, 'HE', o.room, o.his, o.hisN, P7.cloth[5]);
       }
     },
     // The rows on the door besides how it is won: what it pays and what is special in there. Those that find no room take turns
-    brief: function (o) { return (o.trophy ? ['PAYS: ' + A.TROPHIES[o.trophy].short] : o.night ? ['PAYS: ' + (o.n < 2 ? 'IT STAYS' : o.night > 1 ? 'BOTH STAY' : 'ONE STAYS') + ' ALL NIGHT'] : []).concat(o.tw.map(function (t) { return A.brief(t, o.room); })); },
+    brief: function (o) { return (o.trophy ? ['TROPHY: ' + A.TROPHIES[o.trophy].short] : o.night ? ['KEEP ' + kept1(o) + ' ALL NIGHT'] : []).concat(o.tw.map(function (t) { return A.brief(t, o.room); })); },
     // A 4, a 5 or the door beside a 5: everything about it before you go in, and the way past it
-    open: function (k) {
-      var o = A.offer(sc.P, k), l = [], h = 26, y = E.H - M.min(8, E.safe.bottom || 0) - 1; l.push({ id: 'fight', s: 'GO IN', x: 3, y: y - 2 * h, w: 174, h: h - 2 }); if (o.d > 3) l.push(o.slip ? { id: 'slip', s: 'SLIP PAST (' + (A.SLIPS - sc.P.slips.length) + ')', soft: true } : { id: '-', s: 'SLIPPED TWICE', soft: true }); l.push({ id: 'back', s: 'BACK', soft: true }); l.slice(1).forEach(function (b, i, q) { b.w = q.length > 1 ? 86 : 174; b.x = 3 + i * 88; b.y = y - h; b.h = h - 2; }); sc.b2 = l; sc.sheet = { id: k, o: o }; sfx('page');
+    open: function (k, sure) {
+      var o = A.offer(sc.P, k), l = [], h = 26, y = E.H - M.min(8, E.safe.bottom || 0) - 1; l.push({ id: 'fight', s: 'GO IN', x: 3, y: y - 2 * h, w: 174, h: h - 2 }); if (o.d > 3) l.push(o.slip ? { id: 'slip', s: 'SLIP PAST (' + (A.SLIPS - sc.P.slips.length) + ')', soft: true } : { id: '-', s: 'SLIPPED TWICE', soft: true }); l.push({ id: 'back', s: 'BACK', soft: true }); if (sure) { l = [l[0], l[2]]; l[0].id = 'past'; l[0].s = 'YES, SLIP PAST'; l[1].s = 'NO, BACK'; }      // slipping past cannot be undone, so it is asked for twice, and the second touch is not where the first one was
+      l.slice(1).forEach(function (b, i, q) { b.w = q.length > 1 ? 86 : 174; b.x = 3 + i * 88; b.y = y - h; b.h = h - 2; }); sc.b2 = l; sc.sheet = { id: k, o: o, sure: sure }; sfx('page');
     },
     tells: function (g) {
-      var o = sc.sheet.o, l = [A.ROOMS[o.room].name, 'DANGER ' + o.d + ' OF 5. ' + o.tw.map(function (t) { return A.tells(t, o.room) + '.'; }).join(' ')], n = A.THINGS[o.mine].name; if (o.trophy) l.push('IT PAYS: ' + A.TROPHIES[o.trophy].name + '. ' + A.TROPHIES[o.trophy].does); if (o.night) l.push((o.trophy ? 'AND ' : 'IT PAYS: ') + (o.n < 2 ? 'THE ' + n + ' STAYS' : o.night > 1 ? 'BOTH THINGS IN IT STAY' : 'ONE OF THE TWO THINGS IN IT STAYS') + ' YOURS ALL NIGHT, ALSO WHEN YOU FALL.');
-      if (o.grows) l.push('YOU LEAVE HIM THE 5 NEXT TO IT. THAT MAKES HIM STRONGER IN THE LAST FIGHT.'); if (o.slip) l.push('SLIP PAST: NO FIGHT, NO PAY. HE GETS WHAT LIES BEHIND BOTH DOORS' + (o.trophy ? ' AND GROWS' : '') + '. ' + (A.SLIPS - sc.P.slips.length) + ' LEFT TONIGHT.'); R.NightUI.card(g, l, { y: sc.top + 6, still: true });
+      var o = sc.sheet.o, l, n;
+      if (sc.sheet.sure) { R.NightUI.card(g, ['SLIP PAST?', 'YOU SKIP ' + A.ROOMS[o.room].name + '. NO FIGHT, AND NOTHING FOR YOU.', 'HE GETS WHAT LIES IN BOTH ROOMS' + (o.trophy ? ', AND HE IS STRONGER IN THE LAST FIGHT' : '') + '.', 'IT CANNOT BE TAKEN BACK. ' + (A.SLIPS - sc.P.slips.length) + ' LEFT TONIGHT.'], { y: sc.top + 6, still: true }); return; }
+      if (o.d < 4 && !o.grows) { l = [A.ROOMS[o.room].name, 'TO WIN: ' + A.ROOMS[o.room].want + '.', 'DANGER ' + o.d + ' OF 5. ' + o.tw.map(function (t) { return A.tells(t, o.room) + '.'; }).join(' '), 'YOU GET THE ' + A.THINGS[o.mine].name + ': ' + does(o.room, o.mine, o.n) + '.', 'LEAVE THE OTHER ROOM, AND HE ' + (A.THINGS[o.his].his ? A.THINGS[o.his].his[0] + ': ' + A.THINGS[o.his].bad[0] : 'GETS ' + A.says(o.room, o.his, o.hisN)[0]) + '.', 'BOTH LAST TWO FIGHTS.' + (o.night ? ' YOU KEEP ' + kept1(o) + ' ALL NIGHT.' : '')]; R.NightUI.card(g, l, { y: sc.top + 6, still: true }); return; }
+      l = [A.ROOMS[o.room].name, 'DANGER ' + o.d + ' OF 5. ' + o.tw.map(function (t) { return A.tells(t, o.room) + '.'; }).join(' ')]; n = A.THINGS[o.mine].name; if (o.trophy) l.push('IT PAYS: ' + A.TROPHIES[o.trophy].name + '. ' + A.TROPHIES[o.trophy].does); if (o.night) l.push((o.trophy ? 'AND ' : 'IT PAYS: ') + (o.n < 2 ? 'THE ' + n + ' STAYS' : o.night > 1 ? 'BOTH THINGS IN IT STAY' : 'ONE OF THE TWO THINGS IN IT STAYS') + ' YOURS ALL NIGHT, ALSO WHEN YOU FALL.');
+      if (o.grows) l.push('THE OTHER ROOM IS DANGER 5. LEAVE IT TO HIM, AND HE IS STRONGER IN THE LAST FIGHT.'); if (o.slip) l.push('SLIP PAST: NO FIGHT, NO PAY. HE GETS WHAT LIES BEHIND BOTH DOORS' + (o.trophy ? ' AND GROWS' : '') + '. ' + (A.SLIPS - sc.P.slips.length) + ' LEFT TONIGHT.'); R.NightUI.card(g, l, { y: sc.top + 6, still: true });
     },
     foot: function (g) { var y = sc.floor + 6, i, s = R.Font.wrap(sc.o.line || '', 172); S.slab(g, sc.floor, 400, true); for (i = 0; i < s.length && i < 4; i++) T(g, s[i], 90, y + i * 10, S.BONE, 'center'); var b = sc.b[0]; NM.button(g, { x: b.x, y: b.y, w: b.w, h: b.h, s: sc.o.button || 'GO ON' }, sc.pressed === 'end'); },
     hit: function (x, y) { if (sc.sheet) return NM.hitB(sc.b2, x, y); for (var i = 0; i < sc.b.length; i++) if (y >= sc.b[i].y - 1 && y < sc.b[i].y + sc.b[i].h + 1) return sc.b[i].id; if (!sc.o.end && !sc.last && y > sc.b[0].y - 20 && y < sc.b[0].y - 1 && x > 62 && x < 118) return 'whole'; if (y < sc.floor && !sc.far) { var c = sc.cam(), k, n; for (k in sc.P.nodes) { n = sc.P.nodes[k]; if (sc.d.indexOf(k) >= 0 && x + c.x >= wx(n) - 2 && x + c.x < wx(n) + WW + 2 && y + c.y >= wy(n) - 6 && y + c.y < wy(n) + 54) return k; } } return null; },
@@ -199,8 +203,8 @@
     },
     // A touch on a door or on a row of the sheet
     take: function (k) {
-      var o, z = sc.sheet; if (z) { if (k === '-') return; sc.sheet = null; if (k === 'back') { sfx('back'); return; } if (k === 'slip') { sc.go(z.id, true); return; } sc.go(z.id); return; }
-      if (sc.d.indexOf(k) >= 0) { o = A.offer(sc.P, k); if (o.d > 3 || o.grows) { sc.open(k); return; } } sc.go(k);
+      var o, z = sc.sheet; if (z) { if (k === '-') return; sc.sheet = null; if (k === 'back') { sfx('back'); return; } if (k === 'slip') { sc.open(z.id, true); return; } if (k === 'past') { sc.go(z.id, true); return; } sc.go(z.id); return; }
+      if (sc.d.indexOf(k) >= 0) { o = A.offer(sc.P, k); if (o.d > 3 || o.grows || !sc.P.way.length) { sc.open(k); return; } } sc.go(k);
     },
     key: function (k) { if (sc.from) return; if (sc.card) { sc.card = null; return; } if (sc.gone) return; if (sc.sheet) { k = sc.b2[+k - 1]; if (k) sc.take(k.id); return; } if (sc.o.end) { sc.go('end'); return; } if (k === 'w') { sc.far = !sc.far; return; } if (sc.last) sc.go(sc.b[k === '2' && sc.b[1] ? 1 : 0].id); else if (k === '1' || k === 'arrowup' || k === 'ArrowUp') sc.take(sc.d[0]); else if (k === '2' || k === 'arrowdown' || k === 'ArrowDown') sc.take(sc.d[1]); },
     // You walk to one door while he walks to the other; then through the window
@@ -214,10 +218,14 @@
       });
     }
   };
-  function gets(g, x, y, who, room, id, n, c) { var w = who === 'YOU' ? 20 : 13, s = A.says(room, id, n), k = c; if (who !== 'YOU' && A.THINGS[id].his) s = [A.THINGS[id].his[n > 1 ? 1 : 0]]; T(g, who, x, y + 4, c); thing(g, id, x + w, y + 2, k, S.INK); T(g, s[0], x + w + 14, y + 4, k); }
+  // Whose it will be and what it does, in words alone: the picture of it hangs over the window. GET falls away where the words are long
+  function gets(g, x, y, who, room, id, n, c) { var own = who !== 'YOU' && A.THINGS[id].his, s = own ? own[n > 1 ? 1 : 0] : A.says(room, id, n)[0], F = R.Font.width, w = who === 'YOU' ? 'GET' : 'GETS'; T(g, who, x, y + 4, S.ASH); x += F(who) + 3; if (!own && F(who) + F(w) + F(s) + 6 <= 84) { T(g, w, x, y + 4, S.ASH); x += F(w) + 3; } T(g, s, x, y + 4, c); }
+  // What of it stays yours all night, as the door says it: +1 GUARD, or by its name
+  function kept1(o) { var s = A.says(o.room, o.mine, o.night)[0]; return s.charAt(0) === '+' ? s : (o.night > 1 ? 'BOTH ' : 'THE ') + A.THINGS[o.mine].name; }
   // Its danger, 1 to 5, on a scrap; red from 4 on
   function grade(g, x, y, d, on) { R.D.rect(g, x, y, 9, 11, S.INK); R.D.rect(g, x + 1, y + 1, 7, 9, d > 3 ? P7.cloth[on ? 4 : 3] : on ? S.WHITE : S.GREY); T(g, String(d), x + 5, y + 2, d > 3 ? S.WHITE : S.INK, 'center'); }
-  var FIRST = ['TWO DOORS', 'YOU TAKE ONE. HE COMES THROUGH THE OTHER.', 'WHAT LIES BEHIND YOUR DOOR IS YOURS, FOR TWO FIGHTS. WHAT LIES BEHIND THE ONE YOU LEAVE IS HIS, FOR TWO FIGHTS.', 'BARS: THE DANGER, 1 TO 5. FROM 2 ON A ROOM HOLDS TWO THINGS.'], END = [['THE DUEL'], ['HUNT', 'OR LIAR'], ['THE CRUEL']];
+  var FIRST = ['TWO DOORS', 'YOU FIGHT HIM IN THE ONE YOU TAKE. IT GIVES YOU SOMETHING FOR TWO FIGHTS.', 'THE ONE YOU LEAVE GIVES HIM SOMETHING FOR TWO FIGHTS.', 'THE BARS ARE THE DANGER, 1 TO 5.', 'TOUCH A DOOR TO READ ABOUT IT.'], END = [['THE DUEL'], ['HUNT', 'OR LIAR'], ['THE CRUEL']];
+  function does(room, t, n) { var g = (A.ROOMS[room].gifts || {})[t]; return g && g[n + 1] || A.THINGS[t].does[n - 1]; }
   function P9(id) { return sc.P.nodes[id]; }
   // Every place where the ground gave way or you rose: from the room to where you stood after it
   function fell(f) { var P = sc.P; P.way.forEach(function (k, i) { var a = P.nodes[k], b = P.nodes[P.stood[i]]; if (a.r !== b.r && !(sc.from && i === P.way.length - 1)) f(foot(a), foot(b)); }); }
