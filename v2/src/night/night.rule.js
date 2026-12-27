@@ -73,11 +73,11 @@
   function use(F, side, t) { var i = F[side].has.indexOf(t); if (i < 0) return false; F[side].has.splice(i, 1); return true; }
   function extra(F, side, k) { return (side === 'r' ? (F.mean || 0) + (F.rage && F.r.hp * 2 <= F.r.max ? F.rage : 0) : 0) + (got(F, side, 'coal') ? 4 : 0) + (side === 'p' && F.coalOn ? 4 : 0) ; }      // what a thing adds to a hit
   function weight(F, side, k) {                                      // what a hit does now (nave: steps are in push)
-    if (side === 'p' && F.read && F.read.shallow) return 1;          // seen first and then answered: a scratch (night_read.rule.js)
+             // seen first and then answered: a scratch (night_read.rule.js)
     var w = W[Math.min(F.t, 5)] + (F.room === 'nave' ? 0 : extra(F, side, k)); var d = RM.of(F); return d && d.weight ? d.weight(F, side, w, k) : w;
   }
-  function push(F, side, k, bet, same) { if (side === 'p' && F.read && F.read.shallow) return 1; return (k === 'S' && !same ? 2 : 1) + (F.heavy || 0) + (bet ? 1 : 0) + (side === 'p' && F.coalOn ? 1 : 0) + (got(F, side, 'coal') ? 1 : 0); }
-  function tie(F, k) { var c = got(F, 'p', 'coin') - got(F, 'r', 'coin'); return c ? (c > 0 ? 'p' : 'r') : plainTie(F, k); }      // who takes it if both throw k: 'p' or 'r'
+  function push(F, side, k, bet, same) { return (k === 'S' && !same ? 2 : 1) + (F.heavy || 0) + (bet ? 1 : 0) + (side === 'p' && F.coalOn ? 1 : 0) + (got(F, side, 'coal') ? 1 : 0); }
+  function tie(F, k) { var d = RM.of(F), c = d && d.coin && !d.coin(F) ? 0 : got(F, 'p', 'coin') - got(F, 'r', 'coin'); return c ? (c > 0 ? 'p' : 'r') : plainTie(F, k); }      // who takes it if both throw k: 'p' or 'r'
   function plainTie(F, k) {
     var d = RM.of(F); if (d && d.tie) return d.tie(F, k);
     if (F.room === 'hunt') return F.open.indexOf(k) >= 0 ? 'p' : 'r';      // nobody can be behind him: what has hit you is yours, the rest is his
@@ -157,11 +157,11 @@
           else { F.p.hp = Math.max(0, F.p.hp - res.dmg); if (F.open.indexOf(b) < 0) { F.open.push(b); res.ev.push('open'); } if (F.p.hp <= 0) F.over = { winner: 'r', by: 'hp' }; }
         } else {
           q = w === 'p' ? a : b;
-          if (F.room === 'kiln' && F[w].glow.indexOf(q) >= 0 && !(F.read && F.read.shallow)) { F[l].hp = 0; res.ev.push('white'); F.over = { winner: w, by: 'glow' }; }
+          if (F.room === 'kiln' && F[w].glow.indexOf(q) >= 0) { F[l].hp = 0; res.ev.push('white'); F.over = { winner: w, by: 'glow' }; }
           else {
             res.was = F[l].hp; F[l].hp = Math.max(0, F[l].hp - res.dmg);
             if (F.room === 'kiln' && res.dmg >= HOT) { F[w].glow.push(q); res.ev.push('glow'); }
-            if (F[l].hp <= 0) F.over = { winner: w, by: 'hp' }; if (d && d.landed && !(F.read && F.read.shallow)) d.landed(F, w, q, res);
+            if (F[l].hp <= 0) F.over = { winner: w, by: 'hp' }; if (d && d.landed) d.landed(F, w, q, res);
           }
         }
       }

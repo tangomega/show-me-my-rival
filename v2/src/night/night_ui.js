@@ -81,7 +81,7 @@
       S.paper(g, b.x - 1, y, b.w + 1, b.h - 1, 20 + i, { kind: !n ? 1 : dn ? 2 : 0, deep: 2 });
       s = b.h > 76 ? 28 : 24; if (n && glow) S.stroke(g, b.x + 2, y + 4, b.w - 5, s + 2, 0, 0, 11 + i, false, true);
       S.sign(g, b.k, b.x + 4, y + 5, s, n && glow ? (F.room === 'kiln' ? FIRE : WHITE) : fg); if (shows(F).hands) S.cuts(g, b.x + 36, y + 8, n, s - 7, n && glow ? WHITE : fg, n ? S.ASH : DEEP, 4);
-      y += s + 9; T(g, NAME[b.k], b.x + 28, y, fg, 'center'); f = n && sc.phase === 'late' ? ['ONLY PARRY', false] : n && sc.phase === 'saw' ? [F.room === 'nave' ? '1 STEP' : 'SCRATCH', false] : n ? fact(F, b.k, sc.bet || (F.now && F.now.bet)) : ['SPENT', false]; y += 10; w = R.Font.width(f[0]) > 46 ? 2 : 0; if (f[1]) S.stroke(g, b.x + 1 - w, y - 2, b.w - 4 + w, 11, 0, dn ? 5 : 0, 14 + i, false, true); T(g, f[0], b.x + 28, y, !n ? DUST : f[1] ? (dn ? INK : WHITE) : dn ? S.ASH : DEEP, 'center');
+      y += s + 9; T(g, NAME[b.k], b.x + 28, y, fg, 'center'); f = n ? fact(F, b.k, sc.bet || (F.now && F.now.bet)) : ['SPENT', false]; y += 10; w = R.Font.width(f[0]) > 46 ? 2 : 0; if (f[1]) S.stroke(g, b.x + 1 - w, y - 2, b.w - 4 + w, 11, 0, dn ? 5 : 0, 14 + i, false, true); T(g, f[0], b.x + 28, y, !n ? DUST : f[1] ? (dn ? INK : WHITE) : dn ? S.ASH : DEEP, 'center');
       if (n) { y += 11 + M.min(4, (b.h - 68) >> 2); q = !!sc.phase; f = q ? ['BEATS', false] : same(F, b.k); if (q) S.sign(g, { S: 'F', G: 'S', F: 'G' }[b.k], b.x + 38, y - 2, 11, dn ? S.ASH : DEEP); T(g, f[0], b.x + (q ? 20 : 28), y, f[1] ? (dn ? WHITE : INK) : dn ? S.ASH : DEEP, 'center'); if (f[1]) D.rect(g, b.x + 4, y + 8, 48, 1, dn ? WHITE : INK); }
     }
     m = sc.more || []; w = m.length ? M.floor(176 / m.length) : 0;

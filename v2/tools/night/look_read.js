@@ -1,4 +1,4 @@
-// Dev-only: do his three blows look different when he is watched? node v2/tools/night/look_read.js <out.png> <room,room..> [signs: look,foot,hand]: a row for each room: he stands, his body shows a Strike, a Guard, a Feint. With signs, the same three with that sign in them follow.
+// Dev-only: do his three blows look different when he is watched? node v2/tools/night/look_read.js <out.png> <room,room..> [signs: red,gap,eye]: a row for each room: he stands, his body shows a Strike, a Guard, a Feint. With signs, the same three as lies with that sign follow.
 'use strict';
 const pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'), path = require('path'), fs = require('fs'), cp = require('child_process');
 const [out, rooms, sign = ''] = process.argv.slice(2);
@@ -10,11 +10,11 @@ const [out, rooms, sign = ''] = process.argv.slice(2);
     await p.goto('file://' + (process.env.PAGE || path.resolve(__dirname, '../../night.html')) + '?seed=7&room=' + id); await p.waitForTimeout(200);
     const shots = await p.evaluate(sign => {
       const R = RIVAL, E = R.Engine, sc = R.Scenes.nfight, out = [], tick = () => { window.__now += 1000 / 60; const f = window.__raf; window.__raf = null; E.paused = false; if (f) f(window.__now); }, pic = () => out.push(document.getElementById('game').toDataURL('image/jpeg', 0.92)); R.Save.data.seen.rsaw = 5; R.Save.data.seen.rwatch = true;
-      for (let i = 0; i < 4000 && !(sc.picking && !sc.cardLines); i++) { tick(); if (sc.cardLines && i % 40 === 0) sc.key('x'); } if (sc.F.oath) { R.NightRooms.defs.oath.swear(sc.F, 2); }
+      for (let i = 0; i < 900 && !(sc.picking && !sc.cardLines); i++) { tick(); if (sc.cardLines && i % 40 === 0) sc.key('x'); } if (sc.F.oath) { R.NightRooms.defs.oath.swear(sc.F, 2); }
       for (let i = 0; i < 60; i++) tick(); pic();
       for (const s of sign ? ['', ...sign.split(',')] : ['']) for (const k of ['S', 'G', 'F']) {
-        const F = sc.F; for (let i = 0; i < 4000 && !(sc.picking && !sc.phase && !sc.cardLines); i++) { tick(); if (sc.cardLines && i % 40 === 0) sc.key('x'); if (sc.picking && sc.more[0] && /^vow/.test(sc.more[0].id)) R.NightRooms.defs.oath.swear(F, 2), sc.choice = 'x'; }
-        F.p.hand = { S: 2, G: 2, F: 2 }; F.r.hand = { S: 2, G: 2, F: 2 }; F.p.hp = F.p.max || 20; F.r.hp = F.r.max || 20; if (!F.now) { out.push(out[0]); continue; } F.read.near = 0; Object.assign(F.now, { k, show: k, lie: false, marks: s ? [s] : [] }); sc.choice = 'watch'; let q = 0; for (let i = 0; i < 400 && q < 34; i++) { tick(); if (sc.phase === 'saw') q++; } pic(); sc.key(R.Night.ANS[k]); tick();
+        const F = sc.F; for (let i = 0; i < 900 && !(sc.picking && !sc.phase && !sc.cardLines); i++) { tick(); if (sc.cardLines && i % 40 === 0) sc.key('x'); if (sc.picking && sc.more[0] && /^vow/.test(sc.more[0].id)) R.NightRooms.defs.oath.swear(F, 2), sc.choice = 'x'; }
+        F.p.hand = { S: 2, G: 2, F: 2 }; F.r.hand = { S: 2, G: 2, F: 2 }; F.p.hp = F.p.max || 20; F.r.hp = F.r.max || 20; if (F.p.steps) F.p.steps = F.r.steps = 4; if (!F.now) { out.push(out[0]); continue; } F.read.looks = 2; R.Save.data.seen.rsaw = 9; F.read.m.sign = s || 'red'; Object.assign(F.now, { k: s ? R.Night.ANS[R.Night.ANS[k]] : k, show: k, lie: !!s }); sc.choice = 'watch'; let q = 0; for (let i = 0; i < 400 && q < 45; i++) { tick(); if (sc.phase === 'saw') q++; } pic(); sc.key(R.Night.ANS[k]); tick();
       } return out;
     }, sign);
     shots.forEach((u, i) => fs.writeFileSync(`${tmp}/${String(n).padStart(2, '0')}_${String(i).padStart(2, '0')}.jpg`, Buffer.from(u.split(',')[1], 'base64'))); if (err) console.log(id, err.slice(0, 500)); await p.close();

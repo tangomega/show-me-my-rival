@@ -164,7 +164,7 @@
   }
   G.fresh = function (o) { S = fresh(); S.habits = N.draw(R.Game.rng, 3); S.seen[S.habits[0].join('')] = [3, 4]; begin(); for (var k in (o || {})) S[k] = o[k]; save(); };
   function on() { return !!S.P && (S.P.way.length > 0 || S.night > 1 || S.step !== 'doors' || S.falls > 0); }
-  G.title = function () { if (R.HuntBrush) R.HuntBrush.on = false; R.Grit.use('ash'); unstash(); E.go('title', { goon: on(), rooms: {}, done: function (k) { if (k === 'list') { G.list(); return; } if (k === 'new' || !S.P) { G.fresh(); ['nhand', 'nfile', 'nglow', 'nbet', 'nheavy', 'ndoors', 'rnear', 'rsaw', 'rwatch'].forEach(function (q) { R.Save.data.seen[q] = false; }); if (!R.Save.data.seen.outer) S.step = 'outer'; save(); } step(); } }, 0.3); };
+  G.title = function () { if (R.HuntBrush) R.HuntBrush.on = false; R.Grit.use('ash'); unstash(); E.go('title', { goon: on(), rooms: {}, done: function (k) { if (k === 'list') { G.list(); return; } if (k === 'new' || !S.P) { G.fresh(); ['nhand', 'nfile', 'nglow', 'nbet', 'nheavy', 'ndoors', 'rsaw', 'rwatch'].forEach(function (q) { R.Save.data.seen[q] = false; }); if (!R.Save.data.seen.outer) S.step = 'outer'; save(); } step(); } }, 0.3); };
   G.step = step;
 
   // Any fight by itself, from the list on the title. The night in progress waits, also through a reload
@@ -200,7 +200,7 @@
     R.Save.init(st); if (R.Save.data.stash) { R.Save.data.hunt = R.Save.data.stash.hunt; R.Save.data.stash = null; } try { q = window.location.search || ''; } catch (e2) { q = ''; }
     m = /[?&]seed=(\d+)/.exec(q); R.Game.rng = R.RNG.create(m ? +m[1] : ((Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0x100000000)) >>> 0);
     E.init(document.getElementById('game')); for (name in R.Scenes) E.scene(name, R.Scenes[name]); if (R.NightMenu) R.NightMenu.boot();
-    G.counted = /[?&]counted\b/.test(q); if (!G.counted) ['ice', 'hoist', 'cloister', 'bones', 'sleeper', 'draught', 'organ'].forEach(function (k) { A.shut[k] = true; }); if (!G.counted) R.NightReadText.words();
+    G.counted = /[?&]counted\b/.test(q); if (!G.counted) ['ice', 'hoist', 'cloister', 'bones', 'sleeper', 'draught', 'organ', 'fever'].forEach(function (k) { A.shut[k] = true; }); if (!G.counted) R.NightReadText.words();
     G.mute(); S = R.Save.data.night; if (!S || S.v !== 3) { S = fresh(); S.habits = N.draw(R.Game.rng, 3); } if (S.P && S.P.v !== 2 && S.step !== 'file' && S.step !== 'mask') { S.falls = 0; S.again = null; begin(); }      // a fortress from before the danger scale: the night begins again, what he knows stays
     m = /[?&]path=(\d+)/.exec(q); if (m) { seedOf = +m[1]; S = fresh(); S.habits = N.draw(R.Game.rng, 3); }
     note('PAGE LOADED'); R.NightMap.load(); m = /[?&]room=(\w+)/.exec(q); if (m && (R.Fort.rooms[m[1]] || m[1] === 'nave')) G.room(m[1], { with: { mine: (/[?&]mine=(\w+)/.exec(q) || [])[1], his: (/[?&]his=(\w+)/.exec(q) || [])[1] } }); else if ((m = /[?&]seventh=(hunt|duel|liar|cruel)/.exec(q))) G.seventh({ hunt: 'SSSSSS', duel: 'GGGGGG', liar: 'FFFFFF', cruel: 'SFSFSF' }[m[1]].split(''), G.title); else if (/[?&]whole\b/.test(q)) G.whole(); else G.title(); E.start();
