@@ -4,7 +4,7 @@
 //   R.Field.count(q)     what can be counted in it
 (function (R) {
   'use strict';
-  var F = R.Field = {}, B = 'SUBJECT B';
+  var F = R.Field = {}, B = 'YOU';
   // room: [broken, let up, betrayed]
   F.LINES = {
     outer: ['FIRST CONTACT, OUTSIDE THE GATE. HE WAS BROKEN THERE.', 'FIRST CONTACT, OUTSIDE THE GATE. HE WAS LET UP.', 'FIRST CONTACT, OUTSIDE THE GATE. HE TOOK A HAND, AND STEEL.'],
@@ -36,5 +36,6 @@
   F.line = function (q) { if (!q.deed) return FELL[(q.b.length + q.step) % 3]; return (F.LINES[q.room] || F.LINES.nave)[{ break: 0, letup: 1, betray: 2 }[q.deed]]; };
   // the same for you: what you did, from the counts alone
   F.mine = function (q) { return !q.deed ? 'WENT DOWN. GOT UP.' : { break: 'HE WAS ON HIS KNEES. CONTINUED.', letup: 'HE WAS ON HIS KNEES. STOPPED.', betray: 'HE WAS ON HIS KNEES. OFFERED A HAND, THEN CONTINUED.' }[q.deed] + (q.left > 0.75 ? ' WAS NOT IN DANGER.' : q.left < 0.3 ? ' WAS CLOSE TO DEATH.' : ''); };
-  F.count = function (q, you) { var n = q.b.length, h = q.b.filter(function (x) { return x[2] === 'r'; }).length; return n ? n + (n === 1 ? ' BLOW' : ' BLOWS') + (you ? ', LANDED ' : ', HE LANDED ') + h + '.' + (q.read && !you ? ' READ YOU ' + q.read + 'X.' : '') : ''; };
+  function times(n) { return (n === 1 ? 'ONCE' : n === 2 ? 'TWICE' : n + ' TIMES') + '.'; }
+  F.count = function (q, you) { var n = q.b.length, h = q.b.filter(function (x) { return x[2] === 'r'; }).length; return n ? n + (n === 1 ? ' BLOW' : ' BLOWS') + (you ? ', LANDED ' : ', HE LANDED ') + h + '.' + (q.read && !you ? ' READ YOU ' + times(q.read) : '') + (q.fool && !you ? ' FOOLED YOU ' + times(q.fool) : '') : ''; };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

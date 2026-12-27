@@ -16,7 +16,9 @@
     [['whet', 'STRIKE', 'edgeS', 'S'], ['stud', 'GUARD', 'edgeG', 'G'], ['veil', 'FEINT', 'edgeF', 'F']].forEach(function (q) { var w = q[1] + 'S HIT '; Object.assign(R.Path.THINGS[q[0]], { says: [q[1] + ' +1', q[1] + ' +2'], does: [w + '1 HARDER', w + '2 HARDER'] }); Object.assign(T[q[2]], { short: ['HIS ' + w + '+1'], says: 'HIS ' + w + '1 HARDER' }); ['nave', 'bridge'].forEach(function (r) { var d = R.Path.ROOMS[r]; d.gifts = Object.assign({}, d.gifts); d.gifts[q[0]] = 0; }); Object.keys(R.Path.ROOMS).forEach(function (r) { var d = R.Path.ROOMS[r].gifts || {}; if (d[q[0]]) delete d[q[0]]; }); });
     Object.keys(R.Path.ROOMS).forEach(function (r) { var d = R.Path.ROOMS[r].gifts; if (d) delete d.coin; });      // a look is of use everywhere
     T.bare.short = ['YOUR GUARDS HIT +1']; T.bare.says = 'YOUR GUARDS HIT 1 HARDER';
-    W.agg = W.agg.map(function (w, i) { return [w[0], ['SELDOM STRIKES', 'THROWS ANY BLOW', 'OFTEN STRIKES', 'STRIKES MOST OF ALL'][i]]; });
-    W.ada = ['IMPRINTED', 'CORRECTIVE', 'BAITING'].map(function (w) { return [w, 'BEAT HIS LIE AND IT MOVES']; }); W.mem = W.mem.map(function (w) { return [w[0], 'REMEMBERS HOW YOU OPEN']; }); W.lie = [['EXTENDED', 'HE LIES AT FIXED MOMENTS'], ['REVOKED', 'HIS LIES HAVE NO PATTERN']];
+    // what each line of his file does here (settings: profile.rule.js)
+    [['agg', ['FIRST HIT OF A ROUND: 1 LESS', 'HITS AS THE ROOM ALLOWS', 'FIRST HIT OF A ROUND: 1 MORE', 'FIRST TWO HITS: 1 MORE']], ['ada', ['4 RIGHT IN A ROW: LIE MOVES', '3 RIGHT IN A ROW: LIE MOVES', '2 RIGHT IN A ROW: LIE MOVES']],
+      ['mem', ['AT THE DOOR: THE SAME LIES', 'AT THE DOOR: ONE LIE MOVED', 'AT THE DOOR: ALL LIES MOVED']], ['com', ['HURT TO HALF: HIS SIGN SHOWS', 'HURT TO HALF: NO CHANGE', 'HURT TO HALF: NO LOOKS']]].forEach(function (q) { W[q[0]] = W[q[0]].map(function (w, i) { return [w[0], q[1][i]]; }); });
+    W.lie = [['EXTENDED', 'LIES AT 1 OR 2 MOMENTS'], ['REVOKED', 'LIES AT 2 MOMENTS OF 3']]; R.Profile.SAYS.deceptive = 'SHOWS ONE BLOW, THROWS ANOTHER, AT 2 MOMENTS OF 3'; R.Profile.LIES = true;
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

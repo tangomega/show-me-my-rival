@@ -39,16 +39,14 @@
     else { S.big(g, C.word, 8, y + 2, 11, S.WHITE, { dry: 0 }); if (n && C.trend !== 'STABLE') T(g, C.trend === 'ESCALATING' ? 'WORSE' : 'MILDER', 171, y + 4, S.WHITE, 'right'); } y += 19;
     para(C.basis + '.', 8, S.INK); y += 2;
     if (full) { list(); return; }
-    // the newest entry, in red: what was seen in the room before this one. It is written while you look
-    last = o.tale.filter(function (q) { return q.deed || q.fell; }).slice(-1)[0];
-    if (last) { q = (last.room === 'outer' ? '' : 'ROOM ' + last.step + ', ' + rname(last.room) + '. ') + (you ? R.Field.mine(last) : R.Field.line(last)); l = R.Font.wrap(q, 158); c = R.Field.count(you ? turn(last) : last, you); n = M.floor((t - 0.3) * 45); i = y; l.forEach(function (s) { if (n > 0) pen(g, s.slice(0, n), 11, y, RD); n -= s.length; y += ln; }); if (c) R.Font.wrap(c, 158).forEach(function (s) { if (n > 0) T(g, s, 11, y, S.DEEP); y += ln; }); R.D.rect(g, 5, i - 1, 2, y - i, RD); y += 2; }
+    last = o.tale.filter(function (q) { return q.deed || q.fell; }).slice(-1)[0]; if (you) entry(8, 158);
     // what he will do, in the order in which he asks himself: the first line that fits is the one he follows
     if (you) {
-      q = o.mine || []; rule('YOUR OWN HABITS'); q.forEach(function (h) { habit(h.sit, h.k, h.n + ' OF ' + h.of, S.DEEP); }); if (!q.length) { T(g, 'NOTHING YET', 8, y, S.INK); y += ln + 1; } y += 1;
+      q = o.mine || []; rule(P.LIES ? 'YOU AGAINST HIS LIES' : 'YOUR OWN HABITS'); if (P.LIES) q = calls(); q.forEach(P.LIES ? function (c) { T(g, c[0], 8, y, S.INK); T(g, c[1], 170, y, S.DEEP, 'right'); y += ln + 1; } : function (h) { habit(h.sit, h.k, h.n + ' OF ' + h.of, S.DEEP); }); if (!q.length) { T(g, 'NOTHING YET', 8, y, S.INK); y += ln + 1; } y += 1;
       rule('COUNTED'); P.ORDER.forEach(function (k) { if (!known(k) || k === 'lie' && !m.lie) return; q = P.word(k, m[k])[0]; T(g, P.NAMES[k], 8, y, S.DEEP); T(g, q, 170, y, S.INK, 'right'); y += ln; if (f.does[k]) { T(g, f.does[k], 12, y, S.INK); y += ln + 1; } }); T(g, 'FALLS INSIDE', 8, y, S.DEEP); T(g, f.falls ? String(f.falls) : 'NONE', 170, y, S.INK, 'right'); y += ln + 2;
       J.over = y - end + 18; if (end - 17 - y > 26) blows(end - 17); T(g, 'TOUCH THE PAPER: ALL YOUR BLOWS', 90, end - 14, S.DEEP, 'center'); return;
     }
-    if (o.signs) { rule('WHEN HE LIES'); (o.habits || []).forEach(function (h) { T(g, R.NightReadShow.WHEN[h.sit] + ':', 8, y + 1, S.INK); T(g, h.lies ? 'HE LIES' : 'TRUE', 170, y + 1, h.lies ? RD : S.INK, 'right'); y += 11; }); if (!(o.habits || []).length) { T(g, 'NOT KNOWN YET', 8, y + 1, S.DEEP); y += ln + 2; }
+    if (o.signs) { rule('WHEN HE LIES'); (o.habits || []).forEach(function (h) { T(g, R.NightReadShow.WHEN[h.sit] + ':', 8, y + 1, S.INK); T(g, h.lies ? 'HE LIES' : 'HE MEANS IT', 170, y + 1, h.lies ? RD : S.INK, 'right'); y += 11; }); if (!(o.habits || []).length) { T(g, 'NOT KNOWN YET. WATCH HIM', 8, y + 1, S.DEEP); y += ln + 2; } if (known('mem') && m.mem > 0 && o.step > 1 && !(o.here && o.here[0] === 'mem')) { T(g, P.word('mem', m.mem)[1], 8, y + 1, S.INK); y += ln + 2; }
       R.NightReadShow.signs(o.signs).forEach(function (c) { T(g, c[0], 8, y + 1, S.INK); T(g, c[1], 170, y + 1, c[1] === 'A LIE' ? RD : S.INK, 'right'); y += 11; }); } else {
      q = (o.habits || []).slice().sort(function (a, b) { return 'hurt hit open low'.indexOf(a.sit) - 'hurt hit open low'.indexOf(b.sit); }); n = M.max(0, (o.all || 0) - q.length); l = (o.dropped || []).filter(function (d) { return !q.some(function (h) { return h.sit === d[0] && h.k === d[1]; }); }).slice(o.tight > 1 ? 9e9 : -1);
     rule(m.lie && q.length ? 'HE WILL. OR A LIE, 2 IN 3' : q.length > 1 ? 'HE WILL. FIRST THAT FITS' : q.length || o.expects ? 'HE WILL' : 'HIS HABITS'); if (o.expects) { T(g, 'NEW HAND: BEATS YOUR', 8, y + 1, S.INK); S.sign(g, o.expects, 119, y - 2, 12, S.INK); T(g, NAME[o.expects], 133, y + 1, S.INK); y += 12; }
@@ -65,15 +63,24 @@
     // what holds in here and nowhere else: his health, what he holds, his state of mind, the danger, what you paid for
     if (o.room) {
       rule('ONLY IN THIS ROOM'); if (o.hp || o.has && o.has.length) { T(g, (o.hp ? 'HEALTH ' + o.hp : '') + (o.has && o.has.length ? (o.hp ? ', ' : '') + 'HOLDS' : ''), 8, y, S.INK); (o.has || []).slice(0, 4).forEach(function (t, j) { R.NightThing(g, t, 96 + j * 14, y - 2, S.INK, S.WHITE); }); y += ln + 2; }
-      if (o.here) para(P.word(o.here[0], o.here[1])[1] + '.', 8, RD); (o.said || []).forEach(function (s) { y += 1; para(s, 8, S.INK); }); y += 1;
+      if (o.here && !(o.signs && o.step < 2 && o.here[0] === 'mem')) para(P.word(o.here[0], o.here[1])[1] + '.', 8, RD); (o.said || []).forEach(function (s) { y += 1; para(s, 8, S.INK); }); y += 1;
     }
     J.over = y - end + 18; i = end - 17; if (i - y > 34) portrait(i); T(g, 'TOUCH THE PAPER: THE WHOLE LIST', 90, end - 14, S.DEEP, 'center');
 
     function habit(s, k, w, c) { T(g, R.NightUI.HE[s] + ':', 8, y + 1, S.INK); S.sign(g, k, 82, y - 2, 12, S.INK); T(g, NAME[k], 97, y + 1, S.INK); T(g, w, 170, y + 1, c, 'right'); y += 12; }
-    // his mask, and beside it what each mark on it stands for
+    // the newest entry, in red: what was seen in the room before this one. It is written while you look
+    function entry(x, w) {
+      if (!last) return 0; var q = (last.room === 'outer' ? '' : 'ROOM ' + last.step + ', ' + rname(last.room) + '. ') + (you ? R.Field.mine(last) : R.Field.line(last)), l = R.Font.wrap(q, w), n = M.floor((t - 0.3) * 45), i = y, c = R.Field.count(you ? turn(last) : last, you);
+      l.forEach(function (s) { if (n > 0) pen(g, s.slice(0, n), x + 3, y, RD); n -= s.length; y += ln; }); if (c) R.Font.wrap(c, w).forEach(function (s) { if (n > 0) T(g, s, x + 3, y, S.DEEP); y += ln; }); R.D.rect(g, x - 3, i - 1, 2, y - i, RD); y += 2;
+    }
+    // how you answered the blows he showed
+    function calls() { var c = { b: [0, 0], d: [0, 0], c: [0, 0] }, k; o.tale.forEach(function (q) { if (q.call) for (k in c) { c[k][0] += q.call[k][0]; c[k][1] += q.call[k][1]; } }); return [['b', 'BELIEVED HIM'], ['d', 'DOUBTED HIM'], ['c', 'BRACED']].filter(function (q) { return c[q[0]][0]; }).map(function (q) { var n = c[q[0]]; return [q[1] + ': ' + n[0], q[0] === 'c' ? '' : 'RIGHT ' + n[1]]; }); }
+    // his mask, and beside it the newest entry and what each mark stands for
     function portrait(i) {
-      var h = M.min(110, i - y - 6), a = i - h / 2 - 3, q = [], n = { break: 0, betray: 0, letup: 0 }, z; o.tale.forEach(function (r) { if (r.deed) n[r.deed]++; }); mask(g, 172 - M.round(h * 0.42), a, h, o.tale);
-      if (n.break) q.push(['BROKEN: ' + n.break, S.HUES[1][3]]); if (n.betray) q.push(['BETRAYED: ' + n.betray, S.HUES[3][3]]); if (n.letup) q.push(['LET UP: ' + n.letup, S.HUES[2][2]]); if (!q.length) q = [['ONE MASK.', S.INK], ['NEVER SEEN', S.INK], ['WITHOUT IT.', S.INK]]; z = M.round(a - q.length * ln / 2); q.forEach(function (s, j) { T(g, s[0], 8, z + j * ln, s[1]); });
+      var h = M.min(110, i - y - 6), a = i - h / 2 - 3, x = 172 - M.round(h * 0.42), q = [], n = { break: 0, betray: 0, letup: 0 }, w = x - M.round(h * 0.45) - 14, z; o.tale.forEach(function (r) { if (r.deed) n[r.deed]++; }); mask(g, x, a, h, o.tale);
+      if (n.break) q.push(['BROKEN: ' + n.break, S.HUES[1][3]]); if (n.betray) q.push(['BETRAYED: ' + n.betray, S.HUES[3][3]]); if (n.letup) q.push(['LET UP: ' + n.letup, S.HUES[2][2]]); if (!last) q = [['ONE MASK.', S.INK], ['NEVER SEEN', S.INK], ['WITHOUT IT.', S.INK]];
+      if (last && w > 60) { c = R.Font.wrap('ROOM 1, ' + rname(last.room) + '. ' + R.Field.line(last), w).length + R.Font.wrap(R.Field.count(last), w).length; if (y + 4 + (c + q.length) * ln < i - 2) { y += 4; entry(8, w); } }
+      z = i - 4 - q.length * ln; if (!last) z = M.round(a - q.length * ln / 2); q.forEach(function (s, j) { T(g, s[0], 8, z + j * ln, s[1]); });
     }
     function short(s) { return s.length > 9 ? s.split(' ')[0].slice(0, 9) : s; }
     function blows(i) {
@@ -85,6 +92,7 @@
       function only(k) { T(g, 'BUT IN THIS ROOM:', 12, y, RD); y += ln; T(g, P.word(k, o.here[1])[1], 12, y, RD); y += ln; }
       var ev = you ? {} : P.seen(o.tale); y += 1; if (!you) P.ORDER.concat('hurt').forEach(function (k) {
         if (k === 'lie' && !m.lie || k === 'hurt') return; R.D.rect(g, 8, y - 2, 164, 1, S.HUES[0][5]); T(g, P.NAMES[k], 8, y, S.DEEP); if (!known(k)) { T(g, 'NOT SEEN YET', 170, y, S.GREY, 'right'); y += ln; if (o.here && o.here[0] === k) { only(k); } y += 3; return; } q = P.word(k, m[k]); T(g, q[0], 170, y, old(k) || news[k] ? RD : S.INK, 'right'); y += ln; if (k !== 'agg' || !ev[k]) { T(g, q[1], 12, y, S.INK); y += ln; } if (o.here && o.here[0] === k) only(k); if (ev[k] && (o.tight < 2 || k === 'agg')) { T(g, ev[k], 12, y, S.GREY); y += ln; } y += 3; });
+      if (!you && last && y < end - 70) { y += 1; entry(8, 158); }
       if (!you) { q = KS.filter(function (k) { return m.hurt[k]; }); R.D.rect(g, 8, y - 2, 164, 1, S.HUES[0][5]); if (!q.length) { T(g, P.NAMES.hurt, 8, y, S.DEEP); T(g, 'UNMARKED', 170, y, S.INK, 'right'); y += ln + 2; } q.forEach(function (k) { T(g, P.NAMES.hurt + ', ' + short(rname(m.hurt[k])), 8, y, S.DEEP); T(g, P.HURT[k], 170, y, S.INK, 'right'); y += ln; T(g, P.LIMB[k].split(' ')[1] + ': ' + NAME[k] + 'S 1 SOFTER', 12, y, S.INK); y += ln + 2; }); }
       J.over = y - end + 18; blows(end - 17); T(g, 'TOUCH THE PAPER: BACK', 90, end - 14, S.DEEP, 'center');
     }
