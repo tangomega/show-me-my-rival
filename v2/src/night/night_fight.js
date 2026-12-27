@@ -29,7 +29,7 @@
     return null;
   }
   // how much longer he will do it: his adaptation, in numbers
-  function uses(F, h) { var n = R.Profile.times(F), q = F.habits.filter(function (q) { return q[0] === h[0]; })[0], l = n - (q && q[2] || 0); return n < 0 ? 'HE NO LONGER NOTICES' : l > 1 ? 'BEAT IT ' + l + ' TIMES AND HE DROPS IT' : 'BEAT IT AND HE DROPS IT'; }
+  function uses(F, h) { var n = R.Profile.times(F), q = F.habits.filter(function (q) { return q[0] === h[0]; })[0], l = n - (q && q[2] || 0); return n < 0 ? 'HE NO LONGER NOTICES' : R.Profile.doubt(F, h) ? 'YOU BEAT IT ONCE. NOW HE MAY BLUFF' : l > 1 ? 'SURE THIS ONCE. AFTER THAT HE MAY BLUFF' : 'BEAT IT AND HE DROPS IT'; }
   function options() {
     var F = sc.F, m = [], d = RM(F);
     if (d && d.options) m = d.options(F, sc) || [];
@@ -76,7 +76,7 @@
       if (F.room === 'hunt' && r.won === 'r' && !F.over && (r.dmg >= 5 || F.p.hp <= 5) && sc.beaten < 2) { yield 0.5; yield* beaten(); }
       sc.view = N.clone(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
       if (F.over) break; if (S.fort && S.fort.turn) { c = S.fort.turn(S, F, r); if (c && c.next) yield* c; }      // what the place does as the fight goes on
-      if (r.read) { yield 0.4; sfx('mind', 0.55); sc.stage.kit.shake(3); yield* say(r.read === 'row' ? 'HE KNEW HOW YOU OPEN.' : r.read === 'trap' ? 'THAT HABIT WAS BAIT.' : 'HE EXPECTED YOU TO READ HIM.', 1.9, 18); }
+      if (r.read) { yield 0.4; sfx('mind', 0.55); sc.stage.kit.shake(3); yield* say(r.read === 'row' ? 'HE KNEW HOW YOU OPEN.' : r.read === 'bluff' ? 'HE BLUFFED.' : r.read === 'trap' ? 'THAT HABIT WAS BAIT.' : 'HE EXPECTED YOU TO READ HIM.', 1.9, 18); }
       if (r.drop) { yield 0.5; sfx('mind', 0.7); sc.stage.kit.shake(2); yield* say(r.drop[0] === 'row' ? 'HE NOTICED. HE WILL NOT TRUST HOW YOU OPEN.' : r.drop[0] === 'lie' ? 'HE STOPS GUESSING WHAT YOU KNOW.' : 'HE NOTICED. ' + U.HE[r.drop[0]] + ', NO MORE ' + WORD[r.drop[1]] + '.', 2, 18); }
       if (r.ev.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!R.Save.data.seen.nhand && !(RM(F) && RM(F).quiet)) { R.Save.data.seen.nhand = true; yield 0.5; yield* card(['NEW HANDS', 'AS SOON AS ONE OF YOU HAS ONLY ONE KIND LEFT, BOTH HOLD EVERYTHING AGAIN.' + (F.room === 'nave' ? '' : ' HITS START LOW AGAIN.')]); } }
       if (r.ev.indexOf('heavy') >= 0) { sfx('guard_break', 0.5); sc.stage.kit.shake(4); if (!R.Save.data.seen.nheavy) { R.Save.data.seen.nheavy = true; yield 0.4; yield* card(['THE FLOOR GIVES', 'FROM NOW ON EVERY BLOW PUSHES 1 STEP MORE. HIS TOO.']); } else yield* say('THE FLOOR GIVES. EVERY BLOW PUSHES 1 MORE', 1.6); }
