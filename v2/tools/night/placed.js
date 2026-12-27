@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path'), cp = require('child_process'),
 const out = A.out || '/tmp/placed', page = path.resolve(A.page || path.join(__dirname, '../../night.html')), LOSES = { S: 'F', F: 'G', G: 'S' }, OPEN = /^(skid|dash|hit|stagger|launch|tumble|slam|death|kneel|slide)/;
 fs.mkdirSync(out, { recursive: true });
 function list() {
-  const f = path.join(out, 'list.js'); fs.writeFileSync(f, `const pw=require(${JSON.stringify(cp.execSync('npm root -g').toString().trim() + '/playwright')});(async()=>{const b=await pw.chromium.launch(),p=await b.newPage();await p.goto('file://'+process.argv[2]);await p.waitForTimeout(500);console.log(JSON.stringify(await p.evaluate(()=>{const o={};for(const n in RIVAL.Classic.sets)o[n]=(RIVAL.Classic.sets[n].moves||[]).map(m=>[m.cell,m.id,m.who,m.last]);return o;})));await b.close();})();`);
+  const f = path.join(out, 'list.js'); fs.writeFileSync(f, `const pw=require(${JSON.stringify(cp.execSync('npm root -g').toString().trim() + '/playwright')});(async()=>{const b=await pw.chromium.launch(),p=await b.newPage();await p.goto('file://'+process.argv[2]);await p.waitForTimeout(500);console.log(JSON.stringify(await p.evaluate(()=>{const o={};for(const n in RIVAL.Classic.sets)o[n]=(RIVAL.Classic.sets[n].moves||[]).map(m=>[m.cell,m.id,m.who,m.last]);if(RIVAL.Pale)o.pale=RIVAL.Pale.all.map(q=>[q.m.cell,q.m.id,q.m.who,q.m.last,q.forms]);return o;})));await b.close();})();`);
   return JSON.parse(cp.execFileSync('node', [f, page]).toString());
 }
 function blow(m) { const c = m[0], same = c.length > 1; return same ? c[0] + '>' + c[1] + ' ' + m[1] : m[2] === 'r' ? LOSES[c] + '>' + c + ' ' + m[1] : c + '>' + LOSES[c] + ' ' + m[1]; }
@@ -43,6 +43,7 @@ function hunt(L, jobs) {
 async function main() {
   const L = list(), want = A.rooms ? A.rooms.split(',') : A.hunt ? [] : Object.keys(L).filter(n => /^f_|^n_nave/.test(n) && L[n].length).map(n => n.slice(2)), jobs = [];
   if (A.hunt) hunt(L, jobs); else for (const r of want) {
+    if (r === 'cruel') { for (let f = 1; f < 6; f++) { const M = (L.pale || []).filter(m => !m[3] && (m[4] === '*' ? f === 1 : m[4][0] === String(f))); if (M.length) jobs.push([r, 'f' + f, { page, room: r, form: f, hp: [60, 60], lab: true, view: '360x640', cap: 0, think: 24, probe: path.join(__dirname, 'placed_probe.js'), blows: M.map(blow), after: 1 }]); } continue; }      // five bodies, each with moves of its own
     const M = L['f_' + r] || L['n_' + r] || [], base = { page, room: r, hp: [60, 60], lab: true, view: '360x640', cap: 0, think: 24, probe: path.join(__dirname, 'placed_probe.js') }, n = M.filter(m => !m[3]), z = M.filter(m => m[3]);
     if (A.part !== 'ends') for (let i = 0; i < n.length; i += 14) jobs.push([r, 'm' + i, Object.assign({}, base, { blows: n.slice(i, i + 14).map(blow), after: 1 })]);
     if (A.part === 'ends' || A.part === 'all') z.forEach((m, i) => jobs.push([r, 'z' + i, Object.assign({}, base, { blows: [blow(m)], low: 0, deed: ['break', 'letup', 'betray'][i % 3], after: 14, text: 60 })]));
