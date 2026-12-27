@@ -51,16 +51,19 @@
   };
   // how often a habit can still be beaten before he drops it. -1: he no longer drops any. ADVANCED drops at once and lays one trap: the next time that moment comes he beats your answer to the old habit (F.shy)
   A.times = function (F) { var m = F.mind, n = A.TIMES[m.ada]; if (m.com && half(F, 'r')) return m.com < 0 ? -1 : Math.max(1, n - 1); return n; };
-  // A habit he has been beaten on once, but not often enough to drop it, is in doubt: BLUFF times in 1 he throws what beats your answer to it. The screen says so before you choose (night_fight.js, uses)
-  A.BLUFF = 0.45;
+  // A habit he has been beaten on once, but not often enough to drop it, is in doubt: now and then he throws what beats your answer to it. A man who is ahead can afford it, one who is behind cannot. The screen gives the odds before you choose (night_fight.js, strip)
+  A.bluff = function (F) { var a = left(F, 'r'), b = left(F, 'p'); return a > b ? [2 / 3, '2 IN 3'] : a < b ? [1 / 4, '1 IN 4'] : [1 / 2, '1 IN 2']; };
+  // Betrayed, or with a trap laid, he beats your answer this often; else he does what he always did (or anything, for a trap)
+  A.LIE = 2 / 3;
   A.doubt = function (F, h) { if (!F.mind || F.turned || h[0] === 'row' || h[0] === 'trap' || A.times(F) < 0) return false; return F.habits.some(function (q) { return q[0] === h[0] && q[2] > 0; }); };
   // A new hand, you have opened ROW hands alike, and he has not been fooled out of it: the kind he expects
   A.row = function (F) { var m = F.mind, n = m ? A.ROW[m.mem] : 0, l = F.opens, i; if (!n || !F.fresh || F.dumb || l.length < n) return null; for (i = 1; i < n; i++) if (l[l.length - 1 - i] !== l[l.length - 1]) return null; return l[l.length - 1]; };
   A.lean = function (F, k) { var m = F.mind; return (k === 'S' ? A.STRIKE[m.agg] : 1) * (m.hurt[k] ? 0.5 : 1); };
   // A habit was beaten. Returns [situation, what he did, what he does now] if that was once too often
   A.beaten = function (F, h, g) {
-    var n = A.times(F), i, q, l; if (F.turned) { F.lies = (F.lies || 0) + 1; if (F.lies < 2) return null; F.turned = false; return ['lie', h[2], null]; } if (h[0] === 'row') { F.rowN = (F.rowN || 0) + 1; if (n > 0 && F.rowN >= n) { F.dumb = true; return ['row', h[2], null]; } return null; }
-    for (i = 0; i < F.habits.length; i++) { q = F.habits[i]; if (q[0] !== h[0]) continue; q[2] = (q[2] || 0) + 1; if (n < 0 || q[2] < n) return null; l = KS.filter(function (k) { return k !== q[1]; }); q = F.habits[i] = [q[0], l[Math.floor(g() * 2)], 0]; delete F.seen[h[0] + h[2]]; if (F.mind.ada === 2) F.trap = [h[0], KS.filter(function (k) { return R.Night.BEATS[k] === R.Night.ANS[h[2]]; })[0]]; return [h[0], h[2], q[1]]; }
+    var n = A.times(F), i, q, l, o; if (F.turned) { F.lies = (F.lies || 0) + 1; if (F.lies < 2) return null; F.turned = false; return ['lie', h[2], null]; } if (h[0] === 'row') { F.rowN = (F.rowN || 0) + 1; if (n > 0 && F.rowN >= n) { F.dumb = true; return ['row', h[2], null]; } return null; }
+    for (i = 0; i < F.habits.length; i++) { q = F.habits[i]; if (q[0] !== h[0]) continue; q[2] = (q[2] || 0) + 1; if (n < 0 || q[2] < n) return null; o = (q[3] || []).concat(q[1]).slice(-2); l = KS.filter(function (k) { return o.indexOf(k) < 0; }); q = F.habits[i] = [q[0], l[Math.floor(g() * l.length)], 0, o];      // never back to one of the last two that were beaten
+      delete F.seen[h[0] + h[2]]; if (F.mind.ada === 2) F.trap = [h[0], KS.filter(function (k) { return R.Night.BEATS[k] === R.Night.ANS[h[2]]; })[0]]; return [h[0], h[2], q[1]]; }
     return null;
   };
 
@@ -70,12 +73,12 @@
   A.LIMB = { S: 'SWORD HAND', G: 'LEFT SHOULDER', F: 'RIGHT KNEE' };
   // mildest first; the last word of a line is the one nobody wants to read there. Only words: any of them can be swapped here
   var W = A.WORDS = {
-    agg: [['DOCILE', 'NO HABIT: SELDOM STRIKES'], ['REACTIVE', 'NO HABIT: ANY BLOW'], ['PROVOKED', 'NO HABIT: OFTEN STRIKES'], ['UNPROVOKED', 'NO HABIT: STRIKES FIRST']],
-    ada: [['IMPRINTED', 'BEATEN 1X BLUFFS, 2X DROPS'], ['CORRECTIVE', 'DROPS A HABIT BEATEN ONCE'], ['BAITING', 'DROPS IT, KEEPS IT AS BAIT']],
-    mem: [['TRANSIENT', 'FORGETS HOW YOU OPEN'], ['RETENTIVE', 'OPEN ALIKE TWICE: HE KNOWS'], ['EIDETIC', 'KNOWS YOUR LAST OPENING']],
-    com: [['DISSOCIATIVE', 'AT HALF, STOPS NOTICING'], ['REGULATED', 'THE SAME AT HALF HEALTH'], ['FLATLINED', 'AT HALF, NOTICES SOONER']],
+    agg: [['DOCILE', 'EARLY STRIKES: 1 IN 4'], ['REACTIVE', 'EARLY STRIKES: 1 IN 3'], ['PROVOKED', 'EARLY STRIKES: 2 IN 5'], ['UNPROVOKED', 'EARLY STRIKES: 1 IN 2']],
+    ada: [['IMPRINTED', 'BEATEN: BLUFFS. TWICE: DROPS'], ['CORRECTIVE', 'DROPS A HABIT BEATEN ONCE'], ['BAITING', 'A BEATEN HABIT TURNS TO BAIT']],
+    mem: [['TRANSIENT', 'FORGETS HOW YOU OPEN'], ['RETENTIVE', 'SAME OPENING TWICE: BEATS IT'], ['EIDETIC', 'BEATS YOUR LAST OPENING']],
+    com: [['DISSOCIATIVE', 'HURT TO HALF: STOPS NOTICING'], ['REGULATED', 'NOTICES THE SAME WHEN HURT'], ['FLATLINED', 'HURT TO HALF: NOTICES SOONER']],
     mor: [['EXPLOITATIVE', 'YOU BEHIND: HITS 1 MORE'], ['OPPORTUNISTIC', 'YOU AT HALF: HITS 1 MORE'], ['INDIFFERENT', 'YOUR WOUNDS CHANGE NOTHING'], ['LENIENT', 'YOU AT HALF: HITS 1 LESS'], ['ABSTAINING', 'YOU BEHIND: HITS 1 LESS']],
-    pain: [['RESPONSIVE', 'HEALTH: ORDINARY'], ['HABITUATED', 'HEALTH: SLIGHTLY RAISED'], ['BLUNTED', 'HEALTH: A THIRD MORE'], ['ABSENT', 'HEALTH: NEARLY HALF MORE']], lie: [['EXTENDED', 'DOES NOT EXPECT YOU'], ['REVOKED', 'BEATS YOUR ANSWER, TWICE']]
+    pain: [['RESPONSIVE', 'HEALTH: NOT RAISED'], ['HABITUATED', 'HEALTH: A SIXTH MORE'], ['BLUNTED', 'HEALTH: A THIRD MORE'], ['ABSENT', 'HEALTH: NEARLY HALF MORE']], lie: [['EXTENDED', 'DOES NOT EXPECT YOU'], ['REVOKED', 'HIS HABITS LIE, 2 TIMES IN 3']]
   };
   A.HURT = { S: 'TREMOR', G: 'FAVORED', F: 'BUCKLING' };
   A.idle = function (k, v) { return k === 'agg' && v === 1 || k === 'mem' && !v || k === 'com' && !v || k === 'mor' && !v || k === 'pain' || k === 'lie' && !v; };      // a value that does nothing needs no second line

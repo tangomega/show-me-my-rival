@@ -46,7 +46,8 @@
       if (F.room === 'kiln' || F.room === 'room' || R.NightRooms.of(F)) { S.stroke(g, 163, y, 17, 12, 0, 3, 2, false); S.head(g, 'r', 171, y + 10); bar(g, 113, y + 3, 50, F.r.hp, F.r.max, sc.lag.r, S.ASH, DUST, true); T(g, String(M.max(0, F.r.hp)), 110, y + 4, S.ASH, 'right'); }
       else { T(g, 'TO PULL OUT', 152, y + 4, BONE, 'right'); for (i = 0; i < 3; i++) { x = 157 + i * 7; D.rect(g, x + 1, y + 1, 1, 11, i < F.swords ? WHITE : DEEP); D.rect(g, x, y + 8, 3, 1, i < F.swords ? BONE : DEEP); D.rect(g, x + 1, y + 11, 1, 1, i < F.swords ? BONE : DEEP); } }
     }
-    y += 18; n = R.NightThing ? F.r.has : []; T(g, n.length ? 'HAS' : 'HE HOLDS', 3, y + 3, GREY); row(n, 22, y + 1, HIS); if (R.NightThing && F.p.has.length) { S.stroke(g, 0, y + 16, 24 + 18 * F.p.has.filter(function (t, j) { return F.p.has.indexOf(t) === j; }).length, 14, 0, 0, 9, false, true); T(g, 'YOU', 3, y + 20, GREY); row(F.p.has, 22, y + 18, WHITE); }
+    y += 18; n = R.NightThing ? F.r.has : []; T(g, n.length ? 'HAS' : F.free ? '' : 'HE HOLDS', 3, y + 3, GREY); row(n, 22, y + 1, HIS); if (R.NightThing && F.p.has.length) { S.stroke(g, 0, y + 16, 24 + 18 * F.p.has.filter(function (t, j) { return F.p.has.indexOf(t) === j; }).length, 14, 0, 0, 9, false, true); T(g, 'YOU', 3, y + 20, GREY); row(F.p.has, 22, y + 18, WHITE); }
+    if (F.free) { T(g, 'ROUND', 137, y + 3, GREY, 'right'); for (i = 0; i < 5; i++) D.rect(g, 141 + i * 7, y + 3, 5, 7, i < F.t ? DEEP : BONE); return; }      // nobody runs out of a blow: how long this round still lasts
     for (i = 0; i < 3; i++) {
       k = KS[i]; x = 62 + i * 40; n = F.r.hand[k]; hot = F.r.glow.indexOf(k) >= 0;
       if (F.room === 'hunt' && F.open.indexOf(k) >= 0) { S.stroke(g, x - 6, y - 1, 40, 13, 0, 5, 6, false, true); S.sign(g, k, x, y, 11, INK); S.cuts(g, x + 15, y + 1, n, 9, INK, DUST, 3); continue; }
@@ -85,7 +86,7 @@
       b = bs[i]; n = F.p.hand[b.k]; dn = sc.pressed === b.k && n > 0; glow = F.p.glow.indexOf(b.k) >= 0 || F.room === 'hunt' && F.open.indexOf(b.k) >= 0; y = b.y + (dn ? 2 : 0); fg = !n ? DEEP : dn ? BONE : INK;
       S.paper(g, b.x - 1, y, b.w + 1, b.h - 1, 20 + i, { kind: !n ? 1 : dn ? 2 : 0, deep: 2 });
       s = b.h > 76 ? 28 : 24; if (n && glow) S.stroke(g, b.x + 2, y + 4, b.w - 5, s + 2, 0, 0, 11 + i, false, true);
-      S.sign(g, b.k, b.x + 4, y + 5, s, n && glow ? (F.room === 'kiln' ? FIRE : WHITE) : fg); if (shows(F).hands) S.cuts(g, b.x + 36, y + 8, n, s - 7, n && glow ? WHITE : fg, n ? S.ASH : DEEP, 4);
+      S.sign(g, b.k, F.free ? b.x + 28 - (s >> 1) : b.x + 4, y + 5, s, n && glow ? (F.room === 'kiln' ? FIRE : WHITE) : fg); if (shows(F).hands && !F.free) S.cuts(g, b.x + 36, y + 8, n, s - 7, n && glow ? WHITE : fg, n ? S.ASH : DEEP, 4);
       y += s + 9; T(g, NAME[b.k], b.x + 28, y, fg, 'center'); f = !n ? ['SPENT', false] : F.read && F.now && F.now.show && !(F.oath && !F.oath.p) && !R.NightReadShow.means(F, b.k)[1] ? ['HE LANDS', false] : fact(F, b.k, sc.bet || (F.now && F.now.bet)); y += 10; w = R.Font.width(f[0]) > 46 ? 2 : 0; if (f[1]) S.stroke(g, b.x + 1 - w, y - 2, b.w - 4 + w, 11, 0, dn ? 5 : 0, 14 + i, false, true); T(g, f[0], b.x + 28, y, !n ? DUST : f[1] ? (dn ? INK : WHITE) : dn ? S.ASH : DEEP, 'center');
       if (n) { y += 11 + M.min(4, (b.h - 68) >> 2); f = same(F, b.k); T(g, f[0], b.x + 28, y, f[1] ? (dn ? WHITE : INK) : dn ? S.ASH : DEEP, 'center'); if (f[1]) D.rect(g, b.x + 4, y + 8, 48, 1, dn ? WHITE : INK); }
     }
@@ -98,7 +99,7 @@
     g.restore();
   };
   // One or two rows over the panel: what just happened, or what he says (in the red of his scarf).
-  U.rows = function (s) { var ls = R.Font.width(s) <= 168 ? [s] : [], q = s.split('. '), i; if (!ls.length) for (i = 0; i < q.length; i++) ls = ls.concat(R.Font.wrap(q[i] + (i < q.length - 1 ? '.' : ''), 168)); return ls; };
+  U.rows = function (s, wide) { wide = wide || 168; var ls = R.Font.width(s) <= wide ? [s] : [], q = s.split('. '), i; if (!ls.length) for (i = 0; i < q.length; i++) ls = ls.concat(R.Font.wrap(q[i] + (i < q.length - 1 ? '.' : ''), wide)); return ls; };
   U.line = function (g, sc, y, c) {
     var ls = U.rows(sc.line), i, w, n; if (sc.picking && ls.length > 2) ls = ls.slice(-1); n = ls.length; c = c === 18 ? P.cloth[5] : BONE;
     for (i = 0; i < n; i++) { w = M.min(180, (R.Font.width(ls[i]) + 27) >> 3 << 3); S.stroke(g, (180 - w) >> 1, y - (n - i) * 11 - 1, w, 13, 0, 0, 3 + i, false, true); } for (i = 0; i < n; i++) T(g, ls[i], 90, y - (n - i) * 11 + 1, c, 'center');
@@ -110,11 +111,12 @@
   // What the deed does to the ground, on the right of its name: [words, half floors down]
   function floor(g, f, y, k) { var i, n = M.abs(f[1]), d = f[1] < 0 ? -1 : 1; T(g, f[0], 172 - (n ? 11 : 0), y, k, 'right'); for (i = 0; i < n; i++) R.D.poly(g, [163, y + 3 - d * 2 + (i - (n - 1) / 2) * 4, 171, y + 3 - d * 2 + (i - (n - 1) / 2) * 4, 167, y + 3 + d * 2 + (i - (n - 1) / 2) * 4], k); }
   U.choices = function (g, sc) {
+    function room(r) { var o = sc.kneel[r.k], f = o.floor; return S.fit(o.name, 13, f ? 172 - (f[1] ? 11 : 0) - R.Font.width(f[0]) - 6 - r.x - 9 : 150); }      // the names are all as large as the one with the least room beside its floor
     var rs = crects(), i, j, b, c = sc.kneel, dn, ls, hue, y, h, t, w, q; S.slab(g, rs[0].y - 4, 400, true);
     for (i = 0; i < rs.length; i++) {
       b = rs[i]; dn = sc.pressed === b.k; hue = S.HUE[b.k]; y = b.y + (dn ? 1 : 0); S.paper(g, b.x, y, b.w, b.h, 60 + i, { kind: dn ? 2 : 0, deep: 3 });
       ls = R.Font.wrap(c[b.k].act, 162).slice(0, 2); t = R.Font.wrap(c[b.k].price, 162).slice(0, 2); w = 20; q = b.h - (ls.length + t.length) * 9 < 22 ? 8 : 9;      // four rows on a short phone stand closer; the heading stays as large as the others
-      S.stroke(g, b.x - 3, y, 178, w, hue, hue === 2 ? 4 : 3, 21 + i, true, true); h = S.fit(c[b.k].name, w - 7, c[b.k].floor ? 138 - R.Font.width(c[b.k].floor[0]) : 150); S.big(g, c[b.k].name, b.x + 9, y + 3 + ((w - 7 - h) >> 1), h, hue === 2 ? INK : WHITE); if (c[b.k].floor) floor(g, c[b.k].floor, y + 6, hue === 2 ? INK : WHITE);
+      S.stroke(g, b.x - 3, y, 178, w, hue, hue === 2 ? 4 : 3, 21 + i, true, true); h = M.min.apply(null, rs.map(room)); S.big(g, c[b.k].name, b.x + 9, y + 3 + ((w - 7 - h) >> 1), h, hue === 2 ? INK : WHITE); if (c[b.k].floor) floor(g, c[b.k].floor, y + 6, hue === 2 ? INK : WHITE);
       j = b.h - w - 1 - (ls.length + t.length) * q; y += w + (j > 5 ? 2 : j > 1 ? 1 : 0);
       for (h = 0; h < ls.length; h++, y += q) T(g, ls[h], b.x + 7, y, dn ? S.ASH : DEEP); y = b.y + (dn ? 1 : 0) + b.h - 3 - t.length * q; for (h = 0; h < t.length; h++, y += q) T(g, t[h], b.x + 7, y, dn ? WHITE : INK);
     }

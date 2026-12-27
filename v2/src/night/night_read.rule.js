@@ -7,7 +7,7 @@
 //   BEAT HIS LIE     and he deals them out anew, never as they were (ev 'moved'). So every blow tells something about the rest, and by landing or not you choose which moment comes next.
 //   WHAT YOU SAW     since he dealt them last: m.facts { place: 'lie' | 'true' }
 //   A LOOK           one in every hand (more or fewer by the spyglass, the thing 'coin'): it shows the sign his body gives (F.now.looked), one for a lie (m.sign), another for the truth (m.still).
-//                    Which is which you have to find out (m.learned); it holds until you break him
+//                    Which is which you have to find out (m.learned); it holds until you have used it BODY times, or break him (ev 'masked')
 // THE MIND goes with him from room to room: { seed, at, facts, sign, still, learned, deed: what you did to him last }.
 //   let up: with a new hand he never lies to you, for as long as he remembers it (until the next deed). broken: he lies elsewhere and has other signs. betrayed: for one room there is no telling, anywhere
 //   o.wary (a danger of the path): he lies at two of the three moments in here, never at only one
@@ -16,7 +16,7 @@
   var N = R.Night, ANS = N.ANS, A = R.NightRead = { SIGNS: ['red', 'gap', 'eye'], PLACES: ['open', 'hurt', 'hit'], LOOKS: 1 };
   function rnd(g) { return g && g.next ? g.next() : g ? g() : Math.random(); }
   function pick(g, l) { return l[Math.floor(rnd(g) * l.length)]; }
-  function signs(m, g) { var was = m.sign, l = A.SIGNS.filter(function (s) { return s !== was; }); m.sign = pick(g, l); m.still = pick(g, A.SIGNS.filter(function (s) { return s !== m.sign; })); m.learned = {}; }
+  function signs(m, g) { var was = m.sign, l = A.SIGNS.filter(function (s) { return s !== was; }); m.sign = pick(g, l); m.still = pick(g, A.SIGNS.filter(function (s) { return s !== m.sign; })); m.learned = {}; m.used = 0; }
   var WAYS = [['open'], ['hurt'], ['hit'], ['open', 'hurt'], ['open', 'hit'], ['hurt', 'hit']];
   // the ways his lies can lie now: what the rule allows, without what you know
   A.ways = function (m) { return WAYS.filter(function (w) { return !(m.deed === 'letup' && w.indexOf('open') >= 0) && !(m.wary && w.length < 2); }); };
@@ -30,6 +30,7 @@
   A.place = function (F) { return F.fresh || !F.res ? 'open' : F.res === 'p' ? 'hurt' : 'hit'; };
   A.lies = function (F) { var m = F.read.m; return m.deed === 'betray' ? 0.5 : m.at.indexOf(A.place(F)) >= 0 ? 1 : 0; };
   N.seal = function (F, g) { var b = seal0(F, g); if (F.read) { b.place = A.place(F); b.lie = rnd(g) < A.lies(F); b.show = b.lie ? ANS[b.k] : b.k; b.looked = false; } return b; };
+  A.BODY = 2;      // so often you may read a sign you know and beat him by it, then his body has new ones
   A.canLook = function (F) { return !!F.read && !!F.now && F.read.looks > 0 && !F.now.looked; };
   A.look = function (F) { F.read.looks--; F.now.looked = true; };
   // What it adds to the result of resolve: show, lie, empty (he showed a blow he no longer held), sign (one you have just learned); ev gets 'caught' (you beat a lie), 'fooled', 'moved' (res.moved: from where)
@@ -37,6 +38,7 @@
     var q = F.read, b = F.now, m, res, empty; if (!q) return resolve0(F, a, bet, g);
     m = q.m; empty = !(F.r.hand[b.show] > 0); res = resolve0(F, a, bet, g); res.show = b.show; res.lie = b.lie; res.empty = empty;
     if (b.looked && !m.learned[b.lie ? m.sign : m.still]) { m.learned[b.lie ? m.sign : m.still] = b.lie ? 'lie' : 'true'; res.sign = b.lie ? m.sign : m.still; }
+    else if (b.looked && res.won === 'p' && !F.sim) { m.used = (m.used || 0) + 1; if (m.used >= A.BODY) { m.used = 0; signs(m, g || R.Game && R.Game.rng); res.ev.push('masked'); } }
     if (b.lie) res.ev.push(res.won === 'p' ? 'caught' : 'fooled'); if (res.ev.indexOf('hand') >= 0) q.looks = q.all;
     if (m.deed !== 'betray') { m.facts[b.place] = b.lie ? 'lie' : 'true'; if (b.lie && res.won === 'p' && !F.sim) { move(m, g || R.Game && R.Game.rng); res.ev.push('moved'); res.moved = b.place; } }
     return res;

@@ -30,6 +30,8 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function rnd(g) { return g && g.next ? g.next() : g ? g() : Math.random(); }
   function hand(s) { var h = { S: 2, G: 2, F: 2 }; ((s && s.has) || []).forEach(function (t) { var k = EDGE[t]; if (k) h[k] = Math.min(4, h[k] + 1); }); return h; }
+  // Where he shows his blow (o.read) nobody runs out of a kind: all three are always there (F.free). Every ROUND blows both step back, and hits start low again. A thing that gives more of a kind makes that kind hit harder instead
+  var ROUND = 5, WF = [2, 2, 3, 3, 4, 9];
   function count(h) { return h.S + h.G + h.F; }
   function kinds(h) { return KS.filter(function (k) { return h[k] > 0; }); }
   function other(s) { return s === 'p' ? 'r' : 'p'; }
@@ -43,7 +45,7 @@
       swords: o.swords || 0, open: clone(o.open || []), took: null, hands: 0, heavy: 0, log: [], paid: {}, seen: clone(o.seen || {}) };
     if (o.room === 'nave') { F.p.steps = o.steps ? o.steps.p : 4; F.r.steps = o.steps ? o.steps.r : 3; F.p.max = F.p.steps; F.r.max = F.r.steps; F.line = o.line !== false; }
     if (o.mean) F.mean = o.mean; if (o.rage) F.rage = o.rage;                // danger (path.rule.js): his hits take more, always or under half his health
-    F.p.has = [].concat(o.mine || []); F.r.has = [].concat(o.his || []); F.p.hand = hand(F.p); F.r.hand = hand(F.r);
+    F.p.has = [].concat(o.mine || []); F.r.has = [].concat(o.his || []); F.free = !!o.read; if (!F.free) { F.p.hand = hand(F.p); F.r.hand = hand(F.r); }
     ['p', 'r'].forEach(function (s) { var n = got(F, s, 'bread'); if (!n) return; if (F.room === 'nave') { F[s].steps += n; F[s].max = F[s].steps; } else { F[s].hp += BREAD * n; F[s].max += BREAD * n; } });
     var d = RM.of(F); if (d && d.start) d.start(F, o);
     return F;
@@ -74,7 +76,7 @@
   function use(F, side, t) { var i = F[side].has.indexOf(t); if (i < 0) return false; F[side].has.splice(i, 1); return true; }
   function extra(F, side, k) { return (side === 'r' ? (F.mean || 0) + (F.rage && F.r.hp * 2 <= F.r.max ? F.rage : 0) : 0) + (got(F, side, 'coal') ? 4 : 0) + (side === 'p' && F.coalOn ? 4 : 0); }      // what a thing adds to a hit
   function weight(F, side, k) {                                      // what a hit does now (nave: steps are in push)
-    var w = W[Math.min(F.t, 5)] + (F.room === 'nave' ? 0 : extra(F, side, k)); var d = RM.of(F); if (d && d.weight) w = d.weight(F, side, w, k); return F.mind ? w + R.Profile.hit(F, side, w, k) : w;      // and what his morality and his wounds make of it (profile.rule.js)
+    var w = (F.free ? WF : W)[Math.min(F.t, 5)] + (F.free && k && F.room !== 'nave' ? F[side].has.filter(function (t) { return EDGE[t] === k; }).length : 0) + (F.room === 'nave' ? 0 : extra(F, side, k)); var d = RM.of(F); if (d && d.weight) w = d.weight(F, side, w, k); return F.mind ? w + R.Profile.hit(F, side, w, k) : w;      // and what his morality and his wounds make of it (profile.rule.js)
   }
   function push(F, side, k, bet, same) { var n = (k === 'S' && !same ? 2 : 1) + (F.heavy || 0) + (bet ? 1 : 0) + (side === 'p' && F.coalOn ? 1 : 0) + (got(F, side, 'coal') ? 1 : 0); return F.mind ? n + R.Profile.hit(F, side, n, k) : n; }
   function tie(F, k) { var d = RM.of(F), c = F.read || d && d.coin && !d.coin(F) ? 0 : got(F, 'p', 'coin') - got(F, 'r', 'coin'); return c ? (c > 0 ? 'p' : 'r') : F.read ? 'r' : plainTie(F, k); }      // who takes it if both throw k: 'p' or 'r'. Where he shows his blow first it is his (night_read.rule.js)
@@ -108,7 +110,7 @@
   // The Rival's sealed blow for this turn. It is drawn before the player may choose and never changed after.
   function seal(F, g) {
     var hs = kinds(F.r.hand), ps = kinds(F.p.hand), h = habitNow(F), i, j, v, e = [], sum = 0, x, q, bet = false, k = null, forced = false;
-    if (h && F.mind) { if (R.Profile.doubt(F, h) && F.r.hand[ANS[ANS[h[2]]]] > 0 && rnd(g) < R.Profile.BLUFF) h = [h[0], ANS[ANS[h[2]]], h[2], 'bluff']; k = h[1]; forced = true; }                          // with a profile a habit always holds, until he has noticed (profile.rule.js)
+    if (h && F.mind) { x = ANS[ANS[h[2]]]; if (h[0] === 'trap') { if (rnd(g) >= R.Profile.LIE) h = h.concat('none'); } else if (h[0] !== 'row' && F.turned) { if (h[1] !== h[2] && F.r.hand[h[2]] > 0 && rnd(g) >= R.Profile.LIE) h = [h[0], h[2], h[2], 'true']; } else if (R.Profile.doubt(F, h) && F.r.hand[x] > 0 && rnd(g) < R.Profile.bluff(F)[0]) h = [h[0], x, h[2], 'bluff']; if (h[3] !== 'none') { k = h[1]; forced = true; } }                          // with a profile a habit always holds, until he has noticed (profile.rule.js)
     else if (h && F.shy === h[0] + h[2]) { F.shy = null; if (rnd(g) < 0.5) { k = ANS[ANS[h[1]]]; if (!F.r.hand[k]) k = null; } h = h.concat('shy'); }      // he was just made to pay for this one: once he lays a trap for it, or thinks
     else if (h && rnd(g) < F.hold && !(RM.of(F) && RM.of(F).score && R.NightMind && R.NightMind.fool(F, h[1]))) { k = h[1]; forced = true; }
     if (!k) {
@@ -168,13 +170,13 @@
       if (w === 'p' && F.coalOn) { F.coalOn = false; res.ev.push('coal'); }
     }
     if (bet) { if (F.now.bet) F.r.bet = false; else F.p.bet = false; }
-    F.p.hand[a]--; F.r.hand[b]--; F.t++; F.fresh = false; F.res = F.took = w; F.now = null;
-    if (!F.over && (kinds(F.p.hand).length < 2 || kinds(F.r.hand).length < 2)) { F.p.hand = hand(F.p); F.r.hand = hand(F.r); F.t = 0; F.hands++; if (F.room === 'nave' && F.hands % GIVE === 0) { F.heavy++; res.ev.push('heavy'); } F.p.bet = F.r.bet = true; F.fresh = true; res.ev.push('hand'); }
+    if (!F.free) { F.p.hand[a]--; F.r.hand[b]--; } F.t++; F.fresh = false; F.res = F.took = w; F.now = null;
+    if (!F.over && (F.free ? F.t >= ROUND : kinds(F.p.hand).length < 2 || kinds(F.r.hand).length < 2)) { if (!F.free) { F.p.hand = hand(F.p); F.r.hand = hand(F.r); } F.t = 0; F.hands++; if (F.room === 'nave' && F.hands % GIVE === 0) { F.heavy++; res.ev.push('heavy'); } F.p.bet = F.r.bet = true; F.fresh = true; res.ev.push('hand'); }
     if (d && d.after) d.after(F, res);
     if (F.over) { F.over.k = w === 'p' ? a : b; F.over.turn = F.turn; res.over = F.over; res.last = true; }
     if (F.mind) { if (h && h[0] === 'trap') { F.trap = null; res.ev.push('trap'); } else if (h && h[3] !== 'bluff' && w === 'p' && b === h[1] && a !== b && !F.over && !F.sim) { res.drop = R.Profile.beaten(F, h, function () { return rnd(g || R.Game && R.Game.rng); }); if (res.drop) F.drops = (F.drops || 0) + 1; } }
     else if (h && w === 'p' && b === h[1] && !F.turned) { F.shy = h[0] + h[2]; F.paid[F.shy] = (F.paid[F.shy] || 0) + 1; }      // paid: how often each habit has cost him, for what he unlearns
-    if (F.mind && !F.sim && w === 'r' && h && h[1] === b && ((lied || h[3] === 'bluff') && h[0] !== 'row' && h[0] !== 'trap' ? a === ANS[h[2]] : h[0] === 'row' || h[0] === 'trap')) res.read = h[0] === 'row' || h[0] === 'trap' ? h[0] : lied ? 'lie' : 'bluff';      // he had you: he knew what you would answer
+    if (F.mind && !F.sim && w === 'r' && h && h[1] === b && h[3] !== 'none' && h[3] !== 'true' && (h[0] === 'row' || h[0] === 'trap' || known(F, 2).some(function (q) { return q.sit === h[0] && q.k === h[2]; })) && ((lied || h[3] === 'bluff') && h[0] !== 'row' && h[0] !== 'trap' ? a === ANS[h[2]] : h[0] === 'row' || h[0] === 'trap')) res.read = h[0] === 'row' || h[0] === 'trap' ? h[0] : lied ? 'lie' : 'bluff';      // he had you: he knew what you would answer
     F.last = { p: a, r: b, won: w };
     return res;
   }
