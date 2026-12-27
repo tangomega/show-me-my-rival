@@ -30,7 +30,7 @@
   };
   // What a 5 pays, for the seventh fight only
   A.TROPHIES = {
-    wound: { name: 'OPEN WOUND', does: 'HE BEGINS EVERY STAGE OF THE LAST FIGHT WEAKER.', short: 'WEAKER LAST FIGHT' }, breath: { name: 'SECOND BREATH', does: 'THE FIRST TIME YOU FALL IN THE LAST FIGHT, YOU GET UP AND HE STAYS HURT.', short: 'STAND UP ONCE' }, face: { name: 'HIS OTHER FACE', does: 'BEHIND THE LAST DOOR YOU CHOOSE BETWEEN TWO OF HIM.', short: 'CHOOSE WHO WAITS' }
+    wound: { name: 'OPEN WOUND', does: 'HE BEGINS EVERY STAGE OF THE LAST FIGHT WEAKER.', short: 'HE ENDS WEAKER' }, breath: { name: 'SECOND BREATH', does: 'THE FIRST TIME YOU FALL IN THE LAST FIGHT, YOU GET UP AND HE STAYS HURT.', short: 'A SECOND LIFE' }, face: { name: 'HIS OTHER FACE', does: 'BEHIND THE LAST DOOR YOU CHOOSE BETWEEN TWO OF HIM.', short: 'PICK LAST FIGHT' }
   };
   A.SLIPS = 2; A.STAYS = 3;
   A.room = function (q) { ROOMS[q.id] = q; return q; };

@@ -34,7 +34,7 @@
   };
   // Over him. last: the sixth room, where a deed buys nothing in a next room but settles who waits behind the last door. alone: a room picked from the list
   // What a deed does to the ground you stand on (path.rule.js, A.pull)
-  var GROUND = { crack: ['FLOOR CRACKS', 1], sink: ['YOU SINK', 2], light: ['STAIR NEAR', -1], rise: ['YOU RISE', -2], even: ['FLOOR HOLDS', 0] };
+  var GROUND = { crack: ['NEXT TIME: SINK', 1], sink: ['SINK A FLOOR', 2], light: ['NEXT TIME: RISE', -1], rise: ['RISE A FLOOR', -2], even: ['SAME FLOOR', 0] };
   function will(k) { var P = N.clone(S.P); A.won(P, S.door); A.pull(P, k); return A.who(P.end, did().concat(k)); }      // who would wait after this deed in the sixth room
   function did() { return S.P.way.map(function (k) { return S.tonight[k]; }).filter(Boolean); }
   function kneel(id, last, alone) {
@@ -118,7 +118,7 @@
       var had = S.P.keep.p.length > 0, st = S.P.stay[0], kr = S.P.keep.r[0]; S.falls++; S.again = room; A.fall(S.P); S.step = 'doors'; save();
       E.go('npage', { head: 'YOU FALL', lines: [room === 'nave' ? 'YOU ARE OUT OF STEPS.' : 'HE STANDS OVER YOU UNTIL YOU MOVE.', (had ? 'EVERYTHING YOU CARRIED IS GONE.' : 'WHAT YOU TOOK IS GONE.') + (st ? ' WHAT YOU KEEP ALL NIGHT STAYS.' : '') + (kr ? ' HE KEEPS THE ' + A.THINGS[kr].name + ' FROM BEFORE.' : '') + ' THE FORTRESS HAS MOVED: TWO OTHER ROOMS STAND BEFORE YOU.'], button: 'GET UP', music: 'death', done: step }); return;
     }
-    d = { room: room, deed: r.deed, hurt: F.room === 'nave' ? F.p.steps / (F.p.steps + F.r.steps) : F.p.hp / F.p.max }; S.again = null; S.deeds.push(d); if (S.deeds.length > 60) S.deeds = S.deeds.slice(-60); S.all[r.deed]++; S.next = d; S.tonight[id] = r.deed; w = A.offer(S.P, id); S.won = w.trophy ? 'YOURS FOR THE LAST FIGHT: ' + A.TROPHIES[w.trophy].name : w.night ? 'YOURS ALL NIGHT: ' + (w.night > 1 ? '2 ' : '') + A.THINGS[w.mine].name : w.grows ? 'HE TOOK THE 5 YOU LEFT. HE GROWS' : null; A.won(S.P, id); S.moved = A.pull(S.P, r.deed); note('AT ' + (-S.P.end) + (S.moved ? ', ' + S.moved.toUpperCase() : '')); S.door = null; S.step = A.doors(S.P).length ? 'doors' : 'seven'; if (S.step === 'seven') S.at7 = null; if (R.Save.data.hunt) R.Save.data.hunt = null; save(); step();
+    d = { room: room, deed: r.deed, hurt: F.room === 'nave' ? F.p.steps / (F.p.steps + F.r.steps) : F.p.hp / F.p.max }; S.again = null; S.deeds.push(d); if (S.deeds.length > 60) S.deeds = S.deeds.slice(-60); S.all[r.deed]++; S.next = d; S.tonight[id] = r.deed; w = A.offer(S.P, id); S.won = w.trophy ? 'YOURS FOR THE LAST FIGHT: ' + A.TROPHIES[w.trophy].name : w.night ? 'YOURS ALL NIGHT: ' + (w.night > 1 ? '2 ' : '') + A.THINGS[w.mine].name : w.grows ? 'HE TOOK THE DANGER 5 ROOM. HE IS STRONGER IN THE LAST FIGHT' : null; A.won(S.P, id); S.moved = A.pull(S.P, r.deed); note('AT ' + (-S.P.end) + (S.moved ? ', ' + S.moved.toUpperCase() : '')); S.door = null; S.step = A.doors(S.P).length ? 'doors' : 'seven'; if (S.step === 'seven') S.at7 = null; if (R.Save.data.hunt) R.Save.data.hunt = null; save(); step();
   }
 
   // ------------------------------------------------------------------ his file on you
@@ -163,13 +163,13 @@
   function left(s) { return s.steps !== undefined ? count(s.steps, 'STEP', 'STEPS') + ' LEFT' : Math.max(0, s.hp) + ' HEALTH LEFT'; }
   function count(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
   function line() {
-    var d = S.next, n = S.P.way.length; if (S.slid) return 'YOU SLIP PAST. HE TAKES WHAT LAY BEHIND BOTH DOORS'; if (S.again && S.P.fell) return 'YOU GET UP. THE FORTRESS HAS MOVED.'; if (!n) return S.night > 1 ? 'ANOTHER NIGHT. THE FORTRESS HAS MOVED.' : 'YOU ARE IN. UP, OR DOWN?';
+    var d = S.next, n = S.P.way.length; if (S.slid) return 'YOU SLIP PAST. HE TAKES WHAT LAY BEHIND BOTH DOORS'; if (S.again && S.P.fell) return 'YOU GET UP. THE FORTRESS HAS MOVED.'; if (!n) return S.night > 1 ? 'ANOTHER NIGHT. THE FORTRESS HAS MOVED.' : 'YOU ARE IN. PICK A ROOM';
     return S.won || { sink: 'THE FLOOR GIVES WAY UNDER YOU', rise: 'YOU LET HIM UP. YOU RISE WITH HIM', crack: 'THE FLOOR CRACKS. BREAK HIM AGAIN AND YOU SINK', light: 'LET HIM UP AGAIN AND YOU RISE' }[S.moved] || { break: 'HE IS BROKEN. YOU HAVE HIS BREAD: 5 HEALTH', letup: 'HE GETS UP. HE LOOKS AT THE OTHER DOOR', betray: 'HE COMES HURT NEXT. YOUR FILE ON HIM LIES' }[d && d.deed] || '';
   }
-  var HEIGHT = ['UP OR DOWN', 'UP IS EASIER AND PAYS LESS. DOWN IS HARDER AND PAYS MORE.', 'BREAK HIM TWICE AND THE FLOOR GIVES WAY. LET HIM UP TWICE AND YOU RISE.', 'WHERE YOU COME OUT DECIDES WHO WAITS. PEAK: THE DUEL. BOTTOM: THE CRUEL. BETWEEN: THE HUNT IF YOU BREAK HIM, ELSE THE LIAR.'];
+  var HEIGHT = ['HIGH OR LOW', 'HIGH ROOMS ARE EASIER AND GIVE LESS. LOW ROOMS ARE HARDER AND GIVE MORE.', 'BREAK HIM TWICE AND YOU SINK A FLOOR. LET HIM UP TWICE AND YOU RISE A FLOOR.', 'WHERE YOU COME OUT DECIDES WHO WAITS. PEAK: THE DUEL. BOTTOM: THE CRUEL. BETWEEN: THE HUNT IF YOU BREAK HIM, ELSE THE LIAR.'];
   // The last door: who waits, and what you bring to him
   function seventh() {
-    var P = S.P, w = who(), l = P.tro.map(function (t) { return A.TROPHIES[t].name; }).filter(function (t, i, q) { return q.indexOf(t) === i; }); if (P.grown) l.push('HE GREW: ' + P.grown + (P.grown > 1 ? ' FIVES LEFT' : ' FIVE LEFT'));
+    var P = S.P, w = who(), l = P.tro.map(function (t) { return A.TROPHIES[t].name; }).filter(function (t, i, q) { return q.indexOf(t) === i; }); if (P.grown) l.push('HE GREW IN ' + P.grown + (P.grown > 1 ? ' ROOMS' : ' ROOM') + ' YOU LEFT');
     return { says: WHO[w][1], with: l, pick: (S.face ? [S.face] : P.tro.indexOf('face') >= 0 ? faces() : [w]).map(function (f) { return { id: f, s: WHO[f][0] }; }) };
   }
   // Past a dangerous room: no fight and no deed, one room deeper
