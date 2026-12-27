@@ -15,11 +15,11 @@
   // They come back to where a blow can begin
   function stand(t) {
     var m = centre(), g = GAP[sc.F.near] / 2; k.halt(P); k.halt(V); P.y = V.y = 0; P.airborne = V.airborne = false; P.land = V.land = ''; P.flip = false; V.flip = true;
-    k.play(P, 'idle', 0); k.play(V, 'idle', 0); if (Math.abs(P.x - (m - g)) > 3) { k.play(P, 'walk'); k.go(P, m - g, t, k.eIO); } if (Math.abs(V.x - (m + g)) > 3) { k.play(V, 'walk'); k.go(V, m + g, t, k.eIO); }
+    k.play(P, 'idle', 0); k.play(V, sc.way, 0); if (Math.abs(P.x - (m - g)) > 3) { k.play(P, 'walk'); k.go(P, m - g, t, k.eIO); } if (Math.abs(V.x - (m + g)) > 3) { k.play(V, 'walk'); k.go(V, m + g, t, k.eIO); }
     look([1.5, 1.62, 1.8, 2.9][sc.F.near], m + (sc.F.near === 3 ? 4 : 9));
   }
   // the walk ends where it was going, not later
-  function* ready(t) { yield t; if (P.clip === 'walk') k.play(P, 'idle', 0); if (V.clip === 'walk') k.play(V, 'idle', 0); }
+  function* ready(t) { yield t; if (P.clip === 'walk') k.play(P, 'idle', 0); if (V.clip === 'walk') k.play(V, sc.way, 0); }
   function look(z, x) { var c = sc.stage.st.cam; c.zf = z; c.hold = x; c.fast = 7; }
   // waits t seconds or until you answer. true: you did
   function* open(win, t) { var end = E.time + t; sc.win = win; while (E.time < end && !sc.chosen) yield 0; sc.win = sc.chosen ? sc.win : null; return !!sc.chosen; }
@@ -69,7 +69,7 @@
 
   function told(res) {
     var n = U.NAME, a = res.k && n[res.k], b = n[res.real];
-    if (res.won === 'p') return res.when === 'late' ? res.ev.indexOf('graze') >= 0 ? 'TURNED ASIDE, BUT IT CUT YOU' : 'TURNED ASIDE. HE COMES CLOSER' : res.lie ? 'YOU SAW THROUGH IT' : res.when === 'knew' ? 'YOU KNEW HIM. ' + a + ' BEATS ' + b : a + ' BEATS ' + b + (res.near === 3 && !res.close ? '. NOW HE IS CLOSE' : '');
+    if (res.won === 'p') return res.when === 'late' ? res.ev.indexOf('graze') >= 0 ? 'TURNED ASIDE, BUT IT CUT YOU' : 'TURNED ASIDE. HE COMES CLOSER' : res.lie ? 'YOU SAW THROUGH IT' : res.when === 'knew' ? 'YOU KNEW HIM. ' + a + ' BEATS ' + b : a + ' BEATS ' + b + (res.near === 3 && !res.close && res.when === 'saw' ? '. NOW HE IS CLOSE' : '');
     if (res.ev.indexOf('clash') >= 0) return 'BOTH ' + b + '. HE IS STRONGER';
     return !res.k ? 'TOO LATE. IT WAS A ' + b : res.lie ? 'HE SHOWED ' + n[res.show] + ' AND THREW ' + b : b + ' BEATS ' + a + '. HE MEANT IT';
   }
@@ -89,9 +89,9 @@
     if (res.won === 'p') yield* (res.when === 'late' ? aside : yours)(res); else if (res.won === 'r') yield* his(res); else yield* clash(res);
     if (res.ev.indexOf('fooled') >= 0 && !F.over) yield* again(res); else yield 0.22;
     if (F.over) { yield* lost(); return; }
-    if (res.ev.indexOf('hurt') >= 0) { stand(0.5); yield* ready(0.5); k.play(V, 'kneel', 0.3); look(1.9, V.x - 12); sfx('guard_break', 0.6); say('HE IS HURT', 18); yield 1; k.play(V, 'rise', 0.5); sfx('phase2', 1, 0.8); say('NEW HABITS. AND HE CROWDS YOU', 18); yield 1.5; }
-    else if (res.ev.indexOf('notice') >= 0) { stand(0.35); yield* ready(0.36); k.halt(V); k.play(V, 'rk_notice', 0); look(1.95, V.x - 12); sfx('mind', 1.2, 0.8); if (sc.noticed++ < 2) { say('HE NOTICED. ' + U.SIT[res.sit] + ' HE MAY LIE NOW', 18); yield 1.35; } else yield 0.8; }
-    else if (res.ev.indexOf('drops') >= 0) { say(U.SIT[res.sit] + ' HE WILL DO SOMETHING NEW', 18); yield 1.1; }
+    if (res.ev.indexOf('hurt') >= 0) { stand(0.5); yield* ready(0.5); k.play(V, 'kneel', 0.3); look(1.9, V.x - 12); sfx('guard_break', 0.6); say('HE IS HURT', 18); yield 1; k.play(V, 'rise', 0.5); sfx('phase2', 1, 0.8); say(F.man.manner === 'proud' ? 'NEW HABITS. AND HE CROWDS YOU' : 'NEW HABITS. HE CROWDS YOU. HE MAY LIE ANY TIME', 18); yield 1.5; }
+    else if (res.ev.indexOf('notice') >= 0) { stand(0.35); yield* ready(0.36); k.halt(V); k.play(V, 'rk_notice', 0); look(1.95, V.x - 12); sfx('mind', 1.2, 0.8); if (sc.o.teach && !sc.noticed++) { say('HE NOTICED. ' + U.SIT[res.sit] + ' HE MAY LIE NOW', 18); yield 1.35; } else yield 0.7; }
+    else if (res.ev.indexOf('drops') >= 0) { say('HE WILL NOT DO THAT AGAIN', 18); yield 0.9; }
     sc.line = null; sc.chosen = null;
   }
 
@@ -108,7 +108,8 @@
     yield* body(0, 'open', 'S'); yield* body(0, 'G', 'G'); yield* body(1, 'F', 'F', '. SEE HOW HE COMES CLOSER'); yield* body(2, 'S', 'S');
     yield* ask(3, 'G', 'G', [], 'TOO CLOSE TO SEE. BUT AFTER YOUR GUARD HE GUARDED, AND HE ALWAYS DOES. BEAT IT NOW', 'AFTER YOUR GUARD HE GUARDS. WHAT BEATS GUARD?');
     yield* ask(0, 'F', 'S', [s], 'BUT ' + U.SIGN[s] + ': HE LIES. ANSWER A LIE WITH THE BLOW HE SHOWS', 'IT IS NOT A STRIKE. IT ONLY LOOKS LIKE ONE. PRESS WHAT HE SHOWS');
-    sc.know.sign = true; sc.F.near = 0; stand(0.4); sc.quiet = false; yield* card(['KNOW HIM', 'EVERY BLOW YOU ONLY WATCH BRINGS HIM CLOSER. REMEMBER WHAT HE DOES AFTER EACH OF YOURS. ANSWER BEFORE HE MOVES: IT CUTS DEEP AND THROWS HIM BACK.']);
+    sc.know.sign = true; sc.F.near = 0; stand(0.4); sc.quiet = false; yield* card(['HIS TELL IS HIS OWN', 'THIS ONE GIVES A LIE AWAY SO. THE NEXT RIVAL HAS ANOTHER TELL. ANYTHING ELSE HIS BODY DOES MEANS NOTHING. TOUCHES HIS MASK? HE HAS NOTICED YOU, AND MAY LIE.']);
+    yield* card(['KNOW HIM', 'EVERY BLOW YOU ONLY WATCH BRINGS HIM CLOSER. REMEMBER WHAT HE DOES AFTER EACH OF YOURS. ANSWER BEFORE HE MOVES: IT CUTS DEEP AND THROWS HIM BACK.']);
   }
   function* card(l) { sc.card = l; sc.taps = 0; yield 0.35; yield function () { return sc.taps > 0; }; sc.card = null; sfx('select'); yield 0.1; }
 
@@ -118,13 +119,13 @@
   function* lost() { music(null); sc.hud = false; k.play(P, 'death', 0.8); P.land = ''; sfx('you_died'); look(1.7, P.x + 20); k.play(V, 'idle', 0); yield 1.9; sc.o.done({ won: false, F: sc.F, know: sc.know, log: sc.log }); }
 
   function* main() {
-    music('boss'); yield 0.1; if (sc.o.lesson) yield* lesson(); stand(0.5); say(sc.o.first || 'WATCH HIM'); yield* ready(0.52); yield 0.6; sc.line = null; while (!sc.F.over) yield* exchange();
+    music('boss'); yield 0.1; if (sc.o.lesson) yield* lesson(); stand(0.5); if (sc.F.man.manner && !sc.o.first) { yield* ready(0.52); look(1.95, V.x - 14); yield* card(U.WAY[sc.F.man.manner]); stand(0.5); } say(sc.o.first || 'WATCH HIM'); yield* ready(0.52); yield 0.6; sc.line = null; while (!sc.F.over) yield* exchange();
   }
 
   var scene = sc = {
     sides: true,
     enter: function (o) {
-      E = R.Engine; U = Q.ui; sc = scene; sc.o = o; sc.F = Q.start(o.man, o.draw); sc.view = { p: sc.F.p, r: sc.F.r }; sc.lag = { p: sc.F.p, r: sc.F.r }; sc.win = sc.chosen = sc.pressed = sc.line = sc.card = sc.ring = sc.only = null; sc.lineC = 0; sc.taps = 0; sc.fooled = 0; sc.noticed = 0; sc.sit = 'open'; sc.close = false; sc.shut = 0; sc.hud = true; sc.log = []; sc.quiet = false; sc.wideK = 0;
+      E = R.Engine; U = Q.ui; sc = scene; sc.o = o; sc.F = Q.start(o.man, o.draw); sc.way = Q.way(o.man.manner); sc.view = { p: sc.F.p, r: sc.F.r }; sc.lag = { p: sc.F.p, r: sc.F.r }; sc.win = sc.chosen = sc.pressed = sc.line = sc.card = sc.ring = sc.only = null; sc.lineC = 0; sc.taps = 0; sc.fooled = 0; sc.noticed = 0; sc.sit = 'open'; sc.close = false; sc.shut = 0; sc.hud = true; sc.log = []; sc.quiet = false; sc.wideK = 0;
       sc.know = o.know || { first: {}, second: {}, sign: false };
       var L = U.layout(); sc.floors = [L.y - 26, L.y - 26]; sc.stage = R.NightSets.make(sc, 'n_nave'); sc.stage.mid = MID; sc.stage.busy = true; k = sc.stage.kit; P = sc.stage.P; V = sc.stage.V; R.NightSets.place(sc.stage, MID, 40); sc.stage.busy = true; sc.stage.st.breathe(false); E.co(main);
     },

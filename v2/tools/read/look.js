@@ -15,6 +15,7 @@ const [mode, out, page] = process.argv.slice(2);
     for (const k of 'SGF') for (const m of [[], ['look'], ['foot'], ['hand'], ['look', 'foot'], ['foot', 'hand']]) {
       await p.evaluate(([k, m]) => { const Q = RIVAL.Read; const f = Q.begin; const sc = RIVAL.Scenes.rfight; Q.begin = F => { const b = f(F); b.show = k; b.marks = m; b.lie = false; b.real = k; return b; }; RIVAL.Engine.go('rfight', { man: Q.man(3), slow: true, done() {} }); step(30); let i = 0; while (sc.phase !== 'body' && i++ < 600) step(1); step(26); Q.begin = f; sc.phase = null; }, [k, m]); await shot();
     }
+    for (const m of ['', ...await p.evaluate(() => RIVAL.Read.MANNERS)]) { await p.evaluate(m => { RIVAL.Engine.go('rfight', { man: RIVAL.Read.man(3, m), first: 'STANDING', done() {} }); step(30); let i = 0; const sc = RIVAL.Scenes.rfight; while (sc.phase !== 'still' && i++ < 600) step(1); step(26); sc.phase = null; }, m); await shot(); }
     sheet(6, 230); await p.evaluate(() => { });
   } else {
     // a player who sees through him: one fight from the title to the page after it. Early every fourth time, up close always, one blow missed, one lie believed

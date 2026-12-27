@@ -12,29 +12,33 @@
 //     sign    the one thing his body does whenever he lies and never when he does not: 'look' | 'foot' | 'hand'. The other two mean nothing
 //     wits 0..2      how soon he notices that you knew (notice: the chance the first and the second time)
 //     crooked 0..2   how often he lies once he has noticed (trap)          patience 0..2   how long he stands before he moves (the scene's business)
+//     manner  what he does that no other does, told before the fight: '' nothing | 'hungry' a blow by sight brings him two steps from the start | 'crooked' he lies from the start, noticed or not
+//             'relentless' when he hits you he does not let you fly: he stays close | 'proud' he never lies, and a habit you knew once he never shows again
 //   HIS MIND: he keeps what works and drops what does not. Know a habit and sooner or later he notices (he shows it: ev 'notice'); from then on, with room, he may make a trap of it.
-//   Beaten there once more he drops it and takes up something new in that place (ev 'drops'). Half dead he fights another way: every habit is new.
+//   Beaten there once more he drops it and takes up something new in that place (ev 'drops'). Half dead he fights another way: every habit is new, he crowds you, and he may lie at any time (all but the proud one).
 (function (R) {
   'use strict';
-  var KS = ['S', 'G', 'F'], ANSWER = { S: 'G', G: 'F', F: 'S' }, SITS = ['S', 'G', 'F', 'hit'], SIGNS = ['look', 'foot', 'hand'];     // ANSWER[k]: what beats k
-  var C = { hp: 12, hpR: 40, win: { knew: 5, saw: 2, late: 0 }, lose: { knew: 5, saw: 4, late: 3, none: 3 }, clash: 2, graze: 2, near: 3, crowd: [1, 2], lie: 0.35, decoy: 0.35 };
+  var KS = ['S', 'G', 'F'], ANSWER = { S: 'G', G: 'F', F: 'S' }, SITS = ['S', 'G', 'F', 'hit'], SIGNS = ['look', 'foot', 'hand'], MANNERS = ['hungry', 'crooked', 'relentless', 'proud'];     // ANSWER[k]: what beats k
+  var C = { hp: 12, hpR: 40, win: { knew: 5, saw: 2, late: 0 }, lose: { knew: 5, saw: 4, late: 3, none: 3 }, clash: 2, graze: 2, near: 3, wild: 0.3, crowd: [1, 2], lie: 0.35, decoy: 0.35 };
   function rnd(seed) { var a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function pick(r, l) { return l[Math.floor(r() * l.length)]; }
   function other(r, k) { return pick(r, KS.filter(function (q) { return q !== k; })); }
-  // a habit that the same button beats again and again would be no habit to learn: one such place at most, and never one blow everywhere
-  function dull(h) { var n = 0; KS.forEach(function (q) { if (ANSWER[h[q]] === q) n++; }); return n > 1 || (h.S === h.G && h.G === h.F); }
+  // the same button never beats him twice running (his blow after yours is never the one yours beats), and never one blow everywhere
+  function dull(h) { var n = 0; KS.forEach(function (q) { if (ANSWER[h[q]] === q) n++; }); return n > 0 || (h.S === h.G && h.G === h.F); }
   function habits(r, old) { var h; do { h = {}; SITS.forEach(function (q) { h[q] = old ? other(r, old[q]) : pick(r, KS); }); } while (dull(h)); return h; }
   // The man: what is the same every time you meet him
-  function man(seed) { var r = rnd(seed), a = habits(r), b = habits(r, a), m = { seed: seed, sign: pick(r, SIGNS), first: a, second: b }; m.wits = Math.floor(r() * 3); m.crooked = Math.floor(r() * 3); m.patience = Math.floor(r() * 3); m.notice = [[0.2, 0.6], [0.4, 1], [0.7, 1]][m.wits]; m.trap = [0.4, 0.6, 0.8][m.crooked]; return m; }
+  function man(seed, manner) { var r = rnd(seed), a = habits(r), b = habits(r, a), m = { seed: seed, sign: pick(r, SIGNS), first: a, second: b, manner: manner || '' }; m.wits = Math.floor(r() * 3); m.crooked = Math.floor(r() * 3); m.patience = Math.floor(r() * 3); m.notice = [[0.2, 0.6], [0.4, 1], [0.7, 1]][m.wits]; m.trap = [0.4, 0.6, 0.8][m.crooked]; return m; }
   function wear(set) { var h = {}; SITS.forEach(function (q) { h[q] = { k: set[q], beaten: 0, wise: false }; }); return h; }
   // draw: a function 0..1 for this fight only
   function start(m, draw) { return { man: m, p: C.hp, r: C.hpR, near: 0, sit: 'open', habit: wear(m.first), hurt: false, n: 0, now: null, over: null, draw: draw || Math.random }; }
   // His next blow: { show, real, lie, marks: [signs seen on him], sit }
   function begin(F) {
-    var d = F.draw, h = F.habit[F.sit], close = F.near >= C.near, k = h ? h.k : pick(d, KS), lie = !close && !!h && h.wise && d() < F.man.trap, marks = [], o;
+    var d = F.draw, h = F.habit[F.sit], close = F.near >= C.near, k = h ? h.k : pick(d, KS), m = F.man.manner, lie = !close && !!h && m !== 'proud' && d() < (h.wise ? F.man.trap : F.hurt || m === 'crooked' ? C.wild : 0), marks = [], o;
     if (lie) marks.push(F.man.sign); if (d() < C.decoy) { o = pick(d, SIGNS.filter(function (q) { return q !== F.man.sign; })); marks.push(o); }
     F.n++; return (F.now = { show: k, lie: lie, real: lie ? ANSWER[ANSWER[k]] : k, marks: marks, sit: F.sit, close: close });
   }
+  // what he takes up in place of a dropped habit
+  function fresh(F, sit, k) { return pick(F.draw, KS.filter(function (q) { return q !== k && ANSWER[q] !== sit; })); }
   function step(F, n) { F.near = Math.min(C.near, F.near + n); }
   // k: 'S' | 'G' | 'F' | null (no answer), when: 'knew' | 'saw' | 'late'
   function answer(F, k, when) {
@@ -43,17 +47,17 @@
     if (k && ANSWER[b.real] === k) {
       res.won = 'p'; res.dmg = C.win[when]; F.r -= res.dmg; F.sit = k;
       if (when === 'late') { ev.push('aside'); if (b.close) { F.p -= C.graze; ev.push('graze'); } step(F, 1); }
-      else if (when === 'saw') step(F, C.crowd[F.hurt ? 1 : 0]);
+      else if (when === 'saw') step(F, C.crowd[F.hurt || F.man.manner === 'hungry' ? 1 : 0]);
       else {
         F.near = 0;
-        if (h && h.wise) { F.habit[b.sit] = { k: other(F.draw, h.k), beaten: 0, wise: false }; ev.push('drops'); }
+        if (h && (h.wise || F.man.manner === 'proud')) { F.habit[b.sit] = { k: fresh(F, b.sit, h.k), beaten: 0, wise: false }; ev.push('drops'); }
         else if (h && F.draw() < F.man.notice[Math.min(1, h.beaten++)]) { h.wise = true; ev.push('notice'); }
       }
     } else if (k && k === b.real) { res.won = null; res.dmg = C.clash; F.p -= C.clash; F.sit = k; step(F, 1); ev.push('clash'); }
-    else { res.won = 'r'; res.dmg = k ? C.lose[when] : C.lose.none; F.p -= res.dmg; F.near = 0; F.sit = 'hit'; if (b.lie) ev.push('fooled'); }
+    else { res.won = 'r'; res.dmg = k ? C.lose[when] : C.lose.none; F.p -= res.dmg; F.near = F.man.manner === 'relentless' ? C.near : 0; F.sit = 'hit'; if (b.lie) ev.push('fooled'); }
     if (F.r <= 0) F.over = 'p'; else if (F.p <= 0) F.over = 'r';
     else if (!F.hurt && F.r <= C.hpR / 2) { F.hurt = true; F.habit = wear(F.man.second); ev.push('hurt'); }
     F.now = null; return res;
   }
-  R.Read = { C: C, KS: KS, ANSWER: ANSWER, SITS: SITS, SIGNS: SIGNS, rnd: rnd, man: man, start: start, begin: begin, answer: answer };
+  R.Read = { C: C, KS: KS, ANSWER: ANSWER, SITS: SITS, SIGNS: SIGNS, MANNERS: MANNERS, rnd: rnd, man: man, start: start, begin: begin, answer: answer };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

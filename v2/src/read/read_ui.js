@@ -4,6 +4,7 @@
   var Q = R.Read, S = R.Soot, M = Math, U = Q.ui = {}, NAME = U.NAME = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, BEATS = { S: 'FEINT', G: 'STRIKE', F: 'GUARD' };
   U.SIT = { S: 'AFTER YOUR STRIKE', G: 'AFTER YOUR GUARD', F: 'AFTER YOUR FEINT', hit: 'AFTER HE HIT YOU' };
   U.SIGN = { look: 'HE LOOKED AWAY', foot: 'HIS FRONT FOOT LIFTED', hand: 'HIS FREE HAND OPENED' };
+  U.WAY = { hungry: ['THE HUNGRY ONE', 'A BLOW YOU ONLY WATCH BRINGS HIM TWO STEPS CLOSER.'], crooked: ['THE CROOKED ONE', 'HE LIES FROM THE FIRST BLOW, WHETHER HE HAS NOTICED YOU OR NOT.'], relentless: ['THE RELENTLESS ONE', 'WHEN HE HITS YOU HE DOES NOT LET YOU GO. HE STAYS CLOSE.'], proud: ['THE PROUD ONE', 'HE NEVER LIES. BUT A HABIT YOU KNEW ONCE, HE NEVER SHOWS AGAIN.'] };
   U.BODY = { S: 'BLADE OVER HIS HEAD', G: 'LOW, BLADE UPRIGHT', F: 'BACK TURNED' };
   function T(g, s, x, y, c, a) { R.Font.draw(g, s, M.round(x), M.round(y), c, { align: a || 'left', scale: 1 }); }
   U.T = T;

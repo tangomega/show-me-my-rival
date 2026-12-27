@@ -13,7 +13,7 @@ const [port, dir, page, night] = process.argv.slice(2);
   await p.addInitScript(() => { window.__now = 1000; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.now = () => window.__now; });
   await p.goto('file://' + path.resolve(page || path.join(__dirname, '../../read.html')));
   await p.evaluate(night => {
-    const R = RIVAL, E = R.Engine, sc = R.Scenes.rfight; if (night) R.Read.data().seed = +night;
+    const R = RIVAL, E = R.Engine, sc = R.Scenes.rfight; if (night) { R.Read.data().seed = +night; R.Read.data().turn = +night % 4; }
     const tick = () => { window.__now += 1000 / 60; const f = window.__raf; window.__raf = null; E.paused = false; f && f(window.__now); }; for (let i = 0; i < 20; i++) tick();
     const moment = () => E.sceneName !== 'rfight' ? 'page ' + E.sceneName : sc.card ? 'card: ' + sc.card.join(' / ') : sc.win && sc.quiet ? 'lesson, the world waits for your answer' : sc.win ? { knew: sc.close ? 'he stands too close to see his body. an answer now cuts 5' : 'he stands. an answer now cuts 5', saw: 'his body shows something. an answer now cuts 2', late: 'the blade comes. you can only turn it aside' }[sc.win] : 'running';
     window.go = (cmd) => {

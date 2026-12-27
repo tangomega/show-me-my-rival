@@ -5,7 +5,7 @@ require('../../src/read/read.rule.js');
 const Q = globalThis.RIVAL.Read, C = Q.C, N = +process.argv[2] || 4000, A = Q.ANSWER, LATE = [0.92, 0.85, 0.75, 0.65], rk = r => Q.KS[Math.floor(r() * 3)];
 const saw = (b, me, r) => r() < me.body ? b.show : rk(r), late = (F, b, r) => [r() < LATE[F.near] ? A[b.real] : rk(r), 'late'];
 // by sight: the plain answer, or the blow he shows if the bot knows his sign (or suspects one it cannot rule out yet: then it waits for the blade while there is room)
-function sight(F, b, me, r) { const s = saw(b, me, r), g = me.m.sign, lie = g.length === 1 && b.marks.includes(g[0]) && r() < me.sign, h = me.m.h[b.sit]; if (g.length > 1 && h && h.wise && b.marks.some(q => g.includes(q)) && F.near < 2) return late(F, b, r); return [lie ? s : A[s], 'saw']; }
+function sight(F, b, me, r) { const s = saw(b, me, r), g = me.m.sign, lie = g.length === 1 && b.marks.includes(g[0]) && r() < me.sign, h = me.m.h[b.sit]; if (g.length > 1 && (h && h.wise || F.hurt || F.man.manner === 'crooked') && b.marks.some(q => g.includes(q)) && F.near < 2) return late(F, b, r); return [lie ? s : A[s], 'saw']; }
 function recall(me, b, r) { const h = me.m.h[b.sit]; return h && r() < me.mem ? h : null; }
 const B = {
   'random button, before he moves': (F, b, me, r) => [rk(r), 'knew'],
@@ -25,7 +25,7 @@ function learn(m, res) {
 function line(name, me, tries) {
   const win = Array(tries).fill(0), wh = { knew: 0, saw: 0, late: 0 }; let ex = 0, tot = 0, left = 0, wins = 0;
   for (let i = 0; i < N; i++) {
-    const man = Q.man(i * 7919 + 13), r = Q.rnd(i * 31 + 5); let sign = Q.SIGNS.slice();
+    const man = Q.man(i * 7919 + 13, me.manner), r = Q.rnd(i * 31 + 5); let sign = Q.SIGNS.slice();
     for (let t = 0; t < tries; t++) {
       const F = Q.start(man, r), m = me.m = { sign, h: {} };
       while (!F.over && F.n < 300) { const b = Q.begin(F), a = B[name](F, b, me, r), res = Q.answer(F, a[0], a[1]); wh[a[1]]++; learn(m, res); }
@@ -34,6 +34,5 @@ function line(name, me, tries) {
   }
   const s = wh.knew + wh.saw + wh.late; console.log(name.padEnd(36), win.map(w => String(Math.round(100 * w / N)).padStart(3)).join(' '), ' exchanges', (ex / tot).toFixed(1), ' left', wins ? (left / wins).toFixed(1) : '-', ' knew/saw/late %', ['knew', 'saw', 'late'].map(k => Math.round(100 * wh[k] / s)).join('/'));
 }
-console.log('wins in 100, 1st and 2nd meeting with the same man (the 2nd time it knows his sign)');
-for (const [label, me] of [['sharp', { body: 0.97, sign: 0.95, mem: 0.95 }], ['ordinary', { body: 0.9, sign: 0.75, mem: 0.75 }]]) { console.log('-- ' + label); for (const k in B) line(k, Object.assign({}, me), 2); }
-module.exports = {};
+console.log('wins in 100, 1st and 2nd meeting with the same man (the 2nd time it knows his sign). Eyes, hand and memory of an ordinary player');
+for (const manner of ['', ...Q.MANNERS]) { console.log('-- ' + (manner || 'plain')); for (const k in B) line(k, { body: 0.9, sign: 0.75, mem: 0.75, manner }, 2); }
