@@ -30,7 +30,7 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
   await p.goto('file://' + path.resolve(J.page || path.resolve(__dirname, '../../night.html')) + '?seed=' + (J.seed || 5)); await p.waitForTimeout(300); fs.mkdirSync(J.out, { recursive: true });
   await p.evaluate(J => {
     const R = RIVAL, E = R.Engine, K = window.K = { k: 0, last: 0, i: 0, log: [], au: [], done: 0, left: null };
-    for (const f of ['sfx', 'music', 'place', 'sour', 'pummel', 'beat', 'heat', 'duck']) if (typeof R.Audio[f] === 'function') { const o = R.Audio[f]; R.Audio[f] = function (...a) { K.au.push([K.k, f, ...a.map(x => x === undefined ? null : x)]); return o.apply(this, a); }; }
+    for (const f of ['sfx', 'music', 'place', 'sour', 'pummel', 'beat', 'heat', 'duck']) if (typeof R.Audio[f] === 'function') { const o = R.Audio[f]; R.Audio[f] = function (...a) { K.au.push([K.k, f, ...a.map(x => x === undefined ? null : x && typeof x === "object" ? Object.assign({}, x) : x)]); return o.apply(this, a); }; }
     if (!J.intro) R.Save.data.seen = new Proxy({}, { get: () => true, set: () => true, has: () => true });
     R.NightGame.fresh(Object.assign(J.intro ? {} : { again: true }, J.from || {})); if (J.room) R.NightGame.room(J.room, { intro: J.intro ? 'long' : 'none' }); else if (J.title) { K.title = J.title; R.NightGame.title(); } else R.NightGame.step();
     R.Night.heYields = (h => function (F, g) { return J.bets ? false : h(F, g); })(R.Night.heYields);

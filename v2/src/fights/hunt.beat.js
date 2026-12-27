@@ -6,7 +6,7 @@
 //   R.HuntShow.ON = true            false: hunt1.js keeps its small stand-in
 //   R.HuntShow.ready()              ON, and the old files are in the page, and the screen is the old one (180 wide)
 //   out = yield* R.HuntShow.beat(sc, n, { dead, short, pin, brace: true|false, window: 0.6, flip })
-//         n: 0 UP, 1 DOWN, 2 OUT, 3 SKYLINE (sword), 4 THROWN, 5 SUPLEX (bare hands). pin (4 and 5 only): it ends at his
+//         n: 0 UP, 1 DOWN, 2 OUT, 3 SKYLINE (sword), 4 THROWN, 5 SUPLEX (bare hands), 6 THE GROUND (src/thehunt/hunt_brutal.js). pin (4 and 5 only): it ends at his
 //         feet and the count follows. out = { braced: true|false|null (no hold-on asked), kicked: true|false|null (no pin),
 //         skipped: bool, sec }
 //   yield* R.HuntShow.fall(sc, m, { bare })   his finishing blow on you, m 'S'|'G'|'F'. bare (a bare-hands stage): no sword
@@ -126,10 +126,10 @@
   var FALL = { S: 25.3, G: 24, F: 25.6 };              // about how long each of his finishing blows is, in seconds, until its own length has been kept
 
   HS.beat = function* (sc, n, o) {
-    o = o || {}; n = n | 0; if (n < 0 || n > 5) n = 0;
+    o = o || {}; n = n | 0; if (n < 0 || n > 6) n = 0;
     var times = o.swap ? 1 : (shown[n] = (shown[n] || 0) + 1), flip = o.flip === undefined ? !!(o.short && times % 2 === 0) : !!o.flip;
-    var E = R.Engine, res = { braced: null, kicked: null, skipped: false, sec: 0 }, b, pin = !!o.pin && n > 3, ask = !!o.brace && !pin && !o.dead;
-    yield* show(sc, { bare: o.bare === undefined ? n > 3 : !!o.bare, flip: flip, swap: !!o.swap, shed: o.shed, film: n }, function* (s, T) {
+    var E = R.Engine, res = { braced: null, kicked: null, skipped: false, sec: 0 }, b, pin = !!o.pin && (n === 4 || n === 5), ask = !!o.brace && !pin && !o.dead;
+    yield* show(sc, { bare: o.bare === undefined ? n === 4 || n === 5 : !!o.bare, flip: flip, swap: !!o.swap, shed: o.shed, film: n }, function* (s, T) {
       var t0 = E.time, b = null, was = HS.seen(n), ctl = { t: 0, jumped: false, until: o.until || 0 }, c = { m: o.m || 'S', dead: !!o.dead, short: !!o.short, pin: pin ? 1 : 0, hit: function () { if (E.buzz) E.buzz([30]); }, say: function () {} };
       if (ask) {
         res.braced = false;
@@ -146,7 +146,7 @@
         if (b && !b.past) return function () { return !!(b.winding || b.open || b.past); };
         return never;
       };
-      try { if (o.swap && s.marks && R.HuntChase && R.HuntChase.mine) yield* R.HuntChase.mine(s, n); yield* drive(s, s.beat(n, c), ctl); if (o.swap && s.marks && R.HuntChase && R.HuntChase.last7) yield* R.HuntChase.last7(s, n); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, beating ' + n + ': ' + (e && e.stack || e)); } finally { pummel(false); T.held = null; HS.brace = null; }
+      try { if (o.swap && n < 6 && s.marks && R.HuntChase && R.HuntChase.mine) yield* R.HuntChase.mine(s, n); yield* drive(s, s.beat(n, c), ctl); if (o.swap && n < 6 && s.marks && R.HuntChase && R.HuntChase.last7) yield* R.HuntChase.last7(s, n); } catch (e) { if (typeof console !== 'undefined') console.error('the hunt, beating ' + n + ': ' + (e && e.stack || e)); } finally { pummel(false); T.held = null; HS.brace = null; }
       res.skipped = !!ctl.jumped; res.sec = E.time - t0;
       if (!res.skipped && res.sec >= 3 && !o.swap) mark(n);
       if (pin && !o.dead) {                                                            // the ground counts: one press in time (never inside quick)
