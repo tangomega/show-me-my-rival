@@ -12,13 +12,13 @@
   function strike(g, x, y, w, c) { var i; for (i = 0; i < w; i++) R.D.rect(g, x + i, y + 3 - M.round(i / w * 2) + (R.Grit.h(i >> 2, x, 5) > 0.6 ? 1 : 0), 1, 1, c); for (i = 0; i < w - 3; i++) R.D.rect(g, x + 1 + i, y + 4 + (R.Grit.h(i >> 2, x, 8) > 0.6 ? -1 : 0), 1, 1, c); }
   function ring(g, x, y, w, h, c) { var a, n = 90; for (a = 0; a < n; a++) { var u = a / n * M.PI * 2.16 - 0.5, k = 1 + a / n * 0.06; R.D.rect(g, M.round(x + w / 2 + M.cos(u) * (w / 2 + 3) * k), M.round(y + h / 2 + M.sin(u) * (h / 2 + 2) * k), 1, 1, c); } }
   J.pen = pen; J.strike = strike;
-  function rname(id) { return id === 'gate' ? 'THE LAST DOOR' : (R.Path.ROOMS[id] || { name: id.toUpperCase() }).name.replace(/^THE /, ''); }
+  function rname(id) { return !id ? 'OUTSIDE' : id === 'gate' ? 'THE LAST DOOR' : (R.Path.ROOMS[id] || { name: id.toUpperCase() }).name.replace(/^THE /, ''); }
   var CAUSE = { break: 'BROKEN', letup: 'LET UP', betray: 'BETRAYED', drops: '3 HABITS BEATEN', opens: '3 HANDS OPENED ALIKE', time: '' };
   J.sum = function (tale) { var c = { S: 0, G: 0, F: 0, n: 0, to: { S: 0, G: 0, F: 0 }, of: { S: 0, G: 0, F: 0 } }; tale.forEach(function (q) { q.b.forEach(function (b) { c[b[0]]++; c.n++; c.of[b[1]]++; if (b[2] === 'p') c.to[b[1]]++; }); }); return c; };
   // the same blows from the other side: yours first, and red is what landed on him
   function turn(q) { return { room: q.room, b: q.b.map(function (x) { return x[1] + x[0] + (x[2] === 'p' ? 'r' : 'p'); }) }; }
   // o.apex: the seventh fight has a page of its own (apex.js). o.crown: he is beaten, and his last word goes to you
-  J.draw = function (g, o, t, end) {
+  J.draw = function (g, o, t, end) { if (!E) J.boot();
     if (o.apex && !o.self) { R.Apex.draw(g, o, t, end); return; }
     var top = 2 + (E.safe.top || 0), y = top, h = end - top, tall = h > 330, i, k, v, w, x, q, c, n, ls, you = !!o.self, f = you ? P.file(o.tale) : null, m = you ? f.m : o.m, was = you ? {} : o.was || {}, C = you ? P.you(o.tale) : P.him(o.m, o.tale, was), ln = tall ? 10 : 9, z;
     R.D.rect(g, 0, 0, 180, E.H, S.INK); S.paper(g, 1, top, 178, h, 91, { deep: 4 }); for (i = top + 34; i < end - 6; i += ln) R.D.rect(g, 6, i + 8, 167, 1, S.HUES[0][5]);

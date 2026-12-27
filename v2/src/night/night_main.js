@@ -78,6 +78,7 @@
   // what your journal says about him now: before a fight, and from the menu at any time
   G.journal = function () {
     var a = R.Engine.sceneName === 'nfight' && G.alone, q; if (a) { q = R.Profile.HERE[a.room][0]; return { m: a.F.mind, hp: a.room === 'nave' ? 0 : a.F.r.hp, has: a.F.r.has, was: {}, here: a.F.mind[q] !== a.m[q] ? q : null, room: a.room, step: 1, night: 1, tale: a.tale, mine: N.counts(a.F.log, 3).slice(0, 3), habits: N.known(a.F, 2), dropped: a.dropped }; }
+    if (S.apex && (R.Engine.sceneName === 'fight' || R.Engine.sceneName === 'hfight')) return { apex: S.apex, tale: S.tale, mine: N.counts(S.log, 3).slice(0, 2), night: S.night, room: 'gate', step: 7 };
     var F = S.F, id = F && !F.over && S.door ? S.P.nodes[S.door].room : null, m = id ? R.Profile.here(S.m, id) : S.m, h = id && R.Profile.HERE[id][0], k = N.known({ seen: F && F.seen || S.seen }, 2);
     var old = N.clone(S.m), w = {}, z; for (z in S.was) old[z] = S.was[z]; if (id) old = R.Profile.here(old, id); for (z in S.was) if (z !== 'hurt') w[z] = old[z]; else w[z] = true;
     return { m: m, was: w, fresh: S.wound, hp: F && id && id !== 'nave' ? F.r.hp : 0, has: F && F.r.has, here: id && m[h] !== S.m[h] ? h : null, room: id, step: Math.min(6, S.P.way.length + 1), night: S.night, tale: S.tale, mine: N.counts(S.log.concat(F ? F.log : []), 3).slice(0, 3), habits: k, dropped: S.dropped };

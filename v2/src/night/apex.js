@@ -59,7 +59,7 @@
     y = top + 6; S.big(g, x.form === 'cruel' ? 'SUBJECT A' : 'THE RIVAL', 8, y, 13, S.INK, { dry: 0 }); T(g, 'THE SEVENTH', 172, y, S.DEEP, 'right'); if (x.n) T(g, p.all ? 'CLOSED' : 'PART ' + x.n + ' OF ' + p.of, 172, y + 9, S.DEEP, 'right');
     y += 19; S.stroke(g, 2, y - 1, 176, 21, 1, 3, 35, false, true); w = R.Font.width(x.was); k = x.n ? 1 : M.max(0, M.min(1, (t - 0.5) / 0.3)); T(g, x.was, 8, y + 6, S.WHITE); if (k > 0) R.D.rect(g, 6, y + 9, M.round((w + 4) * k), 1, S.WHITE);
     if (x.n || t > 0.95) S.big(g, p.word, 171, y + 4, S.fit(p.word, 12, 154 - w), S.WHITE, { align: 'right', dry: 0 }); y += 25;
-    var words = 0, clock = M.floor((t - 0.4) * 26); L.forEach(function (q) {
+    var words = 0, clock = M.floor((t - 0.4) * 40); L.forEach(function (q) {
       if (q.line) { R.D.rect(g, 8, M.round(y + ln * 0.25) - 1, 150, 1, S.GREY); y += ln * 0.5; return; }
       var s = q.s, late = q.id === 'new' || q.id === 'late' || q.id === 'last'; if (late) { i = clock - words - (q.id === 'last' ? 18 : 0); words += s.length; if (i <= 0) { y += ln; return; } s = s.slice(0, i); }
       if (q.l) { J.pen(g, q.l, 8, M.round(y), S.DEEP); marks(g, s, 172 - R.Font.width(s.replace(/~/g, '')), M.round(y), q.c); } else marks(g, s, q.x, M.round(y), q.id === 'new' ? red : q.c); if (q.blank) R.D.rect(g, 12 + R.Font.width(q.s), M.round(y) + 7, 160 - R.Font.width(q.s), 1, S.HUES[0][5]); y += ln;

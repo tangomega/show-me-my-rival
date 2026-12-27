@@ -29,13 +29,13 @@ async function night(b, form) {
         }
         else if (n === 'hfight') { if (F && !F.over) { F.hp = Math.max(F.hp || 0, 8); if (F.p) F.p.hp = Math.max(F.p.hp || 0, 8); if (F.swords > 1) F.swords = 1; if (F.mine) F.mine = 6; } tap([30, 90, 150][Math.floor(Math.random() * 3)], E.H - 70); }
         else if (n === 'fight') { if (F && sc.picking && !sc.cardLines) { F.r.hp = Math.min(F.r.hp, 3); if (!F.over) F.p.hp = Math.max(F.p.hp, 12); tap([30, 90, 150][Math.floor(Math.random() * 3)], sc.handY + sc.handH / 2); } else if (Math.random() < 0.5) { const x = 20 + Math.random() * 130, y = E.H * (0.45 + Math.random() * 0.5); ev('pointerdown', x, y); tick(Math.random() < 0.3 ? 80 : 2); ev('pointerup', x, y); } }
-        else if (n === 'njournal') { if (sc.t > 0.6) at(sc.b[0]); }
+        else if (n === 'njournal') { if (sc.t > 0.6) at(Math.random() < 0.15 ? sc.b[0] : sc.b[sc.b.length - 1]); }
         else if (n === 'nfile' || n === 'npage') { if (sc.t > 3) at(sc.b[0]); } else if (sc.up) any();
       } return B.end ? 'END' : '';
     };
     window.menu = id => { const c = [172, (E.safe.top || 0) + 42]; tap(...c); tick(8); if (!R.NightMenu.open) return 'the menu did not open in ' + E.sceneName; const t = E.time; tick(30); if (E.time !== t) return 'the game goes on under the menu'; const h = 22, n = 6, y0 = Math.round((E.H - n * (h + 5)) / 2) + 8, k = ['go', 'how', 'file', 'mute', 'notes', 'out'].indexOf(id); tap(90, y0 + k * (h + 5) + 12); tick(4); if (id === 'how' || id === 'file') { for (let i = 0; i < 12; i++) { tap(90, 60); tick(3); } tap(90, y0 + 12); } tick(4); return R.NightMenu.open ? 'the menu did not close after ' + id : ''; };
   }
-  await load(); if (process.env.FROM === 'seven') await p.evaluate(() => { const R = RIVAL; go(1); R.NightGame.fresh(); const S = R.NightGame.state(), P = S.P; for (let i = 0; i < 6; i++) { const k = R.Path.doors(P)[i % 2], d = B.deeds[i % B.deeds.length]; R.Path.won(P, k); S.tonight[k] = d; S.all[d]++; S.deeds.push({ room: P.nodes[k].room, deed: d, hurt: 0.5 }); } S.step = 'seven'; R.NightGame.step(); });
+  await load(); if (process.env.FROM === 'seven') await p.evaluate(() => { const R = RIVAL; go(1); R.NightGame.fresh(); const S = R.NightGame.state(), P = S.P; for (let i = 0; i < 6; i++) { const k = R.Path.doors(P)[i % 2], d = B.deeds[i % B.deeds.length]; R.Path.won(P, k); S.tonight[k] = d; S.all[d]++; S.deeds.push({ room: P.nodes[k].room, deed: d, hurt: 0.5 }); } if (B.form === 'duel') P.end = -3; if (B.form === 'cruel') P.end = 3; S.step = 'seven'; R.NightGame.step(); });
   const t0 = Date.now(), did = {}; let r = '', bad = '';
   while (!r && !bad && !errs.length && Date.now() - t0 < limit) {
     r = await p.evaluate(() => go(20)); if (r && r !== 'END') { bad = r; break; } if (r) break;
