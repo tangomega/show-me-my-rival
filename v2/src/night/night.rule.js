@@ -39,7 +39,7 @@
     var F = { v: 1, room: o.room, t: 0, turn: 0, res: null, fresh: true, over: null, last: null, now: null,
       p: { hp: o.hp || 20, max: o.hpMax || 20, hand: hand(), steps: 0, glow: [], bet: true },
       r: { hp: o.hpR || 20, max: o.hpRMax || 20, hand: hand(), steps: 0, glow: [], bet: true },
-      habits: clone(o.habits || []), hold: o.hold || 0.6, turned: !!o.turned, bets: !!o.bet, shy: null, bread: !!(o.things && o.things.bread), coal: !!(o.things && o.things.coal), coalOn: false,
+      habits: clone(o.habits || []), hold: o.hold || 0.6, turned: !!o.turned, mind: o.mind || null, opens: [].concat(o.opens || []), bets: !!o.bet, shy: null, bread: !!(o.things && o.things.bread), coal: !!(o.things && o.things.coal), coalOn: false,
       swords: o.swords || 0, open: clone(o.open || []), took: null, hands: 0, heavy: 0, log: [], paid: {}, seen: clone(o.seen || {}) };
     if (o.room === 'nave') { F.p.steps = o.steps ? o.steps.p : 4; F.r.steps = o.steps ? o.steps.r : 3; F.p.max = F.p.steps; F.r.max = F.r.steps; F.line = o.line !== false; }
     if (o.mean) F.mean = o.mean; if (o.rage) F.rage = o.rage;                // danger (path.rule.js): his hits take more, always or under half his health
@@ -61,7 +61,8 @@
   }
   // The habit that would act now, or null: [situation, kind it leads him to, the habit's own kind].
   function habitNow(F) {
-    var ss = sits(F, 'r'), i, j, h, k;
+    var ss = sits(F, 'r'), i, j, h, k; k = F.mind && R.Profile.row(F); if (k && F.r.hand[ANS[k]] > 0) return ['row', ANS[k], ANS[k]];      // he has seen you open like this before: that comes before every habit
+    if (F.trap && ss.indexOf(F.trap[0]) >= 0 && F.r.hand[F.trap[1]] > 0) return ['trap', F.trap[1], F.trap[1]];
     for (i = 0; i < ss.length; i++) for (j = 0; j < F.habits.length; j++) {
       h = F.habits[j]; if (h[0] !== ss[i]) continue;
       k = F.turned ? ANS[ANS[h[1]]] : h[1];                       // turned round: he expects you to answer the habit, and beats that answer
@@ -73,9 +74,9 @@
   function use(F, side, t) { var i = F[side].has.indexOf(t); if (i < 0) return false; F[side].has.splice(i, 1); return true; }
   function extra(F, side, k) { return (side === 'r' ? (F.mean || 0) + (F.rage && F.r.hp * 2 <= F.r.max ? F.rage : 0) : 0) + (got(F, side, 'coal') ? 4 : 0) + (side === 'p' && F.coalOn ? 4 : 0); }      // what a thing adds to a hit
   function weight(F, side, k) {                                      // what a hit does now (nave: steps are in push)
-    var w = W[Math.min(F.t, 5)] + (F.room === 'nave' ? 0 : extra(F, side, k)); var d = RM.of(F); return d && d.weight ? d.weight(F, side, w, k) : w;
+    var w = W[Math.min(F.t, 5)] + (F.room === 'nave' ? 0 : extra(F, side, k)); var d = RM.of(F); if (d && d.weight) w = d.weight(F, side, w, k); return F.mind ? w + R.Profile.hit(F, side, w, k) : w;      // and what his morality and his wounds make of it (profile.rule.js)
   }
-  function push(F, side, k, bet, same) { return (k === 'S' && !same ? 2 : 1) + (F.heavy || 0) + (bet ? 1 : 0) + (side === 'p' && F.coalOn ? 1 : 0) + (got(F, side, 'coal') ? 1 : 0); }
+  function push(F, side, k, bet, same) { var n = (k === 'S' && !same ? 2 : 1) + (F.heavy || 0) + (bet ? 1 : 0) + (side === 'p' && F.coalOn ? 1 : 0) + (got(F, side, 'coal') ? 1 : 0); return F.mind ? n + R.Profile.hit(F, side, n, k) : n; }
   function tie(F, k) { var c = got(F, 'p', 'coin') - got(F, 'r', 'coin'); return c ? (c > 0 ? 'p' : 'r') : plainTie(F, k); }      // who takes it if both throw k: 'p' or 'r'
   function plainTie(F, k) {
     var d = RM.of(F); if (d && d.tie) return d.tie(F, k);
@@ -107,11 +108,12 @@
   // The Rival's sealed blow for this turn. It is drawn before the player may choose and never changed after.
   function seal(F, g) {
     var hs = kinds(F.r.hand), ps = kinds(F.p.hand), h = habitNow(F), i, j, v, e = [], sum = 0, x, q, bet = false, k = null, forced = false;
-    if (h && F.shy === h[0] + h[2]) { F.shy = null; if (rnd(g) < 0.5) { k = ANS[ANS[h[1]]]; if (!F.r.hand[k]) k = null; } h = h.concat('shy'); }      // he was just made to pay for this one: once he lays a trap for it, or thinks
+    if (h && F.mind) { k = h[1]; forced = true; }                          // with a profile a habit always holds, until he has noticed (profile.rule.js)
+    else if (h && F.shy === h[0] + h[2]) { F.shy = null; if (rnd(g) < 0.5) { k = ANS[ANS[h[1]]]; if (!F.r.hand[k]) k = null; } h = h.concat('shy'); }      // he was just made to pay for this one: once he lays a trap for it, or thinks
     else if (h && rnd(g) < F.hold && !(RM.of(F) && RM.of(F).score && R.NightMind && R.NightMind.fool(F, h[1]))) { k = h[1]; forced = true; }
     if (!k) {
-      q = RM.of(F); if (q && q.score && R.NightMind) { e = R.NightMind.his(F, hs); for (i = 0; i < e.length; i++) sum += e[i]; }
-      else for (i = 0; i < hs.length; i++) { v = 0; for (j = 0; j < ps.length; j++) v += -value(F, ps[j], hs[i], false) * (1 + 0.5 * worth(F, 'p', ps[j], false)) / ps.length; e.push(Math.exp(1.1 * v)); sum += e[i]; }
+      q = RM.of(F); if (q && q.score && R.NightMind) { e = R.NightMind.his(F, hs); if (F.mind) e = e.map(function (x, i) { return x * R.Profile.lean(F, hs[i]); }); for (i = 0; i < e.length; i++) sum += e[i]; }
+      else for (i = 0; i < hs.length; i++) { v = 0; for (j = 0; j < ps.length; j++) v += -value(F, ps[j], hs[i], false) * (1 + 0.5 * worth(F, 'p', ps[j], false)) / ps.length; e.push(Math.exp(1.1 * v) * (F.mind ? R.Profile.lean(F, hs[i]) : 1)); sum += e[i]; }
       x = rnd(g) * sum; k = hs[hs.length - 1]; for (i = 0; i < hs.length; i++) { x -= e[i]; if (x <= 0) { k = hs[i]; break; } }
     }
     if (mayBet(F, 'r')) {
@@ -139,10 +141,10 @@
   function burn(F) { if (!F.coal) return false; F.coal = false; F.coalOn = true; return true; }
 
   // One exchange. a: the player's kind, bet: he bet and was not refused (or the Rival's bet stands). Returns what happened, changes F.
-  function resolve(F, a, bet) {
-    var b = F.now.k, w = winner(F, a, b), pt = a === b ? plainTie(F, a) : null, res = { turn: ++F.turn, p: a, r: b, won: w, why: a === b ? 'same' : 'beats', even: a === b && sits(F, w).indexOf('low') < 0, dmg: 0, push: 0, bet: !!bet, ev: [], over: null, last: false, w: weight(F, w || 'p', w === 'r' ? b : a) }, d = RM.of(F), l, sw = F.swords, q, h = F.now.habit;
-    F.log.push([sits(F, 'p'), a, kinds(F.p.hand)]);
-    if (h && !F.turned) { q = F.seen[h[0] + h[2]] || (F.seen[h[0] + h[2]] = [0, 0]); q[1]++; if (b === h[2]) q[0]++; }
+  function resolve(F, a, bet, g) {
+    var b = F.now.k, w = winner(F, a, b), pt = a === b ? plainTie(F, a) : null, res = { turn: ++F.turn, p: a, r: b, won: w, why: a === b ? 'same' : 'beats', even: a === b && sits(F, w).indexOf('low') < 0, dmg: 0, push: 0, bet: !!bet, ev: [], over: null, last: false, w: weight(F, w || 'p', w === 'r' ? b : a) }, d = RM.of(F), l, sw = F.swords, q, h = F.now.habit, lied = F.turned;
+    F.log.push([sits(F, 'p'), a, kinds(F.p.hand)]); if (F.fresh) F.opens = F.opens.concat(a).slice(-3); if (F.mind && w === 'r' && !F.sim) res.mind = R.Profile.why(F, b);
+    if (h && !F.turned && h[0] !== 'row' && h[0] !== 'trap') { q = F.seen[h[0] + h[2]] || (F.seen[h[0] + h[2]] = [0, 0]); q[1]++; if (b === h[2]) q[0]++; }
     if (w) {
       l = other(w);
       if (F.room === 'nave') { res.push = Math.min(F[l].steps, push(F, w, w === 'p' ? a : b, bet, a === b)); F[l].steps -= res.push; if (F.line) F[w].steps += res.push; if (F[l].steps <= 0) F.over = { winner: w, by: 'gate' }; }
@@ -170,13 +172,15 @@
     if (!F.over && (kinds(F.p.hand).length < 2 || kinds(F.r.hand).length < 2)) { F.p.hand = hand(F.p); F.r.hand = hand(F.r); F.t = 0; F.hands++; if (F.room === 'nave' && F.hands % GIVE === 0) { F.heavy++; res.ev.push('heavy'); } F.p.bet = F.r.bet = true; F.fresh = true; res.ev.push('hand'); }
     if (d && d.after) d.after(F, res);
     if (F.over) { F.over.k = w === 'p' ? a : b; F.over.turn = F.turn; res.over = F.over; res.last = true; }
-    if (h && w === 'p' && b === h[1] && !F.turned) { F.shy = h[0] + h[2]; F.paid[F.shy] = (F.paid[F.shy] || 0) + 1; }      // paid: how often each habit has cost him, for what he unlearns
+    if (F.mind) { if (h && h[0] === 'trap') { F.trap = null; res.ev.push('trap'); } else if (h && w === 'p' && b === h[1] && a !== b && !F.over && !F.sim) { res.drop = R.Profile.beaten(F, h, function () { return rnd(g || R.Game && R.Game.rng); }); if (res.drop) F.drops = (F.drops || 0) + 1; } }
+    else if (h && w === 'p' && b === h[1] && !F.turned) { F.shy = h[0] + h[2]; F.paid[F.shy] = (F.paid[F.shy] || 0) + 1; }      // paid: how often each habit has cost him, for what he unlearns
+    if (F.mind && !F.sim && w === 'r' && h && h[1] === b && (lied && h[0] !== 'row' && h[0] !== 'trap' ? a === ANS[h[2]] : h[0] === 'row' || h[0] === 'trap')) res.read = h[0] === 'row' || h[0] === 'trap' ? h[0] : 'lie';      // he had you: he knew what you would answer
     F.last = { p: a, r: b, won: w };
     return res;
   }
 
   // Your file on him: a habit he was seen in 3 times, true at least half the time.
-  function known(F) { var out = [], q, n; for (q in F.seen) { n = F.seen[q]; if (n[1] >= 3 && n[0] * 2 >= n[1]) out.push({ sit: q.slice(0, -1), k: q.slice(-1), n: n[0], of: n[1] }); } return out; }
+  function known(F, min) { var out = [], q, n; for (q in F.seen) { n = F.seen[q]; if (n[1] >= (min || 3) && n[0] * 2 >= n[1]) out.push({ sit: q.slice(0, -1), k: q.slice(-1), n: n[0], of: n[1] }); } return out; }
   // How you fought: for each situation the kind you threw most, as plain counts, the three highest counts first.
   function counts(log, min) {
     var o = [], i, s, c, n, best;

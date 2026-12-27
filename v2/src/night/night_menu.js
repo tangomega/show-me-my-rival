@@ -2,7 +2,7 @@
 // and the notes a play tester can copy and send (R.Notes). The menu stands over any scene: while it is open the clock of the game stands still.
 (function (R) {
   'use strict';
-  var E, S = R.Soot, M = R.NightMenu = { open: false }, Notes = R.Notes = {}, OLD = { title: 1, nlist: 1 }, W = 20, H = 17, held = null, wasOn = false, pages = null, at = 0, told = [], toldOf = null, msg = null, scale = 1;
+  var E, S = R.Soot, M = R.NightMenu = { open: false }, Notes = R.Notes = {}, OLD = { title: 1, nlist: 1, njournal: 1 }, W = 20, H = 17, held = null, wasOn = false, pages = null, at = 0, told = [], toldOf = null, msg = null, scale = 1;
   function sfx(n, p, v) { try { R.Audio.sfx(n, { pitch: p || 1, vol: v === undefined ? 1 : v }); } catch (e) { /* silent */ } }
   function T(g, s, x, y, c, a) { R.NightUI.T(g, s, x, y, c, a); }
 
@@ -25,7 +25,7 @@
 
   // ------------------------------------------------------------------ the menu
   function rows() {
-    var on = !R.Save.data.settings.muted, l = [{ id: 'go', s: 'GO ON' }, { id: 'how', s: 'THE RULES AGAIN' }, { id: 'mute', s: on ? 'SOUND: ON' : 'SOUND: OFF' }, { id: 'notes', s: 'COPY MY PLAY NOTES' }, { id: 'out', s: R.NightGame.testing ? 'LEAVE THIS FIGHT' : 'TO THE TITLE. IT IS SAVED' }], h = 24, y = Math.round((E.H - l.length * (h + 5)) / 2) + 8;
+    var on = !R.Save.data.settings.muted, l = [{ id: 'go', s: 'GO ON' }, { id: 'how', s: 'THE RULES AGAIN' }, { id: 'file', s: 'MY JOURNAL ON HIM' }, { id: 'mute', s: on ? 'SOUND: ON' : 'SOUND: OFF' }, { id: 'notes', s: 'COPY MY PLAY NOTES' }, { id: 'out', s: R.NightGame.testing ? 'LEAVE THIS FIGHT' : 'TO THE TITLE. IT IS SAVED' }], h = 22, y = Math.round((E.H - l.length * (h + 5)) / 2) + 8;
     l.forEach(function (b, i) { b.x = 8; b.w = 164; b.h = h; b.y = y + i * (h + 5); b.soft = i > 0; }); return l;
   }
   function corner() { return { x: 180 - W, y: (E.safe.top || 0) + 34, w: W, h: H }; }
@@ -44,6 +44,7 @@
   M.hide = function () { if (!M.open) return; M.open = false; pages = null; E.timeScale = scale; };
   function press(id) {
     if (id === 'go') { sfx('select'); M.hide(); } else if (id === 'how') { sfx('page'); pages = rules(); at = 0; }
+    else if (id === 'file') { sfx('page'); pages = [{ j: R.NightGame.journal() }, { j: Object.assign(R.NightGame.journal(), { self: true }) }]; at = 0; }
     else if (id === 'mute') { var s = R.Save.data.settings; s.muted = !s.muted; R.NightGame.mute(); R.Save.commit(); sfx('select'); }
     else if (id === 'notes') { sfx('select'); msg = '...'; Notes.copy(function (ok) { msg = ok ? 'COPIED. PASTE THEM TO WHOEVER SENT YOU.' : 'COPY THEM OUT OF THE FIELD.'; }); }
     else if (id === 'out') { sfx('back'); M.hide(); E.timeScale = 1; R.NightGame.title(); }
@@ -51,9 +52,9 @@
   function away() { var s = R.Scenes.npath; return E.sceneName === 'npath' && !!(s.sheet || s.far && !s.o.far && !s.o.end || s.card && !s.o.far); }      // a sheet lies over the corner
   function draw(g) {
     var c = corner(), l, i, q; if (!M.open) { if (away()) return; S.paper(g, c.x + 1, c.y, W + 4, H, 77, { kind: held === 'corner' ? 2 : 3 }); for (i = 0; i < 3; i++) R.D.rect(g, c.x + 7, c.y + 5 + i * 3, 8, 1, S.BONE); return; }
-    if (pages) { q = pages[at]; g.globalAlpha = 0.75; R.D.rect(g, 0, 0, 180, E.H, S.INK); g.globalAlpha = 1; R.NightUI.card(g, q.l, { pic: q.p }); T(g, (at + 1) + ' OF ' + pages.length, 90, E.H - 16 - (E.safe.bottom || 0), S.BONE, 'center'); return; }
+    if (pages) { q = pages[at]; if (q.j) { R.Journal.draw(g, q.j, 9, E.H - 18); T(g, at ? 'TAP TO CLOSE' : 'TAP FOR MY OWN FILE', 90, E.H - 12, S.BONE, 'center'); return; } g.globalAlpha = 0.75; R.D.rect(g, 0, 0, 180, E.H, S.INK); g.globalAlpha = 1; R.NightUI.card(g, q.l, { pic: q.p }); T(g, (at + 1) + ' OF ' + pages.length, 90, E.H - 16 - (E.safe.bottom || 0), S.BONE, 'center'); return; }
     g.globalAlpha = 0.92; R.D.rect(g, 0, 0, 180, E.H, S.INK); g.globalAlpha = 1; l = rows(); S.big(g, 'STAND STILL', 90, l[0].y - 27, 16, S.WHITE, { align: 'center' }); for (i = 0; i < l.length; i++) R.NightMap.button(g, l[i], held === l[i].id);
-    if (msg) T(g, msg, 90, l[4].y + 34, S.BONE, 'center');
+    if (msg) T(g, msg, 90, l[l.length - 1].y + 28, S.BONE, 'center');
   }
   function quiet(sc) { return E.trans || E.fading; }
   M.wrap = function (name, sc) {                                      // every scene but the title: the corner is ours, and while the menu is open all of it

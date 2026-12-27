@@ -32,9 +32,10 @@
     done: function (over, ending, F) {
       if (R.Seven.after) R.Seven.after(S.plan, S.form, F);
       if (over.winner !== 'p') { S.falls++; S.fallen = (S.fallen || 0) + 1; if (S.breath) { S.breath = false; S.up = true; S.left = Math.max(1, F.r.hp); } S.carry = R.Seven.again(S.entry, S.falls).carry; S.title(true); return; }
-      S.left = 0; S.carry = R.Seven.rest(F); S.entry = null; S.falls = 0; S.n++;
+      S.left = 0; S.carry = R.Seven.rest(F); S.entry = null; S.falls = 0; S.n++; if (S.page) S.page(S.n - 1, F, S.fallen, null);
       if (S.n > S.plan.stages.length && S.finish) { var f = S.finish; S.finish = null; f(S); return; }      // the page that called for this fight goes on by itself
       if (S.n > S.plan.stages.length) { R.Engine.go('card', { head: 'HE IS DOWN', lines: [(FORM[S.plan.form] || 'FIGHT 7') + ' IS OVER: ALL ' + S.plan.stages.length + ' STAGES WON.', S.plan.form === 'hunt' && R.HuntStages && R.HuntStages.tally ? R.HuntStages.tally(S.fallen) : S.fallen ? 'YOU FELL ' + S.fallen + (S.fallen === 1 ? ' TIME.' : ' TIMES.') : 'YOU DID NOT FALL.'], button: 'TO THE TITLE', next: function () { R.Engine.go('title'); }, music: null }); return; }
+      if (S.page) { if (S.keep) S.keep({ n: S.n, carry: S.carry, form: S.form, fallen: S.fallen, breath: S.breath }); S.page(0, null, S.fallen, S.title); return; }      // the page about him (R.Apex), before the next stage
       S.title();
     }
   };
