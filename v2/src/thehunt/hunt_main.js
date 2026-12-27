@@ -4,6 +4,8 @@
   'use strict';
   var E, N, G = R.HuntGame = {}, S;
   function fresh() { return { v: 3, i: 0, falls: 0, again: 0, turns: 0, habits: N.habits(G.rng), seen: {}, F: null, end: null, played: 0, films: {}, you: {}, log: [0, 0, 0, 0, 0].map(function () { return { blows: 0, falls: 0, runs: 0, cost: 0 }; }) }; }
+  // At the end of a night he comes with the habits he had in the sixth room, and what you have seen of them. R.HuntGame.given: { habits: [[moment, kind]], seen: { moment: [n, of] } }
+  function bring(q) { if (!q) return; q.habits.slice(0, 2).forEach(function (h, i) { var j; if (q.habits.length < 2) for (j = 0; j < S.habits.length; j++) if (S.habits[j][0] === h[0]) i = j; S.habits[i] = [h[0], h[1]]; if (q.seen[h[0]]) S.seen[h[0]] = q.seen[h[0]]; }); }
   function save() { R.Save.data.hunt = S; R.Save.commit(); }
   G.state = function () { return S; };
   G.keep = function (F) { S.F = F; S.seen = F.seen; S.you = F.you; save(); };
@@ -67,7 +69,7 @@
   }, function () { if (G.after) { var f = G.after, n = S.falls; G.after = null; B(false); f({ falls: n }); } else G.fresh(0); });
   function B(on) { if (R.HuntBrush) R.HuntBrush.use(on); if (!on) R.Grit.use('ash'); }
   // The Hunt behind the last door of the fortress (v2/src/night): the page and its scenes are there already. after({ falls }): when its last page has been read
-  G.join = function (rng, after) { E = R.Engine; N = R.Hunt; G.rng = rng; G.after = after; B(true); S = R.Save.data.hunt; if (S && S.v === 3 && !S.end && S.guest && (S.i > 0 || S.F)) { G.go(S.i, S.F); return; } S = fresh(); S.guest = true; save(); G.go(0); };
+  G.join = function (rng, after) { E = R.Engine; N = R.Hunt; G.rng = rng; G.after = after; B(true); S = R.Save.data.hunt; if (S && S.v === 3 && !S.end && S.guest && (S.i > 0 || S.F)) { G.go(S.i, S.F); return; } S = fresh(); bring(G.given); G.given = null; S.guest = true; save(); G.go(0); };
 
   G.boot = function () {
     var st = null, q = '', m, name; E = R.Engine; N = R.Hunt; try { st = window.localStorage; st.getItem('x'); } catch (e) { st = null; }

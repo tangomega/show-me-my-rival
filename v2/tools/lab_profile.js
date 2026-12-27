@@ -1,0 +1,20 @@
+// What every line of the Rival's profile is worth, in wins of 100 (v2/src/night/profile.rule.js). node v2/tools/lab_profile.js [fights a cell] [room,room]
+//   plain: a planner that looks one turn ahead and knows none of it. reader: the same, but it uses what the journal shows: habits seen twice, the row, and saves nothing.
+'use strict';
+const fs = require('fs'), path = require('path'), src = path.join(__dirname, '../src'), dir = src + '/rooms'; ['night', 'path', 'profile'].forEach(f => require(src + '/night/' + f + '.rule.js'));
+fs.readdirSync(dir).filter(f => f.endsWith('.rule.js') || f.endsWith('_door.js')).forEach(f => require(path.join(dir, f)));
+const R = globalThis.RIVAL, N = R.Night, A = R.Path, PR = R.Profile, n = +process.argv[2] || 200, rnd = R.Path.rng(4711); R.Game = { rng: { next: rnd } };
+const IDS = Object.keys(A.ROOMS).filter(id => !process.argv[3] || process.argv[3].split(',').includes(id)), opt = id => id === 'nave' ? { steps: { p: 4, r: 4 } } : R.NightRooms.defs[id].fight;
+const vs = (F, bs) => { let b, bv = -1e9; for (const a of N.kinds(F.p.hand)) { let v = 0; for (const [k, q] of bs) { const w = N.winner(F, a, k); v += q * (w === 'p' ? 1 : -1) * N.worth(F, w, w === 'p' ? a : k, false); } v += rnd() * 0.3; if (v > bv) { bv = v; b = a; } } return b; };
+const greedy = F => { const ks = N.kinds(F.r.hand); return vs(F, ks.map(k => [k, 1])); };
+const smart = F => { const d = R.NightRooms.defs[F.room]; if (!d || !d.score) return greedy(F); const q = R.NightMind.mix(d.guess ? d.guess(F) : F, 1).p, ks = N.kinds(F.p.hand); let u = rnd() * ks.reduce((a, k) => a + q[k], 0); for (const k of ks) { u -= q[k]; if (u <= 0) return k; } return ks[0]; };
+const best = (F, k) => { const d = R.NightRooms.defs[F.room]; if (!d || !d.score) return vs(F, [[k, 1]]); let b, bv = -1e9; for (const a of N.kinds(F.p.hand)) { const c = JSON.parse(JSON.stringify(F)); c.sim = true; c.now = { k, habit: null }; N.resolve(c, a, false); const v = (c.over ? (c.over.winner === 'p' ? 1 : -1) : d.score(c)) + rnd() * 0.01; if (v > bv) { bv = v; b = a; } } return b; };
+const reader = F => { const h = N.habitNow(F); if (h && h[0] !== 'trap' && (h[0] === 'row' || (F.seen[h[0] + h[2]] || [0])[0] >= 2)) return best(F, h[1]); return smart(F); };
+const bots = { plain: smart, reader, random: F => { const k = N.kinds(F.p.hand); return k[Math.floor(rnd() * k.length)]; } };
+function fight(id, bot, m, o) { const q = Object.assign({ room: id, habits: N.draw(rnd, m ? 2 : 3), hold: 0.6 }, opt(id), o || {}); if (m) PR.open(q, m); const F = N.start(q); let i = 0; while (!F.over && i++ < 300) { N.seal(F, rnd); N.resolve(F, bots[bot](F), false, rnd); } return F; }
+module.exports = { fight, bots, IDS, opt, rnd, N, A, PR, R };
+if (require.main === module) {
+  const M = (q) => Object.assign({ agg: 1, ada: 0, mem: 0, com: 0, mor: 0, pain: 0, hurt: {}, lie: 0 }, q), sets = { 'as it was': null, ordinary: M(), 'strikes little': M({ agg: 0 }), 'strikes extreme': M({ agg: 3 }), 'adapts 2': M({ ada: 1 }), 'adapts 1': M({ ada: 2 }), 'memory 3': M({ mem: 1 }), 'memory 2': M({ mem: 2 }), fragile: M({ com: -1 }), cold: M({ com: 1 }), cruel: M({ mor: -2 }), harsh: M({ mor: -1 }), fair: M({ mor: 1 }), honorable: M({ mor: 2 }), 'one wound': M({ hurt: { S: 1 } }), 'pain high': M({ pain: 1 }), 'broken 3 times': M({ agg: 3, mor: -2, hurt: { S: 1, G: 1, F: 1 } }), 'let up 3 times': M({ mor: 2, com: 1 }) };
+  console.log('profile'.padEnd(18) + 'random plain reader   drops  blows   (' + n + ' fights a room, ' + IDS.length + ' rooms)');
+  for (const s in sets) { const o = [], q = { d: 0, t: 0 }; for (const b of ['random', 'plain', 'reader']) { let w = 0; for (const id of IDS) for (let i = 0; i < n; i++) { const F = fight(id, b, sets[s] && JSON.parse(JSON.stringify(sets[s]))); if (F.over && F.over.winner === 'p') w++; if (b === 'reader') { q.d += F.drops || 0; q.t += F.turn; } } o.push((100 * w / n / IDS.length).toFixed(0).padStart(5)); } console.log(s.padEnd(18) + o.join(' ') + '   ' + (q.d / n / IDS.length).toFixed(1).padStart(5) + (q.t / n / IDS.length).toFixed(1).padStart(7)); }
+}
