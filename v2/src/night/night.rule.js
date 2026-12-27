@@ -71,14 +71,15 @@
   }
   function got(F, side, t) { return F[side].has.filter(function (x) { return x === t; }).length; }
   function use(F, side, t) { var i = F[side].has.indexOf(t); if (i < 0) return false; F[side].has.splice(i, 1); return true; }
-  function extra(F, side, k) { return (side === 'r' ? (F.mean || 0) + (F.rage && F.r.hp * 2 <= F.r.max ? F.rage : 0) : 0) + (got(F, side, 'coal') ? 4 : 0) + (side === 'p' && F.coalOn ? 4 : 0) + (F.read ? R.NightRead.extra(F, side, k) : 0); }      // what a thing adds to a hit
+  function extra(F, side, k) { return (side === 'r' ? (F.mean || 0) + (F.rage && F.r.hp * 2 <= F.r.max ? F.rage : 0) : 0) + (got(F, side, 'coal') ? 4 : 0) + (side === 'p' && F.coalOn ? 4 : 0) ; }      // what a thing adds to a hit
   function weight(F, side, k) {                                      // what a hit does now (nave: steps are in push)
+    if (side === 'p' && F.read && F.read.shallow) return 1;          // seen first and then answered: a scratch (night_read.rule.js)
     var w = W[Math.min(F.t, 5)] + (F.room === 'nave' ? 0 : extra(F, side, k)); var d = RM.of(F); return d && d.weight ? d.weight(F, side, w, k) : w;
   }
-  function push(F, side, k, bet, same) { return (k === 'S' && !same ? 2 : 1) + (F.heavy || 0) + (bet ? 1 : 0) + (side === 'p' && F.coalOn ? 1 : 0) + (got(F, side, 'coal') ? 1 : 0) + (F.read ? R.NightRead.extra(F, side, k) + (F.t === 4 ? 1 : 0) : 0); }
+  function push(F, side, k, bet, same) { if (side === 'p' && F.read && F.read.shallow) return 1; return (k === 'S' && !same ? 2 : 1) + (F.heavy || 0) + (bet ? 1 : 0) + (side === 'p' && F.coalOn ? 1 : 0) + (got(F, side, 'coal') ? 1 : 0); }
   function tie(F, k) { var c = got(F, 'p', 'coin') - got(F, 'r', 'coin'); return c ? (c > 0 ? 'p' : 'r') : plainTie(F, k); }      // who takes it if both throw k: 'p' or 'r'
   function plainTie(F, k) {
-    if (F.read) return 'r'; var d = RM.of(F); if (d && d.tie) return d.tie(F, k);      // where he is read and not counted (night_read.rule.js), he is the stronger of the two
+    var d = RM.of(F); if (d && d.tie) return d.tie(F, k);
     if (F.room === 'hunt') return F.open.indexOf(k) >= 0 ? 'p' : 'r';      // nobody can be behind him: what has hit you is yours, the rest is his
     var a = left(F, 'p'), b = left(F, 'r'); return a < b ? 'p' : b < a ? 'r' : F.took === 'p' ? 'r' : 'p';
   }
@@ -138,6 +139,9 @@
   function eat(F) { if (!F.bread) return false; F.bread = false; F.p.hp = Math.min(F.p.max, F.p.hp + 5); return true; }
   function burn(F) { if (!F.coal) return false; F.coal = false; F.coalOn = true; return true; }
 
+  function refill(F, res) {                                       // as soon as one of you has only one kind left, both hold everything again
+    if (!F.over && (kinds(F.p.hand).length < 2 || kinds(F.r.hand).length < 2)) { F.p.hand = hand(F.p); F.r.hand = hand(F.r); F.t = 0; F.hands++; if (F.room === 'nave' && F.hands % GIVE === 0) { F.heavy++; res.ev.push('heavy'); } F.p.bet = F.r.bet = true; F.fresh = true; res.ev.push('hand'); }
+  }
   // One exchange. a: the player's kind, bet: he bet and was not refused (or the Rival's bet stands). Returns what happened, changes F.
   function resolve(F, a, bet) {
     var b = F.now.k, w = winner(F, a, b), pt = a === b ? plainTie(F, a) : null, res = { turn: ++F.turn, p: a, r: b, won: w, why: a === b ? 'same' : 'beats', even: a === b && sits(F, w).indexOf('low') < 0, dmg: 0, push: 0, bet: !!bet, ev: [], over: null, last: false, w: weight(F, w || 'p', w === 'r' ? b : a) }, d = RM.of(F), l, sw = F.swords, q, h = F.now.habit;
@@ -156,7 +160,7 @@
           if (F.room === 'kiln' && F[w].glow.indexOf(q) >= 0 && !(F.read && F.read.shallow)) { F[l].hp = 0; res.ev.push('white'); F.over = { winner: w, by: 'glow' }; }
           else {
             res.was = F[l].hp; F[l].hp = Math.max(0, F[l].hp - res.dmg);
-            if (F.room === 'kiln' && (F.read ? F.t === 4 : res.dmg >= HOT)) { F[w].glow.push(q); res.ev.push('glow'); }
+            if (F.room === 'kiln' && res.dmg >= HOT) { F[w].glow.push(q); res.ev.push('glow'); }
             if (F[l].hp <= 0) F.over = { winner: w, by: 'hp' }; if (d && d.landed && !(F.read && F.read.shallow)) d.landed(F, w, q, res);
           }
         }
@@ -167,7 +171,7 @@
     }
     if (bet) { if (F.now.bet) F.r.bet = false; else F.p.bet = false; }
     F.p.hand[a]--; F.r.hand[b]--; F.t++; F.fresh = false; F.res = F.took = w; F.now = null;
-    if (!F.over && (kinds(F.p.hand).length < 2 || kinds(F.r.hand).length < 2)) { F.p.hand = hand(F.p); F.r.hand = hand(F.r); F.t = 0; F.hands++; if (F.room === 'nave' && F.hands % GIVE === 0) { F.heavy++; res.ev.push('heavy'); } F.p.bet = F.r.bet = true; F.fresh = true; res.ev.push('hand'); }
+    refill(F, res);
     if (d && d.after) d.after(F, res);
     if (F.over) { F.over.k = w === 'p' ? a : b; F.over.turn = F.turn; res.over = F.over; res.last = true; }
     if (h && w === 'p' && b === h[1] && !F.turned) { F.shy = h[0] + h[2]; F.paid[F.shy] = (F.paid[F.shy] || 0) + 1; }      // paid: how often each habit has cost him, for what he unlearns
@@ -199,5 +203,5 @@
     return out;
   }
 
-  R.Night = { KS: KS, BEATS: BEATS, ANS: ANS, W: W, extra: extra, SITS: SITS, HOT: HOT, start: start, clone: clone, sits: sits, habitNow: habitNow, left: left, weight: weight, push: push, tie: tie, plainTie: plainTie, winner: winner, ends: ends, worth: worth, value: value, seal: seal, mayBet: mayBet, mayYield: mayYield, heYields: heYields, yieldStep: yieldStep, eat: eat, burn: burn, resolve: resolve, known: known, counts: counts, habitsOf: habitsOf, learn: learn, draw: draw, kinds: kinds, count: count };
+  R.Night = { refill: refill, KS: KS, BEATS: BEATS, ANS: ANS, W: W, extra: extra, SITS: SITS, HOT: HOT, start: start, clone: clone, sits: sits, habitNow: habitNow, left: left, weight: weight, push: push, tie: tie, plainTie: plainTie, winner: winner, ends: ends, worth: worth, value: value, seal: seal, mayBet: mayBet, mayYield: mayYield, heYields: heYields, yieldStep: yieldStep, eat: eat, burn: burn, resolve: resolve, known: known, counts: counts, habitsOf: habitsOf, learn: learn, draw: draw, kinds: kinds, count: count };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

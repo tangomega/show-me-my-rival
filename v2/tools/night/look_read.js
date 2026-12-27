@@ -1,27 +1,23 @@
-// Dev-only: how his body reads in the rooms. node v2/tools/night/look_read.js <out.png> <room,room..> [turns 3] [view 390x844]: fights a few turns in each room and lays the pictures of a row side by side: he stands, his body shows it, the blade falls, after the blow.
+// Dev-only: do his three blows look different when he is watched? node v2/tools/night/look_read.js <out.png> <room,room..> [signs: look,foot,hand]: a row for each room: he stands, his body shows a Strike, a Guard, a Feint. With signs, the same three with that sign in them follow.
 'use strict';
 const pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'), path = require('path'), fs = require('fs'), cp = require('child_process');
-const [out, rooms, turns = '3', view = '390x844'] = process.argv.slice(2), [vw, vh] = view.split('x').map(Number);
+const [out, rooms, sign = ''] = process.argv.slice(2);
 (async () => {
-  const b = await pw.chromium.launch(), tmp = out + '.d'; fs.mkdirSync(tmp, { recursive: true }); let n = 0;
-  for (const id of rooms.split(',')) {
-    const p = await b.newPage({ viewport: { width: vw, height: vh } }); let err = ''; p.on('pageerror', e => { err += e.stack + '\n'; }); p.on('console', m => { if (m.type() === 'error') err += m.text() + '\n'; });
+  const b = await pw.chromium.launch(), tmp = out + '.d'; fs.mkdirSync(tmp, { recursive: true });
+  await Promise.all(rooms.split(',').map(async (id, n) => {
+    const p = await b.newPage({ viewport: { width: 390, height: 844 } }); let err = ''; p.on('pageerror', e => { err += e.stack + '\n'; });
     await p.addInitScript(() => { window.__now = 1000; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.now = () => window.__now; });
     await p.goto('file://' + (process.env.PAGE || path.resolve(__dirname, '../../night.html')) + '?seed=7&room=' + id); await p.waitForTimeout(200);
-    const r = await p.evaluate(turns => {
-      const R = RIVAL, E = R.Engine, sc = R.Scenes.nfight, shots = [], log = []; let last = null, t = 0, was = null, wait = 0;
-      for (let i = 0; i < 9000 && t < turns; i++) {
-        window.__now += 1000 / 60; const f = window.__raf; window.__raf = null; E.paused = false; if (f) f(window.__now); if (E.sceneName !== 'nfight' || !sc.F) continue;
-        if (sc.line && sc.line !== last) log.push(last = sc.line); if (sc.cardLines) { if (++wait > 30) { sc.key('x'); wait = 0; } continue; } if (sc.choosing) break;
-        if (sc.picking && sc.more[0] && /^vow/.test(sc.more[0].id)) { sc.down(90, R.NightUI.layout().more + 6); sc.up(90, R.NightUI.layout().more + 6); continue; }
-        if (sc.phase !== was) { was = sc.phase; wait = 0; } else wait++;
-        const pic = () => shots.push(document.getElementById('game').toDataURL('image/jpeg', 0.9));
-        if (sc.phase === 'knew' && wait === 20) pic(); if (sc.phase === 'saw' && wait === 24) { pic(); sc.key(['S', 'G', 'F', 'S'][(t + 1) % 3]); wait = 0; was = 'x'; t++; } if (was === null && wait === 22 && t) pic();
-      }
-      return { shots, log };
-    }, +turns);
-    r.shots.slice(0, 9).forEach((u, i) => fs.writeFileSync(`${tmp}/${String(n).padStart(2, '0')}_${i}.jpg`, Buffer.from(u.split(',')[1], 'base64')));
-    console.log(id, r.log.join(' | '), err.slice(0, 700)); if (r.shots.length) cp.execSync(`ffmpeg -v error -y -framerate 1 -i ${tmp}/${String(n).padStart(2, '0')}_%d.jpg -vf "scale=260:-1,tile=${Math.min(9, r.shots.length)}x1:padding=3" -frames:v 1 ${tmp}/row${String(n).padStart(2, '0')}.png`); n++; await p.close();
-  }
-  await b.close(); cp.execSync(`ffmpeg -v error -y -framerate 1 -pattern_type glob -i '${tmp}/row*.png' -vf "tile=1x${n}:padding=4" -frames:v 1 ${out}`);
+    const shots = await p.evaluate(sign => {
+      const R = RIVAL, E = R.Engine, sc = R.Scenes.nfight, out = [], tick = () => { window.__now += 1000 / 60; const f = window.__raf; window.__raf = null; E.paused = false; if (f) f(window.__now); }, pic = () => out.push(document.getElementById('game').toDataURL('image/jpeg', 0.92)); R.Save.data.seen.rsaw = 5; R.Save.data.seen.rwatch = true;
+      for (let i = 0; i < 4000 && !(sc.picking && !sc.cardLines); i++) { tick(); if (sc.cardLines && i % 40 === 0) sc.key('x'); } if (sc.F.oath) { R.NightRooms.defs.oath.swear(sc.F, 2); }
+      for (let i = 0; i < 60; i++) tick(); pic();
+      for (const s of sign ? ['', ...sign.split(',')] : ['']) for (const k of ['S', 'G', 'F']) {
+        const F = sc.F; for (let i = 0; i < 4000 && !(sc.picking && !sc.phase && !sc.cardLines); i++) { tick(); if (sc.cardLines && i % 40 === 0) sc.key('x'); if (sc.picking && sc.more[0] && /^vow/.test(sc.more[0].id)) R.NightRooms.defs.oath.swear(F, 2), sc.choice = 'x'; }
+        F.p.hand = { S: 2, G: 2, F: 2 }; F.r.hand = { S: 2, G: 2, F: 2 }; F.p.hp = F.p.max || 20; F.r.hp = F.r.max || 20; if (!F.now) { out.push(out[0]); continue; } F.read.near = 0; Object.assign(F.now, { k, show: k, lie: false, marks: s ? [s] : [] }); sc.choice = 'watch'; let q = 0; for (let i = 0; i < 400 && q < 34; i++) { tick(); if (sc.phase === 'saw') q++; } pic(); sc.key(R.Night.ANS[k]); tick();
+      } return out;
+    }, sign);
+    shots.forEach((u, i) => fs.writeFileSync(`${tmp}/${String(n).padStart(2, '0')}_${String(i).padStart(2, '0')}.jpg`, Buffer.from(u.split(',')[1], 'base64'))); if (err) console.log(id, err.slice(0, 500)); await p.close();
+    cp.execSync(`ffmpeg -v error -y -framerate 1 -i ${tmp}/${String(n).padStart(2, '0')}_%02d.jpg -vf "crop=iw:ih*0.6:0:ih*0.08,scale=230:-1,tile=${shots.length}x1:padding=3" -frames:v 1 ${tmp}/row${String(n).padStart(2, '0')}.png`);
+  })); await b.close(); cp.execSync(`ffmpeg -v error -y -framerate 1 -pattern_type glob -i '${tmp}/row*.png' -vf "tile=2x${Math.ceil(rooms.split(',').length / 2)}:padding=4" -frames:v 1 ${out}`);
 })();
