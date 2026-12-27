@@ -9,7 +9,7 @@
 //   quick=1   skips the opening and the card      frames=1  writes single pictures out-0001.png instead of a sheet
 //   want=h_furrow   the phrase(s) that are to be played, by name      seen=hunt.fallS   what has been seen before (short versions)
 //   scars=2,4   what the place already bears (R.HuntPlace.scar), harm=2 how much of it is broken      chase=strobe   which chase
-//   video=1   writes out.mp4 (no sound), 60 pictures a second
+//   video=1   writes out.mp4 (no sound), 60 pictures a second, and beside it out.plan.json: its sound calls, for v2/tools/night/film_audio.js
 'use strict';
 const cp = require('child_process'), fs = require('fs'), path = require('path'), pw = require(cp.execSync('npm root -g').toString().trim() + '/playwright');
 const o = { out: '/tmp/hunt.png', stage: '1', seed: '7', every: '6', from: '0', to: '20', cols: '12', size: '180x360', x: '1', play: '', set: '', quick: '', bot: '', frames: '', video: '', rest: '', wait: '', film: '', want: '', seen: '', scars: '', harm: '', chase: '', scene: '', page: path.resolve(__dirname, '../hunt.html') };
@@ -22,6 +22,7 @@ for (const a of process.argv.slice(2)) { const i = a.indexOf('='); if (i < 0 || 
   await p.evaluate(o => {
     const R = RIVAL, sc = R.Scenes.hfight, D = window.D = { k: 0, n: 0, pics: [], end: false, log: [], play: o.play ? o.play.split(',') : [], stopAt: 0 };
     R.HuntGame.log = r => D.log.push([(D.k / 60).toFixed(1), (r.p || 'run') + ':' + r.r, r.won, r.ev.join('+'), 'hp ' + sc.F.hp + ' swords ' + sc.F.swords + (sc.F.both ? ' mine ' + sc.F.mine : '')].join(' '));
+    D.au = []; for (const f of ['sfx', 'music', 'place', 'sour', 'pummel', 'beat', 'heat', 'duck']) if (typeof R.Audio[f] === 'function') { const h = R.Audio[f]; R.Audio[f] = function (...a) { D.au.push([D.k, f, ...a.map(x => x === undefined ? null : x && typeof x === 'object' ? Object.assign({}, x) : x)]); return h.apply(this, a); }; }
     if (o.quick) for (const id in R.HuntMoves.enter) R.HuntMoves.enter[id] = function* () { yield 0.01; };
     if (o.scene) R.HuntTurn.only = o.scene;
     if (o.film) { const d = R.HuntStages[+o.stage - 1]; d.film = [+o.film]; if (d.pay) d.pay.n = [+o.film]; }
@@ -45,5 +46,6 @@ for (const a of process.argv.slice(2)) { const i = a.indexOf('='); if (i < 0 || 
   do { r = await p.evaluate(([n, e, f, t]) => run(n, e, f, t), [120, every, +o.from * 60, +o.to * 60]); for (const u of r.out) { const d = Buffer.from(u.split(',')[1], 'base64'); if (ff) { if (!ff.stdin.write(d)) await new Promise(q => ff.stdin.once('drain', q)); } else fs.writeFileSync(base + '-' + String(++n).padStart(4, '0') + '.jpg', d); } } while (!r.end && errs.length < 6);
   if (ff) { ff.stdin.end(); await new Promise(q => ff.on('close', q)); }
   else if (!o.frames) fs.writeFileSync(o.out, Buffer.from((await p.evaluate(() => sheet())).split(',')[1], 'base64'));
+  if (o.video) { const k0 = Math.round(+o.from * 60), a = await p.evaluate(() => D.au); fs.writeFileSync(base + '.plan.json', JSON.stringify({ n: r.k - k0, audio: a.map(q => [Math.max(0, q[0] - k0), ...q.slice(1)]).filter((q, i) => a[i][0] >= k0 || q[1] === 'music') })); }
   console.log((await p.evaluate(() => D.log)).join('\n')); console.log('played ' + (r.k / 60).toFixed(1) + ' s, errors: ' + (errs.length ? errs.slice(0, 3).join('\n').slice(0, 1500) : 'none')); await b.close(); process.exit(errs.length ? 1 : 0);
 })();

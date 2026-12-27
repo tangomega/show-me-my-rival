@@ -227,12 +227,12 @@
     p = p || B.past(); if (d === 'betray') return { n: CRUEL[M.min(5, p.break + p.betray)], slow: true };
     if (d !== 'break') return { n: 0 }; if (!p.break && p.letup > 1) return { n: 1, slow: true }; return { n: LADDER[M.min(5, p.break)], slow: p.betray > p.break };
   };
-  // tapped(): a wish to go past it
+  // tapped(): a wish to go past it. The music of the room stops for it: only the stone is heard
   B.deed = function* (S, d, tapped) {
     var o = B.blows(d), st = S.st, E = R.Engine, it, r, w = 0, t = 0, t0, s = st && st.beat; if (!o.n || !s || !s.pen || S.name === 'f_cruel' || !R.HuntSheets) return;      // the Cruel has no head to hold
-    if (tapped) tapped(); it = B.run(st, { n: o.n, by: 'p', slow: o.slow, end: o.n > 5 }); st.long = true; try { R.Audio.pummel(true); } catch (e) { /* silent */ }
+    if (tapped) tapped(); it = B.run(st, { n: o.n, by: 'p', slow: o.slow, end: o.n > 5 }); st.long = true; try { R.Audio.music(null, 0.25); R.Audio.pummel(true); } catch (e) { /* silent */ }
     try {
       for (;;) { r = it.next(); if (r.done) break; w += +r.value > 0 ? +r.value : 0.001; while (w > 0) { t0 = E.time; yield 0; w -= E.time - t0; t += E.time - t0; if (tapped && tapped() && t > 0.8) return; } }
-    } finally { it.return(); st.long = false; E.timeScale = 1; try { R.Audio.pummel(false); } catch (e) { /* silent */ } }
+    } finally { it.return(); st.long = false; E.timeScale = 1; try { R.Audio.pummel(false); R.Audio.music('bonfire', 2); } catch (e) { /* silent */ } }
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
