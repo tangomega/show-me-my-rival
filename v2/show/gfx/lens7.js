@@ -9,6 +9,8 @@
 //   R.Lens7.wave(x, y, r, w, amp)      a ring of bent air
 //   R.Lens7.hand                       function (look, view) or null: a room's own hand, asked just before the picture is made. It may set look.brush (0..1, how
 //                                      dry the brush is that lays on the place), look.boil (1: the strokes hang on the picture, not on the world) and look.pal
+//                                      look.tint = { key, a, b, y }: the place and what flies before it are printed with other inks, the bodies keep theirs. a: seven palette
+//                                      indices that stand for the first seven of look.pal, above the row y of the world; b: the same below it
 //   R.Lens7.show(ctx, x, y, s, view)   puts the finished picture on ctx; view = { sx, sy, sw, sh, h, roll, flip }
 //
 // The camera is put on the grid here (snap): sizes come off a ladder, and the left and the upper edge lie a whole number of finished pixels from the
@@ -39,6 +41,7 @@
       camX: 0, fogY: 138,           // where the layers stand in the world, and the row of the floor
       whole: 0,                     // 1 = the whole picture, whatever the camera does (a composed drawing)
       brush: 0, boil: 0,            // the place is laid on with a dry brush: torn edges, strokes a tone lighter or darker (needs R.Grit's noise)
+      tint: null,
       t: 0
     };
   }
@@ -55,7 +58,7 @@
     'for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);if(l(c)<l(m)){lo+=c;n+=1.;}else{hi+=c;b+=1.;}}lo=n>0.?lo/n:m;hi=b>0.?hi/b:m;m=k<1.?lo:k<2.?m:mix(m,hi,k<3.?.5:.8);m*=min(1.,(e+.16)/max(l(m),.001));n=99.;for(int j=0;j<4;j++)for(int i=0;i<6;i++){c=at(i,j,z);b=2.*abs(l(c)-l(m))+3.*max(0.,l(c)-l(m)-.04)+2.2*distance(c-l(c),w);if(b<n){n=b;o=c;}}d=l(o)-e;if(k<1.&&d>-.03)o*=.6;if(k>1.&&(d<.03||d>.3))o*=(e+.05*k)/max(l(o),.001);gl_FragColor=vec4(o,1.);}';
   var FS_MAIN = HEAD +
     'uniform sampler2D B,A,F,G,O,C,Y,Q,N;uniform vec4 br,view;uniform vec3 size,fix;uniform float roll,flip,t,dim,flat_,sat,con,haze,hazeY,otop,view2,floor_;' +
-    'uniform vec3 drag,amb,body,sky,lift,gain;uniform float pop;uniform vec4 popP;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform float lq[' + NL + '];uniform vec4 wv[' + NW + '];uniform float wa[' + NW + '];' +
+    'uniform vec2 tn;uniform vec3 drag,amb,body,sky,lift,gain;uniform float pop;uniform vec4 popP;uniform vec4 lp[' + NL + '];uniform vec3 lc[' + NL + '];uniform float lq[' + NL + '];uniform vec4 wv[' + NW + '];uniform float wa[' + NW + '];' +
     'vec2 tx(vec2 p){return (floor(p*2.+.001)+.5)/vec2(360.,view2);}' +       // one texel, whole: nothing is blended
     'float h1(float a,float b){return fract(sin(a*12.71+b*31.17)*4375.85);}' +
     'vec3 tone(float k,float z){return texture2D(Y,vec2((k+.5)*.25,(z+.5)/3.)).rgb;}' +
@@ -92,7 +95,7 @@
     // The strokes gather in patches, as a hand lays them, and a light tone goes down to a cold one
     'if(br.x>0.&&a.a<.02&&f.a<.02){float l=dot(col,vec3(.3,.59,.11)),k=smoothstep(.25,.75,big)*br.x,red=step(.12,col.r-col.g);if(l<.06){if(nz.g>1.-.1*k)col+=.09;}else{if(nz.g>1.-.2*k)col=col*1.3+.05;else if(nz.g<.05*br.x+.34*k)col=mix(vec3(l),col,red)*(l>.6?.7:.58);if(nz.r<.03*k)col*=.34;}}' +
     // the last word: every pixel takes the nearest colour of the palette, looked up in a cube of 32 x 32 x 32
-    'vec3 k=floor(min(max(col,0.),.999)*32.);gl_FragColor=texture2D(C,vec2((k.b*32.+k.r+.5)/1024.,(k.g+.5)/32.));}';
+    'vec3 k=floor(min(max(col,0.),.999)*32.);gl_FragColor=texture2D(C,vec2((k.b*32.+k.r+.5)/1024.,tn.x>0.?(k.g+(a.a<.02?(p.y<tn.y?32.:64.):0.)+.5)/96.:(k.g+.5)/32.));}';
 
   function prog(fs) {
     function sh(k, s) { var o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('lens7: ' + gl.getShaderInfoLog(o)); return o; }
@@ -149,11 +152,11 @@
     o[0] = 0.2105 * l + 0.7936 * m - 0.0041 * s; o[1] = 1.5 * (1.978 * l - 2.4286 * m + 0.4506 * s); o[2] = 1.5 * (0.0259 * l + 0.7828 * m - 0.8087 * s); return o;
   }
   var LAB = null, CUT = { key: '', px: null, a: null, list: null, n: 0 };                      // the cube being cut: `n` of its 32 slices are there
-  function cube(pal, ms) {                                       // ms: only so long, for one that is wanted later (prime). -> the texture, or undefined while it is not whole
-    var key = pal ? pal.join() : 'all', rgbs = R.Pal.rgb, c = CUT, n, i, r, b, k, d, e, best, o = [0, 0, 0], a, px, list, l, end, L0, L1, L2, N;
+  function cube(pal, ms, tint) {                                       // ms: only so long, for one that is wanted later (prime). -> the texture, or undefined while it is not whole
+    var key = (pal ? pal.join() : 'all') + (tint ? '|' + tint.key : ''), rgbs = R.Pal.rgb, c = CUT, n, i, r, b, k, d, e, best, o = [0, 0, 0], a, px, list, l, end, L0, L1, L2, N, m, q, t;
     if (cubes[key]) return cubes[key];
     if (c.key !== key) {
-      c.key = key; c.n = 0; c.px = new Uint8Array(32768 * 4); list = pal ? pal.slice() : []; if (!pal) for (i = 1; i < rgbs.length; i++) list.push(i); c.list = list;
+      c.key = key; c.n = 0; c.px = new Uint8Array(32768 * (tint ? 12 : 4)); list = pal ? pal.slice() : []; if (!pal) for (i = 1; i < rgbs.length; i++) list.push(i); c.list = list;
       a = c.a = new Float32Array(list.length * 3); for (i = 0; i < list.length; i++) { k = rgbs[list[i]]; ok(k[0] / 255, k[1] / 255, k[2] / 255, o); a[i * 3] = o[0]; a[i * 3 + 1] = o[1]; a[i * 3 + 2] = o[2]; }
     }
     if (!LAB) LAB = { d: new Float64Array(32768 * 3), n: 0 };
@@ -162,16 +165,17 @@
       if (LAB.n === c.n) { n = c.n * 3072; for (b = 0; b < 32; b++) for (r = 0; r < 32; r++) { ok((r + 0.5) / 32, (c.n + 0.5) / 32, (b + 0.5) / 32, o); l[n++] = o[0]; l[n++] = o[1]; l[n++] = o[2]; } LAB.n++; }
       for (b = c.n * 1024, n = b * 4, r = b + 1024; b < r; b++) {
         L0 = l[b * 3]; L1 = l[b * 3 + 1]; L2 = l[b * 3 + 2]; best = 9;
-        for (i = 0; i < N; i++) { d = L0 - a[i * 3]; e = d * d; d = L1 - a[i * 3 + 1]; e += d * d; d = L2 - a[i * 3 + 2]; e += d * d; if (e < best) { best = e; k = list[i]; } }
+        for (i = 0; i < N; i++) { d = L0 - a[i * 3]; e = d * d; d = L1 - a[i * 3 + 1]; e += d * d; d = L2 - a[i * 3 + 2]; e += d * d; if (e < best) { best = e; k = list[i]; m = i; } }
+        if (tint) { q = rgbs[m < 7 ? tint.a[m] : k]; t = n + 131072; px[t] = q[0]; px[t + 1] = q[1]; px[t + 2] = q[2]; px[t + 3] = 255; q = rgbs[m < 7 ? tint.b[m] : k]; t += 131072; px[t] = q[0]; px[t + 1] = q[1]; px[t + 2] = q[2]; px[t + 3] = 255; }
         px[n++] = rgbs[k][0]; px[n++] = rgbs[k][1]; px[n++] = rgbs[k][2]; px[n++] = 255;
       }
       c.n++; if (end && performance.now() >= end) return undefined;
     }
     gl.activeTexture(gl.TEXTURE7); k = tex(true);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1024, 32, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1024, tint ? 96 : 32, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     c.key = ''; c.px = null; return (cubes[key] = k);
   }
-  function prime(pal, ms) { return !gl || dead || !!cube(pal, ms); }      // -> true: nothing left to do
+  function prime(pal, ms, tint) { return !gl || dead || !!cube(pal, ms, tint); }      // -> true: nothing left to do
 
   var SOLID = { alpha: false };                                // the place fills its layer, and so does the plain picture: nothing to blend
   function layer() { var c = document.createElement('canvas'); c.width = W * D; c.height = 2; return c; }
@@ -260,7 +264,7 @@
       if (q.flat < 1) { gl.useProgram(P.mask.p); gl.uniform1i(P.mask.u.A, 1); gl.uniform2f(P.mask.u.d, 1.5 / W, 1.5 / Hh); pass(T.G); }
       if (q.drag > 0 && toneAt !== (k = Math.floor(q.t * 13))) { toneAt = k; gl.useProgram(P.tone.p); gl.uniform1i(P.tone.u.B, 0); gl.uniform1f(P.tone.u.fy, q.fogY / Hh); pass(T.Y); }
     }
-    k = cube(q.pal); bind(7, T.Q); bind(4, T.O); if (over.on) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, Hh, 0, gl.RGBA, gl.UNSIGNED_BYTE, over.bytes);
+    k = cube(q.pal, undefined, q.tint); bind(7, T.Q); bind(4, T.O); if (over.on) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, Hh, 0, gl.RGBA, gl.UNSIGNED_BYTE, over.bytes);
     bind(3, T.G.t); bind(5, k); bind(6, T.Y.t); gl.useProgram(P.main.p); u = P.main.u;
     gl.uniform1i(u.B, 0); gl.uniform1i(u.A, 1); gl.uniform1i(u.F, 2); gl.uniform1i(u.G, 3); gl.uniform1i(u.O, 4); gl.uniform1i(u.C, 5); gl.uniform1i(u.Y, 6); gl.uniform1i(u.Q, 7); gl.uniform3f(u.fix, FX[0], FX[1], FX[2]);
     k = q.brush > 0 && grain() ? q.brush : 0; x7 = Math.floor((R.Engine ? R.Engine.real : 0) * 8) % 3; if (k) bind(8, noise); gl.uniform1i(u.N, 8);
@@ -272,7 +276,7 @@
     for (k = q.n; k < NL; k++) lp[k * 4 + 3] = 0;
     for (k = waves; k < NW; k++) { wv[k * 4 + 2] = -999; wv[k * 4 + 3] = 1; wa[k] = 0; }
     gl.uniform4fv(u.lp, lp); gl.uniform3fv(u.lc, lc); gl.uniform1fv(u.lq, lq); gl.uniform4fv(u.wv, wv); gl.uniform1fv(u.wa, wa);
-    pass(null, w, h);
+    gl.uniform2f(u.tn, q.tint ? 1 : 0, q.tint ? q.tint.y : 0); pass(null, w, h);
   }
   // Without a graphics chip: the same view of the same layers, sampled onto the same 180 pixels, and only then made large.
   var pcv = null, pcx = null, ocv = null, ocx = null, oim = null;
