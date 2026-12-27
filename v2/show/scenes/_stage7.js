@@ -663,7 +663,7 @@
       st.meet = null; if (!m || !R.Rig7 || !R.Rig7.between || !hd) return;
       q = R.Rig7.between(m.A, m.L, m.d, st.clock); if (q === null || q < 0.5 || q > m.far) return; m.A.x += m.d * (q + 2.5); m.A.px = m.A.x; m.A.mx0 += m.d * (q + 2.5); m.A.mx1 += m.d * (q + 2.5);
     }
-    // Nobody is suddenly somewhere else. Where a move sets a body down 11 to 64 units from where it was drawn a moment ago, the picture carries it over in a tenth of a second; the body
+    // Nobody is suddenly somewhere else. Where a move sets a body down 11 to 100 units from where it was drawn a moment ago, the picture carries it over in a tenth of a second; the body
     // itself is already there. Not over a cut: both of them moved, or he was hidden, or the picture is dark; and not when he is hit just now, nor on the ice, where they are pulled along
     var WAS = [{ on: false, x: 0, y: 0, dx: 0, dy: 0, vx: 0, vy: 0, clip: '' }, { on: false, x: 0, y: 0, dx: 0, dy: 0, vx: 0, vy: 0, clip: '' }], wasT = 0;
     function leapt(a, w) {      // how far, if it is no step of a run or a leap that begins or ends here
@@ -672,10 +672,10 @@
        return w.on && d > 11 && d > 2.2 * Math.hypot(w.vx, w.vy) + 6 ? d : 0;
     }
     function carry() {
-      var k, a, w, dt = clamp(E.real - wasT, 0, 0.1), j0 = leapt(P, WAS[0]), j1 = leapt(V, WAS[1]), cut_ = j0 && j1 || black > 0.4 || dark > 0.7 || sil.mode === 1 || arena && arena.id === 'ice'; wasT = E.real;
+      var k, a, w, dt = clamp(E.real - wasT, 0, 0.1), j0 = leapt(P, WAS[0]), j1 = leapt(V, WAS[1]), cut_ = j0 && j1 && Math.max(j0, j1) > 30 || black > 0.4 || dark > 0.7 || sil.mode === 1 || arena && arena.id === 'ice'; wasT = E.real;
       for (k = 0; k < 2; k++) {
         a = k ? V : P; w = WAS[k]; u_(w, dt); if (cut_ || a.hidden || !w.on) w.dx = w.dy = 0;
-        else if ((k ? j1 : j0) && (k ? j1 : j0) < 64 && !a.instant && !(a.clip !== w.clip && a.def && a.def.contact >= 0 && a.f0 === a.def.contact)) { w.dx = w.x - a.x + w.dx; w.dy = w.y - a.y + w.dy; }
+        else if ((k ? j1 : j0) && (k ? j1 : j0) < 100 && !a.instant && !(a.clip !== w.clip && a.def && a.def.contact >= 0 && a.f0 === a.def.contact)) { w.dx = w.x - a.x + w.dx; w.dy = w.y - a.y + w.dy; }
         if (a.hurt > 0 && !(w.hurt > 0) && st.meet) w.dx = w.dy = 0;
         w.hurt = a.hurt; w.vx = a.x - w.x; w.vy = a.y - w.y; w.x = a.x; w.y = a.y; w.clip = a.clip; w.on = !a.hidden;
       }
