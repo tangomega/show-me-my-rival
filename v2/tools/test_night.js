@@ -1,9 +1,10 @@
 // A whole night of the built v2/night.html with a finger: from the title through six rooms, the seventh fight and its ending into the first fight of the second night. Every press is a real pointer event on the page.
 // On the way it opens the menu, reads the rules, leaves to the title and goes on, starts a fight from the list, and reloads the page in the middle of a fight. It fails on a page error or when nothing moves for 90 seconds of the game.
-//   node v2/tools/test_night.js [hunt duel liar cruel]   SEED=<n>  FROM=seven (begins at the last door)  VIEW=390x844  SEC=<limit a night, 540>
+//   node v2/tools/test_night.js [hunt duel liar cruel first]   SEED=<n>  FROM=seven (begins at the last door)  VIEW=390x844  SEC=<limit a night, 540>
 'use strict';
 const pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'), path = require('path');
-const DEEDS = { hunt: ['break'], duel: ['letup'], liar: ['betray'], cruel: ['break', 'betray'], first: ['letup'] }      // first: the slow beginning of a new player, the others have everything at once (?all), seed = +process.env.SEED || 5, limit = (+process.env.SEC || 540) * 1000, [vw, vh] = (process.env.VIEW || '390x844').split('x').map(Number);
+// first: the slow beginning of a new player, the others have everything at once (?all)
+const DEEDS = { hunt: ['break'], duel: ['letup'], liar: ['betray'], cruel: ['break', 'betray'], first: ['letup'] }, seed = +process.env.SEED || 5, limit = (+process.env.SEC || 540) * 1000, [vw, vh] = (process.env.VIEW || '390x844').split('x').map(Number);
 async function night(b, form) {
   const ctx = await b.newContext({ viewport: { width: vw, height: vh }, hasTouch: true }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 900)));
   await p.addInitScript(s0 => { let s = s0; window.__now = 1000; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.now = () => window.__now; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }, seed);
