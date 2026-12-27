@@ -181,7 +181,7 @@
       for (i = 0; i < ti.bs.length; i++) button(g, ti.bs[i], ti.pressed === ti.bs[i].id);
     },
     down: function (x, y) { if (ti.t < DONE) { ti.t = DONE; ti.pressed = null; return; } ti.pressed = hitB(ti.bs, x, y); },
-    up: function (x, y) { if (ti.gone) return; var k = hitB(ti.bs, x, y), p = ti.pressed; ti.pressed = null; if (k && k === p) ti.press(k); else if (!k && x > 126 && y < ti.bs[0].y - 150) { E.debug = !E.debug; sfx('tick'); } },      // a tap on the sun: pictures a second, on the screen
+    up: function (x, y) { if (ti.gone) return; var k = hitB(ti.bs, x, y), p = ti.pressed; ti.pressed = null; if (k && k === p) ti.press(k); },
     key: function (k) { if (ti.ask) { ti.press(k === 'y' ? 'erase' : 'keep'); return; } ti.press(k === 'n' && ti.o.goon ? 'new' : 'go'); },
     press: function (k) { if (ti.gone) return; ti.t = M.max(ti.t, DONE); sfx('select'); if (k === 'mute') { var s = R.Save.data.settings; s.muted = !s.muted; R.NightGame.mute(); R.Save.commit(); ti.make(); return; } if (k === 'new' && ti.o.goon || k === 'keep') { ti.ask = k === 'new'; ti.make(); return; } if (k === 'erase') k = 'new'; if (k === 'go' && !ti.o.goon) { ti.gone = 0.001; ti.left = false; sfx('gust', 0.7, 0.8); return; } ti.o.done(k); }
   };
