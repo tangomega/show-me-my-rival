@@ -147,8 +147,8 @@
   var HEIGHT = ['UP OR DOWN', 'UP IS EASIER AND PAYS LESS. DOWN IS HARDER AND PAYS MORE.', 'BREAK HIM TWICE AND THE FLOOR GIVES WAY. LET HIM UP TWICE AND YOU RISE.', 'WHERE YOU COME OUT DECIDES WHO WAITS: THE DUEL AT THE PEAK, THE CRUEL AT THE BOTTOM.'];
   // The last door: who waits, and what you bring to him
   function seventh() {
-    var P = S.P, w = A.who(P.end, did()), l = P.tro.map(function (t) { return A.TROPHIES[t].name; }).filter(function (t, i, q) { return q.indexOf(t) === i; }); if (P.grown) l.push('HE GREW: ' + P.grown + (P.grown > 1 ? ' FIVES LEFT' : ' FIVE LEFT'));
-    return { says: WHO[w][1], with: l, pick: (P.tro.indexOf('face') >= 0 ? faces() : [w]).map(function (f) { return { id: f, s: WHO[f][0] }; }) };
+    var P = S.P, w = who(), l = P.tro.map(function (t) { return A.TROPHIES[t].name; }).filter(function (t, i, q) { return q.indexOf(t) === i; }); if (P.grown) l.push('HE GREW: ' + P.grown + (P.grown > 1 ? ' FIVES LEFT' : ' FIVE LEFT'));
+    return { says: WHO[w][1], with: l, pick: (S.face ? [S.face] : P.tro.indexOf('face') >= 0 ? faces() : [w]).map(function (f) { return { id: f, s: WHO[f][0] }; }) };
   }
   // Past a dangerous room: no fight and no deed, one room deeper
   function slip(k) { if (!A.slip(S.P, k)) { step(); return; } note('SLIPPED PAST ' + S.P.nodes[k].room.toUpperCase() + ', DANGER ' + S.P.nodes[k].d); S.next = null; S.again = null; S.door = null; S.slid = true; S.F = null; S.step = A.doors(S.P).length ? 'doors' : 'seven'; if (S.step === 'seven') { S.at7 = null; if (R.Save.data.hunt) R.Save.data.hunt = null; } save(); step(); }
