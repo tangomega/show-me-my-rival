@@ -152,11 +152,11 @@
           else { F.p.hp = Math.max(0, F.p.hp - res.dmg); if (F.open.indexOf(b) < 0) { F.open.push(b); res.ev.push('open'); } if (F.p.hp <= 0) F.over = { winner: 'r', by: 'hp' }; }
         } else {
           q = w === 'p' ? a : b;
-          if (F.room === 'kiln' && F[w].glow.indexOf(q) >= 0) { F[l].hp = 0; res.ev.push('white'); F.over = { winner: w, by: 'glow' }; }
+          if (F.room === 'kiln' && F[w].glow.indexOf(q) >= 0 && !(F.read && F.read.shallow)) { F[l].hp = 0; res.ev.push('white'); F.over = { winner: w, by: 'glow' }; }
           else {
             res.was = F[l].hp; F[l].hp = Math.max(0, F[l].hp - res.dmg);
             if (F.room === 'kiln' && (F.read ? F.t === 4 : res.dmg >= HOT)) { F[w].glow.push(q); res.ev.push('glow'); }
-            if (F[l].hp <= 0) F.over = { winner: w, by: 'hp' }; if (d && d.landed) d.landed(F, w, q, res);
+            if (F[l].hp <= 0) F.over = { winner: w, by: 'hp' }; if (d && d.landed && !(F.read && F.read.shallow)) d.landed(F, w, q, res);
           }
         }
       }

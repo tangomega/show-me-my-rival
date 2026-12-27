@@ -18,7 +18,7 @@
         if (res.won !== b.side && k === N.ANS[b.k]) { F.keep = null; res.hush = { k: b.k, side: b.side }; res.ev.push('hush'); }
         else if (--b.left <= 0) { F.keep = null; F.tolls[b.side]++; res.toll = { k: b.k, side: b.side, n: F.tolls[b.side] }; res.ev.push('toll'); if (F.tolls[b.side] >= NEED) { F.over = { winner: b.side, by: 'toll' }; return; } }
       }
-      if (!F.keep) { F.keep = { k: k, side: res.won, left: WAIT }; res.ev.push('hang'); }
+      if (!F.keep && !(F.read && F.read.shallow)) { F.keep = { k: k, side: res.won, left: WAIT }; res.ev.push('hang'); }
     },
     ends: function (F, s, k) { var b = F.keep; return !!b && b.side === s && b.left === 1 && F.tolls[s] === NEED - 1; },
     worth: function (F, s, k) {                                    // to stop his blow is worth more the more he has tolled and the less it still has to hang

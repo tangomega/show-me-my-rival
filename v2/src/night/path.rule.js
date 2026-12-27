@@ -18,6 +18,8 @@
     whet: { name: 'WHETSTONE', says: ['+1 STRIKE', '+2 STRIKE'], kind: 'S', does: ['1 MORE STRIKE IN EVERY HAND', '2 MORE STRIKES IN EVERY HAND'] }, stud: { name: 'IRON STUD', says: ['+1 GUARD', '+2 GUARD'], kind: 'G', does: ['1 MORE GUARD IN EVERY HAND', '2 MORE GUARDS IN EVERY HAND'] }, veil: { name: 'BLACK VEIL', says: ['+1 FEINT', '+2 FEINT'], kind: 'F', does: ['1 MORE FEINT IN EVERY HAND', '2 MORE FEINTS IN EVERY HAND'] },
     bread: { name: 'BREAD', says: ['+4 LIFE', '+8 LIFE'], does: ['4 MORE HEALTH', '8 MORE HEALTH'] }, coal: { name: 'COAL', says: ['1 HIT +4', '2 HITS +4'], does: ['ONE HIT TAKES 4 MORE', 'TWO HITS TAKE 4 MORE EACH'] }, coin: { name: 'COIN', says: ['WIN 1 TIE', '2 TIES'], does: ['WINS ONE TIE THAT WOULD BE LOST', 'WINS TWO TIES THAT WOULD BE LOST'] }
   };
+  A.shut = {};                                                       // rooms that never stand on the path: { id: true }. They can still be picked from the list
+  function open() { return Object.keys(ROOMS).filter(function (k) { return !A.shut[k]; }).sort(); }
   A.room = function (q) { ROOMS[q.id] = q; return q; };
   function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6d2b79f5) >>> 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function hash(s, n) { var h = (n ^ 2166136261) >>> 0, i; for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; }
@@ -46,7 +48,7 @@
 
   function height(n) { return n.r <= -3 ? 'high' : n.r >= 3 ? 'deep' : 'hall'; }
   function fill(P, g) {
-    var ids = Object.keys(P.nodes), pool = Object.keys(ROOMS).sort(), used = {}, TH = Object.keys(A.THINGS);
+    var ids = Object.keys(P.nodes), pool = open(), used = {}, TH = Object.keys(A.THINGS);
     ids.forEach(function (id) {
       var n = P.nodes[id], an = Object.keys(above(P, id)), ma = mates(P, id), best = null, bv = 1e9;
       pool.forEach(function (r) {
@@ -72,7 +74,7 @@
     var been = P.way.map(function (k) { return P.nodes[k].room; }), d = A.doors(P), l = [];
     function set(id, not) {
       var n = P.nodes[id], g, pool, ma; if (!n || n.seen) return; n.seen = true; ma = mates(P, id).filter(function (k) { return P.nodes[k].seen; }).map(function (k) { return P.nodes[k].room; }); if (not.indexOf(n.room) < 0 && ma.indexOf(n.room) < 0 && ma.every(function (r) { return pair(r, n.room); })) return;
-      g = rng(hash(id + P.way.join(), P.seed)); pool = Object.keys(ROOMS).sort().filter(function (r) { return not.indexOf(r) < 0 && !(n.s === 1 && ROOMS[r].late); }); l = pool.filter(function (r) { return ma.indexOf(r) < 0; }); if (l.length) pool = l; l = pool.filter(function (r) { return ma.every(function (m) { return pair(m, r); }); }); if (l.length) pool = l;
+      g = rng(hash(id + P.way.join(), P.seed)); pool = open().filter(function (r) { return not.indexOf(r) < 0 && !(n.s === 1 && ROOMS[r].late); }); l = pool.filter(function (r) { return ma.indexOf(r) < 0; }); if (l.length) pool = l; l = pool.filter(function (r) { return ma.every(function (m) { return pair(m, r); }); }); if (l.length) pool = l;
       l = pool.filter(function (r) { return ROOMS[r].lies === height(n); }); if (pool.length) n.room = pick(g, l.length ? l : pool);
     }
     function lay(id, ids) { var n = P.nodes[id], l = good(P, n, Object.keys(A.THINGS), ids); if (l.length && l.indexOf(n.thing) < 0) n.thing = pick(rng(hash(id + 'lies' + P.way.join() + P.fell, P.seed)), l); }
@@ -92,7 +94,7 @@
   A.fall = function (P) {
     var d = A.doors(P), g = rng(hash(d.join() + 'fall' + P.fell, P.seed)), was = d.map(function (k) { return P.nodes[k].room; }), old = d.map(function (k) { return P.nodes[k].thing; }), been = P.way.map(function (k) { return P.nodes[k].room; }), near = [], l, m;
     d.forEach(function (k) { var n = P.nodes[k]; [n.up, n.down].forEach(function (z) { if (z && near.indexOf(z) < 0) near.push(z); }); }); P.fell++; P.keep.p = [];
-    l = Object.keys(ROOMS).sort().filter(function (r) { return been.indexOf(r) < 0 && was.indexOf(r) < 0 && !(!P.way.length && ROOMS[r].late); }); m = l.filter(function (r) { return near.every(function (z) { return P.nodes[z].room !== r; }); }); if (m.length > 1) l = m;
+    l = open().filter(function (r) { return been.indexOf(r) < 0 && was.indexOf(r) < 0 && !(!P.way.length && ROOMS[r].late); }); m = l.filter(function (r) { return near.every(function (z) { return P.nodes[z].room !== r; }); }); if (m.length > 1) l = m;
     if (l.length > 1) { P.nodes[d[0]].room = l.splice(Math.floor(g() * l.length), 1)[0]; m = l.filter(function (r) { return pair(r, P.nodes[d[0]].room); }); P.nodes[d[1]].room = pick(g, m.length ? m : l); }
     d.forEach(function (k) { P.nodes[k].thing = null; }); d.forEach(function (k, i) { var q = good(P, P.nodes[k], Object.keys(A.THINGS), [d[1 - i]]), f = q.filter(function (t) { return old.indexOf(t) < 0; }); P.nodes[k].thing = pick(g, f.length ? f : q); });
     near.forEach(function (z) { P.nodes[z].seen = false; }); sight(P);

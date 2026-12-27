@@ -14,20 +14,21 @@ function leaf(F) { if (F.over) return F.over.winner === 'p' ? 1.6 : -1.6; const 
 function worthOf(F, a, real, when) { const d = R.NightRooms.of(F); if (when === 'late' && N.BEATS[a] === real) return -0.02 - 0.03 * F.read.near;
   if (d && d.score) { const c = clone(F); c.now = { k: real, show: real, lie: false, marks: [], sit: F.read.sit }; A.answer(c, a, when, () => 0.99); return leaf(c) - leaf(F); }
   const c = clone(F), won = N.BEATS[a] === real, same = a === real; c.t = won ? { knew: 4, saw: 2 }[when] || 2 : same ? 1 : { knew: 4, saw: 3, late: 2 }[when]; return won ? N.worth(c, 'p', a) / 8 : -N.worth(c, 'r', real) / 8; }
+A.TUNE = JSON.parse(process.env.TUNE || '{}'); Object.assign(A, A.TUNE);
 const late = (F, r) => [r() < LATE[F.read.near] ? ANS[F.now.k] : rk(r), 'late'];
 const bots = {
   masher: (F, r) => [rk(r), ['knew', 'saw', 'late'][Math.floor(r() * 3)]], eager: (F, r) => [rk(r), 'knew'], waiter: late,
-  believer: (F, r) => [ANS[r() < eyes.body ? F.now.show : rk(r)], 'saw'],
+  believer: (F, r) => F.read.near >= 3 ? late(F, r) : [ANS[r() < eyes.body ? F.now.show : rk(r)], 'saw'],
   fighter: (F, r) => read(F, r, false), thinker: (F, r) => read(F, r, true)
 };
 function read(F, r, goal) {
   if (F.room === 'oath' && !F.oath.p) R.NightRooms.defs.oath.swear(F, 3);
-  const h = A.habit(F), sure = A.sure(F), m = F.read.m; let a, v;
-  if (h && sure === 'sure') { a = ANS[h]; if (!goal || worthOf(F, a, h, 'knew') > 0) return [a, 'knew']; }
-  const show = r() < eyes.body ? F.now.show : rk(r), lie = m.known.sign ? r() < eyes.sign && F.now.marks.includes(m.sign) : false, real = lie ? ANS[ANS[show]] : show;
-  if (!m.known.sign && F.now.marks.length && F.read.near < 2) return late(F, r);
+  const h = A.habit(F), sure = A.sure(F), m = F.read.m, close = F.read.near >= 3; let a, v, best = null, bv = -9;
+  if (h && (sure === 'sure' || sure === 'wise' && close)) { a = ANS[h]; if (!goal || worthOf(F, a, h, 'knew') > 0) return [a, 'knew']; }
+  if (close) return r() < LATE[3] + 0.3 ? late(F, r) : [rk(r), 'knew'];
+  const show = r() < eyes.body ? F.now.show : rk(r), lie = sure === 'wise' && m.known.sign ? r() < eyes.sign && F.now.marks.includes(m.sign) : false, real = lie ? ANS[ANS[show]] : show;
   if (!goal) return [ANS[real], 'saw'];
-  let best = null, bv = -9; for (const k of KS) { v = worthOf(F, k, real, 'saw'); if (v > bv) { bv = v; best = k; } } if (bv < 0.0 && F.read.near < 3) return late(F, r); return [best, 'saw'];
+  for (const k of KS) { v = worthOf(F, k, real, 'saw'); if (v > bv) { bv = v; best = k; } } if (bv < 0.0) return late(F, r); return [best, 'saw'];
 }
 function fight(id, bot, mind, r, his) { const d = R.NightRooms.defs[id], o = Object.assign({ room: id, hp: 20, hpMax: 20, hpR: 20, hpRMax: 20, mind }, (d && d.fight) || {}); if (id === 'nave') o.steps = { p: 4, r: 4 }; o.hpR = o.hpRMax = Math.round(o.hpR * (his || pct) / 100);
   const F = N.start(o); if (F.oath) F.oath.p = 0; let i = 0; while (!F.over && i++ < 200) { if (F.oath && !F.oath.p) R.NightRooms.defs.oath.swear(F, 2 + (r() < 0.5 ? 1 : 0)); N.seal(F, r); const a = bots[bot](F, r); if (F.room === 'leak' && bot === 'thinker' && a[0] === ANS[F.now.k] && r() < 0.5) { F.call = true; a[0] = ANS[ANS[a[0]]]; } A.answer(F, a[0], a[1], r); } return F; }
