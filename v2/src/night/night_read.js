@@ -22,7 +22,7 @@
     s = slow() * (q.hurt ? 0.88 : 1) / (q.quick || 1); S.busy = true; S.pace = null; S.st.breathe(false);
     if (set.near0 === undefined) set.near0 = set.near || 78; set.near = Math.max(44, set.near0 - near * 9); yield* S.settle(); k.halt(P); k.halt(V); k.play(P, 'idle', 0); k.play(V, 'idle', 0); cam(S, 1.5, (P.x + V.x) / 2 + (V.x > P.x ? 7 : -7));
     sc.choice = null; sc.picking = true; clip = Q.clip(b.show, b.marks);
-    if (X.sure(F) === 'sure' && !seen.rknow) { seen.rknow = true; tell = 'YOU HAVE SEEN THIS. ' + A.SIT[q.sit] + ' HE THROWS A ' + A.NAME[X.habit(F)] + '. ANSWER NOW, BEFORE HE MOVES'; }
+    if (X.sure(F) === 'sure' && !seen.rknow) { seen.rknow = true; tell = A.SIT[q.sit] + ' HE THROWS A ' + A.NAME[X.habit(F)] + '. ANSWER BEFORE HE MOVES'; }
     if (!(yield* open(sc, 'knew', STILL[near] * [0.7, 1, 1.4][q.m.patience] * s * (0.85 + 0.3 * Math.random()), tell))) {
       tell = null; if (near < X.NEAR && (seen.rsaw || 0) < 2 && !b.lie) { seen.rsaw = (seen.rsaw || 0) + 1; tell = 'HIS BODY SHOWS A ' + A.NAME[b.show] + '. THROW WHAT BEATS IT'; }
       if (near < X.NEAR) { k.play(V, clip, 0); sfx('draw', { S: 1.15, G: 0.8, F: 0.98 }[b.show], 0.45); }
@@ -39,7 +39,7 @@
   A.told = function (r) {
     var n = A.NAME, a = n[r.p], b = n[r.r]; if (r.ev.indexOf('aside') >= 0) return r.press ? 'TURNED ASIDE FROM TOO CLOSE. YOU LOSE ' + r.press : 'TURNED ASIDE. NOTHING LANDS. HE COMES CLOSER';
     if (r.none) return 'TOO LATE. IT WAS A ' + b; if (r.p === r.r) return 'BOTH ' + a + (r.won === 'p' ? '. YOUR COIN WINS IT' : '. HE IS STRONGER');
-    if (r.won === 'p') return (r.lie ? 'YOU SAW THE LIE. ' : r.when === 'knew' ? 'YOU KNEW HIM. ' : '') + a + ' BEATS ' + b;
+    if (r.won === 'p') return (r.lie ? 'YOU SAW THE LIE. ' : r.knew ? 'YOU KNEW HIM. ' : '') + a + ' BEATS ' + b;
     return r.lie ? 'HE SHOWED ' + n[r.show] + ' AND THREW ' + b : b + ' BEATS ' + a;
   };
   // What comes of it in his head, after the blow: the lie once more and still, he has noticed, he is hurt

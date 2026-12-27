@@ -88,7 +88,7 @@
     if (!m.length && F.room === 'hunt') T(g, 'A HIT FROM HIM TAKES ' + N.weight(F, 'r'), 90, L.more + 5, GREY, 'center');
     else if (!m.length && R.NightRooms.of(F) && R.NightRooms.of(F).foot) T(g, R.NightRooms.of(F).foot(F), 90, L.more + 5, GREY, 'center');
     else if (!m.length && F.room !== 'nave') { T(g, 'A HIT NOW TAKES ' + N.weight(F, 'p'), 90, L.more + 5, GREY, 'center'); }
-    else if (!m.length) T(g, 'ONE KIND LEFT: NEW HANDS', 90, L.more + 5, GREY, 'center');
+    else if (!m.length) T(g, F.read ? 'PUT HIM OUT OF THE GATE' : 'ONE KIND LEFT: NEW HANDS', 90, L.more + 5, GREY, 'center');
     g.restore();
   };
   // One or two rows over the panel: what just happened, or what he says (in the red of his scarf).

@@ -52,7 +52,7 @@
   };
   // when: 'knew' | 'saw' | 'late'. a null: no answer at all. What it adds to the result: when, show, lie, marks, sit, none; ev gets 'aside', 'same', 'fooled', 'notice', 'drops', 'hurt'
   A.answer = function (F, a, when, g) {
-    var b = F.now, q = F.read, m = q.m, s = set(F), res, won = !!a && N.BEATS[a] === b.k, same = a === b.k, landed, hp = F.r.hp, h;
+    var b = F.now, sure = A.sure(F), q = F.read, m = q.m, s = set(F), res, won = !!a && N.BEATS[a] === b.k, same = a === b.k, landed, hp = F.r.hp, h;
     if (when === 'saw' && q.near >= A.NEAR) when = 'late'; if (a) { h = m.you[b.sit] = m.you[b.sit] || {}; h[a] = (h[a] || 0) + 1; }
     if (won && when === 'late') {
       res = { turn: ++F.turn, p: a, r: b.k, won: null, dmg: 0, push: 0, ev: ['aside'], over: null, last: false, w: 0 }; F.now = null; F.last = { p: a, r: b.k, won: null }; F.fresh = false;
@@ -69,7 +69,7 @@
       if (!F.over && !q.hurt && F.room !== 'nave' && F.r.hp <= F.r.max / 2 && F.r.hp < hp) { q.hurt = true; res.ev.push('hurt'); }
     }
     if (res.ev.indexOf('drops') < 0 && SITS.indexOf(b.sit) >= 0) m.known[s][b.sit] = b.show; if (b.lie && (won || m.fooled > 0 || res.ev.indexOf('fooled') >= 0)) m.known.sign = true; if (res.ev.indexOf('fooled') >= 0) m.fooled++;
-    res.when = a ? when : 'none'; res.none = !a; res.show = b.show; res.lie = b.lie; res.marks = b.marks; res.sit = b.sit; return res;
+    res.when = a ? when : 'none'; res.none = !a; res.knew = when === 'knew' && !!sure && sure !== 'new'; res.show = b.show; res.lie = b.lie; res.marks = b.marks; res.sit = b.sit; return res;
   };
   // WHAT YOU DID TO HIM, in the next room. Broken: he throws every habit away (what you knew is worth nothing). Let up: he does not lie before he is hurt. Betrayed: he expects you to use what you know, in everything.
   A.after = function (m, deed, g) {
