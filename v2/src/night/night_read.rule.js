@@ -24,18 +24,20 @@
   // A lie that was beaten goes to another moment. You know that it left, and where it cannot be
   function shift(m, p, g) { var l = A.PLACES.filter(function (q) { return m.at.indexOf(q) < 0 && !(m.deed === 'letup' && q === 'open'); }), to = l.length ? pick(g, l) : null; if (!to) return move(m, g); m.at = m.at.filter(function (q) { return q !== p; }).concat(to); l.forEach(function (q) { delete m.facts[q]; }); if (l.length === 1) m.facts[to] = 'lie'; m.facts[p] = 'true'; }
   A.mind = function (seed) { var g = R.Read.rnd(seed), m = { seed: seed, deed: null, at: null }; move(m, g); signs(m, g); return m; };
+  // Between two rooms (his MEMORY, profile.rule.js): 1: one of his lies moves, and you know it if you knew that lie. 2: all of them
+  function roam(m, n, g) { var p, knew; if (!n || !m.rooms) { m.rooms = 1; return; } if (n > 1) { move(m, g); return; } p = pick(g, m.at); knew = m.facts[p]; shift(m, p, g); if (!knew) delete m.facts[p]; }
   var start0 = N.start, seal0 = N.seal, resolve0 = N.resolve;
   // o.read; o.wary: he lies at two moments; o.blind: no looks in here
-  N.start = function (o) { var F = start0(o), n; if (o.read) { n = o.blind ? 0 : Math.max(0, A.LOOKS + glass(F, 'p') - glass(F, 'r')); F.read = { m: o.read, looks: n, all: n }; if (!!o.wary !== !!o.read.wary) { o.read.wary = !!o.wary; if (o.wary && o.read.at.length < 2) move(o.read, R.Game && R.Game.rng); } } return F; };
+  N.start = function (o) { var F = start0(o), n; if (o.read) { n = o.blind ? 0 : Math.max(0, A.LOOKS + glass(F, 'p') - glass(F, 'r')); if (F.mind) roam(o.read, F.mind.mem, R.Game && R.Game.rng); F.read = { m: o.read, looks: n, all: n }; if (!!o.wary !== !!o.read.wary) { o.read.wary = !!o.wary; if (o.wary && o.read.at.length < 2) move(o.read, R.Game && R.Game.rng); } } return F; };
   function glass(F, s) { return F[s].has.filter(function (t) { return t === 'coin'; }).length; }
   // what has just happened to him: 'open' | 'hurt' | 'hit'
   A.place = function (F) { return F.fresh || !F.res ? 'open' : F.res === 'p' ? 'hurt' : 'hit'; };
   A.lies = function (F) { var m = F.read.m; return m.at.indexOf(A.place(F)) >= 0 ? 1 : 0; };
-  N.seal = function (F, g) { var b = seal0(F, g); if (F.read) { b.place = A.place(F); b.lie = rnd(g) < A.lies(F); b.show = b.lie ? ANS[b.k] : b.k; b.looked = false; } return b; };
+  N.seal = function (F, g) { var b = seal0(F, g); if (F.read) { b.place = A.place(F); b.lie = rnd(g) < A.lies(F); b.show = b.lie ? ANS[b.k] : b.k; b.looked = !!R.Profile && R.Profile.hurt(F) < 0; } return b; };
   A.RUN = 3;      // so many blows in a row that beat him, none of them a lie, and he moves his lie by himself: nobody may win by keeping him where he is honest
   A.BRACE = 3;
   A.braced = function (n) { return Math.max(1, Math.round(n / A.BRACE)); };
-  A.canLook = function (F) { return !!F.read && !!F.now && F.read.looks > 0 && !F.now.looked; };
+  A.canLook = function (F) { return !!F.read && !!F.now && F.read.looks > 0 && !F.now.looked && !(R.Profile && R.Profile.hurt(F) > 0); };
   A.look = function (F) { F.read.looks--; F.now.looked = true; };
   // What it adds to the result of resolve: show, lie, empty (he showed a blow he no longer held), sign (one you have just learned); ev gets 'caught' (you beat a lie), 'fooled', 'moved' (res.moved: from where)
   N.resolve = function (F, a, bet, g) {
@@ -45,7 +47,7 @@
     if (b.lie) res.ev.push(res.won === 'p' ? 'caught' : 'fooled'); if (res.ev.indexOf('hand') >= 0) q.looks = q.all;
     m.facts[b.place] = b.lie ? 'lie' : 'true'; if (F.sim) return res; F.run = res.won === 'p' && !b.lie ? (F.run || 0) + 1 : 0;
     if (b.lie && res.won === 'p') { shift(m, b.place, g || R.Game && R.Game.rng); res.ev.push('moved'); }
-    else if (F.run >= A.RUN) { F.run = 0; var from = pick(g || R.Game && R.Game.rng, m.at), knew = m.facts[from]; shift(m, from, g || R.Game && R.Game.rng); if (!knew) delete m.facts[from]; res.ev.push('moved', 'felt'); }
+    else if (F.run >= (F.mind ? R.Profile.LIE_RUN[F.mind.ada] : A.RUN)) { F.run = 0; var from = pick(g || R.Game && R.Game.rng, m.at), knew = m.facts[from]; shift(m, from, g || R.Game && R.Game.rng); if (!knew) delete m.facts[from]; res.ev.push('moved', 'felt'); }
     return res;
   };
   A.after = function (m, deed, g) { m.deed = deed; if (deed !== 'letup' || m.at.indexOf('open') >= 0) move(m, g); else m.facts.open = 'true'; };

@@ -41,13 +41,19 @@
 
   // ------------------------------------------------------------------ in the fight
   function left(F, s) { return R.Night.left(F, s); }
+  // WHERE HE SHOWS HIS BLOW AND MAY LIE (night_read.rule.js) the lines keep their names and mean this. The words that say so are in night_read_text.js
+  //   agg  the first hit of a round takes 1 less / as ever / 1 more / the first two take 1 more      ada  so many blows in a row that beat him, and he moves his lie (LIE_RUN)
+  //   mem  between two rooms his lies stay / one moves / all move      com  under half his health his sign shows by itself / nothing / he cannot be looked at      lie  at two of the three moments
+  A.LIE_RUN = [4, 3, 2];
+  A.first = function (F) { var a = F.mind.agg; return !F.free || F.room === 'nave' ? 0 : a === 0 && F.t === 0 ? -1 : a === 2 && F.t === 0 || a === 3 && F.t < 2 ? 1 : 0; };
+  A.hurt = function (F) { return F.mind && half(F, 'r') ? F.mind.com : 0; };
   function half(F, s) { return (F.room === 'nave' ? F[s].steps : F[s].hp) * 2 <= F[s].max; }
   A.down = function (F) { return Math.abs(F.mind.mor) === 2 ? left(F, 'p') < left(F, 'r') : half(F, 'p'); };
   // why a hit of his is not what it would be: [by how much, the words] or null
   A.why = function (F, k) { var m = F.mind, o = []; if (!m) return null; if (m.mor && A.down(F)) o.push(m.mor < 0 ? '1 MORE: HE HITS YOU WHEN YOU ARE DOWN' : '1 LESS: HE GOES EASY ON YOU'); if (m.hurt[k]) o.push('1 LESS, FOR HIS WOUNDED ' + A.LIMB[k]); return o.length ? o.join('. ') : null; };
   // what is added to a hit of his; w: the hit without it. It never makes a hit nothing
   A.hit = function (F, side, w, k) {
-    var m = F.mind, a = 0; if (!m || side !== 'r') return 0; if (m.mor && A.down(F)) a += m.mor < 0 ? 1 : -1; if (k && m.hurt[k]) a--; return a < 0 && w + a < 1 ? Math.min(0, 1 - w) : a;
+    var m = F.mind, a = 0; if (!m || side !== 'r') return 0; a = A.first(F); if (m.mor && A.down(F)) a += m.mor < 0 ? 1 : -1; if (k && m.hurt[k]) a--; return a < 0 && w + a < 1 ? Math.min(0, 1 - w) : a;
   };
   // how often a habit can still be beaten before he drops it. -1: he no longer drops any. ADVANCED drops at once and lays one trap: the next time that moment comes he beats your answer to the old habit (F.shy)
   A.times = function (F) { var m = F.mind, n = A.TIMES[m.ada]; if (m.com && half(F, 'r')) return m.com < 0 ? -1 : Math.max(1, n - 1); return n; };
