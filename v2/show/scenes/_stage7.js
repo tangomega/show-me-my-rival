@@ -661,7 +661,7 @@
     function met() {
       var m = st.meet, q = st.reach, k; if (q) for (k = 0; k < 2; k++) { if (q.was[k] !== undefined && !q.was[k] && (k ? V : P).hurt > 0 && !m) m = { A: k ? P : V, L: k ? V : P, d: sgn(k ? V.x - P.x : P.x - V.x), far: q.far }; q.was[k] = (k ? V : P).hurt > 0; }      // st.reach: the same for the smaller hits on the way, which a move gives by itself
       st.meet = null; if (!m || !R.Rig7 || !R.Rig7.between || !hd) return;
-      q = R.Rig7.between(m.A, m.L, m.d, st.clock); if (q === null || q < 0.5 || q > m.far) return; m.A.x += m.d * (q + 2.5); m.A.px = m.A.x; m.A.mx0 += m.d * (q + 2.5); m.A.mx1 += m.d * (q + 2.5);
+      q = R.Rig7.between(m.A, m.L, m.d, st.clock); if (q === null || q < 0.5 || q > m.far) return; R.Rig7.shift(m.A, m.d * (q + 2.5)); m.A.px = m.A.x; m.A.mx0 += m.d * (q + 2.5); m.A.mx1 += m.d * (q + 2.5);
     }
     // Nobody is suddenly somewhere else. Where a move sets a body down 11 to 64 units (on the Bridge, where they swing across, 100) from where it was drawn a moment ago, the picture carries it over in a tenth of a second; the body
     // itself is already there. Not over a cut: the eye moved too, now or two pictures ago (a room sets them on its floor late), or both of them did, or he was hidden, or the picture is dark; and not when he is hit just now, nor on the ice, where they are pulled along, or in the Hoist, whose floors carry them

@@ -497,6 +497,8 @@
     rows_(a, A, d, function (Y, m) { if (front[Y] === undefined || m > front[Y]) front[Y] = m; });
     rows_(b, L, -d, function (Y, m) { for (k = -3; k <= 3; k++) { u = front[Y + k]; if (u === undefined) continue; v = -m - u; if (best === null || v < best) best = v; } }); return best;
   }
+  // put a body dx further on, cloth, feet and all, as if it had always been there
+  function shift(a, dx) { var s = stateOf(a), i, k, q; a.x += dx; s.px += dx; s.ax += dx; s.feet.x += dx; for (i = 0; i < s.cloth.length; i++) { q = s.cloth[i]; q.lx += dx; for (k = 0; k < q.x.length; k++) { q.x[k] += dx; q.ox[k] += dx; } } }
   function band(s, ax, ay, dir, t) {                            // a chain widened into a strip that twists slowly as it flies
     var N = s.N, g = s.g, i, a, b, dx, dy, l, w, tw;
     for (i = 0; i < N; i++) {
@@ -918,7 +920,7 @@
   install();
   R.Art.snap7 = snap7; R.Art.soon7 = soon7; R.Art.put7 = put7; R.Art.ghost7 = ghost7; R.Art.pale7 = pale7; R.Art.shoulder7 = shoulder7; R.Art.live7 = live7; R.Art.ink7 = INK; R.Art.free7 = free7;
   R.Art.body7 = function () { for (var i = 0; i < arguments.length; i++) if (BODY[arguments[i]] || anim0(arguments[i], 'idle')) return arguments[i]; return 'rival'; };
-  R.Rig7 = { body: body, clip: clip, EXTRA: EXTRA, TWEAK: TWEAK, OWN: OWN, solve: solve, posesOf: posesOf, BODY: BODY, POSE: POSE, C: C, K: K, still: still, grain: function (d) { DS = d || 1; }, advance: advance, between: between, stateOf: stateOf, W: W, H: H, X0: X0, Y0: Y0 };
+  R.Rig7 = { body: body, clip: clip, EXTRA: EXTRA, TWEAK: TWEAK, OWN: OWN, solve: solve, posesOf: posesOf, BODY: BODY, POSE: POSE, C: C, K: K, still: still, grain: function (d) { DS = d || 1; }, advance: advance, between: between, shift: shift, stateOf: stateOf, W: W, H: H, X0: X0, Y0: Y0 };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
 
 // =====================================================================================================
