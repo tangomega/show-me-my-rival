@@ -162,7 +162,7 @@
     if (kn.look) yield* say(kn.look, 2.6); if (kn.says) yield* say(kn.says, 3, 18);
     sc.line = kn.says || kn.look; sc.lineC = kn.says ? 18 : 0; sc.choosing = true; sc.choice = null; yield function () { return sc.choice !== null; }; sc.choosing = false; d = sc.deed = sc.choice; sfx('seal'); buzz([20]); sc.line = null; sc.kneelDown = true; yield 0.3;
     if (sc.F.room === 'hunt' && d === 'break') { sc.hudOff = false; sc.hud = false; if (R.HuntShow && R.HuntShow.ready()) yield* R.HuntShow.beat(sc, 0, { swap: true }); yield* spent(); return; }
-    yield* R.NightSets.act(S, d); b = kn[d]; sc.lineC = 0; for (i = 0; i < b.after.length; i++) yield* say(b.after[i], 3); sc.line = null;
+    if (R.Brutal) yield* R.Brutal.deed(S, d, sc.tapped); yield* R.NightSets.act(S, d); b = kn[d]; sc.lineC = 0; for (i = 0; i < b.after.length; i++) yield* say(b.after[i], 3); sc.line = null;
   }
 
   var scene = {

@@ -24,7 +24,7 @@ for (const a of process.argv.slice(2)) { const i = a.indexOf('='); if (i < 0 || 
     R.HuntGame.log = r => D.log.push([(D.k / 60).toFixed(1), (r.p || 'run') + ':' + r.r, r.won, r.ev.join('+'), 'hp ' + sc.F.hp + ' swords ' + sc.F.swords + (sc.F.both ? ' mine ' + sc.F.mine : '')].join(' '));
     if (o.quick) for (const id in R.HuntMoves.enter) R.HuntMoves.enter[id] = function* () { yield 0.01; };
     if (o.scene) R.HuntTurn.only = o.scene;
-    if (o.film) { const d = R.HuntStages[+o.stage - 1]; d.film = [+o.film]; if (d.pay) d.pay.n = +o.film; }
+    if (o.film) { const d = R.HuntStages[+o.stage - 1]; d.film = [+o.film]; if (d.pay) d.pay.n = [+o.film]; }
     if (o.seen) for (const s of o.seen.split(',')) R.Save.data.seen[s] = true;
     if (o.want) { const w = o.want.split(','), st = R.Classic.stage; R.Classic.stage = function () { const S = st.apply(this, arguments), ex = S.exchange; let n = 0; S.want = w; S.exchange = (r, x) => ex(r, Object.assign({}, x, { id: w[n++ % w.length] })); return S; }; R.Scenes.hfight.stage && R.Engine.go('hfight', R.Scenes.hfight.o); }
     const setUp = () => { if (!o.set) return; const q = JSON.parse(o.set); for (const k in q) sc.F[k] = q[k]; sc.shed(); if (q.held) sc.stage.held = true; sc.view = R.Hunt.clone(sc.F); };

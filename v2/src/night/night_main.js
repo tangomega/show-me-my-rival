@@ -37,6 +37,7 @@
   var GROUND = { crack: ['NEXT TIME: SINK', 1], sink: ['SINK A FLOOR', 2], light: ['NEXT TIME: RISE', -1], rise: ['RISE A FLOOR', -2], even: ['SAME FLOOR', 0] };
   function will(k) { var P = N.clone(S.P); A.won(P, S.door); A.pull(P, k); return A.who(P.end, did().concat(k)); }      // who would wait after this deed in the sixth room
   function did() { return S.P.way.map(function (k) { return S.tonight[k]; }).filter(Boolean); }
+  R.Brutal.past = function () { var q = { break: 0, letup: 0, betray: 0 }; if (S && S.P) did().forEach(function (d) { q[d]++; }); return q; };      // how hard your next deed is
   function kneel(id, last, alone) {
     var t = (R.Fort.rooms[id] && R.Fort.rooms[id].text) || TEXT[id] || {}, NAME = { break: 'BREAK HIM', letup: 'LET HIM UP', betray: 'BETRAY HIM' }, PAY = { break: '+5 HEALTH. HE TURNS CRUELER.', letup: 'HE HEALS. HE TURNS FAIRER.', betray: 'HE COMES HURT, AND ON GUARD.' }, o = { look: t.look, says: t.says };
     if (!G.counted) PAY = R.NightReadText.PAY;
