@@ -42,7 +42,7 @@ for (const file of files) {
   let code = fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').replace(/<\/(script)/gi, '<\\/$1');
   parts.push('// ---- ' + path.relative(path.resolve(v2, '..'), file) + ' ----\n' + code.replace(/\s+$/, '') + '\n');
 }
-if (watch) parts.splice(parts.length - 1, 0, "RIVAL.NightWatch.on = true; RIVAL.Save.KEY = 'rival2.watch.v1';\n");      // the switch, and a save of its own
+if (watch) parts.splice(parts.length - 1, 0, "RIVAL.NightWatch.on = true; RIVAL.HuntWatch.use(); RIVAL.Save.KEY = 'rival2.watch.v1';\n");      // the switch, and a save of its own
 const shell = fs.readFileSync(path.join(src, 'shell.html'), 'utf8').replace(/\r\n?/g, '\n').replace('SHOW ME MY RIVAL 2.0</title>', 'Show Me My Rival: the fortress</title>');
 if (shell.split(MARK).length !== 2) { console.error('build: v2/src/shell.html must contain exactly one ' + MARK); process.exit(1); }
 const out = HEADER + shell.replace(MARK, () => parts.join(';\n'));
