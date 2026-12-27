@@ -482,7 +482,6 @@
     window.addEventListener('keydown', function (e) {
       var k = e.key, m;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (k === '`') { E.debug = !E.debug; return; }
       if (e.repeat) return;
       firstGesture();
       if (E.paused && !hidden()) { setPaused(false); if (KEYS[k]) e.preventDefault(); return; }     // like a tap: it only ends the pause
