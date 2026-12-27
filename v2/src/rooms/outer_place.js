@@ -69,7 +69,7 @@
     options: function () { return { lift: 0, shake: 0, chain: 1, lamps: 2, inside: 0, lean: 0 }; },
     text: {
       look: 'THE GATE IS OPEN. HE KNEELS IN IT.', says: '"SO YOU CAN FIGHT. AND NOW?"',
-      break: { act: 'BREAK HIS SWORD. PUT HIM BACK ON THE ROAD.', price: 'YOU GET 5 HEALTH IN THE FIRST ROOM. HE HAS NO HABITS THERE.', after: ['HE LIES WHERE YOU CAME FROM. HE IS ALREADY GETTING UP.'] },
+      break: { act: 'BREAK HIS SWORD. PUT HIM BACK ON THE ROAD.', price: 'YOU GET 5 HEALTH IN THE FIRST ROOM. HE TURNS CRUELER.', after: ['HE LIES WHERE YOU CAME FROM. HE IS ALREADY GETTING UP.'] },
       letup: { act: 'HOLD OUT YOUR HAND. LET HIM GO IN FIRST.', price: 'HE COMES BACK WHOLE. HE WILL REMEMBER IT.', after: ['HE GOES IN. HE LOOKS BACK ONCE.'] },
       betray: { act: 'LET HIM HOLD THE GATE FOR YOU. THEN LET IT FALL.', price: 'HE COMES BACK HURT. BUT HE USES HIS HABITS AS TRAPS.', after: ['HE HELD IT FOR YOU. HE WILL NOT DO IT AGAIN.'] }
     }

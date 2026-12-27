@@ -66,9 +66,9 @@
   function running(id, v, hue) { return S.keep('pu' + id + v, function () { var z = id.length * 31 + id.charCodeAt(0) * 7 + id.charCodeAt(2); return S.from(46, 20, function (x, y) { var c = M.floor(x / 2), l = 3 + M.pow(H1(c, z, 81), 2) * 18 * (1 - M.abs(x - 23) / 34); if (x < 3 || x > 42 || y > l) return -1; return y < 2 ? 4 : S.st(x * 3 + z, y + v * 9) > 0.6 ? 3 : 2; }); }).get(hue); }
 
   // ------------------------------------------------------------------ what lies in a room, 11 high
-  var BIT = { bread: ['......kkkk.', '....kkbgbbk', '...kbbgbbgk', '..kbgbbgbbk', '.kbbgbbgbk.', 'kbgbbgbbk..', 'kbbgbbkk...', 'kbbbkk.....', '.kkk.......'], coal: ['...........', '....rr.....', '...rogr....', '..kkorkk...', '.kkrkkokk..', '.kokkrkkk..', '.kkkokkrk..', '..kkkkkk...'], coin: ['....kkk....', '..kkgggkk..', '..kggkggk..', '.kggkkkggk.', '.kggkgkggk.', '.kggkkkggk.', '..kggkggk..', '..kkgggkk..', '....kkk....'] }, INKS = { k: S.INK, b: S.WHITE, s: S.ASH, r: P7.cloth[4], o: P7.ember[3], g: P7.gold[4] };
+  var BIT = { bread: ['......kkkk.', '....kkbgbbk', '...kbbgbbgk', '..kbgbbgbbk', '.kbbgbbgbk.', 'kbgbbgbbk..', 'kbbgbbkk...', 'kbbbkk.....', '.kkk.......'], coal: ['...........', '....rr.....', '...rogr....', '..kkorkk...', '.kkrkkokk..', '.kokkrkkk..', '.kkkokkrk..', '..kkkkkk...'], glass: ['........kkk', '......kkggk', '....kkgggkk', '..kkgbgkkk.', '.kggbgkk...', '.kgggkk....', '..kgk......', '...k.......'], coin: ['....kkk....', '..kkgggkk..', '..kggkggk..', '.kggkkkggk.', '.kggkgkggk.', '.kggkkkggk.', '..kggkggk..', '..kkgggkk..', '....kkk....'] }, INKS = { k: S.INK, b: S.WHITE, s: S.ASH, r: P7.cloth[4], o: P7.ember[3], g: P7.gold[4] };
   function thing(g, id, x, y, c, bg) {
-    var t = A.THINGS[id], b = BIT[id], i, j; if (!t) return; if (t.kind) { S.sign(g, t.kind, x, y, 10, c); R.D.rect(g, x + 8, y, 5, 5, bg); R.D.rect(g, x + 9, y + 2, 3, 1, c); R.D.rect(g, x + 10, y + 1, 1, 3, c); return; }
+    var t = A.THINGS[id], b = BIT[t && t.his ? 'glass' : id], i, j; if (!t) return; if (t.kind) { S.sign(g, t.kind, x, y, 10, c); R.D.rect(g, x + 8, y, 5, 5, bg); R.D.rect(g, x + 9, y + 2, 3, 1, c); R.D.rect(g, x + 10, y + 1, 1, 3, c); return; }
     for (j = 0; j < b.length; j++) for (i = 0; i < b[j].length; i++) if (INKS[b[j][i]]) R.D.rect(g, x + i, y + 1 + j, 1, 1, INKS[b[j][i]] === S.INK && bg === S.INK ? S.DUST : INKS[b[j][i]]);
   }
   R.NightThing = thing;
@@ -213,7 +213,7 @@
       });
     }
   };
-  function gets(g, x, y, who, room, id, n, c) { var w = who === 'YOU' ? 20 : 13, s = A.says(room, id, n), k = c; T(g, who, x, y + 4, c); thing(g, id, x + w, y + 2, k, S.INK); T(g, s[0], x + w + 14, y + 4, k); }
+  function gets(g, x, y, who, room, id, n, c) { var w = who === 'YOU' ? 20 : 13, s = A.says(room, id, n), k = c; if (who !== 'YOU' && A.THINGS[id].his) s = [A.THINGS[id].his[n > 1 ? 1 : 0]]; T(g, who, x, y + 4, c); thing(g, id, x + w, y + 2, k, S.INK); T(g, s[0], x + w + 14, y + 4, k); }
   // Its danger, 1 to 5, on a scrap; red from 4 on
   function grade(g, x, y, d, on) { R.D.rect(g, x, y, 9, 11, S.INK); R.D.rect(g, x + 1, y + 1, 7, 9, d > 3 ? P7.cloth[on ? 4 : 3] : on ? S.WHITE : S.GREY); T(g, String(d), x + 5, y + 2, d > 3 ? S.WHITE : S.INK, 'center'); }
   var FIRST = ['TWO DOORS', 'YOU TAKE ONE. HE COMES THROUGH THE OTHER.', 'WHAT LIES BEHIND YOUR DOOR IS YOURS, FOR TWO FIGHTS. WHAT LIES BEHIND THE ONE YOU LEAVE IS HIS, FOR TWO FIGHTS.', 'BARS: THE DANGER, 1 TO 5. FROM 2 ON A ROOM HOLDS TWO THINGS.'], END = [['THE DUEL'], ['HUNT', 'OR LIAR'], ['THE CRUEL']];

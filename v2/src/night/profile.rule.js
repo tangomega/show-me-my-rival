@@ -1,7 +1,7 @@
 // SHOW ME MY RIVAL 2.0 - R.Profile: who the Rival is tonight (pure, plain JSON). The journal prints it (night_journal.js), the fight asks it (night.rule.js): F.mind is one profile, and without one a fight is as it was.
 // Every line is a setting in his head, and does exactly what stands beside it:
 //   agg   0..3   AGGRESSION   how often he strikes when no habit decides
-//   ada   0..2   ADAPTATION   how many times you can beat a habit before he drops it for another
+//   ada   0..2   ADAPTATION   how many times you can beat a habit before he drops it for another. Beaten and not dropped, he may bluff with it
 //   mem   0..2   MEMORY       he remembers what you opened your hands with (F.opens, over all rooms of a night), and beats it at the next new hand. It counts as a habit: beat it often enough and he stops
 //   com  -1..1   COMPOSURE    what half his health does to his adaptation
 //   mor  -2..2   MORALITY     what his hits do while you are down
@@ -18,7 +18,7 @@
   A.STRIKE = [0.12, 1, 4, 16]; A.TIMES = [2, 1, 1]; A.ROW = [0, 2, 1]; A.HEALTH = [0, 0.15, 0.3, 0.45];
   A.HERE = {
     nave: ['mor', 1], bell: ['mem', 1], kiln: ['agg', 1], wake: ['com', -1], feast: ['agg', 1], moon: ['mem', 1], leak: ['com', -1], stage: ['ada', 1], draught: ['ada', -1], ice: ['com', 1], bridge: ['agg', -1],
-    bones: ['mor', -1], oath: ['mor', 1], sundial: ['mem', 1], cloister: ['agg', -1], scales: ['com', 1], auction: ['ada', 1], organ: ['mem', 1], penance: ['mor', 1], hoist: ['agg', 1], quarry: ['mor', -1], fever: ['com', -1], sleeper: ['agg', -1]
+    bones: ['mor', -1], oath: ['ada', 1], sundial: ['mem', 1], cloister: ['agg', -1], scales: ['com', 1], auction: ['ada', 1], organ: ['mem', 1], penance: ['mor', 1], hoist: ['agg', 1], quarry: ['mor', -1], fever: ['com', -1], sleeper: ['agg', -1]
   };
   function clamp(k, v) { var r = A.RANGE[k]; return Math.max(r[0], Math.min(r[1], v)); }
   // The options of a fight get his mind and what he can bear
@@ -44,13 +44,16 @@
   function half(F, s) { return (F.room === 'nave' ? F[s].steps : F[s].hp) * 2 <= F[s].max; }
   A.down = function (F) { return Math.abs(F.mind.mor) === 2 ? left(F, 'p') < left(F, 'r') : half(F, 'p'); };
   // why a hit of his is not what it would be: [by how much, the words] or null
-  A.why = function (F, k) { var m = F.mind, o = []; if (!m) return null; if (m.mor && A.down(F)) o.push((m.mor < 0 ? '1 MORE: HE IS ' : '1 LESS: HE IS ') + W.mor[m.mor + 2][0]); if (m.hurt[k]) o.push('1 LESS: ' + A.HURT[k] + ', ' + A.LIMB[k]); return o.length ? o.join('. ') : null; };
+  A.why = function (F, k) { var m = F.mind, o = []; if (!m) return null; if (m.mor && A.down(F)) o.push((m.mor < 0 ? '1 MORE: HE IS ' : '1 LESS: HE IS ') + W.mor[m.mor + 2][0]); if (m.hurt[k]) o.push('1 LESS, FOR HIS WOUNDED ' + A.LIMB[k]); return o.length ? o.join('. ') : null; };
   // what is added to a hit of his; w: the hit without it. It never makes a hit nothing
   A.hit = function (F, side, w, k) {
     var m = F.mind, a = 0; if (!m || side !== 'r') return 0; if (m.mor && A.down(F)) a += m.mor < 0 ? 1 : -1; if (k && m.hurt[k]) a--; return a < 0 && w + a < 1 ? Math.min(0, 1 - w) : a;
   };
   // how often a habit can still be beaten before he drops it. -1: he no longer drops any. ADVANCED drops at once and lays one trap: the next time that moment comes he beats your answer to the old habit (F.shy)
   A.times = function (F) { var m = F.mind, n = A.TIMES[m.ada]; if (m.com && half(F, 'r')) return m.com < 0 ? -1 : Math.max(1, n - 1); return n; };
+  // A habit he has been beaten on once, but not often enough to drop it, is in doubt: BLUFF times in 1 he throws what beats your answer to it. The screen says so before you choose (night_fight.js, uses)
+  A.BLUFF = 0.45;
+  A.doubt = function (F, h) { if (!F.mind || F.turned || h[0] === 'row' || h[0] === 'trap' || A.times(F) < 0) return false; return F.habits.some(function (q) { return q[0] === h[0] && q[2] > 0; }); };
   // A new hand, you have opened ROW hands alike, and he has not been fooled out of it: the kind he expects
   A.row = function (F) { var m = F.mind, n = m ? A.ROW[m.mem] : 0, l = F.opens, i; if (!n || !F.fresh || F.dumb || l.length < n) return null; for (i = 1; i < n; i++) if (l[l.length - 1 - i] !== l[l.length - 1]) return null; return l[l.length - 1]; };
   A.lean = function (F, k) { var m = F.mind; return (k === 'S' ? A.STRIKE[m.agg] : 1) * (m.hurt[k] ? 0.5 : 1); };
@@ -67,8 +70,8 @@
   A.LIMB = { S: 'SWORD HAND', G: 'LEFT SHOULDER', F: 'RIGHT KNEE' };
   // mildest first; the last word of a line is the one nobody wants to read there. Only words: any of them can be swapped here
   var W = A.WORDS = {
-    agg: [['DOCILE', 'SELDOM STRIKES EARLY'], ['REACTIVE', 'NO BLOW PREFERRED'], ['PROVOKED', 'OFTEN STRIKES EARLY'], ['UNPROVOKED', 'STRIKES FIRST IF HE CAN']],
-    ada: [['IMPRINTED', 'DROPS A HABIT BEATEN TWICE'], ['CORRECTIVE', 'DROPS A HABIT BEATEN ONCE'], ['BAITING', 'DROPS IT, KEEPS IT AS BAIT']],
+    agg: [['DOCILE', 'NO HABIT: SELDOM STRIKES'], ['REACTIVE', 'NO HABIT: ANY BLOW'], ['PROVOKED', 'NO HABIT: OFTEN STRIKES'], ['UNPROVOKED', 'NO HABIT: STRIKES FIRST']],
+    ada: [['IMPRINTED', 'BEATEN 1X BLUFFS, 2X DROPS'], ['CORRECTIVE', 'DROPS A HABIT BEATEN ONCE'], ['BAITING', 'DROPS IT, KEEPS IT AS BAIT']],
     mem: [['TRANSIENT', 'FORGETS HOW YOU OPEN'], ['RETENTIVE', 'OPEN ALIKE TWICE: HE KNOWS'], ['EIDETIC', 'KNOWS YOUR LAST OPENING']],
     com: [['DISSOCIATIVE', 'AT HALF, STOPS NOTICING'], ['REGULATED', 'THE SAME AT HALF HEALTH'], ['FLATLINED', 'AT HALF, NOTICES SOONER']],
     mor: [['EXPLOITATIVE', 'YOU BEHIND: HITS 1 MORE'], ['OPPORTUNISTIC', 'YOU AT HALF: HITS 1 MORE'], ['INDIFFERENT', 'YOUR WOUNDS CHANGE NOTHING'], ['LENIENT', 'YOU AT HALF: HITS 1 LESS'], ['ABSTAINING', 'YOU BEHIND: HITS 1 LESS']],

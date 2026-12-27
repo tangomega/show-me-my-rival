@@ -13,8 +13,8 @@
   var TIED = { penance: ['. HE HAS BORNE LESS: IT HITS HIM', '. YOU HAVE BORNE LESS: IT HITS YOU'], moon: ['. YOU HAVE LESS OF THE MOON: YOURS', '. HE HAS LESS OF THE MOON: HIS'], ice: ['. HE HIT LAST: YOURS', '. YOU HIT LAST: HIS'], fever: ['. YOU HAVE LESS HEALTH: YOURS', '. HE HAS LESS HEALTH: HIS'] };
   // One true line about the blow that just fell.
   function told(r, F) {
-    var a = WORD[r.p], b = WORD[r.r], w = r.won, head = (F.read ? R.NightReadShow.told(r) : '') + (r.p === r.r ? 'BOTH ' + a : w === 'p' ? a + ' BEATS ' + b : b + ' BEATS ' + a), k;
-    if (w && r.p === r.r) head += F.room === 'hunt' ? '' : (r.used || []).some(function (u) { return u[1] === 'coin'; }) ? (w === 'p' ? '. YOUR COIN WINS IT' : '. HIS COIN WINS IT') : F.read ? ', HIS CAME FIRST' : r.even ? (w === 'p' ? '. EVEN, AND HE HIT LAST: YOURS' : '. EVEN, AND YOU HIT LAST: HIS') : TIED[F.room] ? TIED[F.room][w === 'p' ? 0 : 1] : w === 'p' ? '. YOU HAVE LOST MORE: YOURS' : '. HE HAS LOST MORE: HIS';
+    var a = WORD[r.p], b = WORD[r.r], w = r.won, head = F.read ? R.NightReadShow.told(r) : (r.p === r.r ? 'BOTH ' + a : w === 'p' ? a + ' BEATS ' + b : b + ' BEATS ' + a), k;
+    if (w && r.p === r.r && !F.read) head += F.room === 'hunt' ? '' : (r.used || []).some(function (u) { return u[1] === 'coin'; }) ? (w === 'p' ? '. YOUR COIN WINS IT' : '. HIS COIN WINS IT') : r.even ? (w === 'p' ? '. EVEN, AND HE HIT LAST: YOURS' : '. EVEN, AND YOU HIT LAST: HIS') : TIED[F.room] ? TIED[F.room][w === 'p' ? 0 : 1] : w === 'p' ? '. YOU HAVE LOST MORE: YOURS' : '. HE HAS LOST MORE: HIS';
     if (F.room === 'nave') return head + '. ' + (w === 'p' ? 'HE GOES BACK ' : 'YOU GO BACK ') + r.push;
     k = RM(F); if (k && k.told) return k.told(r, F, head); k = WORD[w === 'p' ? r.p : r.r];
     if (r.ev.indexOf('white') >= 0) return (w === 'p' ? 'YOUR GLOWING ' : 'HIS GLOWING ') + k + ' LANDS';
@@ -29,7 +29,7 @@
     return null;
   }
   // how much longer he will do it: his adaptation, in numbers
-  function uses(F, h) { var n = R.Profile.times(F), q = F.habits.filter(function (q) { return q[0] === h[0]; })[0], l = n - (q && q[2] || 0); return n < 0 ? 'HE NO LONGER NOTICES' : l > 1 ? 'BEAT IT ' + l + ' TIMES AND HE DROPS IT' : 'BEAT IT AND HE DROPS IT'; }
+  function uses(F, h) { var n = R.Profile.times(F), q = F.habits.filter(function (q) { return q[0] === h[0]; })[0], l = n - (q && q[2] || 0); return n < 0 ? 'HE NO LONGER NOTICES' : R.Profile.doubt(F, h) ? 'YOU BEAT IT ONCE. NOW HE MAY BLUFF' : l > 1 ? 'SURE THIS ONCE. AFTER THAT HE MAY BLUFF' : 'BEAT IT AND HE DROPS IT'; }
   function options() {
     var F = sc.F, m = [], d = RM(F);
     if (d && d.options) m = d.options(F, sc) || [];
@@ -63,7 +63,7 @@
       if (!R.Save.data.seen.nbet && (F.now.bet || N.mayBet(F, 'p'))) { R.Save.data.seen.nbet = true; yield* card(['THE BET', 'ONCE A HAND EACH OF YOU MAY BET. WHOEVER LANDS THAT BLOW PUSHES 1 STEP MORE.', 'THE OTHER MAY GIVE WAY INSTEAD: 1 STEP, AND NO BLOW FALLS.']); }
       if (F.now.bet) { sc.line = 'HE BETS 1 STEP MORE'; sc.lineC = 18; sfx('bet'); buzz([14]); }
       c = RM(F) && RM(F).prompt ? RM(F).prompt(F) : null; if (c && sc.line) yield* say(sc.line, 1.5, sc.lineC); if (c) sc.line = null; sc.ask = c;
-      if (F.read && !(F.oath && !F.oath.p)) { if (sc.stage.settle) yield* sc.stage.settle(); R.NightReadShow.stance(sc); } sc.choice = null; sc.picking = true; for (;;) { yield function () { return sc.choice !== null; }; if (sc.choice !== 'look') break; R.NightReadShow.look(sc); sc.view = N.clone(F); sc.strip = strip(); moreNow(); sc.choice = null; } if (F.read) R.NightReadShow.release(sc); sc.picking = false; sc.ask = null; c = sc.choice;
+      if (F.read && !(F.oath && !F.oath.p)) { if (sc.stage.settle) yield* sc.stage.settle(); R.NightReadShow.stance(sc); } sc.choice = null; sc.picking = true; for (;;) { yield function () { return sc.choice !== null; }; if (sc.choice !== 'look' && !(F.oath && !F.oath.p && 'SGF'.indexOf(sc.choice) >= 0)) break; if (sc.choice !== 'look') { sc.line = 'FIRST SWEAR A NUMBER'; sc.lineC = 18; sfx('back'); sc.choice = null; continue; } R.NightReadShow.look(sc); sc.view = N.clone(F); sc.strip = strip(); moreNow(); sc.choice = null; } if (F.read) R.NightReadShow.release(sc); sc.picking = false; sc.ask = null; c = sc.choice;
       if (c === 'yield') { N.yieldStep(F, 'p'); yield* yielded('p'); continue; }
       if (c === 'eat') { N.eat(F); sfx('heal'); sc.line = 'YOU EAT HIS BREAD. 5 HEALTH'; sc.lineC = 0; continue; }
       if (c === 'burn') { N.burn(F); sfx('ember'); sc.line = 'THE COAL IS IN YOUR HAND'; sc.lineC = 0; continue; }
@@ -78,7 +78,7 @@
       sc.view = N.clone(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
       if (F.over) break; if (S.fort && S.fort.turn) { c = S.fort.turn(S, F, r); if (c && c.next) yield* c; }      // what the place does as the fight goes on
       if (F.read) yield* R.NightReadShow.mind(sc, r);
-      if (r.read && !F.read) { yield 0.4; sfx('mind', 0.55); sc.stage.kit.shake(3); yield* say(r.read === 'row' ? 'HE KNEW HOW YOU OPEN.' : r.read === 'trap' ? 'THAT HABIT WAS BAIT.' : 'HE EXPECTED YOU TO READ HIM.', 1.9, 18); }
+      if (r.read && !F.read) { yield 0.4; sfx('mind', 0.55); sc.stage.kit.shake(3); yield* say(r.read === 'row' ? 'HE KNEW HOW YOU OPEN.' : r.read === 'bluff' ? 'HE BLUFFED.' : r.read === 'trap' ? 'THAT HABIT WAS BAIT.' : 'HE EXPECTED YOU TO READ HIM.', 1.9, 18); }
       if (r.drop && !F.read) { yield 0.5; sfx('mind', 0.7); sc.stage.kit.shake(2); yield* say(r.drop[0] === 'row' ? 'HE NOTICED. HE WILL NOT TRUST HOW YOU OPEN.' : r.drop[0] === 'lie' ? 'HE STOPS GUESSING WHAT YOU KNOW.' : 'HE NOTICED. ' + U.HE[r.drop[0]] + ', NO MORE ' + WORD[r.drop[1]] + '.', 2, 18); }
       if (r.ev.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!R.Save.data.seen.nhand && !(RM(F) && RM(F).quiet)) { R.Save.data.seen.nhand = true; yield 0.5; yield* card(['NEW HANDS', 'AS SOON AS ONE OF YOU HAS ONLY ONE KIND LEFT, BOTH HOLD EVERYTHING AGAIN.' + (F.room === 'nave' ? '' : ' HITS START LOW AGAIN.')]); } }
       if (r.ev.indexOf('heavy') >= 0) { sfx('guard_break', 0.5); sc.stage.kit.shake(4); if (!R.Save.data.seen.nheavy) { R.Save.data.seen.nheavy = true; yield 0.4; yield* card(['THE FLOOR GIVES', 'FROM NOW ON EVERY BLOW PUSHES 1 STEP MORE. HIS TOO.']); } else yield* say('THE FLOOR GIVES. EVERY BLOW PUSHES 1 MORE', 1.6); }
