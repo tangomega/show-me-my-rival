@@ -149,7 +149,7 @@
   };
   // One room of the fortress by itself (?room=<id>, films): its own place, its moves and its goal, nothing in anybody's hands. &mine=whet&his=coal puts things there
   G.room = function (id, o) {
-    var st = stage(id), w = plain(id), F, z; o = o || {}; if (!S) S = fresh(); S.habits = S.habits || N.draw(R.Game.rng, 3); S.log = []; G.keep = function () { /* a room by itself is not kept */ }; w.habits = N.clone(S.habits); w.hold = 0.6; for (z in o.with || {}) w[z] = o.with[z]; F = N.start(w);
+    var st = stage(id), w = plain(id), F, z; o = o || {}; if (!S) S = fresh(); S.habits = S.habits || N.draw(R.Game.rng, 3); S.log = []; G.keep = function () { /* a room by itself is not kept */ }; w.habits = N.clone(S.habits); w.hold = 0.6; if (R.NightRead && !G.counted) w.mind = R.NightRead.mind(o.seed || Math.floor(R.Game.rng.next() * 1e9)); for (z in o.with || {}) w[z] = o.with[z]; F = N.start(w);
     E.go('nfight', { room: id, set: st.set, F: F, music: st.music, cards: o.intro !== 'none' ? rules(id, F) : [], intro: o.intro || 'long', mine: false, known: [], beats: 0, say: null, kneel: kneel(id, false, !!o.back), done: function (r) { if (o.back) o.back(r); else if (r.won) G.title(); else G.room(id, { intro: 'none', with: o.with }); } }, 0.35);
   };
 

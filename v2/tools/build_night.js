@@ -30,7 +30,7 @@ const files = [].concat(
   // behind the last door: the shared rule and scene of 2.0, and the Duel, the Liar and the Cruel with it (the Hunt has a rule of its own, below)
   lst(src, ['core/config.js', 'core/bus.js', 'core/rule.js', 'core/mind.js']), ls(path.join(src, 'fights'), f => f.endsWith('.rule.js') && SEVENTH.test(f)), ls(path.join(src, 'art'), f => !ART.includes(f)), ls(path.join(src, 'audio')),
   lst(src, ['beats/a_stage.js', 'beats/moves_fg.js', 'beats/moves_gs.js', 'beats/moves_sf.js', 'beats/moves_tie.js', 'beats/places7.js']), lst(src, ['beats/classic.js', 'beats/kiln_his.js', 'beats/kiln_set.js', 'beats/kiln_yours.js', 'fights/hunt.beat.js']),
-  ls(path.join(src, 'night'), f => f.endsWith('.rule.js')), lst(src, ['night/a_soot.js']),
+  lst(src, ['read/read.rule.js', 'read/read_body.js']), ls(path.join(src, 'night'), f => f.endsWith('.rule.js')), lst(src, ['night/a_soot.js']),      // read/: he is won by knowing him
   ls(path.join(src, 'rooms')), extra,                                       // the other rooms of the fortress: _fort.js first, then <room>.rule.js (its goal) and <room>_*.js
   ls(path.join(src, 'fights'), f => !f.endsWith('.rule.js') && f !== 'hunt.beat.js' && f !== 'seven.js' && (SEVENTH.test(f) || f === '_fights.js' || f === 'seven.chain.js' || f === '_unmask.js')), lst(src, ['scenes/fight.js', 'scenes/unmask.js']),
   ls(path.join(src, 'night'), f => !f.endsWith('.rule.js') && f !== 'night_main.js' && f !== 'a_soot.js'),
