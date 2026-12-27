@@ -34,12 +34,14 @@
     for (z = 1; z < max / 5; z++) D.rect(g, x + M.round(w * z * 5 / max), y + 1, 1, 6, INK);
   }
   U.bar = bar;
+  var ALL = { hands: true, health: true, tie: true };
+  function shows(F) { var d = R.NightRooms.of(F); return d && d.shows ? d.shows(F) : ALL; }      // what a lesson has not told yet is not there
   U.top = function (g, sc) {
     function row(l, x, y, c) { l.filter(function (t, j) { return l.indexOf(t) === j; }).slice(0, 3).forEach(function (t, j) { var m = l.filter(function (q) { return q === t; }).length; R.NightThing(g, t, x + j * 18, y, c, INK); if (m > 1) T(g, String(m), x + 12 + j * 18, y + 4, c); }); }      // the things in somebody's hands
-    var D = R.D, L = U.layout(), F = sc.view, y = L.top, i, k, x, n, hot; S.slab(g, 0, y + L.topH, false);
+    var D = R.D, L = U.layout(), F = sc.view, y = L.top, i, k, x, n, hot, sh = shows(F); if (!sh.hands) return; S.slab(g, 0, y + L.topH, false);
     if (F.room === 'nave') ground(g, F, y + 1, sc);
     else if (R.NightRooms.of(F) && R.NightRooms.of(F).top) R.NightRooms.of(F).top(g, F, y, sc, U);
-    else {
+    else if (sh.health) {
       S.head(g, 'p', 9, y + 9); bar(g, 17, y + 3, 50, F.p.hp, F.p.max, sc.lag.p, WHITE, DUST); T(g, String(M.max(0, F.p.hp)), 70, y + 4, WHITE);
       if (F.room === 'kiln' || F.room === 'room' || R.NightRooms.of(F)) { S.stroke(g, 163, y, 17, 12, 0, 3, 2, false); S.head(g, 'r', 171, y + 10); bar(g, 113, y + 3, 50, F.r.hp, F.r.max, sc.lag.r, S.ASH, DUST, true); T(g, String(M.max(0, F.r.hp)), 110, y + 4, S.ASH, 'right'); }
       else { T(g, 'TO PULL OUT', 152, y + 4, BONE, 'right'); for (i = 0; i < 3; i++) { x = 157 + i * 7; D.rect(g, x + 1, y + 1, 1, 11, i < F.swords ? WHITE : DEEP); D.rect(g, x, y + 8, 3, 1, i < F.swords ? BONE : DEEP); D.rect(g, x + 1, y + 11, 1, 1, i < F.swords ? BONE : DEEP); } }
@@ -76,7 +78,7 @@
       b = bs[i]; n = F.p.hand[b.k]; dn = sc.pressed === b.k && n > 0; glow = F.p.glow.indexOf(b.k) >= 0 || F.room === 'hunt' && F.open.indexOf(b.k) >= 0; y = b.y + (dn ? 2 : 0); fg = !n ? DEEP : dn ? BONE : INK;
       S.paper(g, b.x - 1, y, b.w + 1, b.h - 1, 20 + i, { kind: !n ? 1 : dn ? 2 : 0, deep: 2 });
       s = b.h > 76 ? 28 : 24; if (n && glow) S.stroke(g, b.x + 2, y + 4, b.w - 5, s + 2, 0, 0, 11 + i, false, true);
-      S.sign(g, b.k, b.x + 4, y + 5, s, n && glow ? (F.room === 'kiln' ? FIRE : WHITE) : fg); S.cuts(g, b.x + 36, y + 8, n, s - 7, n && glow ? WHITE : fg, n ? S.ASH : DEEP, 4);
+      S.sign(g, b.k, b.x + 4, y + 5, s, n && glow ? (F.room === 'kiln' ? FIRE : WHITE) : fg); if (shows(F).hands) S.cuts(g, b.x + 36, y + 8, n, s - 7, n && glow ? WHITE : fg, n ? S.ASH : DEEP, 4);
       y += s + 9; T(g, NAME[b.k], b.x + 28, y, fg, 'center'); f = n ? fact(F, b.k, sc.bet || (F.now && F.now.bet)) : ['SPENT', false]; y += 10; w = R.Font.width(f[0]) > 46 ? 2 : 0; if (f[1]) S.stroke(g, b.x + 1 - w, y - 2, b.w - 4 + w, 11, 0, dn ? 5 : 0, 14 + i, false, true); T(g, f[0], b.x + 28, y, !n ? DUST : f[1] ? (dn ? INK : WHITE) : dn ? S.ASH : DEEP, 'center');
       if (n) { y += 11 + M.min(4, (b.h - 68) >> 2); f = same(F, b.k); T(g, f[0], b.x + 28, y, f[1] ? (dn ? WHITE : INK) : dn ? S.ASH : DEEP, 'center'); if (f[1]) D.rect(g, b.x + 4, y + 8, 48, 1, dn ? WHITE : INK); }
     }

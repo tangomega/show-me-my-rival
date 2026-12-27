@@ -74,5 +74,6 @@
   G.color('hoist', { back: 'petrol', floor: 'petrol', sheets: { lit: 'sand', dusk: 'sand' } });
   G.color('quarry', { back: 'rust' });
   G.color('fever', { back: 'sulfur' });
+  G.color('outer', { back: 'slate', floor: 'clay', front: 'slate', sheets: { sky: 'rose', court: 'butter', spill: 'butter' } });
   G.color('sleeper', { back: 'ice', floor: 'moss', sheets: { steam: 'rose', skin: 'moss', edge: 'moss' } });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
