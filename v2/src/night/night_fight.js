@@ -23,13 +23,15 @@
   }
   // What your file on him says about this very moment.
   function strip() {
-    var F = sc.F, h = N.habitNow(F), i, q, t, kn; if (!h || F.over || h[0] === 'row') return null;
-    if (h[0] === 'trap') return { s: U.HE[F.trap[0]] + ' HE USED TO ' + WORD[N.ANS[h[1]]], t: 'BAIT, 2 TIMES IN 3', c: 22, d: 19 };
+    var F = sc.F, h = N.habitNow(F), i, q, t, kn, x, two, o; if (!h || F.over || h[0] === 'row') return null;
+    if (h[0] === 'trap') return { s: U.HE[F.trap[0]] + ' HE USED TO ' + WORD[N.ANS[h[1]]], t: 'NOW BAIT: ' + WORD[h[1]] + ' 2 IN 3', c: 22, d: 19 };
     kn = N.known(F, F.mind ? 2 : 3).some(function (q) { return q.sit === h[0] && q.k === h[2]; });
     if (F.mind) {
       if (!kn) return null; q = U.HE[h[0]] + (sc.o.mine ? ', LIKE YOU: ' : ' HE WILL ') + WORD[h[2]]; t = R.Profile.times(F);
-      if (F.turned) return { s: U.HE[h[0]] + ': ' + WORD[h[2]], t: 'BETRAYED. A LIE, 2 TIMES IN 3', c: 22, d: 19 };
-      if (R.Profile.doubt(F, h)) return { s: U.HE[h[0]] + ': ' + WORD[h[2]], t: 'BEATEN ONCE. A BLUFF, ' + R.Profile.bluff(F)[1], c: 22, d: 19 };
+      x = N.ANS[N.ANS[h[2]]]; two = F.r.hand[x] > 0 && F.r.hand[h[2]] > 0;      // both blows he may throw, with the odds of each
+      if (F.turned && two) return { s: U.HE[h[0]] + ', HE MAY LIE', t: WORD[x] + ' 2 IN 3, ' + WORD[h[2]] + ' 1 IN 3', c: 22, d: 19 };
+      if (R.Profile.doubt(F, h) && two) { o = R.Profile.bluff(F)[1]; return { s: U.HE[h[0]] + ', HE MAY BLUFF', t: WORD[x] + ' ' + o + ', ' + WORD[h[2]] + ' ' + { '2 IN 3': '1 IN 3', '1 IN 4': '3 IN 4', '1 IN 2': '1 IN 2' }[o], c: 22, d: 19 }; }
+      if (F.turned && F.r.hand[x] > 0) q = U.HE[h[0]] + ' HE WILL ' + WORD[x];
       return { s: q, t: t < 0 ? 'HE NO LONGER NOTICES' : t > 1 ? 'BEAT IT AND HE MAY BLUFF' : 'BEAT IT AND HE DROPS IT', c: 22, d: 19 };
     }
     t = F.turned ? 'HE BEATS YOUR ANSWER TO IT' : F.shy === h[0] + h[2] ? 'YOU JUST BEAT IT. IT MAY BE A TRAP' : null;
@@ -84,7 +86,7 @@
       sc.view = N.clone(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
       if (F.over) break; if (S.fort && S.fort.turn) { c = S.fort.turn(S, F, r); if (c && c.next) yield* c; }      // what the place does as the fight goes on
       if (r.read) { yield 0.4; sfx('mind', 0.55); sc.stage.kit.shake(3); yield* say(r.read === 'row' ? 'HE KNEW HOW YOU OPEN.' : r.read === 'bluff' ? 'HE BLUFFED.' : r.read === 'trap' ? 'THAT HABIT WAS BAIT.' : 'HE EXPECTED YOU TO READ HIM.', 1.9, 18); }
-      if (r.drop) { yield 0.5; sfx('mind', 0.7); sc.stage.kit.shake(2); yield* say(r.drop[0] === 'row' ? 'HE NOTICED. HE WILL NOT TRUST HOW YOU OPEN.' : r.drop[0] === 'lie' ? 'HE STOPS GUESSING WHAT YOU KNOW.' : 'HE NOTICED. ' + U.HE[r.drop[0]] + ', NO MORE ' + WORD[r.drop[1]] + '.', 2, 18); }
+      if (r.drop) { yield 0.5; sfx('mind', 0.7); sc.stage.kit.shake(2); yield* say(r.drop[0] === 'row' ? 'HE NOTICED. HE WILL NOT TRUST HOW YOU OPEN.' : r.drop[0] === 'lie' ? 'HE STOPS LYING. HIS HABITS ARE TRUE AGAIN.' : 'HE NOTICED. ' + U.HE[r.drop[0]] + ', NO MORE ' + WORD[r.drop[1]] + '.', 2, 18); }
       if (r.ev.indexOf('hand') >= 0) { sfx('seal', 1, 0.5); if (!R.Save.data.seen.nhand && !(RM(F) && RM(F).quiet)) { R.Save.data.seen.nhand = true; yield 0.5; yield* card(['NEW HANDS', 'AS SOON AS ONE OF YOU HAS ONLY ONE KIND LEFT, BOTH HOLD EVERYTHING AGAIN.' + (F.room === 'nave' ? '' : ' HITS START LOW AGAIN.')]); } }
       if (r.ev.indexOf('heavy') >= 0) { sfx('guard_break', 0.5); sc.stage.kit.shake(4); if (!R.Save.data.seen.nheavy) { R.Save.data.seen.nheavy = true; yield 0.4; yield* card(['THE FLOOR GIVES', 'FROM NOW ON EVERY BLOW PUSHES 1 STEP MORE. HIS TOO.']); } else yield* say('THE FLOOR GIVES. EVERY BLOW PUSHES 1 MORE', 1.6); }
       if (F.room === 'kiln' && r.ev.indexOf('glow') >= 0 && !R.Save.data.seen.nglow) { R.Save.data.seen.nglow = true; yield 0.7; yield* card(r.won === 'p' ? ['YOUR ' + WORD[r.p] + ' GLOWS', 'LAND ANOTHER ' + WORD[r.p] + ' AND HE FALLS.'] : ['HIS ' + WORD[r.r] + ' GLOWS', 'IF HE LANDS ANOTHER ' + WORD[r.r] + ', YOU FALL.']); }
