@@ -27,7 +27,7 @@
 //   block(g, m, x, y, w, h, a, seed, hue, heavy)   one cut stone on the screen, middle at x y, turned by a (heavy: true it falls, 2 black, 3 a line, 4 it lies): for S.fx.front / back (x minus ox, fy + y). m: R.Grit.stain.HUES[hue]
 (function (R) {
   'use strict';
-  var M = Math, F = R.Fort, H = F.H, h = R.Grit.h, K0 = R.Grit.kit, fill = K0.fill, HUES = R.Grit.stain.HUES, PR = R.Pal.R7, INK = PR.night[0], TONE = [INK, PR.stone[1], PR.stone[2], PR.bone[1], PR.bone[3], PR.bone[4], PR.bone[5]], MID = 180, EDGE = -62, N = 12, FW = 384, FH = 256;
+  var M = Math, F = R.Fort, H = F.H, h = R.Grit.h, K0 = R.Grit.kit, fill = K0.fill, HUES = R.Grit.stain.HUES, PR = R.Pal.R7, INK = PR.night[0], TONE = R.Grit.ink ? R.Grit.ink('rust') : [INK, PR.stone[1], PR.stone[2], PR.bone[1], PR.bone[3], PR.bone[4], PR.bone[5]], MID = 180, EDGE = -62, N = 12, FW = 384, FH = 256;
   function sfx(o, n, p, v) { if (!o.quiet) H.sfx(n, p, v); }
   // the shared greys lean to blue; a bright page shows it, so this place has its own
   function own(l) { var a = HUES[0].slice(), i; for (i = 0; i < 7; i++) HUES[0][i] = TONE[i]; l.forEach(function (q) { q.get(0); }); for (i = 0; i < 7; i++) HUES[0][i] = a[i]; return l; }

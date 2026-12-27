@@ -35,10 +35,12 @@
 
   function Sheet(w, h, a) { this.w = w; this.h = h; this.a = a; this.cv = []; }
   Sheet.prototype.get = function (hue) {
-    var c = this.cv[hue || 0], g, d, u, m, i, a = this.a; if (c) return c; c = this.cv[hue || 0] = document.createElement('canvas'); c.width = this.w; c.height = this.h; g = c.getContext('2d'); d = g.createImageData(this.w, this.h); u = new Uint32Array(d.data.buffer); m = HUES[hue || 0].map(abgr);
+    var c = this.cv[hue || 0], g, d, u, m, i, a = this.a; if (c) return c; c = this.cv[hue || 0] = document.createElement('canvas'); c.width = this.w; c.height = this.h; g = c.getContext('2d'); d = g.createImageData(this.w, this.h); u = new Uint32Array(d.data.buffer); m = (!hue && this.own || HUES[hue || 0]).map(abgr);
     for (i = 0; i < a.length; i++) if (a[i] >= 0) u[i] = m[a[i]]; g.putImageData(d, 0, 0); return c;
   };
   S.from = function (w, h, f) { var a = new Int8Array(w * h), x, y; for (y = 0; y < h; y++) for (x = 0; x < w; x++) a[y * w + x] = f(x, y); return new Sheet(w, h, a); };
+
+  Sheet.prototype.inked = function (name) { if (R.Grit.ink && name) this.own = R.Grit.ink(name); return this; };      // printed with an ink of its own (place7_grit_color.js)
 
   function Plate(w, h) { this.w = w; this.h = h; this.a = new Int8Array(w * h).fill(-1); }
   S.plate = function (w, h) { return new Plate(w, h); };

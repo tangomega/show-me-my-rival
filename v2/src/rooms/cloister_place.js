@@ -16,7 +16,7 @@
   'use strict';
   var M = Math, F = R.Fort, H = F.H, PR = R.Pal.R7, INK = PR.night[0], h = R.Grit.h, B = R.CloisterKit = R.CloisterKit || {};
   var GAP = 26, MID = 180, PER = 88, HW = 35, SILL = 20, SPR = 64, TW = 264, TH = 236, FH = 170, N = 7;
-  var EM = PR.ember, BO = PR.bone, SN = PR.stone, SPOT = [140, 219], GREY = [INK, SN[1], SN[2], SN[4], BO[3], BO[4], BO[5]], SH = null;
+  var EM = PR.ember, BO = PR.bone, SN = PR.stone, SPOT = [140, 219], GREY = R.Grit.ink ? R.Grit.ink('slate') : [INK, SN[1], SN[2], SN[4], BO[3], BO[4], BO[5]], SH = null;
   B.X = []; for (var i0 = 0; i0 < N; i0++) B.X.push(MID + (i0 - 3) * GAP); B.H = 26;
   function tone(hue) { return hue ? R.Grit.stain.HUES[hue] : GREY; }
   B.grey = function (m) { return m === R.Grit.stain.HUES[0] ? GREY : m; };
@@ -79,7 +79,7 @@
   function abgr(c) { var q = R.Pal.rgb[c]; return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }
   function sheet(w, hh, f) {
     var a = new Int8Array(w * hh), x, y, q = { w: w, h: hh, cv: {} }; for (y = 0; y < hh; y++) for (x = 0; x < w; x++) a[y * w + x] = f(x, y);
-    q.get = function (hue, down) { var k = hue * 8 + (down || 0), c = q.cv[k], g, d, u, i, m; if (c) return c; c = q.cv[k] = document.createElement('canvas'); c.width = w; c.height = hh; g = c.getContext('2d'); d = g.createImageData(w, hh); u = new Uint32Array(d.data.buffer); m = darker(tone(hue), down || 0).map(abgr); for (i = 0; i < a.length; i++) if (a[i] >= 0) u[i] = m[a[i]]; g.putImageData(d, 0, 0); return c; }; return q;
+    q.get = function (hue, down) { var k = hue * 8 + (down || 0), c = q.cv[k], g, d, u, i, m; if (c) return c; c = q.cv[k] = document.createElement('canvas'); c.width = w; c.height = hh; g = c.getContext('2d'); d = g.createImageData(w, hh); u = new Uint32Array(d.data.buffer); m = darker(!hue && q.own || tone(hue), down || 0).map(abgr); for (i = 0; i < a.length; i++) if (a[i] >= 0) u[i] = m[a[i]]; g.putImageData(d, 0, 0); return c; }; return q;
   }
   function three(w, hh, f) { return [0, 1, 2].map(function (v) { return sheet(w, hh, function (x, y) { return f(x, y, v); }); }); }
   function darker(m, n) { return n ? m.map(function (c, i) { return m[M.max(0, i - n)]; }) : m; }

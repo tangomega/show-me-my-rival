@@ -20,13 +20,13 @@ const SHOW_ART = ['art/sprites.js',                                             
   'art/rig7.js', 'art/poses7.js', 'art/body7_ash.js', 'art/body7_1.js', 'art/body7_r1.js', 'art/body7_8.js',  // the rig; you (ash7); G.fall (k1); the six dead (r1); him, k8 and k8b
   'art/fx7.js', 'art/hit7.js', 'art/hit7b.js'];
 const SHOW_SCENES = ['scenes/_stage7.js', 'scenes/scene7_beat.js', 'scenes/scene7_fall.js', 'scenes/scene7_fall2.js', 'scenes/scene7_hands.js', 'scenes/scene7_hands2.js'];
-const ART = ['draw.js', 'mask.js', 'body7_smith.js', 'place7_kiln.js', 'grit7.js', 'place7_grit.js', 'place7_grit_nave.js', 'place7_grit_kit.js'], SEVENTH = /^(_seven|_liar_|liar|duel|cruel|seven_liar)/;
+const ART = ['draw.js', 'mask.js', 'body7_smith.js', 'place7_kiln.js', 'grit7.js', 'place7_grit.js', 'place7_grit_nave.js', 'place7_grit_kit.js', 'place7_grit_color.js'], SEVENTH = /^(_seven|_liar_|liar|duel|cruel|seven_liar)/;
 const lst = (d, n) => n.map(f => path.join(d, f));
 // Of the first game: the Nave as it stands in fights 1 to 6 (its place, its light, its shoves) and your own body in black (k4). Of 2.0: the Kiln, the bosses' music.
 const files = [].concat(
   lst(old, ['core/rng.js', 'art/palette.js', 'art/pix.js', 'art/font.js', 'art/fx.js']), lst(path.join(v2, 'show'), SHOW_ART),
   lst(old, ['art/light6.js', 'art/rooms_a.js', 'art/body7_4.js']), oldAudio, [path.join(v2, 'show', 'core/engine.js')], lst(path.join(v2, 'show'), SHOW_SCENES), lst(path.join(v2, 'show'), ['scenes/scene7_huntend.js']), lst(old, ['scenes/_moves_a.js']),
-  lst(src, ['core/save.js', 'art/draw.js', 'art/mask.js', 'art/body7_smith.js', 'art/place7_kiln.js', 'art/grit7.js', 'art/place7_grit.js', 'art/place7_grit_nave.js', 'art/place7_grit_kit.js']),
+  lst(src, ['core/save.js', 'art/draw.js', 'art/mask.js', 'art/body7_smith.js', 'art/place7_kiln.js', 'art/grit7.js', 'art/place7_grit.js', 'art/place7_grit_nave.js', 'art/place7_grit_kit.js', 'art/place7_grit_color.js']),
   // behind the last door: the shared rule and scene of 2.0, and the Duel, the Liar and the Cruel with it (the Hunt has a rule of its own, below)
   lst(src, ['core/config.js', 'core/bus.js', 'core/rule.js', 'core/mind.js']), ls(path.join(src, 'fights'), f => f.endsWith('.rule.js') && SEVENTH.test(f)), ls(path.join(src, 'art'), f => !ART.includes(f)), ls(path.join(src, 'audio')),
   lst(src, ['beats/a_stage.js', 'beats/moves_fg.js', 'beats/moves_gs.js', 'beats/moves_sf.js', 'beats/moves_tie.js', 'beats/places7.js']), lst(src, ['beats/classic.js', 'beats/kiln_his.js', 'beats/kiln_set.js', 'beats/kiln_yours.js', 'fights/hunt.beat.js']),

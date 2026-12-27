@@ -29,7 +29,7 @@
     kiln: function (p, L, D) { p.rect(2, 4, 38, 36, 0); p.arch(21, 38, 17, 14, D, 18); p.arch(21, 38, 14, 12, 0, 15); p.arch(21, 38, 13, 11, L > 1 ? 4 : 1, 14); [[12, 24, -2], [18, 15, 2], [25, 21, -1], [30, 27, 2]].forEach(function (q) { p.poly([q[0] - 5, 38, q[0] - 3, q[1] + 9, q[0] + q[2], q[1], q[0] + 3, q[1] + 8, q[0] + 5, 38], L > 1 ? 6 : 2); }); p.rect(4, 2, 1, 14, D); p.disc(4.5, 17, 1.6, D); p.rect(37, 2, 1, 9, D); p.poly([25, 31, 40, 31, 37, 34, 34, 34, 35, 39, 28, 39, 30, 34, 27, 34], 0); p.line(26, 31, 39, 31, L, 1); p.rect(2, 38, 38, 2, 0); },
     leak: function (p, L, D) { p.rect(2, 6, 38, 34, L); p.disc(21, 7, 19, L, 5); p.rect(2, 11, 24, 4, 0); p.rect(23, 11, 4, 10, 0); p.rect(21, 20, 8, 2, 0); p.rect(24, 23, 2, 3, 0); p.rect(25, 28, 1, 5, 0); p.rect(2, 34, 38, 6, 0); p.disc(25, 35, 9, D, 1.4); p.disc(25, 35, 5, 0, 0.8); p.rect(33, 6, 2, 28, 0); p.line(8, 15, 8, 20, 0, 1); }
   };
-  function lit(id, v) { return S.keep('mr' + id + v, function () { var p = S.plate(RW, RH), c = CELL[id]; IN[id](p, 5, 3); return p.ink(v, { warp: 0.55, seed: c.x * 3 + c.y }); }); }
+  function lit(id, v) { return S.keep('mr' + id + v, function () { var p = S.plate(RW, RH), c = CELL[id]; IN[id](p, 5, 3); return p.ink(v, { warp: 0.55, seed: c.x * 3 + c.y }).inked(R.Grit.doorInk && R.Grit.doorInk(id)); }); }
   function nailed(c, i, v) {                                         // shut: you can just see what stands in there
     return S.keep('mn' + i + v, function () {
       var p = S.plate(RW + 6, RH), q = S.plate(RW, RH), x, y, n; IN[c.id](q, 1, 2); for (y = 0; y < RH; y++) for (x = 0; x < RW; x++) p.a[y * (RW + 6) + x + 3] = q.a[y * RW + x];
@@ -64,14 +64,14 @@
     return p;
   }
   // under it: the light of the sky on wet rock, and roots of the wall
-  function fort(v) { if (!FORT[v]) CELLS.forEach(function (c, i) { nailed(c, i, v); }); return FORT[v] || (FORT[v] = plate().ink(v, { warp: 0.85 })); }
+  function fort(v) { if (!FORT[v]) CELLS.forEach(function (c, i) { nailed(c, i, v); }); return FORT[v] || (FORT[v] = plate().ink(v, { warp: 0.85 }).inked('petrol')); }
   function sky(v, top) {                                              // top: where the fortress begins on this screen
     var k = v + ',' + top + ',' + E.H; if (SKY[k]) return SKY[k]; if (v === 0) SKY = {};
     return (SKY[k] = S.from(180, E.H, function (x, y) {
       var q = y - top, dx = x - 140, dy = q - 24, r = M.sqrt(dx * dx + dy * dy) + (S.fl(x + v * 30, y) - 0.5) * 6 + (S.big1(x + v * 40, y, 9) - 0.5) * 6, s = S.st(x + v * 17, y + v * 29), f = S.fl(x + v * 40, y), t; if (q > 226) return 0;
       if (r < 35) return s < 0.04 ? 5 : 6; if (r < 38) return 3;
       t = r < 62 ? 5 : 4; if (S.big1(x * 0.55 + y * 0.5, y * 1.6 - x * 0.3, 26, 4) > 0.66) t = 3; if (y < 26 - S.big1(x, 3, 14) * 20) t = 3; if (q > 150 && t > 3) t = 5; return S.brush(t, s, f);
-    }).get(0));
+    }).inked('rose').get(0));
   }
   function runs(id, v, hue) {                                        // what ran down the wall from the window
     return S.keep('mu' + id + v, function () { var z = CELL[id].x; return S.from(46, 46, function (x, y) { var c = M.floor(x / 2), l = 4 + M.pow(R.Grit.h(c, z, 81), 3) * 42 * (1 - M.abs(x - 23) / 34), s = S.st(x * 3 + z, y + v * 9), w = R.Grit.h(c, z, 82) < 0.24; if (x < 3 || x > 42) return -1; if (y < 3) return s < 0.2 ? 2 : 4; if (w || y > l) return -1; return y > l - 2 ? 4 : s > 0.6 ? 3 : 2; }); }).get(hue);
