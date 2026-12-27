@@ -15,7 +15,7 @@
     score: function (F) { var l = 0, i; for (i = F.lot; i < F.lots.length; i++) l += Math.abs(F.lots[i]); var d = F.purse.p - F.purse.r; return 0.15 * MI.health(F) + d / (Math.abs(d) + 1.5 + l * 0.45); }, depth: 3,
     cards: function () { return [[['THE AUCTION', 'NINE LOTS, ONE EACH TURN. WHOEVER LANDS THE BLOW MUST TAKE THE LOT, GOOD OR CURSED.', 'YOU SEE THE NEXT ONES COMING. WHOEVER HOLDS MORE AT THE END WINS.']]]; },
     fact: function (F, k) { var n = F.lots[F.lot]; return n < 0 ? ['COSTS ' + -n, false] : ['WORTH ' + n, n >= 3]; },
-    foot: function (F) { return 'NEXT: ' + (F.lots.slice(F.lot + 1, F.lot + 5).map(function (n) { return n > 0 ? '+' + n : n; }).join(' ') || 'NOTHING. THE LAST'); },
-    told: function (r, F, head) { var q = r.lot, me = q.side === 'p'; return head + '. ' + (me ? 'YOU TAKE ' : 'HE TAKES ') + (q.n < 0 ? 'THE CURSE, ' : '') + q.n + '. YOU ' + F.purse.p + ', HE ' + F.purse.r; }
+    foot: function (F) { return 'NOW ' + (F.lots[F.lot] > 0 ? '+' : '') + F.lots[F.lot] + ', THEN ' + (F.lots.slice(F.lot + 1, F.lot + 5).map(function (n) { return n > 0 ? '+' + n : n; }).join(' ') || 'NOTHING. THE LAST'); },
+    told: function (r, F, head) { var q = r.lot, me = q.side === 'p'; return head + '. ' + (me ? 'YOU GET ' : 'HE GETS ') + (q.n < 0 ? 'THE CURSE, ' : 'THE LOT, +') + q.n + '. YOU ' + F.purse.p + ', HE ' + F.purse.r; }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

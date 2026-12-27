@@ -47,7 +47,7 @@
       else { T(g, 'TO PULL OUT', 152, y + 4, BONE, 'right'); for (i = 0; i < 3; i++) { x = 157 + i * 7; D.rect(g, x + 1, y + 1, 1, 11, i < F.swords ? WHITE : DEEP); D.rect(g, x, y + 8, 3, 1, i < F.swords ? BONE : DEEP); D.rect(g, x + 1, y + 11, 1, 1, i < F.swords ? BONE : DEEP); } }
     }
     y += 18; n = R.NightThing ? F.r.has : []; T(g, n.length ? 'HAS' : F.free ? '' : 'HE HOLDS', 3, y + 3, GREY); row(n, 22, y + 1, HIS); if (R.NightThing && F.p.has.length) { S.stroke(g, 0, y + 16, 24 + 18 * F.p.has.filter(function (t, j) { return F.p.has.indexOf(t) === j; }).length, 14, 0, 0, 9, false, true); T(g, 'YOU', 3, y + 20, GREY); row(F.p.has, 22, y + 18, WHITE); }
-    if (F.free) { T(g, 'ROUND', 137, y + 3, GREY, 'right'); for (i = 0; i < 5; i++) D.rect(g, 141 + i * 7, y + 3, 5, 7, i < F.t ? DEEP : BONE); return; }      // nobody runs out of a blow: how long this round still lasts
+    if (F.free) { k = R.NightReadShow.hits(F); if (k !== null) T(g, 'HIS HIT: ' + k, 104, y + 3, HIS, 'right'); T(g, 'ROUND', 137, y + 3, GREY, 'right'); for (i = 0; i < 5; i++) D.rect(g, 141 + i * 7, y + 3, 5, 7, i < F.t ? DEEP : BONE); return; }      // nobody runs out of a blow: how long this round still lasts
     for (i = 0; i < 3; i++) {
       k = KS[i]; x = 62 + i * 40; n = F.r.hand[k]; hot = F.r.glow.indexOf(k) >= 0;
       if (F.room === 'hunt' && F.open.indexOf(k) >= 0) { S.stroke(g, x - 6, y - 1, 40, 13, 0, 5, 6, false, true); S.sign(g, k, x, y, 11, INK); S.cuts(g, x + 15, y + 1, n, 9, INK, DUST, 3); continue; }
@@ -73,7 +73,7 @@
     t = d && d.same ? d.same(F, k) : null; if (t) return t; t = R.Night.tie(F, k); return !(F.r.hand[k] > 0) ? ['NO TIE', false] : [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
   // the three moments at which he may lie: the one it is now in white on black, and a cross (he lied) or a tick (he meant it) for what you have seen there
   function moments(g, L, q) {
-    S.paper(g, 1, L.strip - 7, 178, 27, 12, { deep: 1.6 }); q.cells.forEach(function (c, i) { var x = 3 + i * 58, w = R.Font.width(c.s), a = x + ((58 - w - (c.m ? 10 : 0)) >> 1), y = L.strip - 2, k, n = c.now ? WHITE : INK; if (c.now) S.stroke(g, x, y - 3, 57, 13, 0, 0, 7 + i, false, true); T(g, c.s, a, y, n);
+    S.paper(g, 1, L.strip - 7, 178, 27, 12, { deep: 1.6 }); q.cells.forEach(function (c, i) { if (c.now) S.stroke(g, 3 + i * 58, L.strip - 5, 57, 13, 0, 0, 7 + i, false, true); }); q.cells.forEach(function (c, i) { var x = 3 + i * 58, w = R.Font.width(c.s), a = x + ((58 - w - (c.m ? 10 : 0)) >> 1), y = L.strip - 2, k, n = c.now ? WHITE : INK; T(g, c.s, a, y, n);
       if (c.m) for (k = 0; k < 7; k++) { a = x + ((58 - w - 10) >> 1) + w + 3; if (c.m === 'lie') { R.D.rect(g, a + k, y + k, 2, 1, HIS); R.D.rect(g, a + k, y + 6 - k, 2, 1, HIS); } else R.D.rect(g, a + k, k < 3 ? y + 3 + k : y + 7 - k, 2, 2, n); } });
     T(g, q.t, 90, L.strip + 9, DEEP, 'center');
   }
@@ -95,7 +95,7 @@
     if (!m.length && F.room === 'hunt') T(g, 'A HIT FROM HIM TAKES ' + N.weight(F, 'r'), 90, L.more + 5, GREY, 'center');
     else if (!m.length && R.NightRooms.of(F) && R.NightRooms.of(F).foot) T(g, R.NightRooms.of(F).foot(F), 90, L.more + 5, GREY, 'center');
     else if (!m.length && F.room !== 'nave') { T(g, 'A HIT NOW TAKES ' + N.weight(F, 'p'), 90, L.more + 5, GREY, 'center'); }
-    else if (!m.length) T(g, 'ONE KIND LEFT: NEW HANDS', 90, L.more + 5, GREY, 'center');
+    else if (!m.length && !F.free) T(g, 'ONE KIND LEFT: NEW HANDS', 90, L.more + 5, GREY, 'center');
     g.restore();
   };
   // One or two rows over the panel: what just happened, or what he says (in the red of his scarf).

@@ -21,13 +21,14 @@
   };
   // The three moments, which one it is now, and what you have seen of each since he changed them. Under them what the room says, or what his hit would take
   A.strip = function (F) {
-    var b = F.now, m = F.read.m, w, d = R.NightRooms.of(F), bet = m.deed === 'betray', k; if (!b || F.oath && !F.oath.p) return null;
+    var b = F.now, m = F.read.m, w, d = R.NightRooms.of(F), k; if (!b || F.oath && !F.oath.p) return null;
     k = b.looked;
-    w = F.room === 'nave' || d && d.foot && X.canLook(F) ? '' : /auction|bridge|oath/.test(F.room) ? '' : 'HIS HIT TAKES ' + hits(F);
-    return { cells: X.PLACES.map(function (p) { return { s: A.CELL[p], now: p === b.place, m: bet ? null : m.facts[p] || null }; }), t: d && d.foot && X.canLook(F) ? d.foot(F) : k ? 'HIS CLOTH? HIS BLADE? HIS EYE?' : bet ? 'YOU BETRAYED HIM. NO TELLING' : w || 'DO YOU BELIEVE HIM?', d: 10 };
+    w = '';
+    return { cells: X.PLACES.map(function (p) { return { s: A.CELL[p], now: p === b.place, m: m.facts[p] || null }; }), t: d && d.foot && X.canLook(F) ? d.foot(F) : k ? A.SIGN[b.lie ? m.sign : m.still] : w || 'DO YOU BELIEVE HIM?', d: 10 };
   };
+  A.hits = function (F) { return /nave|auction|bridge|oath/.test(F.room) ? null : hits(F); };
   // the least and the most that one of the blows he holds would take from you now
-  function hits(F) { var l = ['S', 'G', 'F'].filter(function (k) { return F.r.hand[k] > 0; }).map(function (k) { return R.Night.weight(F, 'r', k); }), a = Math.min.apply(0, l), b = Math.max.apply(0, l); return a === b ? a : a + ' TO ' + b; }
+  function hits(F) { var l = ['S', 'G', 'F'].filter(function (k) { return F.r.hand[k] > 0; }).map(function (k) { return R.Night.weight(F, 'r', k); }), a = Math.min.apply(0, l), b = Math.max.apply(0, l); return a === b ? a : a + '-' + b; }
   // What a card is worth against the blow he shows: the word for what you do by throwing it
   A.means = function (F, k) { var s = F.now.show, a = R.Night.ANS[s], u = F.call; return k === (u ? s : a) ? ['BELIEVE', true] : k === (u ? R.Night.ANS[a] : s) ? ['DOUBT', true] : [u ? 'YOU SINK' : 'BRACE', false]; };
   // and what bracing costs
@@ -50,8 +51,8 @@
   A.mind = function* (sc, r) {
     var F = sc.F, S = sc.stage, seen = R.Save.data.seen;
     if (r.sign) yield* hold(sc, A.SIGN[r.sign] + ': ' + (r.lie ? 'THAT WAS A LIE' : 'HE MEANT IT') + '. REMEMBER IT', 2.2);
-    if (r.ev.indexOf('moved') < 0 || F.over) return; sfx('mind', 0.7, 0.8); if (seen.rmoved && F.rmoved) { yield* hold(sc, 'HIS LIE MOVES', 1.1); return; }
-    F.rmoved = true; S.busy = true; S.st.breathe(false); S.kit.halt(S.V); S.kit.play(S.V, 'rk_notice', 0); cam(S, 1.9, S.V.x + (S.V.x > S.P.x ? -10 : 10)); S.kit.shake(2); yield* hold(sc, seen.rmoved ? 'HIS LIE MOVES' : 'YOU BEAT HIS LIE. IT MOVES TO ANOTHER MOMENT', seen.rmoved ? 1.6 : 3); seen.rmoved = true; S.kit.play(S.V, 'idle', 0.2); cam(S, 0); S.st.breathe(true); S.busy = false;
+    if (r.ev.indexOf('moved') < 0 || F.over) return; sfx('mind', 0.7, 0.8); if (seen.rmoved && F.rmoved && r.ev.indexOf('felt') < 0) { yield* hold(sc, 'HIS LIE MOVES', 1.1); return; }
+    F.rmoved = true; S.busy = true; S.st.breathe(false); S.kit.halt(S.V); S.kit.play(S.V, 'rk_notice', 0); cam(S, 1.9, S.V.x + (S.V.x > S.P.x ? -10 : 10)); S.kit.shake(2); yield* hold(sc, r.ev.indexOf('felt') >= 0 ? 'HE FEELS THAT YOU KNOW HIM. HIS LIE MOVES' : seen.rmoved ? 'HIS LIE MOVES' : 'YOU BEAT HIS LIE. IT MOVES TO ANOTHER MOMENT', seen.rmoved ? 1.6 : 3); seen.rmoved = true; S.kit.play(S.V, 'idle', 0.2); cam(S, 0); S.st.breathe(true); S.busy = false;
   };
   function* hold(sc, s, t) { sc.line = s; sc.lineC = 18; sc.taps = 0; while (t > 0 && !sc.taps) { yield 0.05; t -= 0.05; } sc.taps = 0; sc.line = null; }
 

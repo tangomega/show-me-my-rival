@@ -2,8 +2,8 @@
 (function (R) {
   'use strict';
   var X = R.NightReadText = {};
-  X.PAY = { break: '+5 HEALTH OR 1 STEP. HE LIES AT OTHER MOMENTS.', letup: 'HE HEALS. AT A NEW ROUND HE NEVER LIES TO YOU.', betray: 'HE COMES HURT. FOR ONE ROOM HIS LIES HAVE NO PATTERN.' };
-  X.MET = { break: 'YOU BROKE HIM: MORE HEALTH FOR YOU. BUT HE LIES AT OTHER MOMENTS NOW.', letup: 'YOU LET HIM UP: AT A NEW ROUND HE NO LONGER LIES TO YOU.', betray: 'YOU BETRAYED HIM: HE COMES HURT, AND IN HERE THERE IS NO TELLING WHEN HE LIES.' };
+  X.PAY = { break: '+5 HEALTH OR 1 STEP. HE LIES AT OTHER MOMENTS.', letup: 'HE HEALS. AT A NEW ROUND HE NEVER LIES TO YOU.', betray: 'HE COMES HURT, AND LIES AT TWO MOMENTS OF THE THREE.' };
+  X.MET = { break: 'YOU BROKE HIM: MORE HEALTH FOR YOU. BUT HE LIES AT OTHER MOMENTS NOW.', letup: 'YOU LET HIM UP: AT A NEW ROUND HE NO LONGER LIES TO YOU.', betray: 'YOU BETRAYED HIM: HE COMES HURT, AND HE LIES AT TWO OF THE THREE MOMENTS NOW.' };
   // rooms left out of the path: the fewer that stay are the ones worth coming back to
   X.SHUT = ['ice', 'hoist', 'cloister', 'bones', 'sleeper', 'draught', 'organ', 'fever', 'oath', 'leak'];
   // Called once, before the first path is built
