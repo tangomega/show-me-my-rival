@@ -17,7 +17,7 @@
     var seen = R.Save.data.seen, F = sc.F;
     if (!seen.rwatch) { seen.rwatch = 1; yield 0.3; yield* card(['HE SHOWS YOU A BLOW', 'OVER HIS HEAD: STRIKE. UPRIGHT: GUARD. LOW BEHIND HIM: FEINT. HE MEANS IT, OR HE LIES.', 'BELIEVE HIM: THROW WHAT BEATS IT.', 'DOUBT HIM: THROW THE SAME AS HE SHOWS.', 'GUESS WRONG, AND HE HITS YOU. NOT SURE? THE THIRD BLOW BRACES: HE HITS YOU, BUT ONLY A THIRD AS HARD.']);
       yield* card(['WHEN DOES HE LIE?', 'THERE ARE THREE MOMENTS: A NEW ROUND, AFTER YOU HIT HIM, AFTER HE HITS YOU.', 'AT ONE OR TWO OF THEM HE LIES, EVERY TIME. AT THE REST HE NEVER DOES.', 'FIND OUT WHICH. BEAT A LIE, AND IT MOVES TO ANOTHER MOMENT.']); }
-    else if (seen.rwatch === 1 && F.turn > 2 && F.read.looks) { seen.rwatch = 2; yield 0.5; yield* card(['LOOK CLOSER', 'HIS BODY GIVES A SIGN: ONE WHEN HE LIES, ANOTHER WHEN HE MEANS IT.', 'HIS CLOTH, HIS BLADE OR HIS EYE. LEARN WHICH IS WHICH: THEY STAY THE SAME ALL NIGHT.']); }
+    else if (seen.rwatch === 1 && F.turn > 0 && F.read.looks) { seen.rwatch = 2; yield 0.5; yield* card(['LOOK CLOSER', 'HIS BODY GIVES A SIGN: ONE WHEN HE LIES, ANOTHER WHEN HE MEANS IT.', 'HIS CLOTH, HIS BLADE OR HIS EYE. LEARN WHICH IS WHICH: THEY STAY THE SAME ALL NIGHT.']); }
   };
   // The three moments, which one it is now, and what you have seen of each since he changed them. Under them what the room says, or what his hit would take
   A.strip = function (F) {

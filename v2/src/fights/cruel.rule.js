@@ -74,7 +74,7 @@
       if (res.won === 'p' && r.owed > 0) { r.owed--; res.back = res.dmg; res.dmg = 0; res.why = 'back'; return; }   // it lands in his back
       if (res.won !== 'r') return;
       var again = r.twice && r.cut.indexOf(res.r.k) >= 0, holds = r.twice ? r.turns[F.r.thrown % 6] : pinOf(F);
-      if (!holds) { if (r.twice) { if (again) res.twice = true; cutBy(r, res.r.k); } return; }      // the second time, and nobody carries it
+      if (!holds) { res.unheld = why(F); if (r.twice) { if (again) res.twice = true; cutBy(r, res.r.k); } return; }      // the second time, and nobody carries it
       var o = { dmg: res.dmg, turn: (F.r.thrown) % 6, lethal: !!again || res.dmg >= F.p.hp, k: res.r.k };
       if (again) o.twice = true;
       res.offer = o; r.open = o; res.dmg = 0;                       // the wound waits for the answer

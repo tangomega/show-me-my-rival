@@ -76,7 +76,7 @@
   // In the soot and bone stage the small buttons lie under the feet of the two, not over them, and while the hand is away everything else goes to the foot of the page.
   function soot(sc) { return !!(sc.stage && sc.stage.soot); }
   function boxes(sc) {
-    var r = sc.rect, y = soot(sc) ? R.Engine.H - 132 : r.y + r.h - 40, F = sc.F, D = R.Duel, out = {}, h = D.held(F, 'p'), i, dbl = false;
+    var r = sc.rect, y = soot(sc) ? R.Engine.H - 132 - (sc.line && R.Font.wrap(sc.line, R.Engine.W - 8).length > 1 ? 11 : 0) : r.y + r.h - 40, F = sc.F, D = R.Duel, out = {}, h = D.held(F, 'p'), i, dbl = false;
     if (h && !h.spent) for (i = 0; i < F.p.slots.length; i++) if (!F.p.slots[i].spent && !F.p.slots[i].from && F.p.slots[i].k === h.k) dbl = true;
     if (D.canLet(F, 'p')) out.let = { x: 4, y: y, w: 62, h: 14 };
     if (dbl) out.own = { x: 70, y: y, w: 106, h: 14, k: h.k };
@@ -90,7 +90,7 @@
     if (pickS) { b = pickBoxes(sc); for (i = 0; i < b.length; i++) if (inBox(b[i], x, y)) { pickS.k = b[i].k; sfx('select'); } return true; }
     if (!sc.picking || sc.choice !== null) return false;
     b = boxes(sc);
-    if (inBox(b.let, x, y)) { var h0 = F.p.hp; D.letGo(F, 'p'); sc.view = F; if (mine(sc) && sc.stage.letGo) sc.stage.letGo('p'); sfx('seal', { vol: 0.6 }); sc.lag.p = F.p.hp; sc.say('YOU LET GO. IT COST ' + (h0 - F.p.hp) + '. A FRESH HAND'); return true; }
+    if (inBox(b.let, x, y)) { var h0 = F.p.hp; D.letGo(F, 'p'); sc.view = F; if (mine(sc) && sc.stage.letGo) sc.stage.letGo('p'); sfx('seal', { vol: 0.6 }); sc.lag.p = F.p.hp; sc.say('LET GO: -' + (h0 - F.p.hp) + '. A FRESH HAND'); return true; }
     if (inBox(b.own, x, y)) { D.ownFirst(F, 'p', !F.room.own.p); sc.view = F; sfx('tick'); return true; }
     return false;
   }
@@ -203,6 +203,7 @@
     for (i = 0; i < 3; i++) { scrap(g, b[i], 51 + i); R.Font.draw(g, b[i].s, b[i].x + 29, b[i].y + 9, R.Soot.INK, { align: 'center' }); }
   }
   R.Duel.deeds = function () { return deedS && !deedS.done ? deedBoxes() : null; };      // for tests
+  R.Duel.asks = function (sc) { return deedS ? null : pickS ? { pick: pickBoxes(sc) } : thumbS && thumbS.who === 'r' ? { thumb: true } : sc.picking && sc.choice === null ? boxes(sc) : null; };      // what can be touched now, for tests and the seat
   function* lost(sc, over) { yield* ending(sc, 'lost'); }
   R.Duel.won = outro; R.Duel.lost = lost;
 

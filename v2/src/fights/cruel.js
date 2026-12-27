@@ -364,6 +364,7 @@
     }
   }
 
+  var UNHELD = { dark: 'THIS TURN IS DARK. THE MASK CANNOT CARRY IT', tired: 'THE MASK IS TIRED. IT CANNOT CARRY THIS ONE', few: 'IT HOLDS TOO FEW KINDS. THE MASK CANNOT CARRY IT' };
   R.Fights.add({
     id: 'cruel', name: 'THE CRUEL', form: 'cruel', sentence: 'cruel', row: 7, hpR: 16, sloppy: 0, depth: 3, music: 'cruel', fallbackMusic: 'boss', bookY: 16,
     room: { heavy: 3, bare: 3 },
@@ -385,6 +386,7 @@
       if (!mine(sc)) return;
       if (res.twice) { sc.say('THE SECOND TIME. YOU FALL'); sfx('guard_break', { vol: 0.9, pitch: 0.4 }); R.Engine.shake(4, 0.3); yield 1; }
       if (res.offer && sc.F.room.open) yield* offer(sc, res);
+      else if (res.unheld && !res.twice && UNHELD[res.unheld]) { sc.say(UNHELD[res.unheld]); yield 1.1; }      // why nobody offered to carry this one
       if (sc.F.over && sc.F.over.winner === 'p' && !sc.stage.soot) { sc.stage.pose('he', 'recoil'); sc.stage.st.phase = 'after'; sc.stage.st.tau = 0.5; sc.stage.st.busy = true; }      // it does not get up from this one
       if (!sc.F.over && sc.looks[1] && sc.lookNow === sc.looks[0] && sc.F.r.hp <= sc.F.r.max / 2) { sc.stage.rival('none'); yield 0.3; yield* turnInto(sc, sc.looks[1]); }      // half its health is gone: it changes inside the stage
       if (!sc.F.over) { var l = setRival(sc); if (!sc.line || res.offer) sc.say(l); else { yield 0.5; sc.say(l); } }
