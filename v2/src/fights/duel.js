@@ -49,7 +49,7 @@
     }
     var held = T.rise >= 1, out;
     if (held) { if (sc.stage.pose) sc.stage.pose('he', 'rise'); sfx('seal'); out = R.Duel.thumb(F, true, null); sc.say(out.paid ? 'YOU PAID ' + out.paid + ' TO GET HIM UP' : 'YOU HAVE 1 LEFT, AND STILL GET HIM UP'); }
-    else { sfx('hit', { vol: 1, pitch: 0.6 }); E.shake(4, 0.3); if (E.hitStop) E.hitStop(0.12); out = R.Duel.thumb(F, false, null); if (mine(sc)) sc.stage.cutHim(); else if (sc.stage.pose) sc.stage.pose('he', 'rise'); sc.say('YOU CUT HIM: ' + out.cut + '. HE OWES IT BACK');
+    else { sfx('hit', { vol: 1, pitch: 0.6 }); E.shake(4, 0.3); if (E.hitStop) E.hitStop(0.12); out = R.Duel.thumb(F, false, null); if (mine(sc)) sc.stage.cutHim(); else if (sc.stage.pose) sc.stage.pose('he', 'rise'); sc.say('YOU CUT HIM: ' + out.cut + '. HIS NEXT HIT PAYS IT BACK');
       var run = R.Game && R.Game.run; if (run) run.duelCuts = (run.duelCuts || 0) + 1; }
     thumbS = null; sc.view = F; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp; sc.taps = 0;
     yield 1.4;
@@ -76,7 +76,7 @@
   // In the soot and bone stage the small buttons lie under the feet of the two, not over them, and while the hand is away everything else goes to the foot of the page.
   function soot(sc) { return !!(sc.stage && sc.stage.soot); }
   function boxes(sc) {
-    var r = sc.rect, y = soot(sc) ? R.Engine.H - 132 : r.y + r.h - 40, F = sc.F, D = R.Duel, out = {}, h = D.held(F, 'p'), i, dbl = false;
+    var r = sc.rect, y = soot(sc) ? R.Engine.H - 132 - (sc.line && R.Font.wrap(sc.line, R.Engine.W - 8).length > 1 ? 11 : 0) : r.y + r.h - 40, F = sc.F, D = R.Duel, out = {}, h = D.held(F, 'p'), i, dbl = false;
     if (h && !h.spent) for (i = 0; i < F.p.slots.length; i++) if (!F.p.slots[i].spent && !F.p.slots[i].from && F.p.slots[i].k === h.k) dbl = true;
     if (D.canLet(F, 'p')) out.let = { x: 4, y: y, w: 62, h: 14 };
     if (dbl) out.own = { x: 70, y: y, w: 106, h: 14, k: h.k };
@@ -90,7 +90,7 @@
     if (pickS) { b = pickBoxes(sc); for (i = 0; i < b.length; i++) if (inBox(b[i], x, y)) { pickS.k = b[i].k; sfx('select'); } return true; }
     if (!sc.picking || sc.choice !== null) return false;
     b = boxes(sc);
-    if (inBox(b.let, x, y)) { var h0 = F.p.hp; D.letGo(F, 'p'); sc.view = F; if (mine(sc) && sc.stage.letGo) sc.stage.letGo('p'); sfx('seal', { vol: 0.6 }); sc.lag.p = F.p.hp; sc.say('YOU LET GO. IT COST ' + (h0 - F.p.hp) + '. A FRESH HAND'); return true; }
+    if (inBox(b.let, x, y)) { var h0 = F.p.hp; D.letGo(F, 'p'); sc.view = F; if (mine(sc) && sc.stage.letGo) sc.stage.letGo('p'); sfx('seal', { vol: 0.6 }); sc.lag.p = F.p.hp; sc.say('LET GO: -' + (h0 - F.p.hp) + '. A FRESH HAND'); return true; }
     if (inBox(b.own, x, y)) { D.ownFirst(F, 'p', !F.room.own.p); sc.view = F; sfx('tick'); return true; }
     return false;
   }
@@ -203,6 +203,7 @@
     for (i = 0; i < 3; i++) { scrap(g, b[i], 51 + i); R.Font.draw(g, b[i].s, b[i].x + 29, b[i].y + 9, R.Soot.INK, { align: 'center' }); }
   }
   R.Duel.deeds = function () { return deedS && !deedS.done ? deedBoxes() : null; };      // for tests
+  R.Duel.asks = function (sc) { return deedS ? null : pickS ? { pick: pickBoxes(sc) } : thumbS && thumbS.who === 'r' ? { thumb: true } : sc.picking && sc.choice === null ? boxes(sc) : null; };      // what can be touched now, for tests and the seat
   function* lost(sc, over) { yield* ending(sc, 'lost'); }
   R.Duel.won = outro; R.Duel.lost = lost;
 
@@ -229,16 +230,16 @@
         if (sc.wideK > 0.1) return;      // the hand is still on its way up
         if (bx2.let) { scrap(g, bx2.let, 58, true); R.Font.draw(g, 'LET GO: -' + Math.min(R.Duel.LETCOST, F2.p.hp - 1), bx2.let.x + (bx2.let.w >> 1), bx2.let.y + 4, R.Soot.WHITE, { align: 'center' }); }
         if (bx2.own) { scrap(g, bx2.own, 59, true); R.Font.draw(g, NAME[bx2.own.k] + ': ' + (F2.room.own.p ? 'YOUR OWN' : 'HIS, HELD'), bx2.own.x + (bx2.own.w >> 1), bx2.own.y + 4, R.Soot.WHITE, { align: 'center' }); }
-        if (R.Duel.canLet(F2, 'r')) words(g, 'HE MAY LET GO', cx, r.y + 8, undefined, 4); return;
+        if (R.Duel.canLet(F2, 'r')) words(g, 'HE CAN TAKE A NEW HAND', cx, r.y + 8, undefined, 4); return;
       }
       if (bx2.let) { D.rect(g, bx2.let.x, bx2.let.y, bx2.let.w, bx2.let.h, HOT); D.rect(g, bx2.let.x + 1, bx2.let.y + 1, bx2.let.w - 2, bx2.let.h - 2, 1); R.Font.draw(g, 'LET GO: -' + Math.min(R.Duel.LETCOST, F2.p.hp - 1), bx2.let.x + (bx2.let.w >> 1), bx2.let.y + 4, HOT, { align: 'center' }); }
       if (bx2.own) { D.rect(g, bx2.own.x, bx2.own.y, bx2.own.w, bx2.own.h, INK); D.rect(g, bx2.own.x + 1, bx2.own.y + 1, bx2.own.w - 2, bx2.own.h - 2, 1); R.Font.draw(g, NAME[bx2.own.k] + ': ' + (F2.room.own.p ? 'YOUR OWN' : 'HIS, HELD'), bx2.own.x + (bx2.own.w >> 1), bx2.own.y + 4, F2.room.own.p ? INK : HOT, { align: 'center' }); }
-      if (R.Duel.canLet(F2, 'r')) { var hx = bx2.let && !soot(sc) ? 122 : cx, hy = soot(sc) ? r.y + 6 : r.y + r.h - 50; if (soot(sc)) D.rect(g, hx - 44, hy - 3, 88, 11, 1); R.Font.draw(g, 'HE MAY LET GO', hx, hy, INK, { align: 'center' }); }
+      if (R.Duel.canLet(F2, 'r')) { var hx = bx2.let && !soot(sc) ? 122 : cx, hy = soot(sc) ? r.y + 6 : r.y + r.h - 50; if (soot(sc)) D.rect(g, hx - 64, hy - 3, 128, 11, 1); R.Font.draw(g, 'HE CAN TAKE A NEW HAND', hx, hy, INK, { align: 'center' }); }
     }
     if (T && soot(sc)) {
       var ty = E.H - 46, S2 = R.Soot, a = T.who === 'r' && !T.touched, q = Math.round(116 * Math.min(1, T.rise));
       S2.slab(g, ty - 4, a ? 34 : 24, true); D.rect(g, cx - 58, ty + 1, 116, 3, S2.DEEP); for (i = 0; i < 6; i++) if (q > 0) D.rect(g, cx - 58, ty + i, Math.max(1, q - Math.floor(R.Grit.h(i, S2.beat(), 33) * 3)), 1, T.alone ? S2.GREY : S2.BONE);
-      R.Font.draw(g, T.who !== 'r' ? (T.alone ? 'HE TURNS AWAY AND WAITS' : 'HE HOLDS. HE PAYS FOR YOU') : !T.touched ? 'HOLD TO LET HIM RISE' : sc.held ? 'HE IS GETTING UP' : 'LIFTED: THE BLADE COMES DOWN', cx, ty + 10, S2.WHITE, { align: 'center' });
+      R.Font.draw(g, T.who !== 'r' ? (T.alone ? 'HE TURNS AWAY AND WAITS' : 'HE HOLDS. HE PAYS FOR YOU') : !T.touched ? 'HOLD: HE GETS UP. TAP: CUT HIM' : sc.held ? 'HE IS GETTING UP' : 'LIFTED: THE BLADE COMES DOWN', cx, ty + 10, S2.WHITE, { align: 'center' });
       if (a) R.Font.draw(g, 'HE WAITS AS LONG AS YOU LIKE', cx, ty + 20, S2.GREY, { align: 'center' });
     } else if (T) {
       var y0 = soot(sc) ? E.H - 50 : r.y + r.h - 34; if (soot(sc)) D.rect(g, 0, y0 - 4, r.w, T.who === 'r' && !T.touched ? 33 : 23, 1);
@@ -248,7 +249,7 @@
         // your blade above him: it comes down while the thumb is off
         var by = r.y + 20 + Math.round(T.swing * (r.h * 0.45)), bx = r.x + r.w - 52;
         if (!mine(sc) && T.touched && T.swing > 0) { D.rect(g, bx, by - 26, 2, 26, HOT); D.rect(g, bx - 3, by - 28, 8, 2, HOT); }
-        R.Font.draw(g, !T.touched ? 'HOLD TO LET HIM RISE' : sc.held ? 'HE IS GETTING UP' : 'LIFTED: THE BLADE COMES DOWN', cx, y0 + 11, T.touched && !sc.held ? HOT : INK, { align: 'center' });
+        R.Font.draw(g, !T.touched ? 'HOLD: HE GETS UP. TAP: CUT HIM' : sc.held ? 'HE IS GETTING UP' : 'LIFTED: THE BLADE COMES DOWN', cx, y0 + 11, T.touched && !sc.held ? HOT : INK, { align: 'center' });
         if (!T.touched) R.Font.draw(g, 'HE WAITS AS LONG AS YOU LIKE', cx, y0 + 21, 7, { align: 'center' });
       } else R.Font.draw(g, T.alone ? 'HE TURNS AWAY AND WAITS' : 'HE HOLDS. HE PAYS FOR YOU', cx, y0 + 11, INK, { align: 'center' });
     }

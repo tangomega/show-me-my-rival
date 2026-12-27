@@ -19,6 +19,7 @@
     score: function (F) { return 0.8 * MI.health(F) + (left(F) < 5 ? 0.12 * (F.p.hand.G - F.r.hand.G) - 0.08 * (F.p.hand.S - F.r.hand.S) : 0); }, depth: 3,
     cards: function () { return [[['THE SLEEPER', 'DO NOT WAKE IT. EVERY BLOW THROWN MAKES NOISE: STRIKE 2, FEINT 1, GUARD NONE. HIS COUNT TOO.', 'AT 12 IT WAKES, AND IT ROLLS OVER ON WHOEVER WAS LOUDER JUST THEN. THAT ONE HAS LOST. AS LOUD: WHOEVER WAS HIT.']]]; },
     fact: function (F, k) { return LOUD[k] >= left(F) ? ['WAKES IT', false] : k === 'G' ? ['SILENT', true] : ['NOISE ' + LOUD[k], false]; },
+    same: function (F, k) { if (!(F.r.hand[k] > 0) || 2 * LOUD[k] < left(F)) return null; var w = N.tie(F, k) === 'p'; return [w ? 'TIE: WINS' : 'TIE: LOST', w]; },      // as loud as he is: it wakes, and takes whoever was hit
     foot: function (F) { return left(F) + ' MORE WAKES IT. HITS TAKE ' + N.weight(F, 'p'); },
     told: function (r, F, head) { return head + '. ' + (F.over && F.over.by === 'wake' ? 'IT WAKES. ' + (F.over.winner === 'p' ? 'HE' : 'YOU') + (r.loud.p === r.loud.r ? F.over.winner === 'p' ? ' WAS HIT' : ' WERE HIT' : F.over.winner === 'p' ? ' WAS LOUDER' : ' WERE LOUDER') : lost(r) + (F.over && F.noise >= WAKE ? '. IT STIRS' : '. NOISE ' + F.noise + ' OF ' + WAKE)); }
   });

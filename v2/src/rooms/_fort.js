@@ -20,7 +20,7 @@
   function def(id) { return F.rooms[id] || (F.rooms[id] = { id: id }); }
   F.room = function (id, q) {
     var r = def(id), k, on = {}; for (k in q) r[k] = q[k]; r.o = on;
-    R.Classic.set('f_' + id, { own: true, brisk: true, phrases: q.phrases === undefined ? false : q.phrases, ghost: q.ghost || [96, 95], arena: (function (a) { var b = a.back; if (R.Grit.lay) a.back = function (g, t, cam, op) { R.Grit.lay(id, 'back'); return b.call(a, g, t, cam, op); }; return function () { return a; }; })(q.arena(on)), who: q.who || 'r1', pwho: q.pwho || 'ash7', near: q.near || 66, far: q.far || 84, walk: q.walk, walkSpeed: q.walkSpeed || 30, mid: q.mid === undefined ? 180 : q.mid, o: on, lamp: q.lamp || [1, 0.9, 0.75] });
+    R.Classic.set('f_' + id, { own: true, brisk: true, phrases: q.phrases === undefined ? false : q.phrases, ghost: q.ghost || [96, 95], arena: (function (a) { var b = a.back; if (R.Grit.lay) a.back = function (g, t, cam, op) { R.Grit.lay(id, 'back', a.o); return b.call(a, g, t, cam, op); }; return function () { return a; }; })(q.arena(on)), who: q.who || 'r1', pwho: q.pwho || 'ash7', near: q.near || 66, far: q.far || 84, walk: q.walk, walkSpeed: q.walkSpeed || 30, mid: q.mid === undefined ? 180 : q.mid, o: on, lamp: q.lamp || [1, 0.9, 0.75] });
   };
   F.on = function (id, q) { var r = def(id), k; for (k in q) r[k] = q[k]; };
   F.of = function (set) { return set && set.slice(0, 2) === 'f_' ? F.rooms[set.slice(2)] : null; };

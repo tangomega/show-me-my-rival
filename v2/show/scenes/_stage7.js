@@ -207,7 +207,7 @@
     function sfx(n, p, v, x, to) { if (ff) return; if (st.dull) n = st.dull[n] || n; if (n === 'hit' && !to && P.white > 0 !== V.white > 0) to = P.white > 0 ? 'p' : 'r'; SO.to = to; SO.pitch = p || 1; SO.vol = v === undefined ? 1 : v; SO.near = SO.left = SO.rate = undefined; if (x && typeof x === 'object') { SO.near = x.near; SO.left = x.left; SO.rate = x.rate; x = undefined; } SO.dmg = SO.sec = x; if (o.sfx) o.sfx(n, SO); }
     var SO = { pitch: 1, vol: 1 }, ff = false;
     SWING = function (lead, a) { if (R.Art.hit7) R.Art.hit7.wind(a, lead); sfx('swing', 1, 0.6, lead); };
-    function hold(s) { if (ff) return; if (st.long && s > 0.06) { holdTo = E.real + s; s = 0.05; } E.hitStop(s); }      // in a long sequence the stop is fed frame by frame, so that a tap can end it
+    function hold(s) { if (ff) return; holdTo = 0; if (st.long && s > 0.06) { holdTo = E.real + s; s = 0.05; } E.hitStop(s); }      // in a long sequence the stop is fed frame by frame, so that a tap can end it. E.real begins at 0 again in every scene while the stage is kept: an end left over from the scene before must not count (the duel stood still for minutes)
     var holdTo = 0;
     function ts(v) { if (!ff) E.timeScale = v * base * (st.pace || 1); }      // st.pace: a way over that has been seen before (_altar.js)
     var base = 1;                              // the still water runs slower: every phrase of act 4
@@ -655,7 +655,7 @@
     st.draw = function (g) {
       var A = o.getArena ? o.getArena() : E.lay && { y: E.lay.arenaY, h: E.lay.arenaH }, h = A.h | 0, fy = Math.round((o.getFloorY ? o.getFloorY() : A.y + h - 32) - A.y + (st.rise || 0));
       var k, q, still = !moved && !E.paused, sw, sh, sx, sy, u, n, first, second, near;
-      if (still) { frozenN++; if (st.long && !st.skip && E.real < holdTo) E.hitStop(Math.min(0.034, holdTo - E.real)); }
+      if (still) { frozenN++; if (st.long && !st.skip && E.real < holdTo && holdTo - E.real < 2) E.hitStop(Math.min(0.034, holdTo - E.real)); }
       moved = false; fy = sunk(h, fy);
       if (cv.height !== h) { cv.height = h; wg.imageSmoothingEnabled = false; }
       hd = R.Lens7 && (!arena || arena.light) ? R.Lens7.layers(h) : null;
@@ -666,7 +666,8 @@
       acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.shed = st.opts.shed; aopt.tip = Math.round(st.tip || 0); aopt.vw = hd ? R.Lens7.state().sw : sw; aopt.vx = Math.round((ox + clamp(sx + (sw - aopt.vw) / 2, 0, W - aopt.vw)) * 180 / aopt.vw) * aopt.vw / 180 - ox;      // the piece of the picture that the lens is about to show
       aopt.over11 = !!st.opts.over11; aopt.ink = st.opts.ink || null; aopt.drop = st.act === 5 ? bell.drop : 0; aopt.karma = st.opts.karma || null; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
-      near = false; wildNow = !!(hd && st.wild && st.wild(wg, h, fy));
+      if (hd && st.wild && R.Grit && R.Grit.lay && arena) R.Grit.lay(arena.id, 'back', arena.o);      // a picture of its own is printed with the inks of the room it happens in
+      near = false; wildNow = !!(hd && st.wild && st.wild(wg, h, fy)); if (wildNow && R.Grit && R.Grit.lay) R.Grit.lay(null);
       if (wildNow) { /* a picture of its own: the sky, the earth from above (scene7_beat.js) */ } else
       if (hd && R.Art.hit7 && R.Art.hit7.frame(wg, h, ox, fy, frozenN, VW.x + VW.sw / 2)) { /* a drawing for a few hundredths of a second (src/art/hit7.js) */ } else
       if (sil.mode === 1 && frozenN < 8) {                                                     // impact frame: two bodies and a blade, nothing else
