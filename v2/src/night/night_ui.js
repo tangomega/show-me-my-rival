@@ -67,28 +67,27 @@
   }
   // And who lands it if he throws the same.
   function same(F, k) {
-    var d = R.NightRooms.of(F), t; if (F.r.hand[k] > 0 && R.Night.tie(F, k) !== R.Night.plainTie(F, k)) return R.Night.tie(F, k) === 'p' ? ['YOUR COIN', true] : ['HIS COIN', false];      // a coin turns it round, and is spent
+    var d = R.NightRooms.of(F), t, b = F.now; if (F.read && b && b.show) return b.looked ? R.Night.BEATS[k] === b.k ? ['BEATS IT', true] : ['', false] : k === R.Night.ANS[b.show] ? ['IF TRUE', true] : k === b.show ? ['IF A LIE', true] : ['NEITHER', false]; if (F.read) return ['', false];
+    if (F.r.hand[k] > 0 && R.Night.tie(F, k) !== R.Night.plainTie(F, k)) return R.Night.tie(F, k) === 'p' ? ['YOUR COIN', true] : ['HIS COIN', false];      // a coin turns it round, and is spent
     t = d && d.same ? d.same(F, k) : null; if (t) return t; t = R.Night.tie(F, k); return !(F.r.hand[k] > 0) ? ['NO TIE', false] : [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
   U.hand = function (g, sc) {
-    var D = R.D, N = R.Night, L = U.layout(), F = sc.view, bs = rects(L), i, b, n, dn, f, fg, glow, m, y, dy = sc.slide || 0, w, s, hot, q;
+    var D = R.D, N = R.Night, L = U.layout(), F = sc.view, bs = rects(L), i, b, n, dn, f, fg, glow, m, y, dy = sc.slide || 0, w, s, hot;
     g.save(); if (dy) g.translate(0, dy);
     S.slab(g, L.y, 400, true);
-    f = R.NightRooms.of(F); f = F.read && !sc.phase && f && f.foot ? f.foot(F) : F.read && !sc.phase && F.room !== 'nave' && F.room !== 'hunt' ? 'A HIT NOW TAKES ' + N.weight(F, 'p') : '';      // the row under the cards belongs to WATCH HIM: what stood there stands here
-    if (!sc.strip && f) T(g, f, 90, L.strip + 5, GREY, 'center');
-    if (sc.strip) { hot = sc.strip.d === 19; S.paper(g, 1, L.strip - 7, 178, 27, 12, { deep: 1.6 }); T(g, sc.strip.s, 90, L.strip - 2, INK, 'center'); if (hot) S.stroke(g, 6, L.strip + 7, 168, 12, 0, 0, 7, false, true); s = f && !hot ? f : sc.strip.t; if (R.Font.width(s) > 162) s = s.replace('IT MAY BE A TRAP', 'A TRAP?'); T(g, s, 90, L.strip + 9, hot ? WHITE : DEEP, 'center'); }
+    if (sc.strip) { hot = sc.strip.d === 19; S.paper(g, 1, L.strip - 7, 178, 27, 12, { deep: 1.6 }); T(g, sc.strip.s, 90, L.strip - 2, INK, 'center'); if (hot) S.stroke(g, 6, L.strip + 7, 168, 12, 0, 0, 7, false, true); s = F.read && !(F.now && F.now.looked) && R.NightRooms.of(F) && R.NightRooms.of(F).foot ? R.NightRooms.of(F).foot(F) : sc.strip.t; if (R.Font.width(s) > 162) s = s.replace('IT MAY BE A TRAP', 'A TRAP?'); T(g, s, 90, L.strip + 9, hot ? WHITE : DEEP, 'center'); }
     for (i = 0; i < 3; i++) {
       b = bs[i]; n = F.p.hand[b.k]; dn = sc.pressed === b.k && n > 0; glow = F.p.glow.indexOf(b.k) >= 0 || F.room === 'hunt' && F.open.indexOf(b.k) >= 0; y = b.y + (dn ? 2 : 0); fg = !n ? DEEP : dn ? BONE : INK;
       S.paper(g, b.x - 1, y, b.w + 1, b.h - 1, 20 + i, { kind: !n ? 1 : dn ? 2 : 0, deep: 2 });
       s = b.h > 76 ? 28 : 24; if (n && glow) S.stroke(g, b.x + 2, y + 4, b.w - 5, s + 2, 0, 0, 11 + i, false, true);
       S.sign(g, b.k, b.x + 4, y + 5, s, n && glow ? (F.room === 'kiln' ? FIRE : WHITE) : fg); if (shows(F).hands) S.cuts(g, b.x + 36, y + 8, n, s - 7, n && glow ? WHITE : fg, n ? S.ASH : DEEP, 4);
       y += s + 9; T(g, NAME[b.k], b.x + 28, y, fg, 'center'); f = n ? fact(F, b.k, sc.bet || (F.now && F.now.bet)) : ['SPENT', false]; y += 10; w = R.Font.width(f[0]) > 46 ? 2 : 0; if (f[1]) S.stroke(g, b.x + 1 - w, y - 2, b.w - 4 + w, 11, 0, dn ? 5 : 0, 14 + i, false, true); T(g, f[0], b.x + 28, y, !n ? DUST : f[1] ? (dn ? INK : WHITE) : dn ? S.ASH : DEEP, 'center');
-      if (n) { y += 11 + M.min(4, (b.h - 68) >> 2); q = !!sc.phase; f = q ? ['BEATS', false] : same(F, b.k); if (q) S.sign(g, { S: 'F', G: 'S', F: 'G' }[b.k], b.x + 38, y - 2, 11, dn ? S.ASH : DEEP); T(g, f[0], b.x + (q ? 20 : 28), y, f[1] ? (dn ? WHITE : INK) : dn ? S.ASH : DEEP, 'center'); if (f[1]) D.rect(g, b.x + 4, y + 8, 48, 1, dn ? WHITE : INK); }
+      if (n) { y += 11 + M.min(4, (b.h - 68) >> 2); f = same(F, b.k); T(g, f[0], b.x + 28, y, f[1] ? (dn ? WHITE : INK) : dn ? S.ASH : DEEP, 'center'); if (f[1]) D.rect(g, b.x + 4, y + 8, 48, 1, dn ? WHITE : INK); }
     }
     m = sc.more || []; w = m.length ? M.floor(176 / m.length) : 0;
-    for (i = 0; i < m.length; i++) { dn = sc.pressed === m[i].id; hot = m[i].on || m[i].id === 'watch' && !m[i].off; S.paper(g, 2 + i * w, L.more + (dn ? 1 : 0), w - 1, L.moreH, 50 + i, { kind: dn ? 2 : hot ? 0 : 3 }); T(g, m[i].s, 2 + i * w + (w >> 1), L.more + 6 + (dn ? 1 : 0), hot && !dn ? INK : m[i].off ? DUST : WHITE, 'center'); }
+    for (i = 0; i < m.length; i++) { dn = sc.pressed === m[i].id; hot = m[i].on || m[i].hot; S.paper(g, 2 + i * w, L.more + (dn ? 1 : 0), w - 1, L.moreH, 50 + i, { kind: dn ? 2 : hot ? 0 : 3 }); T(g, m[i].s, 2 + i * w + (w >> 1), L.more + 6 + (dn ? 1 : 0), hot && !dn ? INK : m[i].off ? DUST : WHITE, 'center'); }
     if (!m.length && F.room === 'hunt') T(g, 'A HIT FROM HIM TAKES ' + N.weight(F, 'r'), 90, L.more + 5, GREY, 'center');
-    else if (!m.length && !sc.phase && R.NightRooms.of(F) && R.NightRooms.of(F).foot) T(g, R.NightRooms.of(F).foot(F), 90, L.more + 5, GREY, 'center');
-    else if (!m.length && F.room !== 'nave') { T(g, sc.phase ? 'HIS HIT TAKES ' + N.weight(F, 'r') : 'A HIT NOW TAKES ' + N.weight(F, 'p'), 90, L.more + 5, GREY, 'center'); }
+    else if (!m.length && R.NightRooms.of(F) && R.NightRooms.of(F).foot) T(g, R.NightRooms.of(F).foot(F), 90, L.more + 5, GREY, 'center');
+    else if (!m.length && F.room !== 'nave') { T(g, 'A HIT NOW TAKES ' + N.weight(F, 'p'), 90, L.more + 5, GREY, 'center'); }
     else if (!m.length) T(g, 'ONE KIND LEFT: NEW HANDS', 90, L.more + 5, GREY, 'center');
     g.restore();
   };
@@ -101,13 +100,15 @@
 
   // ------------------------------------------------------------------ over him
   U.kneelH = 172;
-  function crects() { var E = R.Engine, kn = R.Scenes.nfight.kneel, ks = ['break', 'letup', 'betray'].filter(function (k) { return !kn || kn[k]; }), n = ks.length, b = E.H - M.min(10, E.safe.bottom || 0), h = M.max(54, M.min(78, M.floor((E.H - 158) / 3))), i, o = []; U.kneelH = n * h + 10; for (i = 0; i < n; i++) o.push({ k: ks[i], x: 3, y: b - (n - i) * (h + 2), w: 174, h: h }); return o; }
+  function crects() { var E = R.Engine, kn = R.Scenes.nfight.kneel, ks = ['break', 'letup', 'betray'].filter(function (k) { return !kn || kn[k]; }), n = ks.length, b = E.H - M.min(10, E.safe.bottom || 0), h = M.max(54, M.min(60, M.floor((E.H - 150) / 3))), i, o = []; U.kneelH = n * h + 10; for (i = 0; i < n; i++) o.push({ k: ks[i], x: 3, y: b - (n - i) * (h + 2), w: 174, h: h }); return o; }
+  // What the deed does to the ground, on the right of its name: [words, half floors down]
+  function floor(g, f, y, k) { var i, n = M.abs(f[1]), d = f[1] < 0 ? -1 : 1; T(g, f[0], 172 - (n ? 11 : 0), y, k, 'right'); for (i = 0; i < n; i++) R.D.poly(g, [163, y + 3 - d * 2 + (i - (n - 1) / 2) * 4, 171, y + 3 - d * 2 + (i - (n - 1) / 2) * 4, 167, y + 3 + d * 2 + (i - (n - 1) / 2) * 4], k); }
   U.choices = function (g, sc) {
     var rs = crects(), i, j, b, c = sc.kneel, dn, ls, hue, y, h, t, w, q; S.slab(g, rs[0].y - 4, 400, true);
     for (i = 0; i < rs.length; i++) {
       b = rs[i]; dn = sc.pressed === b.k; hue = S.HUE[b.k]; y = b.y + (dn ? 1 : 0); S.paper(g, b.x, y, b.w, b.h, 60 + i, { kind: dn ? 2 : 0, deep: 3 });
-      t = R.Font.wrap(c[b.k].price, 162).slice(0, 4); ls = R.Font.wrap(c[b.k].act, 162).slice(0, M.max(1, M.floor((b.h - 23) / 8) - t.length)).slice(0, 2); w = 20; q = b.h - (ls.length + t.length) * 9 < 22 ? 8 : 9;      // four rows on a short phone stand closer; the heading stays as large as the others
-      S.stroke(g, b.x - 3, y, 178, w, hue, hue === 2 ? 4 : 3, 21 + i, true, true); h = S.fit(c[b.k].name, w - 7, 150); S.big(g, c[b.k].name, b.x + 9, y + 3 + ((w - 7 - h) >> 1), h, hue === 2 ? INK : WHITE);
+      ls = R.Font.wrap(c[b.k].act, 162).slice(0, 2); t = R.Font.wrap(c[b.k].price, 162).slice(0, 2); w = 20; q = b.h - (ls.length + t.length) * 9 < 22 ? 8 : 9;      // four rows on a short phone stand closer; the heading stays as large as the others
+      S.stroke(g, b.x - 3, y, 178, w, hue, hue === 2 ? 4 : 3, 21 + i, true, true); h = S.fit(c[b.k].name, w - 7, 150); S.big(g, c[b.k].name, b.x + 9, y + 3 + ((w - 7 - h) >> 1), h, hue === 2 ? INK : WHITE); if (c[b.k].floor) floor(g, c[b.k].floor, y + 6, hue === 2 ? INK : WHITE);
       j = b.h - w - 1 - (ls.length + t.length) * q; y += w + (j > 5 ? 2 : j > 1 ? 1 : 0);
       for (h = 0; h < ls.length; h++, y += q) T(g, ls[h], b.x + 7, y, dn ? S.ASH : DEEP); y = b.y + (dn ? 1 : 0) + b.h - 3 - t.length * q; for (h = 0; h < t.length; h++, y += q) T(g, t[h], b.x + 7, y, dn ? WHITE : INK);
     }
@@ -118,7 +119,7 @@
     if (sc.choosing) { bs = crects(); for (i = 0; i < bs.length; i++) if (y >= bs[i].y && y < bs[i].y + bs[i].h + 2) return bs[i].k; return null; }
     if (!sc.picking || sc.cardLines) return null; L = U.layout(); bs = rects(L); m = sc.more || []; w = m.length ? 176 / m.length : 1;
     if (y >= L.cards - 2 && y < L.cards + L.cardH) { for (i = 0; i < 3; i++) if (x < bs[i].x + bs[i].w + 1) return sc.view.p.hand[bs[i].k] > 0 ? bs[i].k : null; return sc.view.p.hand.F > 0 ? 'F' : null; }
-    if (m.length && y >= L.more - 1) { w = m[M.max(0, M.min(m.length - 1, M.floor((x - 2) / w)))]; return w.off ? null : w.id; }
+    if (m.length && y >= L.more - 1) return m[M.max(0, M.min(m.length - 1, M.floor((x - 2) / w)))].id;
     return null;
   };
   // A sheet of a few lines over the picture. pic: a drawing of its own between the heading and the words.
