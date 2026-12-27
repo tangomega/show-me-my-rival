@@ -108,7 +108,7 @@
   // The Rival's sealed blow for this turn. It is drawn before the player may choose and never changed after.
   function seal(F, g) {
     var hs = kinds(F.r.hand), ps = kinds(F.p.hand), h = habitNow(F), i, j, v, e = [], sum = 0, x, q, bet = false, k = null, forced = false;
-    if (h && F.mind) { if (R.Profile.doubt(F, h) && F.r.hand[ANS[ANS[h[2]]]] > 0 && rnd(g) < R.Profile.BLUFF) h = [h[0], ANS[ANS[h[2]]], h[2], 'bluff']; k = h[1]; forced = true; }                          // with a profile a habit always holds, until he has noticed (profile.rule.js)
+    if (h && F.mind) { x = ANS[ANS[h[2]]]; if (h[0] === 'trap') { if (rnd(g) >= R.Profile.LIE) h = h.concat('none'); } else if (h[0] !== 'row' && F.turned) { if (h[1] !== h[2] && F.r.hand[h[2]] > 0 && rnd(g) >= R.Profile.LIE) h = [h[0], h[2], h[2], 'true']; } else if (R.Profile.doubt(F, h) && F.r.hand[x] > 0 && rnd(g) < R.Profile.bluff(F)[0]) h = [h[0], x, h[2], 'bluff']; if (h[3] !== 'none') { k = h[1]; forced = true; } }                          // with a profile a habit always holds, until he has noticed (profile.rule.js)
     else if (h && F.shy === h[0] + h[2]) { F.shy = null; if (rnd(g) < 0.5) { k = ANS[ANS[h[1]]]; if (!F.r.hand[k]) k = null; } h = h.concat('shy'); }      // he was just made to pay for this one: once he lays a trap for it, or thinks
     else if (h && rnd(g) < F.hold && !(RM.of(F) && RM.of(F).score && R.NightMind && R.NightMind.fool(F, h[1]))) { k = h[1]; forced = true; }
     if (!k) {
@@ -174,7 +174,7 @@
     if (F.over) { F.over.k = w === 'p' ? a : b; F.over.turn = F.turn; res.over = F.over; res.last = true; }
     if (F.mind) { if (h && h[0] === 'trap') { F.trap = null; res.ev.push('trap'); } else if (h && h[3] !== 'bluff' && w === 'p' && b === h[1] && a !== b && !F.over && !F.sim) { res.drop = R.Profile.beaten(F, h, function () { return rnd(g || R.Game && R.Game.rng); }); if (res.drop) F.drops = (F.drops || 0) + 1; } }
     else if (h && w === 'p' && b === h[1] && !F.turned) { F.shy = h[0] + h[2]; F.paid[F.shy] = (F.paid[F.shy] || 0) + 1; }      // paid: how often each habit has cost him, for what he unlearns
-    if (F.mind && !F.sim && w === 'r' && h && h[1] === b && ((lied || h[3] === 'bluff') && h[0] !== 'row' && h[0] !== 'trap' ? a === ANS[h[2]] : h[0] === 'row' || h[0] === 'trap')) res.read = h[0] === 'row' || h[0] === 'trap' ? h[0] : lied ? 'lie' : 'bluff';      // he had you: he knew what you would answer
+    if (F.mind && !F.sim && w === 'r' && h && h[1] === b && h[3] !== 'none' && h[3] !== 'true' && (h[0] === 'row' || h[0] === 'trap' || known(F, 2).some(function (q) { return q.sit === h[0] && q.k === h[2]; })) && ((lied || h[3] === 'bluff') && h[0] !== 'row' && h[0] !== 'trap' ? a === ANS[h[2]] : h[0] === 'row' || h[0] === 'trap')) res.read = h[0] === 'row' || h[0] === 'trap' ? h[0] : lied ? 'lie' : 'bluff';      // he had you: he knew what you would answer
     F.last = { p: a, r: b, won: w };
     return res;
   }

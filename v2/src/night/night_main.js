@@ -45,7 +45,7 @@
   // The more often you did it, the less he wonders: the lines go on with the count, over all nights
   var MEETS = {
     break: ['HE SAYS NOTHING. HE HOLDS HIS HAND CLOSE.', 'HE HAS TIED THE HAND TO THE SWORD.', '"AGAIN, THEN."', 'HE NO LONGER LOOKS AT YOUR FACE. ONLY AT YOUR HANDS.', '"I HAVE STOPPED COUNTING. YOU SHOULD NOT."', 'HE LAUGHS ONCE. NOTHING ELSE MOVES.'],
-    letup: ['"YOU LET ME UP. WHY?"', '"THAT IS TWICE. WHAT DO YOU WANT?"', 'HE BOWS A LITTLE. HE HATES THAT HE DOES.', '"I WOULD NOT HAVE DONE IT. YOU KNOW THAT."', '"STOP BEING KIND TO ME IN THE DARK."', 'HE HOLDS THE DOOR FOR YOU. THEN HE DRAWS.'],
+    letup: ['"YOU LET ME UP. WHY?"', '"AGAIN. WHAT DO YOU WANT?"', 'HE BOWS A LITTLE. HE HATES THAT HE DOES.', '"I WOULD NOT HAVE DONE IT. YOU KNOW THAT."', '"STOP BEING KIND TO ME IN THE DARK."', 'HE HOLDS THE DOOR FOR YOU. THEN HE DRAWS.'],
     betray: ['HE LOOKS AT THE HAND YOU GAVE HIM.', '"GIVE ME YOUR HAND. GO ON. ONCE MORE."', 'HE SMILES THE WAY YOU DID.', '"I AM LEARNING IT. IT IS NOT HARD."', 'HE HOLDS OUT HIS OWN HAND. YOU DO NOT TAKE IT.', '"NOW NEITHER OF US CAN STOP."']
   };
   function meets() { var d = S.next; return !d ? null : MEETS[d.deed][(Math.max(1, S.all[d.deed]) - 1) % 6]; }
@@ -81,7 +81,7 @@
     var a = R.Engine.sceneName === 'nfight' && G.alone, q; if (a) { q = R.Profile.HERE[a.room][0]; return { m: a.m, knows: null, news: {}, why: {}, hp: a.room === 'nave' ? 0 : a.F.r.hp, has: a.F.r.has, was: {}, here: a.F.mind[q] !== a.m[q] ? [q, a.F.mind[q]] : null, room: a.room, step: 1, night: 1, tale: a.tale, mine: N.counts(a.F.log, 3).slice(0, 3), habits: N.known(a.F, 2), dropped: a.dropped }; }
     if (S.apex && (R.Engine.sceneName === 'fight' || R.Engine.sceneName === 'hfight')) return { apex: S.apex, tale: S.tale, mine: N.counts(S.log, 3).slice(0, 2), night: S.night, room: 'gate', step: 7 };
     var F = S.F, id = F && !F.over && S.door ? S.P.nodes[S.door].room : null, h = id && R.Profile.HERE[id][0], here = id && R.Profile.here(S.m, id);
-    return { m: S.m, was: S.was, news: S.news, why: S.why || {}, knows: S.knows, noted: S.noted, fresh: S.wound, hp: F && id && id !== 'nave' ? F.r.hp : 0, has: F && F.r.has, here: id && here[h] !== S.m[h] ? [h, here[h]] : null, said: id ? S.said : [], room: id, step: Math.min(6, S.P.way.length + 1), night: S.night, tale: S.tale, mine: N.counts(S.log.concat(F ? F.log : []), 3).slice(0, 3), habits: N.known({ seen: F && F.seen || S.seen }, 2), dropped: S.dropped };
+    return { m: S.m, was: S.was, news: S.news, why: S.why || {}, knows: S.knows, noted: S.noted, fresh: S.wound, hp: F && id && id !== 'nave' ? F.r.hp : 0, has: F && F.r.has, here: id && here[h] !== S.m[h] ? [h, here[h]] : null, said: id ? S.said : [], room: id, step: Math.min(6, S.P.way.length + 1), night: S.night, tale: S.tale, mine: N.counts(S.log.concat(F ? F.log : []), 3).slice(0, 3), habits: N.known({ seen: F && F.seen || S.seen }, 2), dropped: S.dropped, all: (F && F.habits || S.habits).length, beaten: (F && F.habits || S.habits).filter(function (h) { return h[2] > 0; }).map(function (h) { return h[0]; }), expects: id && F && S.knows.mem && R.Profile.row(F) };
   };
 
   // THE LESSON before the gate (src/rooms/outer.rule.js). alone: from the list, then nothing of it is kept
@@ -113,7 +113,7 @@
     S.seen = F.seen; S.habits = F.habits; S.opens = F.opens;
     S.known = S.known.filter(function (q) { return S.habits.some(function (h) { return h[0] === q.sit && h[1] === q.k; }); });
     if (!r.won) S.tale[S.tale.length - 1].fell = true;
-    S.was = {}; S.news = {}; S.wound = null; if (r.won) { i = S.tale[S.tale.length - 1]; i.deed = r.deed; i.left = F.room === 'nave' ? Math.min(1, F.p.steps / F.p.max) : F.p.hp / F.p.max; changed(r.deed, i.b.length ? i.b[i.b.length - 1][0] : 'S', room, F.drops || 0); }      // what you did changes who he is: the next page shows it struck out
+    S.was = {}; S.news = {}; S.wound = null; if (r.won) { i = S.tale[S.tale.length - 1]; i.deed = r.deed; i.left = F.room === 'nave' ? Math.min(1, F.p.steps / F.p.max) : F.p.hp / F.p.max; changed(r.deed, room === 'nave' || !i.b.length ? 'S' : i.b[i.b.length - 1][0], room, F.drops || 0); }      // what you did changes who he is: the next page shows it struck out
     if (!r.won) {
       var had = S.P.keep.p.length > 0, st = S.P.stay[0], kr = S.P.keep.r[0]; S.falls++; S.again = room; A.fall(S.P); S.step = 'doors'; save();
       E.go('npage', { head: 'YOU FALL', lines: [room === 'nave' ? 'YOU ARE OUT OF STEPS.' : 'HE STANDS OVER YOU UNTIL YOU MOVE.', (had ? 'EVERYTHING YOU CARRIED IS GONE.' : 'WHAT YOU TOOK IS GONE.') + (st ? ' WHAT YOU KEEP ALL NIGHT STAYS.' : '') + (kr ? ' HE KEEPS THE ' + A.THINGS[kr].name + ' FROM BEFORE.' : '') + ' THE FORTRESS HAS MOVED: TWO OTHER ROOMS STAND BEFORE YOU.'], button: 'GET UP', music: 'death', done: step }); return;

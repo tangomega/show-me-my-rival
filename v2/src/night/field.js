@@ -36,5 +36,5 @@
   F.line = function (q) { if (!q.deed) return FELL[(q.b.length + q.step) % 3]; return (F.LINES[q.room] || F.LINES.nave)[{ break: 0, letup: 1, betray: 2 }[q.deed]]; };
   // the same for you: what you did, from the counts alone
   F.mine = function (q) { return !q.deed ? 'WENT DOWN. GOT UP.' : { break: 'HE WAS ON HIS KNEES. CONTINUED.', letup: 'HE WAS ON HIS KNEES. STOPPED.', betray: 'HE WAS ON HIS KNEES. OFFERED A HAND, THEN CONTINUED.' }[q.deed] + (q.left > 0.75 ? ' WAS NOT IN DANGER.' : q.left < 0.3 ? ' WAS CLOSE TO DEATH.' : ''); };
-  F.count = function (q, you) { var n = q.b.length, h = q.b.filter(function (x) { return x[2] === 'r'; }).length; return n ? n + (n === 1 ? ' BLOW' : ' BLOWS') + (you ? ', LANDED ' : ', HE LANDED ') + h + '.' + (q.read && !you ? ' HE READ YOU ' + (q.read === 1 ? 'ONCE' : q.read + ' TIMES') + '.' : '') : ''; };
+  F.count = function (q, you) { var n = q.b.length, h = q.b.filter(function (x) { return x[2] === 'r'; }).length; return n ? n + (n === 1 ? ' BLOW' : ' BLOWS') + (you ? ', LANDED ' : ', HE LANDED ') + h + '.' + (q.read && !you ? ' READ YOU ' + q.read + 'X.' : '') : ''; };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

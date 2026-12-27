@@ -23,13 +23,20 @@
   }
   // What your file on him says about this very moment.
   function strip() {
-    var F = sc.F, h = N.habitNow(F), i, q, t; if (!h || F.over || h[0] === 'row' || h[0] === 'trap') return null; t = F.mind && !F.turned ? uses(F, h) : F.turned ? 'HE BEATS YOUR ANSWER TO IT' : F.shy === h[0] + h[2] ? 'YOU JUST BEAT IT. IT MAY BE A TRAP' : null;
-    if (sc.o.mine) { for (i = 0; i < sc.o.known.length; i++) { q = sc.o.known[i]; if (q.sit === h[0] && q.k === h[2]) return { s: 'YOU, ' + U.NOW[q.sit] + ': ' + WORD[q.k] + ' ' + q.n + ' OF ' + q.of, t: t || U.COPY[q.sit], c: 22, d: t ? 19 : 10 }; } if (!F.mind) return null; }
-    q = N.known(F, F.mind ? 2 : 3); for (i = 0; i < q.length; i++) if (q[i].sit === h[0] && q[i].k === h[2]) return { s: 'HE, ' + U.HE[h[0]] + ': ' + WORD[h[2]] + ' ' + q[i].n + ' OF ' + q[i].of, t: t || U.SO[h[0]], c: 22, d: t ? 19 : 10 };
+    var F = sc.F, h = N.habitNow(F), i, q, t, kn; if (!h || F.over || h[0] === 'row') return null;
+    if (h[0] === 'trap') return { s: U.HE[F.trap[0]] + ' HE USED TO ' + WORD[N.ANS[h[1]]], t: 'BAIT, 2 TIMES IN 3', c: 22, d: 19 };
+    kn = N.known(F, F.mind ? 2 : 3).some(function (q) { return q.sit === h[0] && q.k === h[2]; });
+    if (F.mind) {
+      if (!kn) return null; q = U.HE[h[0]] + (sc.o.mine ? ', LIKE YOU: ' : ' HE WILL ') + WORD[h[2]]; t = R.Profile.times(F);
+      if (F.turned) return { s: U.HE[h[0]] + ': ' + WORD[h[2]], t: 'BETRAYED. A LIE, 2 TIMES IN 3', c: 22, d: 19 };
+      if (R.Profile.doubt(F, h)) return { s: U.HE[h[0]] + ': ' + WORD[h[2]], t: 'BEATEN ONCE. A BLUFF, ' + R.Profile.bluff(F)[1], c: 22, d: 19 };
+      return { s: q, t: t < 0 ? 'HE NO LONGER NOTICES' : t > 1 ? 'BEAT IT AND HE MAY BLUFF' : 'BEAT IT AND HE DROPS IT', c: 22, d: 19 };
+    }
+    t = F.turned ? 'HE BEATS YOUR ANSWER TO IT' : F.shy === h[0] + h[2] ? 'YOU JUST BEAT IT. IT MAY BE A TRAP' : null;
+    if (sc.o.mine) { for (i = 0; i < sc.o.known.length; i++) { q = sc.o.known[i]; if (q.sit === h[0] && q.k === h[2]) return { s: 'YOU, ' + U.NOW[q.sit] + ': ' + WORD[q.k] + ' ' + q.n + ' OF ' + q.of, t: t || U.COPY[q.sit], c: 22, d: t ? 19 : 10 }; } return null; }
+    q = N.known(F, 3); for (i = 0; i < q.length; i++) if (q[i].sit === h[0] && q[i].k === h[2]) return { s: 'HE, ' + U.HE[h[0]] + ': ' + WORD[h[2]] + ' ' + q[i].n + ' OF ' + q[i].of, t: t || U.SO[h[0]], c: 22, d: t ? 19 : 10 };
     return null;
   }
-  // how much longer he will do it: his adaptation, in numbers
-  function uses(F, h) { var n = R.Profile.times(F), q = F.habits.filter(function (q) { return q[0] === h[0]; })[0], l = n - (q && q[2] || 0); return n < 0 ? 'HE NO LONGER NOTICES' : R.Profile.doubt(F, h) ? 'YOU BEAT IT ONCE. NOW HE MAY BLUFF' : l > 1 ? 'SURE THIS ONCE. AFTER THAT HE MAY BLUFF' : 'BEAT IT AND HE DROPS IT'; }
   function options() {
     var F = sc.F, m = [], d = RM(F);
     if (d && d.options) m = d.options(F, sc) || [];
