@@ -1,4 +1,5 @@
 // Dev-only: plays the Hunt (v2/hunt.html) on a stepped clock and lays its pictures on a sheet. node v2/tools/film_thehunt.js key=value ...
+//   (with video=1 the sound calls are written too, as out.plan.json for v2/tools/night/film_audio.js)
 //   out=/tmp/x.png   stage=1..5   seed=7   every=6 (a picture every so many 1/60 s)   from=0 to=20 (seconds of play that go on the sheet)   cols=12   size=180x360   x=1 (picture scale, 2 for looking closely)
 //   play=SF,GG,R    the turns: your blow, his blow (his is forced); R or RS: you run from his S. After the last one the page stops.   bot=1: a simple bot plays on to the end of the stage
 //   set='{"open":["S"],"hp":4,"swords":1}'   changes the state before the first turn (held: "S" puts him on the ground)
@@ -9,7 +10,7 @@
 //   quick=1   skips the opening and the card      frames=1  writes single pictures out-0001.png instead of a sheet
 //   want=h_furrow   the phrase(s) that are to be played, by name      seen=hunt.fallS   what has been seen before (short versions)
 //   scars=2,4   what the place already bears (R.HuntPlace.scar), harm=2 how much of it is broken      chase=strobe   which chase
-//   video=1   writes out.mp4 (no sound), 60 pictures a second, and beside it out.plan.json: its sound calls, for v2/tools/night/film_audio.js
+//   video=1   writes out.mp4 (no sound), 60 pictures a second
 'use strict';
 const cp = require('child_process'), fs = require('fs'), path = require('path'), pw = require(cp.execSync('npm root -g').toString().trim() + '/playwright');
 const o = { out: '/tmp/hunt.png', stage: '1', seed: '7', every: '6', from: '0', to: '20', cols: '12', size: '180x360', x: '1', play: '', set: '', quick: '', bot: '', frames: '', video: '', rest: '', wait: '', film: '', want: '', seen: '', scars: '', harm: '', chase: '', scene: '', page: path.resolve(__dirname, '../hunt.html') };
