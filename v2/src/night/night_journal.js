@@ -13,7 +13,7 @@
   function ring(g, x, y, w, h, c) { var a, n = 90; for (a = 0; a < n; a++) { var u = a / n * M.PI * 2.16 - 0.5, k = 1 + a / n * 0.06; R.D.rect(g, M.round(x + w / 2 + M.cos(u) * (w / 2 + 3) * k), M.round(y + h / 2 + M.sin(u) * (h / 2 + 2) * k), 1, 1, c); } }
   J.pen = pen; J.strike = strike;
   function rname(id) { return !id ? 'OUTSIDE' : id === 'outer' ? 'GATE' : id === 'gate' ? 'THE LAST DOOR' : (R.Path.ROOMS[id] || { name: id.toUpperCase() }).name.replace(/^THE /, ''); }
-  var CAUSE = { break: 'YOU BROKE HIM', letup: 'YOU LET HIM UP', betray: 'YOU BETRAYED HIM', drops: 'YOU BEAT 3 OF HIS HABITS', opens: 'YOU OPENED 3 HANDS ALIKE', time: '' };
+  var CAUSE = { break: 'YOU BROKE HIM', letup: 'YOU LET HIM UP', betray: 'YOU BETRAYED HIM', drops: 'YOU BEAT 3 HABITS', opens: 'ALIKE OPENINGS', time: '' };
   J.sum = function (tale) { var c = { S: 0, G: 0, F: 0, n: 0, to: { S: 0, G: 0, F: 0 }, of: { S: 0, G: 0, F: 0 } }; tale.forEach(function (q) { q.b.forEach(function (b) { c[b[0]]++; c.n++; c.of[b[1]]++; if (b[2] === 'p') c.to[b[1]]++; }); }); return c; };
   // the same blows from the other side: yours first, and red is what landed on him
   function turn(q) { return { room: q.room, step: q.step, deed: q.deed, fell: q.fell, b: q.b.map(function (x) { return x[1] + x[0] + (x[2] === 'p' ? 'r' : 'p'); }) }; }
@@ -44,37 +44,39 @@
     if (last) { q = (last.room === 'outer' ? '' : 'ROOM ' + last.step + ', ' + rname(last.room) + '. ') + (you ? R.Field.mine(last) : R.Field.line(last)); l = R.Font.wrap(q, 158); c = R.Field.count(you ? turn(last) : last, you); n = M.floor((t - 0.3) * 45); i = y; l.forEach(function (s) { if (n > 0) pen(g, s.slice(0, n), 11, y, RD); n -= s.length; y += ln; }); if (c) { if (n > 0) T(g, c, 11, y, S.DEEP); y += ln; } R.D.rect(g, 5, i - 1, 2, y - i, RD); y += 2; }
     // what he does, and it is so every time until he notices
     q = (you ? o.mine : o.habits) || []; l = (!you && o.tight < 2 && o.dropped || []).slice(q.length > 1 ? -1 : -2); rule(you ? 'WHAT HE HAS LEARNED FROM YOU' : 'HABITS. TRUE UNTIL HE NOTICES');
-    q.forEach(function (h) { T(g, R.NightUI.HE[h.sit] + ':', 8, y + 1, S.INK); S.sign(g, h.k, 76, y - 2, 12, S.INK); T(g, NAME[h.k], 91, y + 1, S.INK); T(g, you ? h.n + ' OF ' + h.of : 'SEEN ' + h.n + 'X', 170, y + 1, S.DEEP, 'right'); y += 12; });
+    q.forEach(function (h) { T(g, R.NightUI.HE[h.sit] + ':', 8, y + 1, S.INK); S.sign(g, h.k, 82, y - 2, 12, S.INK); T(g, NAME[h.k], 97, y + 1, S.INK); T(g, you ? h.n + ' OF ' + h.of : 'SEEN ' + h.n + 'X', 170, y + 1, S.DEEP, 'right'); y += 12; });
     if (!q.length) { T(g, you ? 'NOTHING YET' : l.length ? 'HE HAS NEW ONES. NOT SEEN YET' : 'NONE SEEN TWICE YET', 8, y, S.INK); y += ln + 1; }
     l.forEach(function (d) { c = R.NightUI.HE[d[0]] + ': ' + NAME[d[1]]; w = R.Font.width(c); T(g, c, 8, y, S.GREY); strike(g, 7, y, w + 2, RD); T(g, 'DROPPED', 170, y, RD, 'right'); y += ln; });
     y += 1;
     // what your last deed made of him, and what has been seen of him for the first time
     if (!you) {
-      q = P.ORDER.filter(function (k) { return known(k) && (k === 'lie' ? m.lie && old(k) : old(k) || news[k]); }); q.sort(function (a, b) { return (old(b) ? 1 : 0) - (old(a) ? 1 : 0); }); if (was.hurt !== undefined && o.fresh) q.unshift('hurt'); q = q.slice(0, o.tight > 1 ? 2 : o.tight ? 3 : 4);
+      q = P.ORDER.filter(function (k) { return known(k) && (k === 'lie' ? m.lie && old(k) : old(k) || news[k]); }); q.sort(function (a, b) { return (old(b) ? 1 : 0) - (old(a) ? 1 : 0); }); if (was.hurt !== undefined && o.fresh) q.unshift('hurt'); n = q.length; q = q.slice(0, o.tight > 1 ? 1 : o.tight ? 2 : 3);
       if (q.length) { c = q.map(function (k) { return CAUSE[why[k]]; }).filter(Boolean)[0]; rule(c ? 'NEW. CAUSE: ' + c : 'NEW, SEEN IN THE LAST ROOM'); q.forEach(function (k) {
-        var z = k === 'hurt' ? [P.HURT[o.fresh], P.LIMB[o.fresh].split(' ')[1] + ': ' + NAME[o.fresh] + 'S 1 SOFTER'] : P.word(k, m[k]), b = k !== 'hurt' && k !== 'lie' && old(k) ? P.word(k, was[k])[0] : null, x = 8; T(g, P.NAMES[k], 8, y, S.DEEP); y += ln;
-        if (b) { T(g, b, x + 4, y, S.GREY); w = R.Font.width(b); strike(g, x + 3, y, w + 2, RD); x += w + 10; if (t > 0.6) ring(g, x + 4, y - 1, R.Font.width(z[0]), 8, RD); } if (t > 0.6 || !b) T(g, z[0], x + 4, y, RD); y += ln; y -= 2 * ln; w = R.Font.width(P.NAMES[k]); l = R.Font.wrap(z[1], 158 - w); T(g, l[0], 170, y, S.INK, 'right'); if (l[1]) T(g, l[1], 170, y + ln, S.INK, 'right'); y += 2 * ln + 2;
-      }); }
+        var z = k === 'hurt' ? [P.HURT[o.fresh], P.LIMB[o.fresh].split(' ')[1] + ': ' + NAME[o.fresh] + 'S 1 SOFTER'] : P.word(k, m[k]), b = k !== 'hurt' && k !== 'lie' && old(k) ? P.word(k, was[k])[0] : null; T(g, P.NAMES[k], 8, y, S.DEEP);
+        if (b) { w = R.Font.width(b); T(g, b, 168, y, S.GREY, 'right'); strike(g, 167 - w, y, w + 2, RD); y += ln + 1; if (t > 0.6) ring(g, 14, y - 1, R.Font.width(z[0]), 8, RD); if (t > 0.6) T(g, z[0], 14, y, RD); y += ln + 2; } else { T(g, z[0], 170, y, RD, 'right'); y += ln; }
+        T(g, z[1], 12, y, S.INK); y += ln + 2;
+      }); if (n > q.length) { T(g, (n - q.length) + ' MORE ON THE WHOLE LIST', 8, y, S.GREY); y += ln + 1; } }
       // what holds in here and nowhere else: his health, what he holds, his state of mind, the danger, what you paid for
       if (o.room) {
         rule('IN HERE'); if (o.hp) { T(g, 'HEALTH ' + o.hp + (o.has && o.has.length ? ', HOLDS' : ''), 8, y, S.INK); (o.has || []).slice(0, 4).forEach(function (t, j) { R.NightThing(g, t, 96 + j * 14, y - 2, S.INK, S.WHITE); }); y += ln + 2; }
-        if (o.here) { q = P.word(o.here[0], o.here[1]); para(P.NAMES[o.here[0]] + ' ' + q[0] + ': ' + q[1] + '.', 8, RD); } (o.said || []).forEach(function (s) { para(s, 8, S.INK); }); y += 1;
+        if (o.here) { q = P.word(o.here[0], o.here[1]); para(P.NAMES[o.here[0]] + ' ' + q[0] + ': ' + q[1] + '.', 8, RD); } (o.said || []).forEach(function (s) { y += 1; para(s, 8, S.INK); }); y += 1;
       }
     } else { rule('COUNTED'); P.ORDER.forEach(function (k) { if (!known(k) || k === 'lie' && !m.lie) return; q = P.word(k, m[k])[0]; T(g, P.NAMES[k], 8, y, S.DEEP); T(g, q, 170, y, S.INK, 'right'); y += ln; if (f.does[k]) { T(g, f.does[k], 12, y, S.INK); y += ln + 1; } }); T(g, 'FALLS INSIDE', 8, y, S.DEEP); T(g, f.falls ? String(f.falls) : 'NONE', 170, y, S.INK, 'right'); y += ln + 2; }
     J.over = y - end + 18; i = end - 17;
     // his mask with the marks of tonight, and his last blows
     if (i - y > 26) blows(i, !you && i - y > 58); T(g, you ? 'TOUCH THE PAPER: ALL YOUR BLOWS' : 'TOUCH THE PAPER: THE WHOLE LIST', 90, end - 14, S.DEEP, 'center');
 
+    function short(s) { return s.length > 9 ? s.split(' ')[0].slice(0, 9) : s; }
     function blows(i, face) {
-      var h = M.min(86, i - y - 6), x = 172 - M.round(h * 0.42), z = face && M.min(M.floor((i - y - 8) / 10), 4), q = (you ? o.tale.map(turn) : o.tale).filter(function (q) { return q.b.length; }), a = i - h / 2 + 2; if (face) mask(g, x, a, h, o.tale); else z = M.floor((i - y - 12) / 10);
-      if (!q.length) { if (face) [['ONE MASK. NO OPENINGS.', -0.3], ['NOBODY HAS SEEN IT', 0.05], ['TAKEN OFF.', 0.05]].forEach(function (s, j) { T(g, s[0], 8, M.round(a - h * 0.25) + j * ln, S.INK); }); return; }
-      rule(you ? 'YOUR BLOWS. RED LANDED' : 'HIS BLOWS. RED LANDED'); if (face) mask(g, x, a, h, o.tale); z = M.floor((i - y) / 10); if (z > 0) q.slice(-z).forEach(function (r) { var b = r.b.slice(face ? -6 : -13); T(g, rname(r.room).slice(0, 9), 8, y + 1, S.DEEP); b.forEach(function (s, j) { S.sign(g, s[0], 60 + j * 8, y, 8, s[2] === 'r' ? RD : S.GREY); }); y += 10; });
+      var z, h, x, a, q = (you ? o.tale.map(turn) : o.tale).filter(function (q) { return q.b.length; }); h = M.min(q.length ? 78 : 110, i - y - 6); x = 172 - M.round(h * 0.42); a = i - h / 2 - 3; if (face) mask(g, x, a, h, o.tale); else z = M.floor((i - y - 12) / 10);
+      if (!q.length) { if (face) [['ONE MASK.'], ['NO OPENINGS.'], ['NEVER SEEN'], ['WITHOUT IT.']].forEach(function (s, j) { T(g, s[0], 8, M.round(a - h * 0.25) + j * ln, S.INK); }); return; }
+      rule(you ? 'YOUR BLOWS. RED LANDED' : 'HIS BLOWS. RED LANDED'); if (face) mask(g, x, a, h, o.tale); z = M.floor((i - y) / 10); if (z > 0) q.slice(-z).forEach(function (r) { var b = r.b.slice(face ? -5 : -13); T(g, short(rname(r.room)), 8, y + 1, S.DEEP); b.forEach(function (s, j) { S.sign(g, s[0], (face ? 53 : 60) + j * 8, y, 8, s[2] === 'r' ? RD : S.GREY); }); y += 10; });
     }
     // the other side of the paper: every line, what it does, and what was counted of it
     function list() {
       var ev = you ? {} : P.seen(o.tale); y += 1; if (!you) P.ORDER.concat('hurt').forEach(function (k) {
         if (k === 'lie' && !m.lie || k === 'hurt') return; R.D.rect(g, 8, y - 2, 164, 1, S.HUES[0][5]); T(g, P.NAMES[k], 8, y, S.DEEP); if (!known(k)) { T(g, 'NOT SEEN YET', 170, y, S.GREY, 'right'); y += ln + 3; return; } q = P.word(k, m[k]); T(g, q[0], 170, y, old(k) || news[k] ? RD : S.INK, 'right'); y += ln; T(g, q[1], 12, y, S.INK); y += ln; if (ev[k] && o.tight < 2) { T(g, ev[k], 12, y, S.GREY); y += ln; } y += 3; });
-      if (!you) { q = KS.filter(function (k) { return m.hurt[k]; }); R.D.rect(g, 8, y - 2, 164, 1, S.HUES[0][5]); if (!q.length) { T(g, P.NAMES.hurt, 8, y, S.DEEP); T(g, 'UNMARKED', 170, y, S.INK, 'right'); y += ln + 2; } q.forEach(function (k) { T(g, P.NAMES.hurt + ', ' + rname(m.hurt[k]).slice(0, 9), 8, y, S.DEEP); T(g, P.HURT[k], 170, y, S.INK, 'right'); y += ln; T(g, P.LIMB[k].split(' ')[1] + ': ' + NAME[k] + 'S 1 SOFTER', 12, y, S.INK); y += ln + 2; }); }
+      if (!you) { q = KS.filter(function (k) { return m.hurt[k]; }); R.D.rect(g, 8, y - 2, 164, 1, S.HUES[0][5]); if (!q.length) { T(g, P.NAMES.hurt, 8, y, S.DEEP); T(g, 'UNMARKED', 170, y, S.INK, 'right'); y += ln + 2; } q.forEach(function (k) { T(g, P.NAMES.hurt + ', ' + short(rname(m.hurt[k])), 8, y, S.DEEP); T(g, P.HURT[k], 170, y, S.INK, 'right'); y += ln; T(g, P.LIMB[k].split(' ')[1] + ': ' + NAME[k] + 'S 1 SOFTER', 12, y, S.INK); y += ln + 2; }); }
       J.over = y - end + 18; blows(end - 17, false); T(g, 'TOUCH THE PAPER: BACK', 90, end - 14, S.DEEP, 'center');
     }
   }
@@ -83,7 +85,7 @@
     var n = { break: 0, betray: 0, letup: 0 }, i, j, k, w, Q = R.Mask, D = R.D, INK = S.INK, p, u, v; tale.forEach(function (q) { if (q.deed) n[q.deed]++; }); Q.draw(g, x, y, h, { col: '#07090f', edge: '#07090f', tilt: 4 }); Q.draw(g, x - 1, y - 1, h - 5, { col: '#efe8d8', tilt: 4 });
     for (i = 0; i < h * 0.9; i += 3) { v = i / (h * 0.9) * 2 - 1; w = h * 0.36 * (v < -0.1 ? 0.8 + 0.2 * (v + 1) : 1 - M.max(0, v - 0.2) * 0.95); k = M.round(w * (0.25 + 0.5 * R.Grit.h(i, 3, 7))); for (j = 0; j < k; j++) if (R.Grit.h(i, j >> 1, 9) > 0.3) D.rect(g, M.round(x + w - 4 - j), M.round(y - h * 0.43 + i + j * 0.35), 1, 1, j < k * 0.5 ? INK : S.GREY); }
     for (i = 0; i < M.min(3, n.break); i++) { p = Q.cracks[i]; for (j = 0; j + 1 < p.length; j++) for (u = 0; u <= 1; u += 0.04) { D.rect(g, M.round(x + (p[j][0] + (p[j + 1][0] - p[j][0]) * u) * h * 0.45), M.round(y - (p[j][1] + (p[j + 1][1] - p[j][1]) * u) * h * 0.45), h > 60 ? 2 : 1, 1, S.HUES[1][3]); } }
-    for (i = 0; i < M.min(3, n.betray); i++) { u = [-0.36, 0.3, -0.3][i] * h; v = [0.08, -0.12, 0.3][i] * h; for (j = -5; j < 6; j++) for (k = -5; k < 6; k++) if (j * j + k * k < 26 + 8 * R.Grit.h(j, k, i)) D.rect(g, M.round(x + u + j), M.round(y + v + k), 1, 1, k * k + j * j > 18 ? S.HUES[3][3] : INK); }
+    for (i = 0; i < M.min(3, n.betray); i++) { u = [-0.2, 0.18, -0.14][i] * h; v = [0.02, -0.2, 0.2][i] * h; for (j = -5; j < 6; j++) for (k = -5; k < 6; k++) if (j * j + k * k < 26 + 8 * R.Grit.h(j, k, i)) D.rect(g, M.round(x + u + j), M.round(y + v + k), 1, 1, k * k + j * j > 18 ? S.HUES[3][3] : INK); }
     for (i = 0; i < M.min(4, n.letup); i++) D.rect(g, M.round(x - 7 + i), M.round(y + h * 0.24 + i * 3), 13 - i * 2, 1, S.HUES[2][3]);
   }
   function go() { var o = sc.o; if (o.crown && !o.self) { J.flip(o); sc.t = 0; sc.b[0].s = 'GO ON'; return; } o.done(); }
