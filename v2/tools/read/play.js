@@ -15,7 +15,7 @@ const [port, dir, page, night] = process.argv.slice(2);
   await p.evaluate(night => {
     const R = RIVAL, E = R.Engine, sc = R.Scenes.rfight; if (night) R.Read.data().seed = +night;
     const tick = () => { window.__now += 1000 / 60; const f = window.__raf; window.__raf = null; E.paused = false; f && f(window.__now); }; for (let i = 0; i < 20; i++) tick();
-    const moment = () => E.sceneName !== 'rfight' ? 'page ' + E.sceneName : sc.card ? 'card: ' + sc.card.join(' / ') : sc.win && sc.quiet ? 'lesson, the world waits for your answer' : sc.win ? { knew: 'he stands. an answer now cuts 5', saw: 'his body shows something. an answer now cuts 3', late: 'the blade comes. you can only turn it aside' }[sc.win] : 'running';
+    const moment = () => E.sceneName !== 'rfight' ? 'page ' + E.sceneName : sc.card ? 'card: ' + sc.card.join(' / ') : sc.win && sc.quiet ? 'lesson, the world waits for your answer' : sc.win ? { knew: sc.close ? 'he stands too close to see his body. an answer now cuts 5' : 'he stands. an answer now cuts 5', saw: 'his body shows something. an answer now cuts 2', late: 'the blade comes. you can only turn it aside' }[sc.win] : 'running';
     window.go = (cmd) => {
       const cv = document.getElementById('game'), shots = [], lines = []; let f0 = E.sceneName === 'rfight' && sc.F ? sc.F.n : 0, card0 = sc.card, quiet = 0, last = null;
       if (cmd === 'tap') sc.taps++; else if ('SGF'.includes(cmd) && cmd.length === 1) sc.key(cmd); else if (['go', 'lesson', 'slow', 'next', 'title', 'start'].includes(cmd)) { const s = R.Scenes[E.sceneName]; if (cmd === 'start' || cmd === 'go' || cmd === 'next') s.key('OK'); else { const t = { lesson: 1, slow: 2, title: 2 }[cmd], y = E.H - 12 - 90 + t * 30 + 10; s.down(90, y); s.up(90, y); } }

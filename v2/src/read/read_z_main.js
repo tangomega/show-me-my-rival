@@ -16,7 +16,8 @@
   function act(a) { if (a === 'go') fight(!D.taught); else if (a === 'lesson') fight(true); else if (a === 'slow') { D.slow = !D.slow; save(); } else if (a === 'next') next(); else if (a === 'copy') copy(); else E.go('rtitle', {}, 0.25); }
   function buttons(l) { var y = E.H - 12 - (E.safe.bottom || 0) - l.length * 30; return l.map(function (b, i) { return { k: b[0], s: b[1], quiet: i > 0, x: 22, y: y + i * 30, w: 136, h: 25 }; }); }
   function para(g, s, y, c, w) { var l = R.Font.wrap(s, w || 150), i; for (i = 0; i < l.length; i++) U.T(g, l[i], 90, y + i * 12, c, 'center'); return y + l.length * 12; }
-  function row(g, y, q, a) { U.T(g, U.SIT[q], 16, y, S.GREY); if (a) { S.sign(g, a, 112, y - 3, 12, S.WHITE); U.T(g, U.NAME[a], 128, y, S.WHITE); } else U.T(g, '?', 112, y, S.DUST); }
+  function cell(g, x, y, a) { if (a) S.sign(g, a, x, y - 3, 12, S.WHITE); else U.T(g, '?', x, y, S.DUST, 'center'); }
+  var WHO = { wits: ['SLOW TO NOTICE YOU', 'NOTICES IN TIME', 'NOTICES AT ONCE'], crooked: ['SELDOM LIES', 'LIES', 'LIES WHENEVER HE CAN'], patience: ['RESTLESS', 'STEADY', 'PATIENT'] };
 
   R.Scenes.rtitle = pageScene(function (g) {
     var y = Math.round(E.H * 0.13); S.big(g, 'KNOW HIM', 90, y, 26, S.WHITE, { align: 'center' }); S.stroke(g, 14, y + 40, 152, 6, 0, 5, 3, true);
@@ -27,7 +28,8 @@
   R.Scenes.rpage = pageScene(function (g, o) {
     var r = o.r, q = know(), y = (E.safe.top || 0) + 14, z = Q.SITS; S.big(g, r.won ? 'HE KNEELS' : 'HE READ YOU', 90, y, 18, S.WHITE, { align: 'center' }); y += 34; U.T(g, r.won ? 'TRY ' + D.tries + ', ' + r.F.n + ' EXCHANGES' : 'HE HAD ' + Math.max(0, r.F.r) + ' OF ' + Q.C.hpR + ' LEFT', 90, y, S.GREY, 'center'); y += 22;
     S.stroke(g, 6, y - 5, 168, 15, 0, 2, 4, false); U.T(g, 'WHAT YOU KNOW OF HIM', 90, y, S.BONE, 'center'); y += 20; U.T(g, 'WHEN HE LIES', 16, y, S.GREY); U.T(g, q.sign ? { look: 'LOOKS AWAY', foot: 'FOOT LIFTS', hand: 'HAND OPENS' }[r.F.man.sign] : '?', 112, y, q.sign ? S.WHITE : S.DUST); y += 20;
-    U.T(g, 'WHAT HE BEGINS', 90, y, S.DUST, 'center'); y += 15; z.forEach(function (a, i) { row(g, y + i * 15, a, q.first[a]); }); y += 52; U.T(g, 'ONCE HE IS HURT', 90, y, S.DUST, 'center'); y += 15; z.forEach(function (a, i) { row(g, y + i * 15, a, q.second[a]); }); y += 50; if (said) U.T(g, said, 90, y, S.HIS, 'center');
+    U.T(g, 'FIRST', 131, y, S.DUST, 'center'); U.T(g, 'HURT', 163, y, S.DUST, 'center'); y += 14; z.forEach(function (a, i) { U.T(g, U.SIT[a], 8, y + i * 16, S.GREY); cell(g, 131, y + i * 16, q.first[a]); cell(g, 163, y + i * 16, q.second[a]); }); y += 70;
+    if (r.won) ['wits', 'crooked', 'patience'].forEach(function (a, i) { U.T(g, WHO[a][r.F.man[a]], 90, y + i * 12, S.BONE, 'center'); }); if (said) U.T(g, said, 90, y + 40, S.HIS, 'center');
   }, function (o) { return buttons(o.r.won ? [['next', 'ANOTHER NIGHT'], ['copy', 'COPY MY PLAY NOTES'], ['title', 'TITLE']] : [['go', 'AGAIN'], ['copy', 'COPY MY PLAY NOTES'], ['title', 'TITLE']]); });
 
   function boot() {

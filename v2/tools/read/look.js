@@ -17,11 +17,11 @@ const [mode, out, page] = process.argv.slice(2);
     }
     sheet(6, 230); await p.evaluate(() => { });
   } else {
-    // a player who sees: mode run[:deep] plays the lesson and one fight
-    await p.evaluate(() => { const D = RIVAL.Read.data(); D.seed = 11; RIVAL.Scenes.rtitle.down; RIVAL.Engine.go('rfight', { man: RIVAL.Read.man(11), lesson: false, draw: RIVAL.Read.rnd(4), done(r) { window.__r = r; } }); });
-    for (let i = 0; i < 900; i++) {
-      await p.evaluate(i => { step(6); const sc = RIVAL.Scenes.rfight, F = sc.F, A = RIVAL.Read.ANSWER; if (sc.card) sc.key('OK'); if (sc.win && !sc.chosen && F.now) { const r = F.n % 5; if (r === 0 && sc.win === 'knew') sc.key(A[F.now.real]); else if (r === 1 && sc.win === 'late') sc.key(A[F.now.real]); else if (r === 2 && sc.win === 'saw') sc.key(A[F.now.show]); else if (r === 3 && sc.win === 'saw') sc.key(A[F.now.real]); else if (r === 4 && sc.win === 'saw') sc.key(F.now.real); } }, i);
-      await shot(); if (await p.evaluate(() => !!window.__r) || err.length) break;
+    // a player who sees through him: one fight from the title to the page after it. Early every fourth time, up close always, one blow missed, one lie believed
+    await p.evaluate(() => { const D = RIVAL.Read.data(); D.seed = 11; D.taught = true; RIVAL.Engine.go('rtitle', {}); step(40); RIVAL.Scenes.rtitle.key('OK'); });
+    let end = 0; for (let i = 0; i < 1500 && end < 12; i++) {
+      await p.evaluate(() => { step(8); const E = RIVAL.Engine, sc = RIVAL.Scenes.rfight, F = sc.F, A = RIVAL.Read.ANSWER; if (E.sceneName !== 'rfight') return; if (sc.win && !sc.chosen && F.now) { const b = F.now; if (F.n === 3) return; if (sc.win === 'knew' && (b.close || F.n % 4 === 0)) sc.key(A[b.real]); else if (sc.win === 'saw') sc.key(b.lie && !window.__f ? (window.__f = 1, A[b.show]) : A[b.real]); } });
+      await shot(); if (await p.evaluate(() => RIVAL.Engine.sceneName === 'rpage')) end++; if (err.length) break;
     }
     console.log(await p.evaluate(() => JSON.stringify({ log: RIVAL.Scenes.rfight.log, t: RIVAL.Engine.time })));
   }
