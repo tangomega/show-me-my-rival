@@ -26,7 +26,11 @@ const [out, seed = '5', deeds = 'letup,break,betray', until = 'seven', view = '3
             const b = sc.F.now.w, F = sc.F, W = R.Watch; if (b.__m === undefined) { b.__m = win || Math.random() < 0.6; b.__h = Math.random() < 0.45 && !b.change; if (win && F.p.hp < 4) F.p.hp += 3; }
             if (sc.t >= (b.__h ? b.start + 0.25 : b.plant + 0.1)) { sig = 'answer' + sc.o.room; (D.blows = D.blows || []).push(F.room + F.turn + ' ' + b.real + ' t' + sc.t.toFixed(2) + ' ' + JSON.stringify(sc.last || F.last && F.last.won) + ' ' + F.p.hp + '/' + F.r.hp + (b.change ? 'chg' : '')); sc.key(b.__m ? W.ANSWER[b.real] : 'SGF'[Math.random() * 3 | 0]); }
           }
-        } else if (is('njournal')) { sig = 'journal' + at; act = () => S.njournal.key('x'); } else { sig = 'other ' + E.sceneName; }
+        } else if (is('hfight')) {
+          const h = S.hfight, b = h.b; if (h.cardLines) { sig = 'hcard' + h.cardLines[0]; act = () => h.key('x'); } else if (h.choosing) { sig = 'hend?'; act = () => h.key('s'); }
+          else if (h.open && b && !h.press && h.t > b.plant - 0.1 * (h.def.id !== 'dark') + 0.05) { sig = 'hunt' + h.o.i; (D.hunt = D.hunt || [0, 0, 0, 0, 0])[h.o.i]++; h.key(R.Watch.ANSWER[b.real]); } else if (!h.eyes && D.k % 40 === 0) h.key('x');
+        } else if (is('hend')) { sig = 'hend'; act = () => S.hend.key('x'); }
+        else if (is('njournal')) { sig = 'journal' + at; act = () => S.njournal.key('x'); } else { sig = 'other ' + E.sceneName; }
         if (sig && !D.shots[sig] && D.k - D.last > 100) { D.shots[sig] = 1; return { shot: sig, k: D.k }; }
         if (every && D.k % (every * 60) === 0) return { shot: 't' + String(Math.round(D.k / 60)).padStart(4, '0'), k: D.k };
         if (act && D.k - D.last > 110) { D.last = D.k; act(); }

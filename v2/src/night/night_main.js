@@ -35,7 +35,7 @@
   // Over him. last: the sixth room, where a deed buys nothing in a next room but settles who waits behind the last door. alone: a room picked from the list
   // What a deed does to the ground you stand on (path.rule.js, A.pull)
   var GROUND = { crack: ['NEXT TIME: SINK', 1], sink: ['SINK A FLOOR', 2], light: ['NEXT TIME: RISE', -1], rise: ['RISE A FLOOR', -2], even: ['SAME FLOOR', 0] };
-  function will(k) { var P = N.clone(S.P); A.won(P, S.door); A.pull(P, k); return A.who(P.end, did().concat(k)); }      // who would wait after this deed in the sixth room
+  function will(k) { var P = N.clone(S.P); A.won(P, S.door); A.pull(P, k); return waits(P.end, did().concat(k)); }      // who would wait after this deed in the sixth room
   function did() { return S.P.way.map(function (k) { return S.tonight[k]; }).filter(Boolean); }
   R.Brutal.past = function () { var q = { break: 0, letup: 0, betray: 0 }; if (S && S.P) did().forEach(function (d) { q[d]++; }); return q; };      // how hard your next deed is
   function kneel(id, last, alone) {
@@ -148,9 +148,11 @@
   var THEN = { hunt: 'HE WILL COME AFTER YOU.', duel: 'HE WILL FIGHT YOU FAIRLY.', liar: 'HE WILL LIE TO YOU.', cruel: 'SOMETHING ELSE WILL WEAR HIM.' }, LETTER = { break: 'S', letup: 'G', betray: 'F' };
   // The six letters of your night. A room you slipped past has none of its own: it counts as what you did most
   function ends() { var l = did(), m = ['letup', 'break', 'betray'].sort(function (a, b) { var n = function (d) { return l.filter(function (q) { return q === d; }).length; }; return n(b) - n(a); })[0]; return S.P.way.map(function (k) { return LETTER[S.tonight[k] || m]; }); }
-  function who() { return S.face || A.who(S.P.end, did()); }
+  // Where he is read from his body the Cruel is not built yet: whoever broke him most and sank meets the Hunt at the bottom too
+  function waits(end, deeds) { var w = A.who(end, deeds); return R.NightWatch.on && w === 'cruel' && A.who(0, deeds) === 'hunt' ? 'hunt' : w; }
+  function who() { return S.face || waits(S.P.end, did()); }
   // His other face: the one who waits, and the nearest of the others
-  function faces() { var w = A.who(S.P.end, did()), l = did(); return [w, w === 'duel' || w === 'cruel' ? A.who(0, l) : S.P.end < 0 || !S.P.end && S.P.lean < 0 ? 'duel' : 'cruel']; }
+  function faces() { var w = waits(S.P.end, did()), l = did(); return [w, w === 'duel' || w === 'cruel' ? waits(0, l) : S.P.end < 0 || !S.P.end && S.P.lean < 0 ? 'duel' : 'cruel']; }
   // What the night gives and takes in the seventh fight
   function gear(f) { var P = S.P, n = function (t) { return P.tro.filter(function (q) { return q === t; }).length; }, h = f === 'hunt', g = Math.min(2, P.grown); return { form: f, less: n('wound') * (h ? 1 : 5), more: g * (h ? 2 : 3), breath: n('breath') > 0 }; }
   G.seventh = function (e, back, o) {
@@ -166,9 +168,9 @@
   };
   // He is beaten: his page is closed, and then yours: your word is struck out, and his stands there
   function closing(next) { E.go('njournal', { apex: S.apex, crown: R.Apex.FORMS[S.apex.form].word, tale: S.tale, mine: N.counts(S.log, 3).slice(0, 2), night: S.night, room: 'gate', step: 7, button: 'YOUR FILE', done: next }, 0.35); }
-  function seven() { G.seventh(ends(), function (r) { var z = A.score(S.P); S.sevenFalls = (r && r.falls) || 0; S.step = 'close'; S.nights++; S.newBest = !!S.best && z > S.best; S.best = Math.max(z, S.best || 0); save(); step(); }, gear(who())); }
+  function seven() { if (R.NightWatch.on && who() !== 'hunt') { shut(); return; } G.seventh(ends(), function (r) { var z = A.score(S.P); S.sevenFalls = (r && r.falls) || 0; S.step = 'close'; S.nights++; S.newBest = !!S.best && z > S.best; S.best = Math.max(z, S.best || 0); save(); step(); }, gear(who())); }
 
-  // Where he is read from his body the seventh fight is not built yet: the night ends at its door
+  // Where he is read from his body only the Hunt is built so far (src/thehunt/hunt_watch.rule.js). For the other three the night ends at the door
   function shut() { E.go('npage', { head: 'THE LAST DOOR', lines: [WHO[who()][0] + ' WAITS BEHIND IT. ' + THEN[who()], 'THIS DOOR DOES NOT OPEN YET. THE SIX ROOMS ARE BEHIND YOU.'], button: 'THE WAY YOU CAME', done: function () { var z = A.score(S.P); S.nights++; S.newBest = !!S.best && z > S.best; S.best = Math.max(z, S.best || 0); S.step = 'way'; save(); step(); } }, 0.35); }
   function left(s) { return s.steps !== undefined ? count(s.steps, 'STEP', 'STEPS') + ' LEFT' : Math.max(0, s.hp) + ' HEALTH LEFT'; }
   function count(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
@@ -186,8 +188,8 @@
   function slip(k) { if (!A.slip(S.P, k)) { step(); return; } note('SLIPPED PAST ' + S.P.nodes[k].room.toUpperCase() + ', DANGER ' + S.P.nodes[k].d); S.next = null; S.again = null; S.door = null; S.slid = true; S.F = null; S.step = A.doors(S.P).length ? 'doors' : 'seven'; if (S.step === 'seven') { S.at7 = null; if (R.Save.data.hunt) R.Save.data.hunt = null; } save(); step(); }
   function step() {
     var s = S.step, n, l; if (R.HuntBrush && s !== 'seven') R.HuntBrush.on = false; if (R.Grit.use) R.Grit.use('ash');
-    if (s === 'outer') { lesson(false); return; } if (s === 'room') { fight(); return; } if (s === 'seven' && R.NightWatch.on) { shut(); return; }
-    if (s === 'doors' || s === 'seven') { n = S.P.way.length; E.go('npath', { P: S.P, met: S.met, deeds: S.tonight, moved: S.moved, line: s === 'seven' ? (S.moved === 'sink' || S.moved === 'rise' ? line() : '') : line(), last: s === 'seven' ? seventh() : null, card: s === 'doors' && n && !S.met.height ? HEIGHT : null, first: !n && !S.again && !R.Save.data.seen.ndoors, far: !n && !S.again, done: function (k) { R.Save.data.seen.ndoors = true; if (n && s === 'doors') S.met.height = 1; S.moved = null; S.won = null; S.slid = false; if (k.slip) { slip(k.slip); return; } if (k.seven) { S.face = k.seven; save(); seven(); return; } S.door = k; S.step = 'room'; save(); step(); } }, 0.35); return; }
+    if (s === 'outer') { lesson(false); return; } if (s === 'room') { fight(); return; } if (s === 'seven' && R.NightWatch.on && seventh().pick.every(function (q) { return q.id !== 'hunt'; })) { shut(); return; }
+    if (s === 'doors' || s === 'seven') { n = S.P.way.length; E.go('npath', { P: S.P, met: S.met, deeds: S.tonight, moved: S.moved, line: s === 'seven' ? (S.moved === 'sink' || S.moved === 'rise' ? line() : '') : line(), last: s === 'seven' ? seventh() : null, card: s === 'doors' && n && !S.met.height ? R.NightWatch.on ? HEIGHT.slice(0, 3).concat('BREAK HIM MORE OFTEN THAN NOT, AND THE HUNT WAITS AT THE END.') : HEIGHT : null, first: !n && !S.again && !R.Save.data.seen.ndoors, far: !n && !S.again, done: function (k) { R.Save.data.seen.ndoors = true; if (n && s === 'doors') S.met.height = 1; S.moved = null; S.won = null; S.slid = false; if (k.slip) { slip(k.slip); return; } if (k.seven) { S.face = k.seven; save(); seven(); return; } S.door = k; S.step = 'room'; save(); step(); } }, 0.35); return; }
     if (s === 'close') { closing(function () { S.step = 'way'; save(); step(); }); return; }
     if (s === 'way') { n = Object.keys(S.P.nodes).length; l = Object.keys(S.P.nodes).filter(function (k) { return S.P.nodes[k].seen; }).length; E.go('npath', { P: S.P, deeds: S.tonight, end: true, button: 'HIS FILE ON YOU', line: 'YOU CAME OUT ' + ['AT THE PEAK', 'HALFWAY', 'AT THE BOTTOM'][A.zone(S.P.end)] + ', AND ' + WHO[who()][0] + ' WAITED. DANGER ' + A.score(S.P) + ' OF 30' + (S.newBest ? ', YOUR MOST SO FAR' : S.best && S.nights > 1 ? ', YOUR MOST IS ' + S.best : '') + '. ' + (n - l) + ' OF ' + n + ' ROOMS YOU NEVER SAW.', done: function () { S.step = 'file'; save(); step(); } }, 0.35); return; }
     if (s === 'file') { file('ANOTHER NIGHT', function () { S.step = 'mask'; save(); step(); }); return; }

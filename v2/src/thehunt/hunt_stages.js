@@ -18,7 +18,7 @@
       watch: ['YOU CANNOT SEE HIM. HIS FOOT LANDS BEHIND HIM: STRIKE. UNDER HIM: GUARD. IN FRONT: FEINT.'],
       card: ['TWO OF HIS BLOWS ARE HIDDEN.', 'ONLY THE LAST ONE THAT HIT YOU IS RED.'] },
     { id: 'turn', name: 'THE HUNT TURNS', set: 'h_turn', rule: { swords: 6, both: 6, hold: 0.5, learn: true }, film: [], pay: null, music: 'hunt5',
-      watch: ['NOW YOU DRIVE HIM. EVERY BLOW YOU TURN TAKES ROAD FROM HIM.', 'HE GETS FASTER UNTIL ONE OF YOU HAS NONE.'],
+      watch: ['NOW YOU HUNT HIM. TURN A BLOW AND HE GIVES GROUND. MISS ONE AND YOU LOSE FAR MORE.', 'HE GETS FASTER UNTIL ONE OF YOU HAS NONE.'],
       card: ['RED PUTS A SWORD IN. HIS TOO.', 'WHOEVER IS HIT GETS THAT BLOW IN RED.'] }
   ];
 })(globalThis.RIVAL = globalThis.RIVAL || {});

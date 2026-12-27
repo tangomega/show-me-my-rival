@@ -66,7 +66,7 @@
     o.stroke(g, -4, top - 5, 188, 46, 1, 4, 41, true); o.big(g, l[0], 90, top + 5, o.fit(l[0], 16, 164), o.WHITE, { align: 'center' }); T(g, l[1], top + 26, o.WHITE);
     o.paper(g, 3, y, 174, h * 5 + 12, 73, { deep: 4 }); y += 7;
     for (i = 0; i < 5; i++, y += h) {
-      q = S.log[i]; runs += q.runs; n = R.HuntStages[i].rule.swords; o.big(g, R.HuntStages[i].name, 14, y + 4, 11, q.blows ? o.INK : o.ASH);
+      q = S.log[i]; runs += q.runs; n = R.HuntWatch && R.HuntWatch.on ? R.HuntWatch.STAGES[i].swords || 6 : R.HuntStages[i].rule.swords; o.big(g, R.HuntStages[i].name, 14, y + 4, 11, q.blows ? o.INK : o.ASH);
       for (j = 0; j < n && h > 23; j++) { R.D.rect(g, 15 + j * 7, y + h - 18, 1, 11, q.blows ? P.cloth[4] : o.ASH); R.D.rect(g, 14 + j * 7, y + h - 11, 3, 1, q.blows ? P.cloth[4] : o.ASH); }
       R.Font.draw(g, q.falls ? 'FELL ' + times(q.falls) : q.blows ? 'NEVER FELL' : 'NOT PLAYED', 166, y + (h > 23 ? h - 16 : 4), q.falls ? P.cloth[3] : q.blows ? o.INK : o.GREY, { align: 'right' }); if (i < 4) R.D.rect(g, 10, y + h - 2, 158, 1, o.ASH);
     }

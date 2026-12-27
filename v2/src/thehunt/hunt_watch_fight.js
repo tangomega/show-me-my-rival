@@ -11,18 +11,18 @@
   function seen(q) { var s = R.Save.data.seen; if (s['h_' + q]) return true; s['h_' + q] = true; return false; }
   function* safe(gen) { try { return yield* gen; } catch (e) { if (typeof console !== 'undefined') console.error('the hunt: ' + (e && e.stack || e)); MV.place(S); on(); } }      // a scene that breaks must not stop the fight
   function* card(lines) { sc.line = null; sc.cardLines = lines; sc.taps = 0; yield 0.3; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null; sfx('select'); }
-  function on() { S.busy = true; S.st.breathe(false); P.free = V.free = true; D.start(0); V.watch.stir = 0.16; sc.eyes = true; }      // his body is under the hand of R.Watch
-  function off() { sc.eyes = false; sc.press = sc.pressed = null; sc.open = false; D.still(); P.free = V.free = false; S.busy = false; }
+  function on() { S.busy = true; S.st.breathe(false); P.free = V.free = true; D.start(0); V.watch.stir = 0.16; S.st.anchor = S.mid; sc.eyes = true; }      // his body is under the hand of R.Watch. anchor: or the stage lets the two of them stroll about by themselves while he winds up
+  function off() { sc.eyes = false; sc.press = sc.pressed = null; sc.open = false; D.still(); P.free = V.free = false; S.busy = false; S.st.anchor = null; }
 
   // ------------------------------------------------------------------ one blow
   // He is where he has to be for the next one while his weight already goes: nobody waits for anybody's feet
   function follow(sec) { var m = (P.x + V.x) / 2; if (V.clip !== 'rk_watch') k.play(V, 'rk_watch'); k.go(V, P.x + GAP, sec, k.eOut); D.look(1.55, P.x + GAP / 2 + 13); return m; }
   function* blow() {
     var F = sc.F, d = R.HuntGame.draw, b, t0, t, foot = false, up = false, cut = false, z, r, first;
-    if (!F.now) X.rush(F, d); b = X.blow(F, d); first = b.rest > 0; S.mid = P.x + GAP / 2; sc.n = b.n; sc.at = b.i;
-    if (first) yield* D.stand(0.3); else follow(0.22 * b.s); V.watch.amp = b.amp; sc.b = b; sc.press = sc.pressed = null; sc.open = true; t0 = E.time + b.rest;
+    if (!F.now) { X.rush(F, d); if (sc.soon) F.now.rest = Math.min(0.45, F.now.rest); sc.soon = false; } b = X.blow(F, d); first = b.rest > 0; S.mid = P.x + GAP / 2; sc.n = b.n; sc.at = b.i;
+    if (first) yield* D.stand(0.3); else follow(0.22 * b.s); V.watch.amp = b.amp; sc.b = b; sc.press = sc.pressed = null; t0 = E.time + b.rest;
     while (!sc.press) {
-      t = E.time - t0; sc.t = t; if (t >= b.hit) break; if (t > 0 && !cut) D.show(b, t);
+      t = E.time - t0; sc.t = t; sc.open = t >= 0; if (t >= b.hit) break; if (t > 0 && !cut) D.show(b, t);
       if (!foot && t >= b.plant) { foot = true; sc.footAt = E.time; sc.footK = b.real; HF.foot(sc, b.real, 0.6); if (k.burst) k.burst('dust', V.x - 8, -1, 3, -M.PI / 2, 1.6, 0.8); } if (!up && t >= b.sword) { up = true; sfx('draw', 1, 0.3); }
       if (!cut && t >= b.swing) { cut = true; k.cut(V, HIS[b.real], b.hit - b.swing); k.go(V, P.x + 40, b.hit - b.swing, k.eIn); sfx('swing', 0.8, 0.6); } yield 0;
     }
@@ -50,20 +50,22 @@
   // ------------------------------------------------------------------ the fight
   function* main() {
     var F = sc.F, Q = sc.def, r; music(Q.music); sc.hud = false; sc.wide = 1; if (sc.o.again) yield 0.5; else yield* safe(MV.enter[Q.id](S, sc)); sc.wide = 0; sc.hud = true; on(); yield* D.stand(0.3);
-    if (!sc.o.again || !seen('wcard' + sc.o.i)) yield* card([Q.name].concat(Q.watch));
+    r = seen('wcard' + sc.o.i); if (!sc.o.again || !r) yield* card([Q.name].concat(Q.watch));
     while (!F.over) {
       r = yield* safe(blow()); if (!r) continue; sc.dim = 0;
       if (X.STAGES[F.i].turn) { yield* safe(r.won === 'p' ? HF.mine(S, sc, r) : HF.his(S, sc, r)); landed(r); if (r.won === 'r' && !F.over) F.rest = true; continue; }
+      if (has(r, 'caught') && !F.over) { yield* safe(grab(r)); yield* caught(); sc.pressed = null; continue; }      // the beating is the hit: nobody pays for one mistake twice
       if (r.won === 'r') { yield* safe(HF.hit(S, sc, r)); landed(r); }
       else if (r.left) yield* safe(HF.turned(S, sc, r));
-      else { yield* safe(HF.reach(S, sc, r)); landed(r); off(); sc.wide = 1; sc.shed(); yield* safe(MV.pull(S, sc, r.k, F.swords)); sc.wide = 0; if (!F.over) on(); }
-      if (has(r, 'caught') && !F.over) yield* caught();
+      else { yield* safe(HF.reach(S, sc, r)); landed(r); off(); sc.wide = 1; sc.shed(); S.st.pace = 1.4; k.ts(1); yield* safe(MV.pull(S, sc, r.k, F.swords)); S.st.pace = 0; k.ts(1); sc.wide = 0; if (!F.over) on(); }
       sc.pressed = null;
     }
     yield* finish(r);
   }
+  // His blow goes through whatever you did, and he has you by the coat
+  function* grab(r) { var u = 0.12; k.cut(V, HIS[r.real], u); k.go(V, P.x + 34, u, k.eIn); if (r.k) k.cut(P, HIS[r.k], u); yield u; S.st.top = 'r'; landed(r); P.hurt = 0.3; k.play(P, 'hit', 0.3, 1, 2); k.blood(P.x, -28, 8, M.PI + 0.35); k.hold(0.1); k.shake(4); sfx('hit', 0.7, 1); MV.buzz([40]); yield 0.12; }
   function* caught() {
-    var HS = R.HuntShow, l = sc.def.film, n; sc.line = 'NO ROAD LEFT'; yield 0.5; sc.line = null; off(); if (l.length && HS && HS.ready()) { n = R.HuntGame.film(l); sc.wide = 1; yield* safe(HS.beat(sc, n, { short: HS.seen(n), bare: !!sc.def.bare, shed: MV.opts.shed })); sc.wide = 0; music(sc.def.music); } sc.hud = true; MV.place(S); on(); sc.view = R.Hunt.clone(sc.F);
+    var HS = R.HuntShow, l = sc.def.film, n; sc.line = 'NO ROAD LEFT'; sc.soon = true; yield 0.35; sc.line = null; off(); if (l.length && HS && HS.ready()) { n = R.HuntGame.film(l); sc.wide = 1; yield* safe(HS.beat(sc, n, { short: HS.seen(n), bare: !!sc.def.bare, shed: MV.opts.shed })); sc.wide = 0; music(sc.def.music); } sc.hud = true; MV.place(S); on(); sc.view = R.Hunt.clone(sc.F);
   }
   function* finish(r) {
     var F = sc.F, HS = R.HuntShow, Q = sc.def, won = F.over.winner === 'p', pn; off(); sc.line = null; sc.hud = false; sc.wide = 1; music(null, 0.4);
