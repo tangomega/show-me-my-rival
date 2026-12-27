@@ -6,6 +6,8 @@
 //     back    the wall and what is behind the bodies.   floor, front   if they are printed with another ink than the back
 //     sheets  drawings of build() (p.q.<name>) with an ink of their own.   keys   rows of stain.HUES that a room made for itself (the Eclipse: sun)
 //     an ink is a name from INKS or seven colours. The steps of light are the same in all of them (about 4 10 22 42 74 88 98 of 100): change the hue, never the step
+//     by(o)   a fight with several places (the Duel, the Liar, the Cruel): the names of the colours of the place it is in now, and of any other that can be seen too: [now, other]. o: the options of its place
+//     an ink 'night/rose' takes its four dark steps from one ink and its three light steps from another: a dark sky and the light in it
 //   R.Grit.ink(name) -> seven palette numbers.   A colour is laid on with G.lay(id, 'back' | 'floor' | 'front') and taken off with G.lay(null): place7_grit_kit.js and the Nave do that
 (function (R) {
   'use strict';
@@ -28,10 +30,12 @@
     smoke: '0c0e12 1f2426 41494a 7c837c bfc2b2 e2e2d0 faf8ec',
     slate: '090d16 1a2636 34495e 6d8296 b4c4cc dde4e2 fafaf2',
     rust: '120d10 33211f 654036 a8785e e0b99c f4dfca fef7ea',
-    linen: '0c0f18 23262e 4a4a4c 8b8478 d3c6ac efe4cc fffaee'
+    linen: '0c0f18 23262e 4a4a4c 8b8478 d3c6ac efe4cc fffaee',
+    // for the Cruel: the dark stays as black as soot, only the light has a colour
+    bile: '04070f 0b0e14 2c3018 7a7a34 c4c266 e8e6a8 fbf9dc', cold: '04070f 08111b 123a50 3f7c94 98ced6 d2efec f8fffb', mould: '04070f 07121a 0f3f34 3a8064 98c89a d6e8c4 fbfaea', tallow: '04070f 120f14 4a3020 9a6c48 dcb48c f2dec2 fdf6e8', drowned: '04070f 0a1026 1c3470 4c6cb0 9cb8de d2e2ee f7faf8'
   };
   function ink(n) {
-    if (Array.isArray(n)) return n; if (MADE[n]) return MADE[n];
+    var q; if (Array.isArray(n)) return n; if (MADE[n]) return MADE[n]; if (n.indexOf('/') > 0) { q = n.split('/'); return (MADE[n] = ink(q[0]).slice(0, 4).concat(ink(q[1]).slice(4))); }
     return (MADE[n] = (INKS[n] || n).split(' ').map(function (s) { if (OWN[s]) return OWN[s]; var v = parseInt(s, 16); P.hex.push('#' + s); P.rgb.push([v >> 16 & 255, v >> 8 & 255, v & 255]); return (OWN[s] = P.hex.length - 1); }));
   }
   G.ink = ink; G.INKNAMES = INKS;
@@ -39,18 +43,28 @@
   // the ink of its window on the map: what the room is remembered by
   var DOOR = { nave: 'night', bell: 'rose', stage: 'malachite', hoist: 'sand', oath: 'patina', organ: 'butter', auction: 'rose', kiln: 'clay' };
   G.doorInk = function (id) { return DOOR[id] || ROOMS[id] && ROOMS[id].back || null; };
-  G.colorOf = function (id) { return ROOMS[id] || null; };
-  function put(m) { for (var j = 0; j < 7; j++) HUES[0][j] = m[j]; }
+  function of(id, o) { var c = ROOMS[id]; return c && c.by ? ROOMS[c.by(o || {})[0]] || null : c || null; }
+  G.colorOf = of;
+  // rows that a place made out of the row "no deed" (the Duel's nights): they follow it. steps: which tone stands where
+  var DERIVED = []; G.derive = function (row, steps) { DERIVED.push([row, steps]); };
+  function put(m) { var j, i, d; for (j = 0; j < 7; j++) HUES[0][j] = m[j]; for (i = 0; i < DERIVED.length; i++) { d = DERIVED[i]; for (j = 0; j < 7; j++) HUES[d[0]][j] = m[d[1][j]]; } }
   // the row "no deed" of the paint is changed in place: every drawing asks for that row, whoever made it
-  G.lay = function (id, part) {
-    var c = id && ROOMS[id]; G.inked = c || null; if (!c) { put(SOOT); if (id) G.rim = null; return; }
+  G.lay = function (id, part, o) {
+    var c = id && of(id, o); G.inked = c || null; if (!c) { put(SOOT); if (id) G.rim = null; return; }
     put(ink(c[part] || c.back)); G.rim = c.rim ? ink(c.rim) : ink(c.back);
   };
+  // under which name a drawing keeps its picture in this row: the row and the ink that lies there now
+  G.inkKey = function (hue) { var m = HUES[hue]; return hue > 0 && hue < 4 ? hue : hue + ':' + m[2] + ':' + m[5]; };
   // drawings with an ink of their own, set once after build(): a sheet, a list of them, lists of lists
   function mark(s, m) { if (!s) return; if (s.get) s.own = m; else if (Array.isArray(s)) s.forEach(function (x) { mark(x, m); }); else if (typeof s === 'object' && !s.nodeType) Object.keys(s).forEach(function (k) { mark(s[k], m); }); }
   G.sheetInks = function (id, q) { var c = ROOMS[id], k; if (!c || !q) return q; for (k in c.sheets || {}) mark(q[k], ink(c.sheets[k])); for (k in c.keys || {}) HUES[k] = ink(c.keys[k]); return q; };
-  // the palette of one room: what all rooms may use, and its own inks
-  G.palOf = function (id, all) { var c = ROOMS[id], l = all.slice(), add = function (n) { if (n) ink(n).forEach(function (x) { if (l.indexOf(x) < 0) l.push(x); }); }, k; if (!c) return all; [c.back, c.floor, c.front, c.rim].forEach(add); for (k in c.sheets || {}) add(c.sheets[k]); for (k in c.keys || {}) add(c.keys[k]); (c.also || []).forEach(add); return l; };
+  // the palette of one room: what all rooms may use, and its own inks (of every place that can be seen now, if it has several)
+  var PALS = {};
+  G.palOf = function (id, all, o) {
+    var c = ROOMS[id], ids = c && c.by ? c.by(o || {}) : [id], key = ids.join(), l, add; if (!c) return all; if (PALS[key]) return PALS[key]; l = PALS[key] = all.slice();
+    add = function (n) { if (n) ink(n).forEach(function (x) { if (l.indexOf(x) < 0) l.push(x); }); };
+    ids.concat(c.by ? [id] : []).forEach(function (i) { var c = ROOMS[i], k; if (!c) return; [c.back, c.floor, c.front, c.rim].forEach(add); for (k in c.sheets || {}) add(c.sheets[k]); for (k in c.keys || {}) add(c.keys[k]); (c.also || []).forEach(add); }); return l;
+  };
 
   G.color('nave', { back: 'night', floor: 'sand', sheets: { sun: 'butter', pier: 'slate', rub: 'slate', leaf: 'clay', end: 'slate', pews: 'clay' } });
   G.color('kiln', { back: 'petrol', floor: 'rust' });
@@ -74,5 +88,27 @@
   G.color('hoist', { back: 'petrol', floor: 'petrol', sheets: { lit: 'sand', dusk: 'sand' } });
   G.color('quarry', { back: 'rust' });
   G.color('fever', { back: 'sulfur' });
+  // the four last fights. The Duel is one day: night with the first rose in it, a green morning, a cold noon, the last warm light
+  G.color('duel', { by: function (o) { var n = Math.max(0, Math.min(3, o.hour | 0)); return ['duel' + n].concat(o.turn > 0 && n < 3 ? ['duel' + (n + 1)] : []); }, sheets: { pave: 'clay', hilt: 'patina', guard: 'patina', white3: 'sand', mount: 'slate' } });
+  G.color('duel0', { back: 'night/rose' });
+  G.color('duel1', { back: 'patina/butter' });
+  G.color('duel2', { back: 'deep/ice' });
+  G.color('duel3', { back: 'night/clay' });
+  // the Liar: every room another stage set, none of them true
+  G.color('liar', { by: function (o) { return ['liar' + (o.room || 1)].concat(o.rip ? ['liar' + o.rip.to] : []); } });
+  G.color('liar1', { back: 'moss', sheets: { sun: 'butter' } });
+  G.color('liar2', { back: 'malachite/linen' });
+  G.color('liar3', { back: 'night/butter' });
+  G.color('liar4', { back: 'rose', sheets: { floor: 'clay' } });
+  G.color('liar5', { back: 'petrol/sand', floor: 'rust/sand' });
+  G.color('liar6', { back: 'petrol/sulfur' });
+  G.color('liar7', { back: 'sea/ice' });
+  // the Cruel: black, and one light that is a little wrong
+  G.color('cruel', { by: function (o) { return ['cruel' + (o.form || 1)]; } });
+  G.color('cruel1', { back: 'bile' });
+  G.color('cruel2', { back: 'cold' });
+  G.color('cruel3', { back: 'mould' });
+  G.color('cruel4', { back: 'tallow' });
+  G.color('cruel5', { back: 'drowned' });
   G.color('sleeper', { back: 'ice', floor: 'moss', sheets: { steam: 'rose', skin: 'moss', edge: 'moss' } });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

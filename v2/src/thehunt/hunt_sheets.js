@@ -115,7 +115,7 @@
 
   // ---------------------------------------------------------------- how they are shown
   function dim(g, c) { g.imageSmoothingEnabled = false; return c; }
-  K.page = function (g, n, hue) { mine = true; g.drawImage(dim(g, sheet(n).get(hue)), -12, -12); };      // a hand wider than the picture on every side: it may shake
+  K.page = function (g, n, hue) { mine = true; K.shown = n; g.drawImage(dim(g, sheet(n).get(hue)), -12, -12); };      // a hand wider than the picture on every side: it may shake
   K.tile = function (g, n, ox, oy, hue) { var c = dim(g, sheet(n).get(hue)), x, y, H = h(); ox = M.round(md(ox - 12, 256)); oy = M.round(md(oy - 12, 256)); for (y = -oy - 12; y < H + 12; y += 256) for (x = -ox - 12; x < 192; x += 256) g.drawImage(c, x, y); };
   K.strip = function (g, n, ox, y, hue) { var s = sheet(n), c = dim(g, s.get(hue)), gr = n === 'ground' || n === 'pitch' || n === 'limb', x = -M.round(md(ox - 12, s.w)) - 12; y = M.round(y) - (gr ? 0 : s.h); if (y > h()) return; for (; x < 192; x += s.w) g.drawImage(c, x, y); if (gr && y + s.h < h()) { g.fillStyle = hexs[HUES[0][0]]; g.fillRect(-12, y + s.h, 204, h()); } };
   K.burst = function (g, x, y, hue, v) { mine = true; var c = dim(g, sheet('burst' + (v || 0) % 3).get(hue)), H = h(); x = M.round(M.max(0, M.min(180, x))); y = M.round(M.max(0, M.min(H, y))); g.drawImage(c, x - 180, y - H); };

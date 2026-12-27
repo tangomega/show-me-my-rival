@@ -666,7 +666,8 @@
       acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.shed = st.opts.shed; aopt.tip = Math.round(st.tip || 0); aopt.vw = hd ? R.Lens7.state().sw : sw; aopt.vx = Math.round((ox + clamp(sx + (sw - aopt.vw) / 2, 0, W - aopt.vw)) * 180 / aopt.vw) * aopt.vw / 180 - ox;      // the piece of the picture that the lens is about to show
       aopt.over11 = !!st.opts.over11; aopt.ink = st.opts.ink || null; aopt.drop = st.act === 5 ? bell.drop : 0; aopt.karma = st.opts.karma || null; aopt.flash = Math.max(st.opts.flash || 0, st.act === 5 ? bell.fl : 0); room();
       first = st.top === 'r' ? P : V; second = first === P ? V : P;
-      near = false; wildNow = !!(hd && st.wild && st.wild(wg, h, fy));
+      if (hd && st.wild && R.Grit && R.Grit.lay && arena) R.Grit.lay(arena.id, 'back', arena.o);      // a picture of its own is printed with the inks of the room it happens in
+      near = false; wildNow = !!(hd && st.wild && st.wild(wg, h, fy)); if (wildNow && R.Grit && R.Grit.lay) R.Grit.lay(null);
       if (wildNow) { /* a picture of its own: the sky, the earth from above (scene7_beat.js) */ } else
       if (hd && R.Art.hit7 && R.Art.hit7.frame(wg, h, ox, fy, frozenN, VW.x + VW.sw / 2)) { /* a drawing for a few hundredths of a second (src/art/hit7.js) */ } else
       if (sil.mode === 1 && frozenN < 8) {                                                     // impact frame: two bodies and a blade, nothing else
