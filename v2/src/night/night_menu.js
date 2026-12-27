@@ -78,7 +78,8 @@
       E = R.Engine; li.o = o || {}; li.gone = false; li.p = null; var ids = Object.keys(R.Path.ROOMS), top = (E.safe.top || 0) + 30, bot = E.H - 27 - Math.min(8, E.safe.bottom || 0), h, i, n; ids.sort(function (a, b) { return R.Path.ROOMS[a].name.replace(/^THE /, '') < R.Path.ROOMS[b].name.replace(/^THE /, '') ? -1 : 1; });
       n = Math.ceil(ids.length / 2) + 2; h = Math.min(24, Math.floor((bot - top - 26) / n)); li.top = top; li.b = [];
       END.forEach(function (q, k) { li.b.push({ id: '7' + q[0], s: q[1], x: 3 + (k % 2) * 88, y: top + 10 + (k >> 1) * h, w: 86, h: h - 2 }); }); li.y2 = top + 12 + 2 * h;
-      ids.forEach(function (id, k) { li.b.push({ id: id, s: R.Path.ROOMS[id].name.replace(/^THE /, ''), x: 3 + (k % 2) * 88, y: li.y2 + 11 + (k >> 1) * h, w: 86, h: h - 2, soft: true }); }); li.b.push({ id: 'back', s: 'BACK', x: 3, y: bot, w: 174, h: 21 });
+      ids.push('outer');                                                // the lesson stands last
+      ids.forEach(function (id, k) { li.b.push({ id: id, s: id === 'outer' ? 'HOW TO FIGHT' : R.Path.ROOMS[id].name.replace(/^THE /, ''), x: 3 + (k % 2) * 88, y: li.y2 + 11 + (k >> 1) * h, w: 86, h: h - 2, soft: true }); }); li.b.push({ id: 'back', s: 'BACK', x: 3, y: bot, w: 174, h: 21 });
       try { R.Audio.music('title', 1); } catch (e) { /* silent */ }
     },
     update: function () {},

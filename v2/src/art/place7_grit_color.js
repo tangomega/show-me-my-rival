@@ -110,5 +110,6 @@
   G.color('cruel3', { back: 'mould' });
   G.color('cruel4', { back: 'tallow' });
   G.color('cruel5', { back: 'drowned' });
+  G.color('outer', { back: 'slate', floor: 'clay', front: 'slate', sheets: { sky: 'rose', court: 'butter', spill: 'butter' } });
   G.color('sleeper', { back: 'ice', floor: 'moss', sheets: { steam: 'rose', skin: 'moss', edge: 'moss' } });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
