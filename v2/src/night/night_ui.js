@@ -70,17 +70,23 @@
     var d = R.NightRooms.of(F), t, b = F.now; if (F.read && b && b.show && !(F.oath && !F.oath.p)) return R.NightReadShow.means(F, k); if (F.read) return ['', false];
     if (F.r.hand[k] > 0 && R.Night.tie(F, k) !== R.Night.plainTie(F, k)) return R.Night.tie(F, k) === 'p' ? ['YOUR COIN', true] : ['HIS COIN', false];      // a coin turns it round, and is spent
     t = d && d.same ? d.same(F, k) : null; if (t) return t; t = R.Night.tie(F, k); return !(F.r.hand[k] > 0) ? ['NO TIE', false] : [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
+  // the three moments at which he may lie: the one it is now in white on black, and a cross (he lied) or a tick (he meant it) for what you have seen there
+  function moments(g, L, q) {
+    S.paper(g, 1, L.strip - 7, 178, 27, 12, { deep: 1.6 }); q.cells.forEach(function (c, i) { var x = 3 + i * 58, w = R.Font.width(c.s), a = x + ((58 - w - (c.m ? 10 : 0)) >> 1), y = L.strip - 2, k, n = c.now ? WHITE : INK; if (c.now) S.stroke(g, x, y - 3, 57, 13, 0, 0, 7 + i, false, true); T(g, c.s, a, y, n);
+      if (c.m) for (k = 0; k < 7; k++) { a = x + ((58 - w - 10) >> 1) + w + 3; if (c.m === 'lie') { R.D.rect(g, a + k, y + k, 2, 1, HIS); R.D.rect(g, a + k, y + 6 - k, 2, 1, HIS); } else R.D.rect(g, a + k, k < 3 ? y + 3 + k : y + 7 - k, 2, 2, n); } });
+    T(g, q.t, 90, L.strip + 9, DEEP, 'center');
+  }
   U.hand = function (g, sc) {
     var D = R.D, N = R.Night, L = U.layout(), F = sc.view, bs = rects(L), i, b, n, dn, f, fg, glow, m, y, dy = sc.slide || 0, w, s, hot;
     g.save(); if (dy) g.translate(0, dy);
     S.slab(g, L.y, 400, true);
-    if (sc.strip) { hot = sc.strip.d === 19; S.paper(g, 1, L.strip - 7, 178, 27, 12, { deep: 1.6 }); T(g, sc.strip.s, 90, L.strip - 2, INK, 'center'); if (hot) S.stroke(g, 6, L.strip + 7, 168, 12, 0, 0, 7, false, true); s = F.read && !(F.now && F.now.looked) && R.NightRooms.of(F) && R.NightRooms.of(F).foot ? R.NightRooms.of(F).foot(F) : sc.strip.t; if (R.Font.width(s) > 162) s = s.replace('IT MAY BE A TRAP', 'A TRAP?'); T(g, s, 90, L.strip + 9, hot ? WHITE : DEEP, 'center'); }
+    if (sc.strip && sc.strip.cells) moments(g, L, sc.strip); else if (sc.strip) { hot = sc.strip.d === 19; S.paper(g, 1, L.strip - 7, 178, 27, 12, { deep: 1.6 }); T(g, sc.strip.s, 90, L.strip - 2, INK, 'center'); if (hot) S.stroke(g, 6, L.strip + 7, 168, 12, 0, 0, 7, false, true); s = sc.strip.t; if (R.Font.width(s) > 162) s = s.replace('IT MAY BE A TRAP', 'A TRAP?'); T(g, s, 90, L.strip + 9, hot ? WHITE : DEEP, 'center'); }
     for (i = 0; i < 3; i++) {
       b = bs[i]; n = F.p.hand[b.k]; dn = sc.pressed === b.k && n > 0; glow = F.p.glow.indexOf(b.k) >= 0 || F.room === 'hunt' && F.open.indexOf(b.k) >= 0; y = b.y + (dn ? 2 : 0); fg = !n ? DEEP : dn ? BONE : INK;
       S.paper(g, b.x - 1, y, b.w + 1, b.h - 1, 20 + i, { kind: !n ? 1 : dn ? 2 : 0, deep: 2 });
       s = b.h > 76 ? 28 : 24; if (n && glow) S.stroke(g, b.x + 2, y + 4, b.w - 5, s + 2, 0, 0, 11 + i, false, true);
       S.sign(g, b.k, b.x + 4, y + 5, s, n && glow ? (F.room === 'kiln' ? FIRE : WHITE) : fg); if (shows(F).hands) S.cuts(g, b.x + 36, y + 8, n, s - 7, n && glow ? WHITE : fg, n ? S.ASH : DEEP, 4);
-      y += s + 9; T(g, NAME[b.k], b.x + 28, y, fg, 'center'); f = n ? fact(F, b.k, sc.bet || (F.now && F.now.bet)) : ['SPENT', false]; y += 10; w = R.Font.width(f[0]) > 46 ? 2 : 0; if (f[1]) S.stroke(g, b.x + 1 - w, y - 2, b.w - 4 + w, 11, 0, dn ? 5 : 0, 14 + i, false, true); T(g, f[0], b.x + 28, y, !n ? DUST : f[1] ? (dn ? INK : WHITE) : dn ? S.ASH : DEEP, 'center');
+      y += s + 9; T(g, NAME[b.k], b.x + 28, y, fg, 'center'); f = !n ? ['SPENT', false] : F.read && F.now && F.now.show && !(F.oath && !F.oath.p) && !R.NightReadShow.means(F, b.k)[1] ? ['HE LANDS', false] : fact(F, b.k, sc.bet || (F.now && F.now.bet)); y += 10; w = R.Font.width(f[0]) > 46 ? 2 : 0; if (f[1]) S.stroke(g, b.x + 1 - w, y - 2, b.w - 4 + w, 11, 0, dn ? 5 : 0, 14 + i, false, true); T(g, f[0], b.x + 28, y, !n ? DUST : f[1] ? (dn ? INK : WHITE) : dn ? S.ASH : DEEP, 'center');
       if (n) { y += 11 + M.min(4, (b.h - 68) >> 2); f = same(F, b.k); T(g, f[0], b.x + 28, y, f[1] ? (dn ? WHITE : INK) : dn ? S.ASH : DEEP, 'center'); if (f[1]) D.rect(g, b.x + 4, y + 8, 48, 1, dn ? WHITE : INK); }
     }
     m = sc.more || []; w = m.length ? M.floor(176 / m.length) : 0;

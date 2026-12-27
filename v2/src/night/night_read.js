@@ -1,33 +1,35 @@
 // SHOW ME MY RIVAL 2.0 - what is seen of a Rival who shows you a blow and may be lying (rule: night_read.rule.js). R.NightReadShow, used by the fight scene (night_fight.js).
 //   stance(sc)  before your throw he raises his blade and stands like that, for as long as you think. release(sc) when you have thrown
 //   look(sc)    a look is spent: the sign his body gives appears
-//   mind(sc, r) after the blow: what a lie looked like, that he noticed
+//   mind(sc, r) after the blow: what a lie looked like, that he changes when he lies
 (function (R) {
   'use strict';
   var A = R.NightReadShow = {}, X = R.NightRead, Q = R.Read, E = R.Engine, FROM = null;
   A.NAME = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
   A.SIGN = { red: 'HIS RED CLOTH RISES', gap: 'HIS BLADE BREAKS IN TWO', eye: 'HIS EYE LIGHTS UP' };
+  A.CELL = { open: 'NEW HAND', hurt: 'YOU HIT', hit: 'HE HIT' };
   A.WHEN = { open: 'WITH A NEW HAND', hurt: 'WHEN YOU HIT HIM', hit: 'AFTER HE HITS YOU' };
   function sfx(n, p, v) { try { R.Audio.sfx(n, { pitch: p || 1, vol: v === undefined ? 1 : v }); } catch (e) { /* silent */ } }
   function cam(S, z, x) { var c = S.st.cam; c.zf = z; c.hold = x === undefined ? null : x; c.fast = 7; }
 
-  // Once, before your first blow: what it is about. After two of them: when he lies, and his body
+  // Once, before your first blow: what it is about. Later, when they matter: the look, and that he changes
   A.first = function* (sc, card) {
     var seen = R.Save.data.seen, F = sc.F;
-    if (!seen.rwatch) { seen.rwatch = 1; yield 0.3; yield* card(['HE SHOWS YOU A BLOW', 'OVER HIS HEAD: STRIKE. UPRIGHT: GUARD. LOW BEHIND HIM: FEINT. HE MEANS IT, OR HE LIES.', 'BELIEVE HIM: THROW WHAT BEATS IT.', 'DOUBT HIM: THROW THE SAME AS HE SHOWS.', 'GUESS WRONG, AND HE HITS YOU. THE THIRD BLOW ALWAYS LOSES.']); }
-    else if (seen.rwatch === 1 && F.turn > 1) { seen.rwatch = 2; yield 0.5; yield* card(['WHEN DOES HE LIE?', 'IT HANGS ON WHAT JUST HAPPENED: A NEW HAND, YOU HIT HIM, HE HIT YOU. AFTER ONE OF THE THREE HE ALWAYS LIES, AFTER ONE HE NEVER DOES. REMEMBER WHICH.', 'HIS BODY TELLS TOO. LOOK CLOSER: HE HAS ONE SIGN FOR A LIE AND ANOTHER FOR THE TRUTH. LEARN THEM.']); }
+    if (!seen.rwatch) { seen.rwatch = 1; yield 0.3; yield* card(['HE SHOWS YOU A BLOW', 'OVER HIS HEAD: STRIKE. UPRIGHT: GUARD. LOW BEHIND HIM: FEINT. HE MEANS IT, OR HE LIES.', 'BELIEVE HIM: THROW WHAT BEATS IT.', 'DOUBT HIM: THROW THE SAME AS HE SHOWS.', 'GUESS WRONG, AND HE HITS YOU. THE THIRD CARD LOSES EITHER WAY.']);
+      yield* card(['WHEN DOES HE LIE?', 'THERE ARE THREE MOMENTS: A NEW HAND, AFTER YOU HIT HIM, AFTER HE HITS YOU.', 'AT ONE OR TWO OF THEM HE LIES, EVERY TIME. AT THE REST HE NEVER DOES.', 'FIND OUT WHICH. BEAT A LIE, AND HE CHANGES THEM.']); }
+    else if (seen.rwatch === 1 && F.turn > 2 && F.read.looks) { seen.rwatch = 2; yield 0.5; yield* card(['LOOK CLOSER', 'ONCE IN EVERY HAND. HIS BODY HAS ONE SIGN FOR A LIE AND ANOTHER FOR THE TRUTH.', 'WHICH IS WHICH YOU LEARN BY SEEING THEM.']); }
   };
-  // What has just happened, and what his hit would take. What it means is yours to remember; his file keeps a count of it
+  // The three moments, which one it is now, and what you have seen of each since he changed them. Under them what the room says, or what his hit would take
   A.strip = function (F) {
-    var b = F.now, m = F.read.m, w; if (!b || F.oath && !F.oath.p) return null;
-    w = F.room === 'nave' || F.room === 'auction' || F.room === 'bridge' || F.room === 'oath' ? '' : 'HIS HIT TAKES ' + hits(F);
-    if (b.looked) return { s: A.SIGN[b.lie ? m.sign : m.still], t: m.learned[b.lie ? m.sign : m.still] ? 'YOU HAVE SEEN THAT BEFORE' : 'WHAT DOES IT MEAN?', d: 19 };
-    return { s: { open: 'A NEW HAND.', hurt: 'YOU HIT HIM.', hit: 'HE HIT YOU.' }[b.place] + ' DO YOU BELIEVE HIM?', t: w, d: 10 };
+    var b = F.now, m = F.read.m, w, d = R.NightRooms.of(F), bet = m.deed === 'betray', k; if (!b || F.oath && !F.oath.p) return null;
+    if (b.looked) { k = m.learned[b.lie ? m.sign : m.still]; return { s: A.SIGN[b.lie ? m.sign : m.still], t: k ? 'YOU HAVE SEEN THAT BEFORE' : 'WHAT DOES IT MEAN?', d: 19 }; }
+    w = F.room === 'nave' || d && d.foot && X.canLook(F) ? '' : /auction|bridge|oath/.test(F.room) ? '' : 'HIS HIT TAKES ' + hits(F);
+    return { cells: X.PLACES.map(function (p) { return { s: A.CELL[p], now: p === b.place, m: bet ? null : m.facts[p] || null }; }), t: d && d.foot && X.canLook(F) ? d.foot(F) : bet ? 'YOU BETRAYED HIM. THERE IS NO TELLING' : w || 'DO YOU BELIEVE HIM?', d: 10 };
   };
   // the least and the most that one of the blows he holds would take from you now
   function hits(F) { var l = ['S', 'G', 'F'].filter(function (k) { return F.r.hand[k] > 0; }).map(function (k) { return R.Night.weight(F, 'r', k); }), a = Math.min.apply(0, l), b = Math.max.apply(0, l); return a === b ? a : a + ' TO ' + b; }
   // What a card is worth against the blow he shows: the word for what you do by throwing it
-  A.means = function (F, k) { var s = F.now.show, a = R.Night.ANS[s], u = F.call; return k === (u ? s : a) ? ['BELIEVE', true] : k === (u ? a : s) ? ['DOUBT', true] : [u ? 'YOU SINK' : 'LOSES', false]; };
+  A.means = function (F, k) { var s = F.now.show, a = R.Night.ANS[s], u = F.call; return k === (u ? s : a) ? ['BELIEVE', true] : k === (u ? R.Night.ANS[a] : s) ? ['DOUBT', true] : [u ? 'YOU SINK' : 'LOSES', false]; };
   // His two signs, as far as you have learned them
   A.signs = function (m) { return m && m.learned ? Object.keys(m.learned).map(function (k) { return [A.SIGN[k] + ':', m.learned[k] === 'lie' ? 'A LIE' : 'TRUE']; }) : []; };
   A.stance = function (sc) {
@@ -46,8 +48,8 @@
     var F = sc.F, S = sc.stage, seen = R.Save.data.seen;
     if (r.ev.indexOf('fooled') >= 0 && r.empty) yield* hold(sc, 'HE SHOWED A ' + A.NAME[r.show] + ', AND HELD NONE. COUNT', 2);
     if (r.sign) yield* hold(sc, A.SIGN[r.sign] + ': ' + (r.lie ? 'THAT WAS A LIE' : 'HE MEANT IT') + '. REMEMBER IT', 2.2);
-    if (r.ev.indexOf('look') >= 0 && !seen.rlook) { seen.rlook = true; yield* hold(sc, 'YOU BEAT A LIE. THAT EARNS A CLOSER LOOK', 1.8); }
-    if (r.ev.indexOf('notice') >= 0) { S.busy = true; S.st.breathe(false); S.kit.halt(S.V); S.kit.play(S.V, 'rk_notice', 0); cam(S, 1.9, S.V.x + (S.V.x > S.P.x ? -10 : 10)); sfx('mind', 0.7, 0.9); S.kit.shake(2); yield* hold(sc, 'HE NOTICED. ' + A.WHEN[r.dropped] + ', HE NOW DOES IT DIFFERENTLY', 2.4); S.kit.play(S.V, 'idle', 0.2); cam(S, 0); S.st.breathe(true); S.busy = false; }
+    if (r.ev.indexOf('moved') < 0 || F.over) return; sfx('mind', 0.7, 0.8); if (seen.rmoved && F.rmoved) { yield* hold(sc, 'HE CHANGES WHEN HE LIES', 1.1); return; }
+    F.rmoved = true; S.busy = true; S.st.breathe(false); S.kit.halt(S.V); S.kit.play(S.V, 'rk_notice', 0); cam(S, 1.9, S.V.x + (S.V.x > S.P.x ? -10 : 10)); S.kit.shake(2); yield* hold(sc, seen.rmoved ? 'HE CHANGES WHEN HE LIES' : 'YOU BEAT HIS LIE. NOW HE CHANGES WHEN HE LIES. IT WILL NOT BE AS IT WAS', seen.rmoved ? 1.6 : 3); seen.rmoved = true; S.kit.play(S.V, 'idle', 0.2); cam(S, 0); S.st.breathe(true); S.busy = false;
   };
   function* hold(sc, s, t) { sc.line = s; sc.lineC = 18; sc.taps = 0; while (t > 0 && !sc.taps) { yield 0.05; t -= 0.05; } sc.taps = 0; sc.line = null; }
 

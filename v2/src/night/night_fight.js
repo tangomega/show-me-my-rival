@@ -33,13 +33,13 @@
   function options() {
     var F = sc.F, m = [], d = RM(F);
     if (d && d.options) m = d.options(F, sc) || [];
-    if (F.read && F.now && (!d || !d.options || !F.oath || F.oath.p)) m.push({ id: 'look', s: F.now.looked ? 'YOU LOOKED CLOSER' : F.read.looks ? 'LOOK CLOSER (' + F.read.looks + ' LEFT)' : 'BEAT A LIE TO EARN A LOOK', on: false, off: !R.NightRead.canLook(F), hot: R.NightRead.canLook(F) });
+    if (F.read && F.now && R.NightRead.canLook(F) && (!d || !d.options || !F.oath || F.oath.p)) m.push({ id: 'look', s: F.read.looks > 1 ? 'LOOK CLOSER (' + F.read.looks + ' THIS HAND)' : 'LOOK CLOSER, ONCE THIS HAND', on: false, off: false, hot: true });
     if (F.now && F.now.bet) { if (N.mayYield(F, 'p')) m.push({ id: 'yield', s: 'GIVE WAY: 1 STEP, NO BLOW', on: true }); }
     else if (N.mayBet(F, 'p')) m.push({ id: 'bet', s: sc.bet ? 'YOU BET. NOW THROW A BLOW' : 'BET 1 STEP MORE ON THIS BLOW', on: sc.bet });
     if (F.bread && F.p.hp < F.p.max) m.push({ id: 'eat', s: 'EAT THE BREAD: +5' });
     if (F.coal) m.push({ id: 'burn', s: F.room === 'nave' ? 'THE COAL: PUSH 1 MORE' : F.room === 'hunt' ? 'THE COAL: ANY BLOW WOUNDS' : 'THE COAL: +4' });
     if (m.length > 1 && m[0].id === 'bet') m[0].s = sc.bet ? 'YOU BET' : 'BET 1 STEP';
-    if (m.length > 1) for (var i = 0; i < m.length; i++) m[i].s = { look: F.now.looked ? 'LOOKED' : F.read && F.read.looks ? 'LOOK (' + F.read.looks + ')' : 'NO LOOK', eat: 'BREAD: +5', yield: 'GIVE WAY: 1', burn: F.room === 'nave' ? 'COAL: PUSH +1' : F.room === 'hunt' ? 'COAL: WOUND' : 'COAL: +4' }[m[i].id] || m[i].s;
+    if (m.length > 1) for (var i = 0; i < m.length; i++) m[i].s = { look: F.read && F.read.looks > 1 ? 'LOOK (' + F.read.looks + ')' : 'LOOK CLOSER', eat: 'BREAD: +5', yield: 'GIVE WAY: 1', burn: F.room === 'nave' ? 'COAL: PUSH +1' : F.room === 'hunt' ? 'COAL: WOUND' : 'COAL: +4' }[m[i].id] || m[i].s;
     return m;
   }
   function moreNow() { sc.more = options(); }
