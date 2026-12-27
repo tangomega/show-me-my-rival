@@ -105,6 +105,7 @@
     for (i = 0; i < M.min(3, n.betray); i++) { u = [-0.2, 0.18, -0.14][i] * h; v = [0.02, -0.2, 0.2][i] * h; for (j = -5; j < 6; j++) for (k = -5; k < 6; k++) if (j * j + k * k < 26 + 8 * R.Grit.h(j, k, i)) D.rect(g, M.round(x + u + j), M.round(y + v + k), 1, 1, k * k + j * j > 18 ? S.HUES[3][3] : INK); }
     for (i = 0; i < M.min(4, n.letup); i++) D.rect(g, M.round(x - 7 + i), M.round(y + h * 0.24 + i * 3), 13 - i * 2, 1, S.HUES[2][3]);
   }
+  J.mask = mask;
   function go() { var o = sc.o; if (o.crown && !o.self) { J.flip(o); sc.t = 0; sc.b[0].s = 'GO ON'; return; } o.done(); }
   var sc = {
     enter: function (o) { E = R.Engine; T = R.NightUI.T; sc.o = o; sc.t = 0; sc.p = null; var y = E.H - 24 - M.min(8, E.safe.bottom || 0); sc.b = [{ id: 'you', s: 'MY OWN FILE', x: 3, y: y, w: 86, h: 21, soft: true }, { id: 'go', s: o.button || 'GO IN', x: 91, y: y, w: 86, h: 21 }]; o.self = false; if (o.crown) sc.b = [{ id: 'go', s: o.button, x: 3, y: y, w: 174, h: 21 }]; try { R.Audio.sfx('page'); } catch (e) { /* silent */ } },

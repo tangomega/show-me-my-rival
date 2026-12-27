@@ -1,7 +1,7 @@
 // Is a door ever a real choice? Bots fight every room with every pair of things (yours, his), then walk thousands of seeds with different ways to choose a door. node v2/tools/lab_path.js [fights a pair] [walks] [room,room]
 //   A door is worth something if the way of choosing changes how often you win, and if no simple habit (always the easier room, always one thing) does as well as weighing both doors.
 'use strict';
-const fs = require('fs'), path = require('path'), src = path.join(__dirname, '../src'), dir = src + '/rooms'; require(src + '/night/night.rule.js'); require(src + '/night/path.rule.js');
+const fs = require('fs'), path = require('path'), src = path.join(__dirname, '../src'), dir = src + '/rooms'; require(src + '/night/night.rule.js'); require(src + '/night/first.rule.js'); require(src + '/night/path.rule.js');
 fs.readdirSync(dir).filter(f => f.endsWith('.rule.js') || f.endsWith('_door.js')).forEach(f => require(path.join(dir, f)));
 const R = globalThis.RIVAL, N = R.Night, A = R.Path, n = +process.argv[2] || 300, walks = +process.argv[3] || 4000, rnd = Math.random, TH = Object.keys(A.THINGS), IDS = Object.keys(A.ROOMS).filter(id => !process.argv[4] || process.argv[4].split(',').includes(id));
 const opt = id => id === 'nave' ? { steps: { p: 4, r: 4 } } : R.NightRooms.defs[id].fight;

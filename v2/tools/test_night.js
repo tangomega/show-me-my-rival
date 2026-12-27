@@ -3,11 +3,11 @@
 //   node v2/tools/test_night.js [hunt duel liar cruel]   SEED=<n>  FROM=seven (begins at the last door)  VIEW=390x844  SEC=<limit a night, 540>
 'use strict';
 const pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'), path = require('path');
-const DEEDS = { hunt: ['break'], duel: ['letup'], liar: ['betray'], cruel: ['break', 'betray'] }, seed = +process.env.SEED || 5, limit = (+process.env.SEC || 540) * 1000, [vw, vh] = (process.env.VIEW || '390x844').split('x').map(Number);
+const DEEDS = { hunt: ['break'], duel: ['letup'], liar: ['betray'], cruel: ['break', 'betray'], first: ['letup'] }      // first: the slow beginning of a new player, the others have everything at once (?all), seed = +process.env.SEED || 5, limit = (+process.env.SEC || 540) * 1000, [vw, vh] = (process.env.VIEW || '390x844').split('x').map(Number);
 async function night(b, form) {
   const ctx = await b.newContext({ viewport: { width: vw, height: vh }, hasTouch: true }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 900)));
   await p.addInitScript(s0 => { let s = s0; window.__now = 1000; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.now = () => window.__now; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }, seed);
-  const url = 'file://' + path.resolve(__dirname, '../night.html') + '?seed=' + seed, load = async () => { await p.goto(url); await p.waitForTimeout(300); await p.evaluate(boot, [DEEDS[form], form]); };
+  const url = 'file://' + path.resolve(__dirname, '../night.html') + '?seed=' + seed + (form === 'first' ? '' : '&all'), load = async () => { await p.goto(url); await p.waitForTimeout(300); await p.evaluate(boot, [DEEDS[form], form]); };
   function boot([deeds, form]) {
     const R = RIVAL, E = R.Engine, cv = document.getElementById('game'), B = window.B = { sec: 0, sig: '', quiet: 0, log: [], n: 0, ask: null, end: false, deeds, form };
     const ev = (t, x, y) => { const r = cv.getBoundingClientRect(), k = r.width / E.W; window.dispatchEvent(new PointerEvent(t, { pointerId: 1, pointerType: 'touch', clientX: r.left + (x + 0.5) * k, clientY: r.top + (y + 0.5) * k, button: 0, cancelable: true })); };
