@@ -1,6 +1,6 @@
 // A whole night of the built v2/night.html with a finger: from the title through six rooms, the seventh fight and its ending into the first fight of the second night. Every press is a real pointer event on the page.
 // On the way it opens the menu, reads the rules, leaves to the title and goes on, starts a fight from the list, and reloads the page in the middle of a fight. It fails on a page error or when nothing moves for 90 seconds of the game.
-//   node v2/tools/test_night.js [hunt duel liar cruel first]   SEED=<n>  FROM=seven (begins at the last door)  VIEW=390x844  SEC=<limit a night, 540>
+//   node v2/tools/test_night.js [hunt duel liar cruel first]   SEED=<n>  FROM=seven (begins at the last door)  VIEW=390x844  PAGE=../watch-night.html (the build of --watch)  SEC=<limit a night, 540>
 'use strict';
 const pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'), path = require('path');
 // first: the slow beginning of a new player, the others have everything at once (?all)
@@ -8,7 +8,7 @@ const DEEDS = { hunt: ['break'], duel: ['letup'], liar: ['betray'], cruel: ['bre
 async function night(b, form) {
   const ctx = await b.newContext({ viewport: { width: vw, height: vh }, hasTouch: true }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 900)));
   await p.addInitScript(s0 => { let s = s0; window.__now = 1000; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.now = () => window.__now; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }, seed);
-  const url = 'file://' + path.resolve(__dirname, '../night.html') + '?seed=' + seed + (form === 'first' ? '' : '&all'), load = async () => { await p.goto(url); await p.waitForTimeout(300); await p.evaluate(boot, [DEEDS[form], form]); };
+  const url = 'file://' + path.resolve(__dirname, process.env.PAGE || '../night.html') + '?seed=' + seed + (form === 'first' ? '' : '&all'), load = async () => { await p.goto(url); await p.waitForTimeout(300); await p.evaluate(boot, [DEEDS[form], form]); };
   function boot([deeds, form]) {
     const R = RIVAL, E = R.Engine, cv = document.getElementById('game'), B = window.B = { sec: 0, sig: '', quiet: 0, log: [], n: 0, ask: null, end: false, deeds, form };
     const ev = (t, x, y) => { const r = cv.getBoundingClientRect(), k = r.width / E.W; window.dispatchEvent(new PointerEvent(t, { pointerId: 1, pointerType: 'touch', clientX: r.left + (x + 0.5) * k, clientY: r.top + (y + 0.5) * k, button: 0, cancelable: true })); };
@@ -17,14 +17,19 @@ async function night(b, form) {
     const at = b => tap(b.x + b.w / 2, b.y + b.h / 2), any = () => tap(20 + Math.random() * 120, E.H * (0.5 + Math.random() * 0.45));
     window.go = secs => {
       const until = B.sec + secs; while (B.sec < until && !B.end) {
-        tick(16); const n = E.sceneName, sc = R.Scenes[n], G = R.NightGame, st = G.state(), F = sc.F, sig = [n, F && F.turn, F && F.p && F.p.hp, F && F.t, sc.cardLines && sc.cardLines[0], st.step, st.P && st.P.at, R.SevenRun.n].join();
-        if (n !== B.log[B.log.length - 1]) B.log.push(n); if (sig === B.sig) { if ((B.quiet += 0.6) > 90) return 'STUCK ' + sig; } else { B.sig = sig; B.quiet = 0; } if (E.trans || E.fading) continue;
+        tick(E.sceneName === 'nfight' && R.Scenes.nfight.F && R.Scenes.nfight.F.watch && R.Scenes.nfight.eyes ? 3 : 16); const n = E.sceneName, sc = R.Scenes[n], G = R.NightGame, st = G.state(), F = sc.F, sig = [n, F && F.turn, F && F.p && F.p.hp, F && F.t, sc.cardLines && sc.cardLines[0], st.step, st.P && st.P.at, R.SevenRun.n].join();
+        if (n !== B.log[B.log.length - 1]) B.log.push(n); B.at = B.at2 || 0; B.at2 = B.sec; if (sig === B.sig) { if ((B.quiet = (B.quiet || 0) + B.sec - B.at) > 90) return 'STUCK ' + sig; } else { B.sig = sig; B.quiet = 0; } if (E.trans || E.fading) continue;
         if (R.NightMenu.open) return 'menu left open'; if (B.ask && B.ask(n, sc)) continue;
         if (n === 'title') { sc.t = Math.max(sc.t, 5); at(sc.bs[0]); }
         else if (n === 'nlist') at(sc.b[sc.b.length - 1]);
         else if (n === 'npath') { if (sc.card || sc.o.far) { any(); continue; } if (sc.gone || sc.from) continue; if (sc.sheet) { const l = sc.b2.filter(b => b.id !== '-' && (b.id !== 'back' || Math.random() < 0.2)), b = l[Math.floor(Math.random() * l.length)]; if (b.id === 'past') B.slips = (B.slips || 0) + 1; at(b); continue; } let w = null; const seen = {}; for (let y = 4; y < E.H; y += 6) for (let x = 5; x < 178; x += 8) { const h = sc.hit(x, y); if (h) (seen[h] = seen[h] || []).push([x, y]); } const ks = Object.keys(seen).filter(k => sc.o.end ? k === 'end' : sc.last ? /^seven/.test(k) : sc.d.includes(k)); w = ks[Math.floor(Math.random() * ks.length)]; const u = sc.d.length && !sc.o.end && { hunt: 0, cruel: 1 }[B.form]; if (ks.length > 1 && (u === 0 || u === 1) && ks.includes(sc.d[u])) w = sc.d[u]; if (w) tap(...seen[w][Math.floor(Math.random() * seen[w].length)]); else any(); }
         else if (n === 'nfight') {
-          if (st.night > 1 && sc.picking) { B.end = true; break; }
+          if (st.night > 1 && (sc.picking || F.watch && sc.open)) { B.end = true; break; }
+          if (F.watch && sc.eyes && !sc.cardLines && !sc.choosing) {      // read from his body: the button that beats it, once his foot is down, now and then a wrong one
+            const w = F.now && F.now.w, L = R.NightUI.layout(), btn = k => tap(31 + 'SGF'.indexOf(k) * 59, L.cards + L.cardH / 2);
+            if (sc.teach) { if (sc.open && !sc.press) btn(sc.only || 'SGF'[Math.random() * 3 | 0]); } else if (sc.vow) { if (!sc.press) btn('G'); }
+            else if (sc.open && w && !sc.press && sc.t > w.plant) { if (F.p.hp < 4 && F.room !== 'nave') F.p.hp += 3; if (F.turn > 30) F.r.hp = 1; btn(Math.random() < 0.9 ? R.Watch.ANSWER[w.real] : 'SGF'[Math.random() * 3 | 0]); } continue;
+          }
           if (sc.choosing) { const q = find((x, y) => R.NightUI.hit(sc, x, y), B.deeds[B.n % B.deeds.length]); if (q) { tap(...q); if (sc.choice) B.n++; } else any(); }
           else if (sc.picking && !sc.cardLines) { const N = R.Night, v = (sc.more[0] || {}).id; let w; if (/^vow/.test(v)) w = v; else { const ks = N.kinds(F.p.hand); w = ks.find(a => N.winner(F, a, F.now.k) === 'p') || ks[0]; if (F.p.hp < 7 && F.room !== 'nave') F.p.hp += 6; if (F.turn > 24) F.r.hp = 1; } const q = find((x, y) => R.NightUI.hit(sc, x, y), w); if (q) tap(...q); else any(); } else if (Math.random() < 0.3) any();
         }
@@ -47,7 +52,7 @@ async function night(b, form) {
     else if (s.n === 'nfight' && s.way >= 3 && !did.load) { did.load = 1; await load(); const w = await p.evaluate(() => { go(6); return RIVAL.NightGame.state().P.way.length; }); if (w !== s.way) bad = 'a reload lost the night: ' + w + ' rooms instead of ' + s.way; }
     else if ((s.n === 'hfight' || s.n === 'fight') && !did.load7) { did.load7 = 1; await load(); const w = await p.evaluate(() => { go(14); return RIVAL.Engine.sceneName + ' ' + RIVAL.NightGame.state().step; }); if (!/seven$/.test(w)) bad = 'a reload lost the seventh fight: ' + w; }
   }
-  const q = await p.evaluate(() => ({ log: B.log.join(' > ').slice(-300), notes: RIVAL.Notes.text().split('\n').slice(-26).join('\n     '), wait: Object.keys(RIVAL.Audio && RIVAL.Audio._silent || {}) })); await ctx.close();
-  const ok = r === 'END' && !errs.length && !bad; console.log((ok ? 'ok    ' : 'WRONG ') + form + ' ' + Math.round((Date.now() - t0) / 1000) + ' s ' + (bad || (r ? '' : errs.length ? '' : 'out of time')) + '\n     ' + q.log + '\n     ' + q.notes + (errs.length ? '\n     ' + errs.join('\n     ') : '')); return ok;
+  const q = await p.evaluate(() => ({ lesson: RIVAL.Save.data.seen.watch, log: B.log.join(' > ').slice(-300), notes: RIVAL.Notes.text().split('\n').slice(-26).join('\n     '), wait: Object.keys(RIVAL.Audio && RIVAL.Audio._silent || {}) })); await ctx.close();
+  const ok = r === 'END' && !errs.length && !bad; console.log((ok ? 'ok    ' : 'WRONG ') + form + (q.lesson ? ', with the lesson' : '') + ' ' + Math.round((Date.now() - t0) / 1000) + ' s ' + (bad || (r ? '' : errs.length ? '' : 'out of time')) + '\n     ' + q.log + '\n     ' + q.notes + (errs.length ? '\n     ' + errs.join('\n     ') : '')); return ok;
 }
 (async () => { const l = process.argv.slice(2), b = await pw.chromium.launch(), r = await Promise.all((l.length ? l : Object.keys(DEEDS)).map(f => night(b, f).catch(e => { console.log('WRONG ' + f + ' ' + e.message.slice(0, 900)); return false; }))); await b.close(); process.exit(r.every(Boolean) ? 0 : 1); })();

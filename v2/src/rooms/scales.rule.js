@@ -11,7 +11,7 @@
   R.NightRooms.add('scales', {
     HEAVY: HEAVY, FULL: FULL, fight: { hp: 18, hpMax: 18, hpR: 18, hpRMax: 18 },
     start: function (F) { F.pan = { p: 0, r: 0 }; },
-    weight: function (F, s, w) { return 2 + MI.extra(F, w); },
+    weight: function (F, s, w, k) { return F.watch && k && HEAVY[k] > lacks(F, s) ? 0 : 2 + MI.extra(F, w); },      // read from his body, what tips the pan does no harm
     landed: function (F, w, k, res) { F.pan[w] += HEAVY[k]; res.ev.push('weight'); if (F.pan[w] === FULL) F.over = { winner: w, by: 'seven' }; else if (F.pan[w] > FULL) { F.pan[w] = 0; res.ev.push('tip'); } },
     ends: function (F, s, k) { return lacks(F, s) === HEAVY[k]; },
     score: function (F) { function g(s) { var l = lacks(F, s), k = { 3: 'S', 2: 'G', 1: 'F' }[l]; return k ? 0.22 + 0.06 * F[s].hand[k] : l < 6 ? 0.12 : l < 7 ? 0.05 : 0; } return 0.75 * MI.health(F) + g('p') - g('r'); },

@@ -9,14 +9,16 @@
   'use strict';
   var N = R.Night, NEED = 3, WAIT = 2, WORD = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
   function other(s) { return s === 'p' ? 'r' : 'p'; }
+  function toll(F, b, res) { F.keep = null; F.tolls[b.side]++; res.toll = { k: b.k, side: b.side, n: F.tolls[b.side] }; res.ev.push('toll'); if (F.tolls[b.side] >= NEED) F.over = { winner: b.side, by: 'toll' }; }
   R.NightRooms.add('bell', {
     NEED: NEED, WAIT: WAIT, fight: { hp: 24, hpMax: 24, hpR: 24, hpRMax: 24 },
     start: function (F) { F.keep = null; F.tolls = { p: 0, r: 0 }; },
     after: function (F, res) {
       var b = F.keep, k = res.won === 'p' ? res.p : res.r; if (F.over) return;
+      if (!res.won) { if (b && --b.left <= 0) toll(F, b, res); return; }      // turned aside (night_watch.rule.js): nobody hangs a blow, but the one that hangs swings on
       if (b) {
         if (res.won !== b.side && k === N.ANS[b.k]) { F.keep = null; res.hush = { k: b.k, side: b.side }; res.ev.push('hush'); }
-        else if (--b.left <= 0) { F.keep = null; F.tolls[b.side]++; res.toll = { k: b.k, side: b.side, n: F.tolls[b.side] }; res.ev.push('toll'); if (F.tolls[b.side] >= NEED) { F.over = { winner: b.side, by: 'toll' }; return; } }
+        else if (--b.left <= 0) { toll(F, b, res); if (F.over) return; }
       }
       if (!F.keep) { F.keep = { k: k, side: res.won, left: WAIT }; res.ev.push('hang'); }
     },

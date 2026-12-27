@@ -1,17 +1,17 @@
 // Dev-only: the first nights without their fights. Every fight is won at once, so in seconds you see each page a new player meets, in order, with every word of the cards. A page error fails it.
-//   node v2/tools/night/first_look.js <out dir> [deeds: letup,break,betray in turn] [nights 2] [view 390x844] [seed 5]   FALL=1: every room is lost once first
+//   node v2/tools/night/first_look.js <out dir> [deeds: letup,break,betray in turn] [nights 2] [view 390x844] [seed 5]   PAGE=<the build of --watch>   FALL=1: every room is lost once first
 'use strict';
 const pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'), fs = require('fs'), path = require('path');
 const [out, deeds = 'letup,break,betray', nights = '2', view = '390x844', seed = '5'] = process.argv.slice(2);
 (async () => {
   const b = await pw.chromium.launch(), [w, h] = view.split('x').map(Number), p = await b.newPage({ viewport: { width: w, height: h } }), err = []; p.on('pageerror', e => err.push(e.stack));
   await p.addInitScript(() => { window.__now = 1000; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.now = () => window.__now; });
-  await p.goto('file://' + path.resolve(__dirname, '../../night.html') + '?seed=' + seed); await p.waitForTimeout(200); fs.mkdirSync(out, { recursive: true });
+  await p.goto('file://' + path.resolve(__dirname, process.env.PAGE || '../../night.html') + '?seed=' + seed); await p.waitForTimeout(200); fs.mkdirSync(out, { recursive: true });
   await p.evaluate(([deeds, fall]) => {
     const R = RIVAL, E = R.Engine, go = E.go, S = R.Scenes; window.L = []; window.D = { n: 0, i: 0, fell: {}, wait: null };
     E.go = function (n, o, t) {
       if (n === 'njournal' && o.apex) { D.wait = o.done; return; }
-      if (n !== 'nfight') return go.apply(E, arguments); const st = R.NightGame.state(), k = st.night + '.' + st.P.way.length; L.push('   FIGHT ' + o.room + (o.lesson ? ' WITH THE LESSON' : '') + (o.F.p.has.length ? ', YOU ' + o.F.p.has : '') + (o.F.r.has.length ? ', HE ' + o.F.r.has : '')); o.cards.forEach(c => L.push('     CARD ' + c[0].join(' / ')));
+      if (n !== 'nfight') return go.apply(E, arguments); if (o.F.watch) { if (o.lesson) R.Save.data.seen.watch = true; o.F.watch.eye = 0.7; } const st = R.NightGame.state(), k = st.night + '.' + st.P.way.length; L.push('   FIGHT ' + o.room + (o.lesson ? ' WITH THE LESSON' : '') + (o.F.p.has.length ? ', YOU ' + o.F.p.has : '') + (o.F.r.has.length ? ', HE ' + o.F.r.has : '')); o.cards.forEach(c => L.push('     CARD ' + c[0].join(' / ')));
       if (fall && !D.fell[k]) { D.fell[k] = 1; D.wait = () => o.done({ won: false, F: o.F }); return; } const d = deeds[D.n++ % deeds.length]; L.push('     DEED ' + d + ': ' + o.kneel[d].price + (o.kneel[d].floor ? ' [' + o.kneel[d].floor[0] + ']' : '')); D.wait = () => o.done({ won: true, F: o.F, deed: d });
     };
     window.run = n => { for (let i = 0; i < n; i++) { __now += 1000 / 30; const f = __raf; __raf = null; E.paused = false; if (f) f(__now); } };

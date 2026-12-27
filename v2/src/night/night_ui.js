@@ -15,7 +15,8 @@
   U.T = T;
   function box(g, x, y, w, h, c, e) { S.paper(g, x, y, w, h, 31, { kind: e === INK || c === BONE || c === 10 ? 0 : 3 }); }
   U.box = box;
-  U.layout = function () { var E = R.Engine, b = E.H - M.min(10, E.safe.bottom || 0), more = M.max(0, M.min(18, M.round((E.H - 320) * 0.3))), h = U.panelH = 116 + more; return { top: E.safe.top || 0, topH: 30, y: b - h, strip: b - h + 3, cards: b - h + 24, cardH: 68 + more, more: b - 21, moreH: 18, bottom: b }; };
+  // where he is read from his body (night_watch.js) the panel is lower: he needs the room, and there is less to say
+  U.layout = function () { var E = R.Engine, sf = E.sceneName === 'nfight' && R.Scenes.nfight.F, b = E.H - M.min(10, E.safe.bottom || 0), more = M.max(0, M.min(18, M.round((E.H - 320) * 0.3))), h; if (arguments[0] || sf && sf.watch) { h = U.panelH = 84 + more; return { top: E.safe.top || 0, topH: 30, y: b - h, strip: b - h, cards: b - h + 4, cardH: 62 + more, more: b - 16, moreH: 15, bottom: b }; } h = U.panelH = 116 + more; return { top: E.safe.top || 0, topH: 30, y: b - h, strip: b - h + 3, cards: b - h + 24, cardH: 68 + more, more: b - 21, moreH: 18, bottom: b }; };
 
   // ------------------------------------------------------------------ above
   // The church runner with its steps. Behind each of you lie the steps you still have; between you is the line you fight over.
@@ -47,6 +48,7 @@
       else { T(g, 'TO PULL OUT', 152, y + 4, BONE, 'right'); for (i = 0; i < 3; i++) { x = 157 + i * 7; D.rect(g, x + 1, y + 1, 1, 11, i < F.swords ? WHITE : DEEP); D.rect(g, x, y + 8, 3, 1, i < F.swords ? BONE : DEEP); D.rect(g, x + 1, y + 11, 1, 1, i < F.swords ? BONE : DEEP); } }
     }
     y += 18; n = R.NightThing ? F.r.has : []; T(g, n.length ? 'HAS' : F.free ? '' : 'HE HOLDS', 3, y + 3, GREY); row(n, 22, y + 1, HIS); if (R.NightThing && F.p.has.length) { S.stroke(g, 0, y + 16, 24 + 18 * F.p.has.filter(function (t, j) { return F.p.has.indexOf(t) === j; }).length, 14, 0, 0, 9, false, true); T(g, 'YOU', 3, y + 20, GREY); row(F.p.has, 22, y + 18, WHITE); }
+    if (F.watch) { if (F.oath) { T(g, 'BLOWS LEFT', 137, y + 3, GREY, 'right'); for (i = 0; i < 5; i++) D.rect(g, 141 + i * 7, y + 3, 5, 7, i < F.t ? DEEP : BONE); } return; }
     if (F.free) { k = R.NightReadShow.hits(F); if (k !== null) { i = n.filter(function (t, j) { return n.indexOf(t) === j; }).length > 1; if (i) S.stroke(g, 92, y + 16, 70, 14, 0, 0, 8, false, true); T(g, 'HIS HIT: ' + k, i ? 160 : 104, y + (i ? 20 : 3), HIS, 'right'); } T(g, 'ROUND', 137, y + 3, GREY, 'right'); for (i = 0; i < 5; i++) D.rect(g, 141 + i * 7, y + 3, 5, 7, i < F.t ? DEEP : BONE); return; }      // nobody runs out of a blow: how long this round still lasts
     for (i = 0; i < 3; i++) {
       k = KS[i]; x = 62 + i * 40; n = F.r.hand[k]; hot = F.r.glow.indexOf(k) >= 0;

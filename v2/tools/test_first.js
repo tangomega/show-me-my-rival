@@ -23,5 +23,5 @@ for (const shut of [SHUT, SHUT.filter(r => r !== 'ice' && r !== 'oath')]) {
   }
   console.log((23 - shut.length) + ' rooms open; first nights went through ' + Object.entries(met).sort((a, b) => b[1] - a[1]).map(q => q[0] + ' ' + Math.round(q[1] / n * 100) + '%').join(', '));
 }
-for (const l of Object.values(Q1.NEW).concat(Object.values(Q1.ROOM))) ok(l.length <= 3 && l.join(' ').split(' ').length <= 30, 'short enough: ' + l[0]);
+for (const l of Object.values(Q1.NEW).concat(Object.values(Q1.ROOM), Object.values(Q1.WATCH))) ok(l.length <= 3 && l.join(' ').split(' ').length <= 30, 'short enough: ' + l[0]);
 ok(Q1.level({ night: 1, P: null }) === L.ALL, 'an old save has everything'); console.log(bad ? bad + ' of ' + all + ' wrong' : 'the slow beginning: all ' + all + ' right'); process.exit(bad ? 1 : 0);

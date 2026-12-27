@@ -55,7 +55,15 @@
     quarry: ['THE QUARRY', 'STRIKES AND FEINTS LOOSEN THE STONES OVERHEAD.', 'A GUARD THAT LANDS DROPS THEM ALL ON THE OTHER.'],
     oath: ['THE OATH HALL', 'SWEAR HOW MANY BLOWS YOU WILL LAND.', 'LAND EXACTLY THAT MANY, AND HE BLEEDS. ELSE YOU DO.']
   };
-  A.card = function (id) { return A.ROOM[id] || null; };
+  // The same where he is read from his body (night_watch.rule.js): only the rooms where that changes what to do
+  A.WATCH = {
+    kiln: ['THE KILN', 'ANSWER RIGHT WHILE HE LEANS, AND THAT BLOW OF YOURS GLOWS.', 'LAND IT AGAIN, AND HE FALLS. HIS CAN GLOW TOO.'],
+    bell: ['THE BELL TOWER', 'A BLOW YOU LAND TOLLS TWO TURNS LATER, UNLESS HE BEATS IT. THREE TOLLS WIN.', 'HE HANGS HEAD DOWN. FOR A GUARD HE DRAWS HIMSELF UP.'],
+    moon: ['THE BLOOD MOON', 'THE MOON SHOWS A BLOW. LAND IT, OR BEAT HIM WHEN HE THROWS IT: A PIECE IS YOURS.', 'THREE PIECES WIN.'],
+    scales: ['THE WEIGH HOUSE', 'STRIKE WEIGHS 3, GUARD 2, FEINT 1. EXACTLY 7 WINS.', 'TOO HEAVY? ANSWER LATE, AS HIS SWORD FALLS. THEN NOBODY LANDS.'],
+    oath: ['THE OATH HALL', 'SWEAR HOW MANY OF 5 BLOWS YOU WILL LAND. KEEP YOUR WORD, AND HE BLEEDS.', 'ENOUGH? ANSWER LATE, AS HIS SWORD FALLS. THEN NOBODY LANDS.']
+  };
+  A.card = function (id) { return R.NightWatch && R.NightWatch.on && A.WATCH[id] || A.ROOM[id] || null; };
   // The cards told so far, for the menu
   A.told = function (P) { var v = A.of(P), l = [], k; for (k in A.NEW) if (+k <= v) l.push(A.NEW[k]); return l; };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -45,7 +45,7 @@
   //   agg  the first hit of a round takes 1 less / as ever / 1 more / the first two take 1 more      ada  so many blows in a row that beat him, and he moves his lie (LIE_RUN)
   //   mem  between two rooms his lies stay / one moves / all move      com  under half his health his sign shows by itself / nothing / he cannot be looked at      lie  at two of the three moments
   A.LIE_RUN = [4, 3, 2];
-  A.first = function (F) { var a = F.mind.agg; return !F.free || F.room === 'nave' ? 0 : a === 0 && F.t === 0 ? -1 : a === 2 && F.t === 0 || a === 3 && F.t < 2 ? 1 : 0; };
+  A.first = function (F) { var a = F.mind.agg; return !F.free || F.watch || F.room === 'nave' ? 0 : a === 0 && F.t === 0 ? -1 : a === 2 && F.t === 0 || a === 3 && F.t < 2 ? 1 : 0; };
   A.hurt = function (F) { return F.mind && half(F, 'r') ? F.mind.com : 0; };
   function half(F, s) { return (F.room === 'nave' ? F[s].steps : F[s].hp) * 2 <= F[s].max; }
   A.down = function (F) { return Math.abs(F.mind.mor) === 2 ? left(F, 'p') < left(F, 'r') : half(F, 'p'); };
