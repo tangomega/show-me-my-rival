@@ -22,7 +22,7 @@
   A.ways = function (m) { return WAYS.filter(function (w) { return !(m.deed === 'letup' && w.indexOf('open') >= 0) && !((m.wary || m.deed === 'betray') && w.length < 2); }); };
   function move(m, g) { var was = (m.at || []).join(), l = A.ways(m), k = l.filter(function (w) { return w.join() !== was; }); m.at = pick(g, k.length ? k : l).slice(); m.facts = m.deed === 'letup' ? { open: 'true' } : {}; }
   // A lie that was beaten goes to another moment. You know that it left, and where it cannot be
-  function shift(m, p, g) { var l = A.PLACES.filter(function (q) { return m.at.indexOf(q) < 0 && !(m.deed === 'letup' && q === 'open'); }), to = l.length ? pick(g, l) : null; if (!to) return move(m, g); m.at = m.at.filter(function (q) { return q !== p; }).concat(to); l.forEach(function (q) { delete m.facts[q]; }); if (l.length === 1) m.facts[to] = 'lie'; m.facts[p] = 'true'; }
+  function shift(m, p, g) { var l = A.PLACES.filter(function (q) { return m.at.indexOf(q) < 0 && !(m.deed === 'letup' && q === 'open'); }), to = l.length ? pick(g, l) : null; if (!to) return move(m, g); m.at = m.at.filter(function (q) { return q !== p; }).concat(to); l.forEach(function (q) { delete m.facts[q]; }); m.facts[p] = 'true'; }
   A.mind = function (seed) { var g = R.Read.rnd(seed), m = { seed: seed, deed: null, at: null }; move(m, g); signs(m, g); return m; };
   // Between two rooms (his MEMORY, profile.rule.js): 1: one of his lies moves, and you know it if you knew that lie. 2: all of them
   function roam(m, n, g) { var p, knew; if (!n || !m.rooms) { m.rooms = 1; return; } if (n > 1) { move(m, g); return; } p = pick(g, m.at); knew = m.facts[p]; shift(m, p, g); if (!knew) delete m.facts[p]; }
@@ -36,7 +36,9 @@
   N.seal = function (F, g) { var b = seal0(F, g); if (F.read) { b.place = A.place(F); b.lie = rnd(g) < A.lies(F); b.show = b.lie ? ANS[b.k] : b.k; b.looked = !!R.Profile && R.Profile.hurt(F) < 0; } return b; };
   A.RUN = 3;      // so many blows in a row that beat him, none of them a lie, and he moves his lie by himself: nobody may win by keeping him where he is honest
   A.BRACE = 3;
-  A.braced = function (n) { return Math.max(1, Math.round(n / A.BRACE)); };
+  // Where being hit is what you want (a cursed lot is up, or it is night at the Eclipse) bracing is no way out for little: it costs 4
+  A.dear = function (F) { return !!F && (F.room === 'auction' && F.lots[F.lot] < 0 || F.room === 'sundial' && F.dark); };
+  A.braced = function (n, F) { return A.dear(F) ? 4 : Math.max(1, Math.round(n / A.BRACE)); };
   A.canLook = function (F) { return !!F.read && !!F.now && F.read.looks > 0 && !F.now.looked && !(R.Profile && R.Profile.hurt(F) > 0); };
   A.look = function (F) { F.read.looks--; F.now.looked = true; };
   // What it adds to the result of resolve: show, lie, empty (he showed a blow he no longer held), sign (one you have just learned); ev gets 'caught' (you beat a lie), 'fooled', 'moved' (res.moved: from where)

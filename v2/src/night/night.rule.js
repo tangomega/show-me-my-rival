@@ -45,7 +45,7 @@
       swords: o.swords || 0, open: clone(o.open || []), took: null, hands: 0, heavy: 0, log: [], paid: {}, seen: clone(o.seen || {}) };
     if (o.room === 'nave') { F.p.steps = o.steps ? o.steps.p : 4; F.r.steps = o.steps ? o.steps.r : 3; F.p.max = F.p.steps; F.r.max = F.r.steps; F.line = o.line !== false; }
     if (o.mean) F.mean = o.mean; if (o.rage) F.rage = o.rage;                // danger (path.rule.js): his hits take more, always or under half his health
-    F.p.has = [].concat(o.mine || []); F.r.has = [].concat(o.his || []); F.free = !!o.read; if (!F.free) { F.p.hand = hand(F.p); F.r.hand = hand(F.r); }
+    F.p.has = [].concat(o.mine || []); F.r.has = [].concat(o.his || []); F.free = !!o.read; if (o.hard) F.hard = o.hard; if (!F.free) { F.p.hand = hand(F.p); F.r.hand = hand(F.r); }
     ['p', 'r'].forEach(function (s) { var n = got(F, s, 'bread'); if (!n) return; if (F.room === 'nave') { F[s].steps += n; F[s].max = F[s].steps; } else { F[s].hp += BREAD * n; F[s].max += BREAD * n; } });
     var d = RM.of(F); if (d && d.start) d.start(F, o);
     return F;
@@ -76,7 +76,7 @@
   function use(F, side, t) { var i = F[side].has.indexOf(t); if (i < 0) return false; F[side].has.splice(i, 1); return true; }
   function extra(F, side, k) { return (side === 'r' ? (F.mean || 0) + (F.rage && F.r.hp * 2 <= F.r.max ? F.rage : 0) : 0) + (got(F, side, 'coal') ? 4 : 0) + (side === 'p' && F.coalOn ? 4 : 0); }      // what a thing adds to a hit
   function weight(F, side, k) {                                      // what a hit does now (nave: steps are in push)
-    var w = (F.free ? WF : W)[Math.min(F.t, 5)] + (F.free && side === 'r' ? 1 : 0) + (F.free && k && F.room !== 'nave' ? F[side].has.filter(function (t) { return EDGE[t] === k; }).length : 0) + (F.room === 'nave' ? 0 : extra(F, side, k)); var d = RM.of(F); if (d && d.weight) w = d.weight(F, side, w, k); if (F.mind) w += R.Profile.hit(F, side, w, k); return F.braced && side === 'r' && w > 0 ? R.NightRead.braced(w) : w;      // and what his morality and his wounds make of it (profile.rule.js)
+    var w = (F.free ? WF : W)[Math.min(F.t, 5)] + (F.free && side === 'r' ? F.hard || 1 : 0) + (F.free && k && F.room !== 'nave' ? F[side].has.filter(function (t) { return EDGE[t] === k; }).length : 0) + (F.room === 'nave' ? 0 : extra(F, side, k)); var d = RM.of(F); if (d && d.weight) w = d.weight(F, side, w, k); if (F.mind) w += R.Profile.hit(F, side, w, k); return F.braced && side === 'r' && w > 0 ? R.NightRead.braced(w, F) : w;      // and what his morality and his wounds make of it (profile.rule.js)
   }
   function push(F, side, k, bet, same) { if (F.braced && side === 'r') return 1; var n = (k === 'S' && !same ? 2 : 1) + (F.heavy || 0) + (bet ? 1 : 0) + (side === 'p' && F.coalOn ? 1 : 0) + (got(F, side, 'coal') ? 1 : 0); return F.mind ? n + R.Profile.hit(F, side, n, k) : n; }
   function tie(F, k) { var d = RM.of(F), c = F.read || d && d.coin && !d.coin(F) ? 0 : got(F, 'p', 'coin') - got(F, 'r', 'coin'); return c ? (c > 0 ? 'p' : 'r') : F.read ? 'r' : plainTie(F, k); }      // who takes it if both throw k: 'p' or 'r'. Where he shows his blow first it is his (night_read.rule.js)

@@ -32,7 +32,7 @@
   // What a card is worth against the blow he shows: the word for what you do by throwing it
   A.means = function (F, k) { var s = F.now.show, a = R.Night.ANS[s], u = F.call; return k === (u ? s : a) ? ['BELIEVE', true] : k === (u ? R.Night.ANS[a] : s) ? ['DOUBT', true] : [u ? 'YOU SINK' : 'BRACE', false]; };
   // and what bracing costs
-  A.brace = function (F) { return F.room === 'nave' ? '1 STEP' : /auction|bridge|sundial|penance/.test(F.room) ? 'HE LANDS' : 'LOSE ' + X.braced(R.Night.weight(F, 'r', F.now.show)); };
+  A.brace = function (F) { return F.room === 'nave' ? '1 STEP' : !X.dear(F) && /auction|bridge|sundial|penance/.test(F.room) ? 'HE LANDS' : 'LOSE ' + X.braced(R.Night.weight(F, 'r', F.now.show), F); };
   // His two signs, as far as you have learned them
   A.signs = function (m) { return m && m.learned ? Object.keys(m.learned).map(function (k) { return [A.SIGN[k] + ':', m.learned[k] === 'lie' ? 'A LIE' : 'TRUE']; }) : []; };
   A.stance = function (sc) {

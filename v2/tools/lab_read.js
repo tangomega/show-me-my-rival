@@ -14,7 +14,7 @@ const reader = looks => F => { let p = lied(F); if (looks && p > 0.2 && p < 0.8 
 const bots = { random: any, believe: F => has(F, ANS[F.now.show]), doubt: F => has(F, F.now.show), careful: reader(false), reader: reader(true) };
 for (const id of ['nave'].concat(Object.keys(R.NightRooms.defs))) {
   if (only && only !== id || id === 'outer') continue; let s = id.padEnd(9);
-  for (const b in bots) { let w = 0, t = 0, d = 0, stuck = 0; for (let i = 0; i < n; i++) { const o = Object.assign({ room: id, hp: 20, hpMax: 20, hpR: 20, hpRMax: 20, habits: [], bet: false, read: A.mind(i * 7919 + 13) }, (R.NightRooms.defs[id] || {}).fight || {}); if (id === 'nave') o.steps = { p: 4, r: 4 }; R.Profile.open(o, R.Profile.here(R.Profile.fresh(rnd), id));
+  for (const b in bots) { let w = 0, t = 0, d = 0, stuck = 0; for (let i = 0; i < n; i++) { const o = Object.assign({ room: id, hp: 20, hpMax: 20, hpR: 20, hpRMax: 20, habits: [], bet: false, hard: +process.env.HARD || 1, read: A.mind(i * 7919 + 13) }, (R.NightRooms.defs[id] || {}).fight || {}); if (id === 'nave') o.steps = { p: 4, r: 4 }; R.Profile.open(o, R.Profile.here(R.Profile.fresh(rnd), id));
       const F = N.start(o); let c = 0; while (!F.over && c++ < 200) { if (F.oath && !F.oath.p) R.NightRooms.defs.oath.swear(F, 2); N.seal(F, rnd); const r = N.resolve(F, bots[b](F), false, rnd); if (!r.won) d++; } if (!F.over) stuck++; else if (F.over.winner === 'p') w++; t += F.turn; }
     s += '  ' + b + ' ' + String(Math.round(100 * w / n)).padStart(3) + ' (' + (t / n).toFixed(0) + ', ' + Math.round(100 * d / t) + '%)' + (stuck ? ' STUCK ' + stuck : ''); }
   console.log(s);
