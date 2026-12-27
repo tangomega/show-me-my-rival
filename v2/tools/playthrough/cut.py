@@ -18,6 +18,7 @@ else:
     # picture n of the film is tick n + 1 of the run
     sel = '*'.join("not(between(n,%d,%d))" % (a, b - 1) for a, b in d['gone']) or '1'
     vf = "select='%s',setpts=N/60/TB,scale=720:1280:flags=neighbor,fade=t=in:d=0.4,fade=t=out:st=%.2f:d=1.4,format=yuv420p" % (sel, sec - 1.5)
-    af = 'volume=%s,alimiter=limit=0.8:level=0,afade=t=out:st=%.2f:d=1.4,aresample=48000' % (os.environ.get('GAIN', '1'), sec - 1.5)
+    # AAC lifts peaks over the limit, more so at low rates: at 320k this ends at -2 dBFS, at 160k and a limit of 0.8 it clipped at +2.6
+    af = 'volume=%s,alimiter=limit=0.6:level=0,afade=t=out:st=%.2f:d=1.4,aresample=48000' % (os.environ.get('GAIN', '0.9'), sec - 1.5)
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-r', '60', '-i', lst, '-i', wav, '-vf', vf, '-af', af, '-r', '60', '-t', '%.3f' % sec, '-c:v', 'libx264', '-preset', os.environ.get('PRESET', 'medium'), '-crf', os.environ.get('CRF', '24'), '-tune', 'animation',
-                    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out], check=True); os.remove(lst)
+                    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', out], check=True); os.remove(lst)
