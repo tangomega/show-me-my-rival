@@ -85,7 +85,7 @@
   }
   function turned(p, x, y) { var q = region(p, y); return x > q[0] && x < q[1]; }
   function inPoly(q, x, y) { var c = false, i, j, n = q.length; for (i = 0, j = n - 2; i < n; j = i, i += 2) if ((q[i + 1] > y) !== (q[j + 1] > y) && x < (q[j] - q[i]) * (y - q[i + 1]) / (q[j + 1] - q[i + 1]) + q[i]) c = !c; return c; }
-  function darkAt(p, x, y) { var o = p.o, d; if (o.flash > 0.5) return 0; d = o.sweep.on && turned(p, x, y) ? o.sweep.to : o.dark; return d || inFin(p, x, y) || p.slab && inPoly(p.slab, x, y) || y > p.gy && inShade(p, x, y) ? 1 : 0; }
+  function darkAt(p, x, y) { var o = p.o, d; if (!p.X) scale(p); if (o.flash > 0.5) return 0; d = o.sweep.on && turned(p, x, y) ? o.sweep.to : o.dark; return d || inFin(p, x, y) || p.slab && inPoly(p.slab, x, y) || y > p.gy && inShade(p, x, y) ? 1 : 0; }
   B.page = function (x, y) { return LP ? darkAt(LP, x, y) : 0; };
   function slitRow(p, i, s) { return p.top + (p.gy - p.top) * ((s === 'r' ? 0.375 : 0.235) + 0.13 * i); }  // all of them lie one way, as the light goes: in at your edge, out at his, and never at the same height
   function slitAt(p, s, i) { var y = slitRow(p, i, s); return [finX(p, y, s === 'p' ? -1 : 1), y]; }

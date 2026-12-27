@@ -43,7 +43,7 @@
       }
       if (def.rules) yield* def.rules(sc, card);                 // a fight may show its own rule card (the hunt: the stage's name and lines)
       else {
-        if (s && s.text && !def.said) yield* card([def.name, (def.count || '') + (s.textOf ? s.textOf(F) : s.text)], { head: true, tap: true });      // def.said: this sentence was shown earlier in the same fight 7
+        var words = s && s.text ? (s.textOf ? s.textOf(F) : s.text) : ''; if (words && !def.said && !(R.SevenRun && R.SevenRun.finish && R.SevenRun.told === words)) yield* card([def.name, (def.count || '') + words], { head: true, tap: true }); if (R.SevenRun) R.SevenRun.told = words;      // def.said: this sentence was shown earlier in the same fight 7
         if (def.stageLine) yield* card([def.name, (def.said || !(s && s.text) ? def.count || '' : '') + def.stageLine], { head: true, tap: true });                                       // a stage's own one line (v2/FIGHT7.md)
       }
       if (def.ready) yield* def.ready(sc);
@@ -130,7 +130,10 @@
   function* lessons(res) {
     var seen = R.Save.data.seen;
     if (sc.F.over || sc.def.lessons === false) return;      // a fight whose blows do no damage teaches none of this
-    if (!seen.letgo && R.MOVES.some(function (k) { return Rule.lets(sc.F, 'p', k); })) {
+    if (sc.F.p.thrown === 0 && sc.F.turn > 0 && !seen.refill) {
+      seen.refill = true; sc.facts = null;      // the buttons under the card already show the new hand
+      yield* card(['A FRESH HAND', 'ALL YOUR BLOWS ARE BACK, AND THE NUMBERS START LOW AGAIN.'], { head: true, tap: true });
+    } else if (!seen.letgo && R.MOVES.some(function (k) { return Rule.lets(sc.F, 'p', k); })) {
       seen.letgo = true;
       yield* card(['LET GO', 'WITH ' + (sc.F.cfg.letAt > 1 ? 'TWO BLOWS OR ONE' : 'ONE BLOW') + ' LEFT YOU MAY DROP THEM AND THROW A KIND YOU NO LONGER HOLD, FROM A FRESH HAND. IT HITS LIKE A FIRST BLOW.'.replace('THEM', sc.F.cfg.letAt > 1 ? 'THEM' : 'IT'), (sc.F.cfg.letCost ? 'IT COSTS YOU ' + sc.F.cfg.letCost + ' HEALTH. ' : '') + 'HE MAY DO THE SAME.'], { head: true, tap: true });
     } else if (!seen.ramp) {
@@ -142,9 +145,6 @@
     } else if (res.torn && !seen.tear) {
       seen.tear = true;
       yield* card(['TORN', 'A HIT OF ' + sc.F.cfg.tearAt + ' OR MORE TEARS THE BLOW THE LOSER THREW. BOTH BLOWS OF THAT KIND HIT 1 LESS.'], { head: true, tap: true });
-    } else if (sc.F.p.thrown === 0 && sc.F.turn > 0 && !seen.refill) {
-      seen.refill = true;
-      yield* card(['A FRESH HAND', 'ALL YOUR BLOWS ARE BACK, AND THE NUMBERS START LOW AGAIN.'], { head: true, tap: true });
     }
   }
 

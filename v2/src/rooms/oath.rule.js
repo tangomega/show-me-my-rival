@@ -26,7 +26,7 @@
     cards: function () { return [[['THE OATH HALL', 'SWEAR HOW MANY BLOWS YOU WILL LAND WITH THIS HAND: 1, 2 OR 3.', 'LAND EXACTLY THAT MANY: HE LOSES 2 FOR EACH. MORE OR FEWER: YOU LOSE 2.', 'HE SWEARS TOO, AND HIS WORD HURTS YOU THE SAME WAY. BLOWS DO NO HARM IN HERE.']]]; },
     options: function (F) { return F.oath.p ? [] : [1, 2, 3].map(function (n) { return { id: 'vow' + n, s: 'SWEAR ' + n }; }); },
     act: function (F, id) { if (F.oath.p) return false; if (id.slice(0, 3) === 'vow') { swear(F, +id.slice(3)); try { R.Audio.sfx('seal'); } catch (e) { /* silent */ } return true; } return KS.indexOf(id) >= 0; },
-    fact: function (F, k) { return !F.oath.p ? ['SWEAR', false] : F.count.p >= F.oath.p ? ['BREAKS IT', true] : ['MAKES ' + (F.count.p + 1), F.count.p + 1 === F.oath.p]; },
+    fact: function (F, k) { return !F.oath.p ? ['SWEAR', false] : F.count.p > F.oath.p ? ['BROKEN', false] : F.count.p === F.oath.p ? ['BREAKS IT', false] : ['MAKES ' + (F.count.p + 1), F.count.p + 1 === F.oath.p]; },
     foot: function (F) { return 'YOU ' + F.count.p + ' OF ' + F.oath.p + '. HE ' + F.count.r + ' OF ' + F.oath.r; },
     told: function (r, F, head) {
       if (!r.word) return head + '. ' + (r.won === 'p' ? 'YOU HAVE ' : 'HE HAS ') + F.count[r.won] + ' OF ' + F.oath[r.won]; var a = r.ev.indexOf('kept:p') >= 0, b = r.ev.indexOf('kept:r') >= 0;

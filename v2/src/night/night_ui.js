@@ -46,7 +46,8 @@
       if (F.room === 'kiln' || F.room === 'room' || R.NightRooms.of(F)) { S.stroke(g, 163, y, 17, 12, 0, 3, 2, false); S.head(g, 'r', 171, y + 10); bar(g, 113, y + 3, 50, F.r.hp, F.r.max, sc.lag.r, S.ASH, DUST, true); T(g, String(M.max(0, F.r.hp)), 110, y + 4, S.ASH, 'right'); }
       else { T(g, 'TO PULL OUT', 152, y + 4, BONE, 'right'); for (i = 0; i < 3; i++) { x = 157 + i * 7; D.rect(g, x + 1, y + 1, 1, 11, i < F.swords ? WHITE : DEEP); D.rect(g, x, y + 8, 3, 1, i < F.swords ? BONE : DEEP); D.rect(g, x + 1, y + 11, 1, 1, i < F.swords ? BONE : DEEP); } }
     }
-    y += 18; n = R.NightThing ? F.r.has : []; T(g, n.length ? 'HAS' : 'HE HOLDS', 3, y + 3, GREY); row(n, 22, y + 1, HIS); if (R.NightThing && F.p.has.length) { S.stroke(g, 0, y + 16, 24 + 18 * F.p.has.filter(function (t, j) { return F.p.has.indexOf(t) === j; }).length, 14, 0, 0, 9, false, true); T(g, 'YOU', 3, y + 20, GREY); row(F.p.has, 22, y + 18, WHITE); }
+    y += 18; n = R.NightThing ? F.r.has : []; T(g, n.length ? 'HAS' : F.free ? '' : 'HE HOLDS', 3, y + 3, GREY); row(n, 22, y + 1, HIS); if (R.NightThing && F.p.has.length) { S.stroke(g, 0, y + 16, 24 + 18 * F.p.has.filter(function (t, j) { return F.p.has.indexOf(t) === j; }).length, 14, 0, 0, 9, false, true); T(g, 'YOU', 3, y + 20, GREY); row(F.p.has, 22, y + 18, WHITE); }
+    if (F.free) { k = R.NightReadShow.hits(F); if (k !== null) { i = n.filter(function (t, j) { return n.indexOf(t) === j; }).length > 1; if (i) S.stroke(g, 92, y + 16, 70, 14, 0, 0, 8, false, true); T(g, 'HIS HIT: ' + k, i ? 160 : 104, y + (i ? 20 : 3), HIS, 'right'); } T(g, 'ROUND', 137, y + 3, GREY, 'right'); for (i = 0; i < 5; i++) D.rect(g, 141 + i * 7, y + 3, 5, 7, i < F.t ? DEEP : BONE); return; }      // nobody runs out of a blow: how long this round still lasts
     for (i = 0; i < 3; i++) {
       k = KS[i]; x = 62 + i * 40; n = F.r.hand[k]; hot = F.r.glow.indexOf(k) >= 0;
       if (F.room === 'hunt' && F.open.indexOf(k) >= 0) { S.stroke(g, x - 6, y - 1, 40, 13, 0, 5, 6, false, true); S.sign(g, k, x, y, 11, INK); S.cuts(g, x + 15, y + 1, n, 9, INK, DUST, 3); continue; }
@@ -67,27 +68,34 @@
   }
   // And who lands it if he throws the same.
   function same(F, k) {
-    var d = R.NightRooms.of(F), t; if (F.r.hand[k] > 0 && R.Night.tie(F, k) !== R.Night.plainTie(F, k)) return R.Night.tie(F, k) === 'p' ? ['YOUR COIN', true] : ['HIS COIN', false];      // a coin turns it round, and is spent
+    var d = R.NightRooms.of(F), t, b = F.now; if (F.read && b && b.show && !(F.oath && !F.oath.p)) return R.NightReadShow.means(F, k); if (F.read) return ['', false];
+    if (F.r.hand[k] > 0 && R.Night.tie(F, k) !== R.Night.plainTie(F, k)) return R.Night.tie(F, k) === 'p' ? ['YOUR COIN', true] : ['HIS COIN', false];      // a coin turns it round, and is spent
     t = d && d.same ? d.same(F, k) : null; if (t) return t; t = R.Night.tie(F, k); return !(F.r.hand[k] > 0) ? ['NO TIE', false] : [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
+  // the three moments at which he may lie: the one it is now in white on black, and a cross (he lied) or a tick (he meant it) for what you have seen there
+  function moments(g, L, q) {
+    S.paper(g, 1, L.strip - 7, 178, 27, 12, { deep: 1.6 }); q.cells.forEach(function (c, i) { if (c.now) S.stroke(g, 3 + i * 58, L.strip - 5, 57, 13, 0, 0, 7 + i, false, true); }); q.cells.forEach(function (c, i) { var x = 3 + i * 58, w = R.Font.width(c.s), a = x + ((58 - w - (c.m ? 10 : 0)) >> 1), y = L.strip - 2, k, n = c.now ? WHITE : INK; T(g, c.s, a, y, n);
+      if (c.m) for (k = 0; k < 7; k++) { a = x + ((58 - w - 10) >> 1) + w + 3; if (c.m === 'lie') { R.D.rect(g, a + k, y + k, 2, 1, HIS); R.D.rect(g, a + k, y + 6 - k, 2, 1, HIS); } else R.D.rect(g, a + k, k < 3 ? y + 3 + k : y + 7 - k, 2, 2, n); } });
+    T(g, q.t, 90, L.strip + 9, DEEP, 'center');
+  }
   U.hand = function (g, sc) {
     var D = R.D, N = R.Night, L = U.layout(), F = sc.view, bs = rects(L), i, b, n, dn, f, fg, glow, m, y, dy = sc.slide || 0, w, s, hot;
     g.save(); if (dy) g.translate(0, dy);
     S.slab(g, L.y, 400, true);
-    if (sc.strip) { hot = sc.strip.d === 19; S.paper(g, 1, L.strip - 7, 178, 27, 12, { deep: 1.6 }); T(g, sc.strip.s, 90, L.strip - 2, INK, 'center'); if (hot) S.stroke(g, 6, L.strip + 7, 168, 12, 0, 0, 7, false, true); s = sc.strip.t; if (R.Font.width(s) > 162) s = s.replace('IT MAY BE A TRAP', 'A TRAP?'); T(g, s, 90, L.strip + 9, hot ? WHITE : DEEP, 'center'); }
+    if (sc.strip && sc.strip.cells) moments(g, L, sc.strip); else if (sc.strip) { hot = sc.strip.d === 19; S.paper(g, 1, L.strip - 7, 178, 27, 12, { deep: 1.6 }); T(g, sc.strip.s, 90, L.strip - 2, INK, 'center'); if (hot) S.stroke(g, 6, L.strip + 7, 168, 12, 0, 0, 7, false, true); s = sc.strip.t; if (R.Font.width(s) > 162) s = s.replace('IT MAY BE A TRAP', 'A TRAP?'); T(g, s, 90, L.strip + 9, hot ? WHITE : DEEP, 'center'); }
     for (i = 0; i < 3; i++) {
       b = bs[i]; n = F.p.hand[b.k]; dn = sc.pressed === b.k && n > 0; glow = F.p.glow.indexOf(b.k) >= 0 || F.room === 'hunt' && F.open.indexOf(b.k) >= 0; y = b.y + (dn ? 2 : 0); fg = !n ? DEEP : dn ? BONE : INK;
       S.paper(g, b.x - 1, y, b.w + 1, b.h - 1, 20 + i, { kind: !n ? 1 : dn ? 2 : 0, deep: 2 });
       s = b.h > 76 ? 28 : 24; if (n && glow) S.stroke(g, b.x + 2, y + 4, b.w - 5, s + 2, 0, 0, 11 + i, false, true);
-      S.sign(g, b.k, b.x + 4, y + 5, s, n && glow ? (F.room === 'kiln' ? FIRE : WHITE) : fg); if (shows(F).hands) S.cuts(g, b.x + 36, y + 8, n, s - 7, n && glow ? WHITE : fg, n ? S.ASH : DEEP, 4);
-      y += s + 9; T(g, NAME[b.k], b.x + 28, y, fg, 'center'); f = n ? fact(F, b.k, sc.bet || (F.now && F.now.bet)) : ['SPENT', false]; y += 10; w = R.Font.width(f[0]) > 46 ? 2 : 0; if (f[1]) S.stroke(g, b.x + 1 - w, y - 2, b.w - 4 + w, 11, 0, dn ? 5 : 0, 14 + i, false, true); T(g, f[0], b.x + 28, y, !n ? DUST : f[1] ? (dn ? INK : WHITE) : dn ? S.ASH : DEEP, 'center');
+      S.sign(g, b.k, F.free ? b.x + 28 - (s >> 1) : b.x + 4, y + 5, s, n && glow ? (F.room === 'kiln' ? FIRE : WHITE) : fg); if (shows(F).hands && !F.free) S.cuts(g, b.x + 36, y + 8, n, s - 7, n && glow ? WHITE : fg, n ? S.ASH : DEEP, 4);
+      y += s + 9; T(g, NAME[b.k], b.x + 28, y, fg, 'center'); f = !n ? ['SPENT', false] : F.read && F.now && F.now.show && !(F.oath && !F.oath.p) && !R.NightReadShow.means(F, b.k)[1] ? [R.NightReadShow.brace(F), false] : fact(F, b.k, sc.bet || (F.now && F.now.bet)); y += 10; w = R.Font.width(f[0]) > 46 ? 2 : 0; if (f[1]) S.stroke(g, b.x + 1 - w, y - 2, b.w - 4 + w, 11, 0, dn ? 5 : 0, 14 + i, false, true); T(g, f[0], b.x + 28, y, !n ? DUST : f[1] ? (dn ? INK : WHITE) : dn ? S.ASH : DEEP, 'center');
       if (n) { y += 11 + M.min(4, (b.h - 68) >> 2); f = same(F, b.k); T(g, f[0], b.x + 28, y, f[1] ? (dn ? WHITE : INK) : dn ? S.ASH : DEEP, 'center'); if (f[1]) D.rect(g, b.x + 4, y + 8, 48, 1, dn ? WHITE : INK); }
     }
     m = sc.more || []; w = m.length ? M.floor(176 / m.length) : 0;
-    for (i = 0; i < m.length; i++) { dn = sc.pressed === m[i].id; hot = m[i].on; S.paper(g, 2 + i * w, L.more + (dn ? 1 : 0), w - 1, L.moreH, 50 + i, { kind: dn ? 2 : hot ? 0 : 3 }); T(g, m[i].s, 2 + i * w + (w >> 1), L.more + 6 + (dn ? 1 : 0), hot && !dn ? INK : WHITE, 'center'); }
+    for (i = 0; i < m.length; i++) { dn = sc.pressed === m[i].id; hot = m[i].on || m[i].hot; S.paper(g, 2 + i * w, L.more + (dn ? 1 : 0), w - 1, L.moreH, 50 + i, { kind: dn ? 2 : hot ? 0 : 3 }); T(g, m[i].s, 2 + i * w + (w >> 1), L.more + 6 + (dn ? 1 : 0), hot && !dn ? INK : m[i].off ? DUST : WHITE, 'center'); }
     if (!m.length && F.room === 'hunt') T(g, 'A HIT FROM HIM TAKES ' + N.weight(F, 'r'), 90, L.more + 5, GREY, 'center');
     else if (!m.length && R.NightRooms.of(F) && R.NightRooms.of(F).foot) T(g, R.NightRooms.of(F).foot(F), 90, L.more + 5, GREY, 'center');
     else if (!m.length && F.room !== 'nave') { T(g, 'A HIT NOW TAKES ' + N.weight(F, 'p'), 90, L.more + 5, GREY, 'center'); }
-    else if (!m.length) T(g, 'ONE KIND LEFT: NEW HANDS', 90, L.more + 5, GREY, 'center');
+    else if (!m.length && !F.free) T(g, 'ONE KIND LEFT: NEW HANDS', 90, L.more + 5, GREY, 'center');
     g.restore();
   };
   // One or two rows over the panel: what just happened, or what he says (in the red of his scarf).

@@ -33,6 +33,8 @@
     wound: { name: 'OPEN WOUND', does: 'HE BEGINS EVERY STAGE OF THE LAST FIGHT WEAKER.', short: 'WEAKER LAST FIGHT' }, breath: { name: 'SECOND BREATH', does: 'THE FIRST TIME YOU FALL IN THE LAST FIGHT, YOU GET UP AND HE STAYS HURT.', short: 'STAND UP ONCE' }, face: { name: 'HIS OTHER FACE', does: 'BEHIND THE LAST DOOR YOU CHOOSE BETWEEN TWO OF HIM.', short: 'CHOOSE WHO WAITS' }
   };
   A.SLIPS = 2; A.STAYS = 3;
+  A.shut = {};                                                       // rooms that never stand on the path: { id: true }. They can still be picked from the list
+  function open() { return Object.keys(ROOMS).filter(function (k) { return !A.shut[k]; }).sort(); }
   A.room = function (q) { ROOMS[q.id] = q; return q; };
   function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6d2b79f5) >>> 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function hash(s, n) { var h = (n ^ 2166136261) >>> 0, i; for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; }
@@ -55,7 +57,7 @@
 
   function height(n) { return n.r <= -2 ? 'high' : n.r >= 2 ? 'deep' : 'hall'; }
   function fill(P, g) {
-    var ids = Object.keys(P.nodes), pool = Object.keys(ROOMS).sort(), used = {}, TH = Object.keys(A.THINGS);
+    var ids = Object.keys(P.nodes), pool = open(), used = {}, TH = Object.keys(A.THINGS);
     ids.forEach(function (id) {
       var n = P.nodes[id], an = Object.keys(above(P, id)), ma = mates(P, id), best = null, bv = 1e9;
       pool.forEach(function (r) {
@@ -96,7 +98,7 @@
     }
     function still(id, not) {      // the room that stands here from now on
       var n = P.nodes[id], g, pool, ma; ma = mates(P, id).filter(function (k) { return P.nodes[k].seen; }).map(function (k) { return P.nodes[k].room; }); if (not.indexOf(n.room) < 0 && ma.indexOf(n.room) < 0 && ma.every(function (r) { return pair(r, n.room); })) return;
-      g = rng(hash(id + P.way.join(), P.seed)); pool = Object.keys(ROOMS).sort().filter(function (r) { return not.indexOf(r) < 0 && !(n.s === 1 && ROOMS[r].late) && holds(r, n.d); }); l = pool.filter(function (r) { return ma.indexOf(r) < 0; }); if (l.length) pool = l; l = pool.filter(function (r) { return ma.every(function (m) { return pair(m, r); }); }); if (l.length) pool = l;
+      g = rng(hash(id + P.way.join(), P.seed)); pool = open().filter(function (r) { return not.indexOf(r) < 0 && !(n.s === 1 && ROOMS[r].late) && holds(r, n.d); }); l = pool.filter(function (r) { return ma.indexOf(r) < 0; }); if (l.length) pool = l; l = pool.filter(function (r) { return ma.every(function (m) { return pair(m, r); }); }); if (l.length) pool = l;
       l = pool.filter(function (r) { return ROOMS[r].lies === height(n); }); if (pool.length) n.room = pick(g, l.length ? l : pool);
     }
     function lay(id, ids) { var n = P.nodes[id], l = good(P, n, Object.keys(A.THINGS), ids); if (l.length && l.indexOf(n.thing) < 0) n.thing = pick(rng(hash(id + 'lies' + P.way.join() + P.fell, P.seed)), l); }
@@ -118,7 +120,7 @@
   A.twist = function (tw, room, o) {
     tw.forEach(function (t) {
       if (t === 'big' || t === 'hurt') { if (o.steps) o.steps.r += t === 'big' ? 1 : -1; else { o.hpR += t === 'big' ? 5 : -5; o.hpRMax = Math.max(1, o.hpR); } }
-      if (t === 'toll') { if (o.steps) o.steps.p--; else { o.hp -= 4; o.hpMax -= 4; } } if (t === 'rage') o.rage = 2; if (t === 'mean') o.mean = 1;
+      if (t === 'toll') { if (o.steps) o.steps.p--; else { o.hp -= 4; o.hpMax -= 4; } } if (t === 'rage') o.rage = 2; if (t === 'mean') o.mean = 1; if (t === 'wary') o.wary = true; if (t === 'blind') o.blind = true;
     }); return o;
   };
   A.brief = function (t, room) { var q = A.TWISTS[t]; return q.short[room === 'nave' && q.short[1] ? 1 : 0]; };      // on the door, 27 letters at most
@@ -128,7 +130,7 @@
   A.fall = function (P) {
     var d = A.doors(P), g = rng(hash(d.join() + 'fall' + P.fell, P.seed)), was = d.map(function (k) { return P.nodes[k].room; }), old = d.map(function (k) { return P.nodes[k].thing; }), been = P.way.map(function (k) { return P.nodes[k].room; }), near = [], l, m;
     d.forEach(function (k) { var n = P.nodes[k]; [n.up, n.down].forEach(function (z) { if (z && near.indexOf(z) < 0) near.push(z); }); }); P.fell++; P.keep.p = [];
-    l = Object.keys(ROOMS).sort().filter(function (r) { return been.indexOf(r) < 0 && was.indexOf(r) < 0 && !(!P.way.length && ROOMS[r].late); }); m = l.filter(function (r) { return near.every(function (z) { return P.nodes[z].room !== r; }); }); if (m.length > 1) l = m;
+    l = open().filter(function (r) { return been.indexOf(r) < 0 && was.indexOf(r) < 0 && !(!P.way.length && ROOMS[r].late); }); m = l.filter(function (r) { return near.every(function (z) { return P.nodes[z].room !== r; }); }); if (m.length > 1) l = m;
     d.forEach(function (k, i) { var n = P.nodes[k], q = l.filter(function (r) { return holds(r, n.d) && !(i && r === P.nodes[d[0]].room); }), z = i ? q.filter(function (r) { return pair(r, P.nodes[d[0]].room); }) : q; if (z.length || q.length) n.room = pick(g, z.length ? z : q); });
     d.forEach(function (k) { danger(P, P.nodes[k]); });
     d.forEach(function (k) { P.nodes[k].thing = null; }); d.forEach(function (k, i) { var q = good(P, P.nodes[k], Object.keys(A.THINGS), [d[1 - i]]), f = q.filter(function (t) { return old.indexOf(t) < 0; }); P.nodes[k].thing = pick(g, f.length ? f : q); });

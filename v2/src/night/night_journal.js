@@ -48,12 +48,14 @@
       rule('COUNTED'); P.ORDER.forEach(function (k) { if (!known(k) || k === 'lie' && !m.lie) return; q = P.word(k, m[k])[0]; T(g, P.NAMES[k], 8, y, S.DEEP); T(g, q, 170, y, S.INK, 'right'); y += ln; if (f.does[k]) { T(g, f.does[k], 12, y, S.INK); y += ln + 1; } }); T(g, 'FALLS INSIDE', 8, y, S.DEEP); T(g, f.falls ? String(f.falls) : 'NONE', 170, y, S.INK, 'right'); y += ln + 2;
       J.over = y - end + 18; if (end - 17 - y > 26) blows(end - 17); T(g, 'TOUCH THE PAPER: ALL YOUR BLOWS', 90, end - 14, S.DEEP, 'center'); return;
     }
-    q = (o.habits || []).slice().sort(function (a, b) { return 'hurt hit open low'.indexOf(a.sit) - 'hurt hit open low'.indexOf(b.sit); }); n = M.max(0, (o.all || 0) - q.length); l = (o.dropped || []).filter(function (d) { return !q.some(function (h) { return h.sit === d[0] && h.k === d[1]; }); }).slice(o.tight > 1 ? 9e9 : -1);
+    if (o.signs) { rule('WHEN HE LIES'); (o.habits || []).forEach(function (h) { T(g, R.NightReadShow.WHEN[h.sit] + ':', 8, y + 1, S.INK); T(g, h.lies ? 'HE LIES' : 'TRUE', 170, y + 1, h.lies ? RD : S.INK, 'right'); y += 11; }); if (!(o.habits || []).length) { T(g, 'NOT KNOWN YET', 8, y + 1, S.DEEP); y += ln + 2; }
+      R.NightReadShow.signs(o.signs).forEach(function (c) { T(g, c[0], 8, y + 1, S.INK); T(g, c[1], 170, y + 1, c[1] === 'A LIE' ? RD : S.INK, 'right'); y += 11; }); } else {
+     q = (o.habits || []).slice().sort(function (a, b) { return 'hurt hit open low'.indexOf(a.sit) - 'hurt hit open low'.indexOf(b.sit); }); n = M.max(0, (o.all || 0) - q.length); l = (o.dropped || []).filter(function (d) { return !q.some(function (h) { return h.sit === d[0] && h.k === d[1]; }); }).slice(o.tight > 1 ? 9e9 : -1);
     rule(m.lie && q.length ? 'HE WILL. OR A LIE, 2 IN 3' : q.length > 1 ? 'HE WILL. FIRST THAT FITS' : q.length || o.expects ? 'HE WILL' : 'HIS HABITS'); if (o.expects) { T(g, 'NEW HAND: BEATS YOUR', 8, y + 1, S.INK); S.sign(g, o.expects, 119, y - 2, 12, S.INK); T(g, NAME[o.expects], 133, y + 1, S.INK); y += 12; }
     q.forEach(function (h) { habit(h.sit, h.k, (o.beaten || []).indexOf(h.sit) >= 0 ? 'BLUFF?' : '', RD); });
     if (!q.length) { T(g, 'NOT KNOWN YET. WATCH HIM', 8, y + 1, S.DEEP); y += ln + 2; }
-    if (!o.expects && !o.dumb && known('mem') && m.mem > 0) { T(g, P.word('mem', m.mem)[1], 8, y + 1, S.INK); y += ln + 2; }
-    l.forEach(function (d) { c = R.NightUI.HE[d[0]] + ': ' + NAME[d[1]]; w = R.Font.width(c); T(g, c, 8, y, S.GREY); strike(g, 7, y, w + 2, RD); T(g, 'DROPPED', 170, y, RD, 'right'); y += ln; });
+    if (!o.signs && !o.expects && !o.dumb && known('mem') && m.mem > 0) { T(g, P.word('mem', m.mem)[1], 8, y + 1, S.INK); y += ln + 2; }
+    l.forEach(function (d) { c = R.NightUI.HE[d[0]] + ': ' + NAME[d[1]]; w = R.Font.width(c); T(g, c, 8, y, S.GREY); strike(g, 7, y, w + 2, RD); T(g, 'DROPPED', 170, y, RD, 'right'); y += ln; }); }
     y += 1;
     // what your last deed made of him. Lines seen for the first time stand on the whole list
     q = P.ORDER.filter(function (k) { return k === 'lie' ? m.lie && old(k) : old(k); }); if (was.hurt !== undefined && o.fresh) q.unshift('hurt'); n = q.length; q = q.slice(0, o.tight > 1 ? 1 : 2);

@@ -44,7 +44,7 @@
   function half(F, s) { return (F.room === 'nave' ? F[s].steps : F[s].hp) * 2 <= F[s].max; }
   A.down = function (F) { return Math.abs(F.mind.mor) === 2 ? left(F, 'p') < left(F, 'r') : half(F, 'p'); };
   // why a hit of his is not what it would be: [by how much, the words] or null
-  A.why = function (F, k) { var m = F.mind, o = []; if (!m) return null; if (m.mor && A.down(F)) o.push((m.mor < 0 ? '1 MORE: HE IS ' : '1 LESS: HE IS ') + W.mor[m.mor + 2][0]); if (m.hurt[k]) o.push('1 LESS: ' + A.HURT[k] + ', ' + A.LIMB[k]); return o.length ? o.join('. ') : null; };
+  A.why = function (F, k) { var m = F.mind, o = []; if (!m) return null; if (m.mor && A.down(F)) o.push(m.mor < 0 ? '1 MORE: HE HITS YOU WHEN YOU ARE DOWN' : '1 LESS: HE GOES EASY ON YOU'); if (m.hurt[k]) o.push('1 LESS, FOR HIS WOUNDED ' + A.LIMB[k]); return o.length ? o.join('. ') : null; };
   // what is added to a hit of his; w: the hit without it. It never makes a hit nothing
   A.hit = function (F, side, w, k) {
     var m = F.mind, a = 0; if (!m || side !== 'r') return 0; if (m.mor && A.down(F)) a += m.mor < 0 ? 1 : -1; if (k && m.hurt[k]) a--; return a < 0 && w + a < 1 ? Math.min(0, 1 - w) : a;

@@ -16,7 +16,7 @@
     ends: function (F, s, k) { return lacks(F, s) === HEAVY[k]; },
     score: function (F) { function g(s) { var l = lacks(F, s), k = { 3: 'S', 2: 'G', 1: 'F' }[l]; return k ? 0.22 + 0.06 * F[s].hand[k] : l < 6 ? 0.12 : l < 7 ? 0.05 : 0; } return 0.75 * MI.health(F) + g('p') - g('r'); },
     cards: function () { return [[['THE WEIGH HOUSE', 'A BLOW YOU LAND WEIGHS IN YOUR PAN: STRIKE 3, GUARD 2, FEINT 1.', 'EXACTLY 7 WINS. MORE THAN 7, AND YOUR PAN TIPS OUT.', 'HE FILLS HIS OWN.']]]; },
-    fact: function (F, k) { var l = lacks(F, 'p') - HEAVY[k]; return l === 0 ? ['ENDS IT', true] : l < 0 ? ['TOO MUCH', false] : ['MAKES ' + (F.pan.p + HEAVY[k]), false]; },
+    fact: function (F, k) { var l = lacks(F, 'p') - HEAVY[k]; return l === 0 || N.weight(F, 'p', k) >= F.r.hp ? ['ENDS IT', true] : l < 0 ? ['TOO MUCH', false] : ['MAKES ' + (F.pan.p + HEAVY[k]), false]; },
     foot: function (F) { var q = KS.filter(function (k) { return HEAVY[k] === lacks(F, 'r'); })[0]; return q ? 'HE LACKS ONLY A ' + WORD[q] : 'YOU ' + F.pan.p + ', HE ' + F.pan.r + ', OF ' + FULL; },
     told: function (r, F, head) { return head + '. ' + lost(r) + '. ' + (r.ev.indexOf('tip') >= 0 ? (r.won === 'p' ? 'YOUR PAN TIPS OUT' : 'HIS PAN TIPS OUT') : (r.won === 'p' ? 'YOUR PAN: ' : 'HIS PAN: ') + F.pan[r.won]); }
   });
