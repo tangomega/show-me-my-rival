@@ -8,7 +8,7 @@ fs.readdirSync(path.join(src, 'rooms')).filter(f => f.endsWith('.rule.js')).forE
 const R = globalThis.RIVAL, N = R.Night, A = R.NightRead, ANS = N.ANS, n = +process.argv[2] || 500, only = process.argv[3], rnd = Math.random; Object.assign(A, JSON.parse(process.env.TUNE || '{}'));
 const any = F => { const k = N.kinds(F.p.hand); return k[Math.floor(rnd() * k.length)]; }, has = (F, k) => F.p.hand[k] > 0 ? k : any(F);
 const val = (F, a, k) => { const w = N.winner(F, a, k); return w === 'p' ? N.worth(F, 'p', a, false) : w === 'r' ? -N.worth(F, 'r', k, false) : 0; };
-const lied = F => { const s = F.now.show; if (F.now.looked) return F.now.lie ? 1 : 0; if (!F.r.hand[s]) return 1; if (!F.r.hand[ANS[ANS[s]]]) return 0; const q = A.known(F); return q ? (q[0] * 2 + 0.5) / (q[1] * 2 + 1) : 0.45; };
+const lied = F => { const s = F.now.show; if (F.now.looked && Object.keys(F.read.m.learned).length) return F.now.lie ? 1 : 0; if (!F.r.hand[s]) return 1; if (!F.r.hand[ANS[ANS[s]]]) return 0; const q = A.known(F); return q ? (q[0] * 2 + 0.5) / (q[1] * 2 + 1) : 0.45; };
 const reader = looks => F => { let p = lied(F); if (looks && p > 0.2 && p < 0.8 && A.canLook(F)) { A.look(F); p = lied(F); } const s = F.now.show, real = ANS[ANS[s]]; let b = null, bv = -1e9; for (const a of N.kinds(F.p.hand)) { const v = (1 - p) * val(F, a, s) + p * val(F, a, real) + rnd() * 1e-6; if (v > bv) { bv = v; b = a; } } return b; };
 const bots = { random: any, believe: F => has(F, ANS[F.now.show]), doubt: F => has(F, F.now.show), careful: reader(false), reader: reader(true) };
 for (const id of ['nave'].concat(Object.keys(R.NightRooms.defs))) {

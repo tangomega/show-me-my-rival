@@ -22,7 +22,7 @@
     var b = F.now, m = F.read.m, w; if (!b || F.oath && !F.oath.p) return null;
     w = F.room === 'nave' || F.room === 'auction' || F.room === 'bridge' || F.room === 'oath' ? '' : 'HIS HIT TAKES ' + hits(F);
     if (b.looked) return { s: A.SIGN[b.lie ? m.sign : m.still], t: m.learned[b.lie ? m.sign : m.still] ? 'YOU HAVE SEEN THAT BEFORE' : 'WHAT DOES IT MEAN?', d: 19 };
-    return { s: { open: 'A NEW HAND.', hurt: 'YOU JUST HIT HIM.', hit: 'HE JUST HIT YOU.' }[b.place] + ' DO YOU BELIEVE HIM?', t: w, d: 10 };
+    return { s: { open: 'A NEW HAND.', hurt: 'YOU HIT HIM.', hit: 'HE HIT YOU.' }[b.place] + ' DO YOU BELIEVE HIM?', t: w, d: 10 };
   };
   // the least and the most that one of the blows he holds would take from you now
   function hits(F) { var l = ['S', 'G', 'F'].filter(function (k) { return F.r.hand[k] > 0; }).map(function (k) { return R.Night.weight(F, 'r', k); }), a = Math.min.apply(0, l), b = Math.max.apply(0, l); return a === b ? a : a + ' TO ' + b; }
@@ -49,7 +49,7 @@
     if (r.ev.indexOf('look') >= 0 && !seen.rlook) { seen.rlook = true; yield* hold(sc, 'YOU BEAT A LIE. THAT EARNS A CLOSER LOOK', 1.8); }
     if (r.ev.indexOf('notice') >= 0) { S.busy = true; S.st.breathe(false); S.kit.halt(S.V); S.kit.play(S.V, 'rk_notice', 0); cam(S, 1.9, S.V.x + (S.V.x > S.P.x ? -10 : 10)); sfx('mind', 0.7, 0.9); S.kit.shake(2); yield* hold(sc, 'HE NOTICED. ' + A.WHEN[r.dropped] + ', HE NOW DOES IT DIFFERENTLY', 2.4); S.kit.play(S.V, 'idle', 0.2); cam(S, 0); S.st.breathe(true); S.busy = false; }
   };
-  function* hold(sc, s, t) { sc.line = s; sc.lineC = 18; sc.taps = 0; while (t > 0 && !sc.taps) { yield 0.05; t -= 0.05; } sc.taps = 0; }
+  function* hold(sc, s, t) { sc.line = s; sc.lineC = 18; sc.taps = 0; while (t > 0 && !sc.taps) { yield 0.05; t -= 0.05; } sc.taps = 0; sc.line = null; }
 
   // The blade he raises, one stroke of light in the same place in every room, whatever body he wears there: over his head (Strike), upright before him (Guard), low behind his back (Feint)
   var LINE = { S: [-3, 47, 27, 62], G: [-17, 10, -17, 56], F: [12, 17, 36, 3] };
