@@ -68,7 +68,7 @@
       if (!S.told) { S.told = true; if (mine) cards.push([['THIS IS WHO YOU WERE'].concat(S.known.length && G.counted ? ['HE HAS YOUR HABITS FROM LAST NIGHT, UNTIL HE NOTICES:', S.known.map(function (q) { return R.NightUI.HE[q.sit] + ', ' + WORD[q.k]; }).join('. ') + '.'] : R.NightWatch.on ? ['HE REMEMBERS HOW YOU WATCH HIM, AND HE IS QUICKER.'] : ['HE FIGHTS THE WAY YOU DID LAST NIGHT.'])]); else cards.push([['THREE BLOWS'], function (g, x, y) { R.NightUI.ring(g, x, y); }]); }
       if (first && (S.met['room ' + id] || 0) < 2) { S.met['room ' + id] = (S.met['room ' + id] || 0) + 1; cards = cards.concat(rules(id, F)); }      // the goal of a room is told the first two times
       S.said = q.tw.length ? ['DANGER ' + q.d + ': ' + q.tw.map(function (t) { return A.tells(t, id) + '.'; }).join(' ')] : []; if (w) S.said.push(w);      // the danger of this room, what your deed bought and what is new in the hands stands on the page before it, not on cards
-      page = true;
+      page = !(R.NightWatch.on && !R.Save.data.seen.watch);              // his file has nothing to say before you have ever seen him move
       // what a thing does is told once, when it first comes into a fight; after that its sign on the door is enough
       z = [[q.mine, 'YOU HAVE THE ', q.n], [q.his, 'HE HAS THE ', q.hisN]].filter(function (x) { return !S.met[x[0]]; }); z.forEach(function (x) { S.met[x[0]] = 1; S.said.push(x[1] + A.THINGS[x[0]].name + ': ' + (((A.ROOMS[id].gifts || {})[x[0]] || [])[x[2] + 1] || (x[1] === 'HE HAS THE ' && A.THINGS[x[0]].bad || A.THINGS[x[0]].does)[x[2] - 1]) + '.'); });
     } else { first = false; if (F.read) S.read = F.read.m; }

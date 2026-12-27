@@ -1,5 +1,5 @@
 // SHOW ME MY RIVAL 2.0 - "Watch him": how two bodies fight a blow that is read from his body, on any detailed stage. The prototype's scene (watch_fight.js) and the rooms of the night (src/night/night_watch.js) play the same one.
-//   var D = R.Watch.duel(sc, { mid: () -> x of the room they stand around, span: how far they may leave it, gap, zoom, health(res): a blow has landed, show it })
+//   var D = R.Watch.duel(sc, { mid: () -> x of the room they stand around, span: how far they may leave it, shift: how far the picture stands to his side, gap, zoom, health(res): a blow has landed, show it })
 //   sc: a scene with stage; read and written here: line, ring, hush, only, press, pressed, open, teach, taps, replays
 //   *D.stand(t)  *D.yours(res)  *D.aside(res)  *D.his(res)  *D.clash(res)  *D.again(res)  *D.lesson()      D.show(b, t)  D.thud(v)  D.look(zoom, x)  D.still()  D.tick(dt)  D.ring(g)  D.start(way)
 //   res: { k: your blow or null, real, when, t, b: the blow (watch.rule.js), dmg, graze, fooled, deep }
@@ -13,7 +13,7 @@
   W.duel = function (sc, o) {
     var k = sc.stage.kit, P = sc.stage.P, V = sc.stage.V;
     function centre() { var c = (P.x + V.x) / 2, m = o.mid(); return clamp(c + clamp(m - c, -30, 30), m - o.span[0], m + o.span[1]); }
-    function look(z, x) { var c = sc.stage.st.cam; c.zf = z; c.hold = x; c.fast = 7; }
+    function look(z, x) { var c = sc.stage.st.cam; c.zf = z; c.hold = x + (o.shift || 0); c.fast = 7; }
     function still() { var q = V.watch; q.hip = NONE; q.sword = NONE; }
     function start(way) { V.slip = true; W.drive(V.who); V.watch = { hip: NONE, sword: NONE, amp: 1, stir: 0.1, t: 0, way: way }; k.play(V, 'rk_watch'); }      // slip: his feet follow the pose, no step he did not mean
     function tick(dt) { P.drift = V.drift = 0; V.watch.t += dt; }

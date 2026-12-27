@@ -14,7 +14,7 @@
     landed: function (F, w, k, res) { if (k === 'G') { res.fell = F.heap; if (F.heap) res.ev.push('slide'); if (F.over && F.heap) F.over.by = 'heap'; F.heap = 0; } else { F.heap = Math.min(12, F.heap + ADD[k]); res.ev.push('stone'); } },
     score: function (F) { return 1.1 * MI.health(F) + 0.015 * F.heap * (F.p.hand.G + F.r.hand.S * 0 - F.r.hand.G); },
     cards: function () { return [[['THE QUARRY', 'A STRIKE THAT LANDS LOOSENS 3 STONES OVERHEAD, A FEINT 2.', 'A GUARD THAT LANDS BRINGS THEM ALL DOWN ON THE OTHER. ONE HEAP FOR YOU BOTH.']]]; },
-    fact: function (F, k) { return N.ends(F, 'p', k) ? ['ENDS IT', true] : k === 'G' ? ['HITS ' + N.weight(F, 'p', 'G'), F.heap >= 3] : ['2, HEAP +' + ADD[k], false]; },
+    fact: function (F, k) { return N.ends(F, 'p', k) ? ['ENDS IT', true] : k === 'G' ? ['HITS ' + N.weight(F, 'p', 'G'), F.heap >= 3] : [(R.NightWatch && R.NightWatch.on ? 'HEAP +' : '2, HEAP +') + ADD[k], false]; },
     foot: function (F) { return F.heap ? 'HIS GUARD WOULD HIT YOU FOR ' + N.weight(F, 'r', 'G') : 'NOTHING HANGS OVER YOU YET'; },
     told: function (r, F, head) { return head + '. ' + lost(r) + (r.fell ? '. THE HEAP COMES DOWN' : r.ev.indexOf('stone') >= 0 ? '. ' + F.heap + ' STONES HANG' : ''); }
   });

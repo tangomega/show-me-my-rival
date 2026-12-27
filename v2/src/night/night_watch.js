@@ -8,7 +8,7 @@
   function on() { S.busy = true; S.pace = null; S.st.breathe(false); P.free = V.free = false; }
 
   // ------------------------------------------------------------------ bodies that show it their own way
-  X.bend('kiln', { body: { amp: 1.4 } }); X.bend('quarry', { body: { amp: 1.2 } });      // broad and bent: he has to lean further to be read as clearly
+  X.bend('kiln', { body: { amp: 1.4, zoom: 1.42, shift: 6 } }); X.bend('quarry', { body: { amp: 1.2, shift: 4 } });      // broad and bent: he has to lean further to be read as clearly
   // THE RINGER hangs head down by one ankle. Away from you and towards you are what they were; for a GUARD he cannot sink, so he draws himself up
   if (R.Ringer) R.Ringer.set('rk_watch', W.poses({
     N: { h: [0, 56], n: [0.6, 37.4], r: 180, g: [-4.6, 66] }, S: { h: [-5, 57], n: [-15, 41], b: 1, r: 152, g: [-13, 68] }, G: { h: [-2, 68], n: [2, 53], b: -3, r: 196, g: [-9, 74] }, F: { h: [5, 57], n: [16, 41], b: -1, r: 214, g: [4, 67] }
@@ -18,7 +18,7 @@
 
   A.open = function (scene) {
     var L, q; E = R.Engine; U = R.NightUI; N = R.Night; sc = scene; S = sc.stage; k = S.kit; P = S.P; V = S.V; L = U.layout(true); sc.press = sc.pressed = sc.only = sc.ring = sc.vow = null; sc.open = sc.teach = sc.hush = sc.eyes = false; sc.t = 0; sc.replays = R.Save.data.seen.nagain || 0; sc.told = null;
-    q = X.BENDS[sc.F.room]; q = q && q.body || {}; D = W.duel(sc, { mid: function () { return S.mid; }, span: [12, 10], gap: GAP, zoom: q.zoom || 1.55, health: landed }); sc.floors = [S.fort && S.fort.floors ? S.fort.floors(L, E.H)[0] : L.y - 22, E.H - 52]; sc.way = q.way; sc.amp = q.amp || 1;
+    q = X.BENDS[sc.F.room]; q = q && q.body || {}; D = W.duel(sc, { mid: function () { return S.mid; }, span: [12, 10], gap: GAP, zoom: q.zoom || 1.55, shift: q.shift, health: landed }); sc.floors = [S.fort && S.fort.floors ? S.fort.floors(L, E.H)[0] : L.y - 22, E.H - 52]; sc.way = q.way; sc.amp = q.amp || 1;
   };
   function start() { on(); D.start(sc.way === undefined ? sc.F.watch.level % W.WAYS.length : sc.way); sc.eyes = true; }
   function stop() { sc.eyes = false; V.slip = false; D.still(); S.busy = false; }
