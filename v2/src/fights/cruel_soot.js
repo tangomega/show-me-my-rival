@@ -4,6 +4,7 @@
   'use strict';
   var A = R.CruelSoot = {}, D = { S: 'break', G: 'letup', F: 'betray' }, first = 'cruelSoot';
   A.ready = function () { if (R.Pale && R.Pale.moves) R.Pale.moves(1); return !!(R.Pale && R.Grit && R.Fort && R.Fort.rooms.cruel && R.Classic && R.Classic.ready('f_cruel') && !R.Game.plain); };
+  function E() { return R.Engine; }
   function nothing() { /* the scene is over: the picture stays clear of the bars */ }
   function bare(sc, on) { sc.hud = !on; sc.cover = on ? nothing : null; sc.stage.scene = on; if (on) sc.line = null; }      // nothing else is in the picture
   function most(e) { var n = { S: 0, G: 0, F: 0 }, i; for (i = 0; i < e.length; i++) n[e[i]]++; return n.S >= n.G && n.S >= n.F ? 'S' : n.G >= n.F ? 'G' : 'F'; }
@@ -38,7 +39,11 @@
     S.won = function* (n) { S.over = null; if (n && n > S.o.form) { sc.lookNow = n; yield* S.turnInto(n); } else { yield* R.Pale.stance(S); yield 0.4; } sc.hud = false; sc.cover = nothing; };
     // beaten: it kneels, it holds the mask out, and the blow that put it down is what you do
     S.end = function* (kind) { yield* scene((function* () { yield* S.fort.kneel(S); var w = S.fort.wait ? S.fort.wait(S) : null, t = 0, r; while (w && t < 1.6) { r = w.next(); if (r.done) break; yield r.value; t += typeof r.value === 'number' && r.value > 0 ? r.value : 1 / 60; } yield* S.fort[D[kind] || 'break'](S); })(), true); yield 1.6; };      // the last picture stays until the page after the fight
-    S.lost = function* () { yield* scene(S.fort.lost(S), true); yield 1; };
+    S.lost = function* () {
+      var it = scene(S.fort.lost(S), true), r, again = R.Save.data.seen.cruelLost, t = E().time; R.Save.data.seen.cruelLost = true; sc.taps = 0;
+      while (!(r = it.next()).done) { yield r.value; if (sc.taps > 0 && E().time - t > (again ? 0.5 : 3)) return; }      // seen before: a tap ends it
+      yield 1;
+    };
     return S;
   };
   // his mask, small, nobody in it. how 1: upright, 0: lying on the floor

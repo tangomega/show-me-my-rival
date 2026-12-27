@@ -1,7 +1,7 @@
 // Dev-only: films a written duel (soot and bone) in the built 2.0 page on a stepped clock, 60 pictures a second, with a note of every sound call.
 //   node v2/tools/film_duel_soot.js '{"stage":1,"out":"/tmp/x/1","blows":["S>F climb 5 26:20", ...],"after":10}'
 // a blow: yours>his, then the id of a move or -, its weight, and (optional) the healths before it, yours:his. The hands are made full before every blow: a film, not a test of the rule.
-// job: page, stage 1..4, view '390x844', cap N every Nth picture, deed 'letup' (stage 4), intro true, lift true (you cut him at his fall), after: seconds after the fight is over, sheet [cols, rows] a contact sheet of all of it
+// job: page, stage 1..4, view '390x844', cap N every Nth picture, deed 'letup' (stage 4), intro true, lift true (you cut him at his fall), after: seconds after the fight is over, hud: false no bars, buttons or lines (for a trailer), sheet [cols, rows] a contact sheet of all of it
 'use strict';
 const pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'), fs = require('fs'), path = require('path'), cp = require('child_process');
 const J = JSON.parse(process.argv[2].trim()[0] === '{' ? process.argv[2] : fs.readFileSync(process.argv[2], 'utf8'));
@@ -16,6 +16,7 @@ const J = JSON.parse(process.argv[2].trim()[0] === '{' ? process.argv[2] : fs.re
     R.Save.data.seen = new Proxy({}, { get: (t, k) => !(J.intro && k === 'duelI'), set: () => true, has: () => true });
     const RR = R.Rule.resolve; R.Rule.resolve = function (G, a, c) { const sc = R.Scenes.fight; if (G === sc.F && K.his !== undefined) { c = K.his; K.his = undefined; } return RR.call(this, G, a, c); };
     const mind = R.Duel.unseal; R.Duel.unseal = (F, m) => null;
+    if (J.hud === false) { const S = R.Scenes.fight, dr = S.draw; S.draw = function (g) { const h = S.hud, l = S.line; S.hud = false; S.line = null; try { dr.call(S, g); } finally { S.hud = h; S.line = l; } }; }
     window.stepTo = (n, cap) => {
       const fr = [], cv = document.getElementById('game');
       for (let i = 0; i < n && !K.done; i++) {

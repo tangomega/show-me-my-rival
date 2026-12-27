@@ -9,10 +9,12 @@
   function RM(F) { return R.NightRooms.of(F); }
   function many(n) { return n === 1 ? '1 STEP' : n + ' STEPS'; }
 
+  // Why a tie fell as it did, in a room with a rule of its own for it
+  var TIED = { penance: ['. HE HAS BORNE LESS: IT HITS HIM', '. YOU HAVE BORNE LESS: IT HITS YOU'], moon: ['. YOU HAVE LESS OF THE MOON: YOURS', '. HE HAS LESS OF THE MOON: HIS'], ice: ['. HE HIT LAST: YOURS', '. YOU HIT LAST: HIS'], fever: ['. YOU HAVE LESS HEALTH: YOURS', '. HE HAS LESS HEALTH: HIS'] };
   // One true line about the blow that just fell.
   function told(r, F) {
     var a = WORD[r.p], b = WORD[r.r], w = r.won, head = r.p === r.r ? 'BOTH ' + a : w === 'p' ? a + ' BEATS ' + b : b + ' BEATS ' + a, k;
-    if (w && r.p === r.r) head += F.room === 'hunt' ? '' : (r.used || []).some(function (u) { return u[1] === 'coin'; }) ? (w === 'p' ? '. YOUR COIN WINS IT' : '. HIS COIN WINS IT') : r.even ? (w === 'p' ? '. EVEN, AND HE HAD THE LAST ONE' : '. EVEN, AND YOU HAD THE LAST ONE') : w === 'p' ? ': YOU WERE BEHIND' : ': HE WAS BEHIND';
+    if (w && r.p === r.r) head += F.room === 'hunt' ? '' : (r.used || []).some(function (u) { return u[1] === 'coin'; }) ? (w === 'p' ? '. YOUR COIN WINS IT' : '. HIS COIN WINS IT') : r.even ? (w === 'p' ? '. EVEN, AND HE HIT LAST: YOURS' : '. EVEN, AND YOU HIT LAST: HIS') : TIED[F.room] ? TIED[F.room][w === 'p' ? 0 : 1] : w === 'p' ? '. YOU HAVE LOST MORE: YOURS' : '. HE HAS LOST MORE: HIS';
     if (F.room === 'nave') return head + '. ' + (w === 'p' ? 'HE GOES BACK ' : 'YOU GO BACK ') + r.push;
     k = RM(F); if (k && k.told) return k.told(r, F, head); k = WORD[w === 'p' ? r.p : r.r];
     if (r.ev.indexOf('white') >= 0) return (w === 'p' ? 'YOUR GLOWING ' : 'HIS GLOWING ') + k + ' LANDS';

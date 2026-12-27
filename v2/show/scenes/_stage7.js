@@ -207,7 +207,7 @@
     function sfx(n, p, v, x, to) { if (ff) return; if (st.dull) n = st.dull[n] || n; if (n === 'hit' && !to && P.white > 0 !== V.white > 0) to = P.white > 0 ? 'p' : 'r'; SO.to = to; SO.pitch = p || 1; SO.vol = v === undefined ? 1 : v; SO.near = SO.left = SO.rate = undefined; if (x && typeof x === 'object') { SO.near = x.near; SO.left = x.left; SO.rate = x.rate; x = undefined; } SO.dmg = SO.sec = x; if (o.sfx) o.sfx(n, SO); }
     var SO = { pitch: 1, vol: 1 }, ff = false;
     SWING = function (lead, a) { if (R.Art.hit7) R.Art.hit7.wind(a, lead); sfx('swing', 1, 0.6, lead); };
-    function hold(s) { if (ff) return; if (st.long && s > 0.06) { holdTo = E.real + s; s = 0.05; } E.hitStop(s); }      // in a long sequence the stop is fed frame by frame, so that a tap can end it
+    function hold(s) { if (ff) return; holdTo = 0; if (st.long && s > 0.06) { holdTo = E.real + s; s = 0.05; } E.hitStop(s); }      // in a long sequence the stop is fed frame by frame, so that a tap can end it. E.real begins at 0 again in every scene while the stage is kept: an end left over from the scene before must not count (the duel stood still for minutes)
     var holdTo = 0;
     function ts(v) { if (!ff) E.timeScale = v * base * (st.pace || 1); }      // st.pace: a way over that has been seen before (_altar.js)
     var base = 1;                              // the still water runs slower: every phrase of act 4
@@ -655,7 +655,7 @@
     st.draw = function (g) {
       var A = o.getArena ? o.getArena() : E.lay && { y: E.lay.arenaY, h: E.lay.arenaH }, h = A.h | 0, fy = Math.round((o.getFloorY ? o.getFloorY() : A.y + h - 32) - A.y + (st.rise || 0));
       var k, q, still = !moved && !E.paused, sw, sh, sx, sy, u, n, first, second, near;
-      if (still) { frozenN++; if (st.long && !st.skip && E.real < holdTo) E.hitStop(Math.min(0.034, holdTo - E.real)); }
+      if (still) { frozenN++; if (st.long && !st.skip && E.real < holdTo && holdTo - E.real < 2) E.hitStop(Math.min(0.034, holdTo - E.real)); }
       moved = false; fy = sunk(h, fy);
       if (cv.height !== h) { cv.height = h; wg.imageSmoothingEnabled = false; }
       hd = R.Lens7 && (!arena || arena.light) ? R.Lens7.layers(h) : null;

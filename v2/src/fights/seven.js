@@ -42,7 +42,8 @@
     def.form = plan.form; def.stage = sv.n; def.sentence = st.opts.sentence; def.cfg = st.opts.cfg; def.room = st.opts.room;
     def.hpR = st.opts.r.hp; def.sloppy = st.sloppy; def.depth = st.depth;
     sv.said = sv.said || {};
-    def.said = !!(def.sentence && sv.said[def.sentence]); def.stageLine = st.line;      // the sentence is shown once in a fight 7, a stage's own line every time
+    def.said = !!(def.sentence && sv.said[def.sentence]); def.stageLine = sv.falls && sv.fallen === sv.n ? null : st.line;      // the sentence is shown once in a fight 7, a stage's own line when you first come to it
+    def.count = plan.stages.length > 1 ? 'STAGE ' + sv.n + ' OF ' + plan.stages.length + '. ' : '';
     def.ends = lastOne;                                   // only the blow that ends the whole fight is an ending
     var P7 = R.Places7 && R.Beats && R.Beats.stage ? R.Places7 : null, before = 0, i;
     for (i = 0; i < sv.n - 1; i++) if (plan.stages[i].kind === 'slip') before++;
@@ -194,7 +195,7 @@
       sv.falls++; run.rises++;
       var a = S.again(sv.carry, sv.falls); sv.carry = a.carry; G.save();
       var owes = (sv.carry.deaths || 0) + (sv.carry.fell || 0) <= S.TUNE.DEATHS && sv.n < plan.stages.length;
-      E.go('card', { head: 'YOU GET UP', lines: ['THIS STAGE BEGINS AGAIN.'].concat(sv.n < plan.stages.length ? [owes ? 'HE NOW HAS ' + Math.min(S.TUNE.DEATHS, (sv.carry.deaths || 0) + (sv.carry.fell || 0)) + ' MORE HEALTH IN EVERY LATER STAGE. ' + S.TUNE.DEATHS + ' AT MOST.' : 'HE GAINS NO MORE HEALTH FROM YOUR FALLS.'] : []), button: 'AGAIN', next: G.startFight, music: 'death' });
+      E.go('card', { head: 'YOU GET UP', lines: ['STAGE ' + sv.n + ' OF ' + plan.stages.length + ' BEGINS AGAIN.'].concat(sv.n < plan.stages.length ? [owes ? 'HE NOW HAS ' + Math.min(S.TUNE.DEATHS, (sv.carry.deaths || 0) + (sv.carry.fell || 0)) + ' MORE HEALTH IN EVERY LATER STAGE. ' + S.TUNE.DEATHS + ' AT MOST.' : 'HE GAINS NO MORE HEALTH FROM YOUR FALLS.'] : []), button: 'AGAIN', next: G.startFight, music: 'death' });
       return;
     }
     if (sv.n < plan.stages.length) {

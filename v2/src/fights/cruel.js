@@ -225,7 +225,7 @@
     sfx('seal', { pitch: 0.6 }); sc.line = null;
     if (!seen.cruelOffer) {
       seen.cruelOffer = true; yield 0.5;
-      sc.cardLines = ['HE CAN CARRY THAT', 'TAP: YOU TAKE THIS WOUND.', 'HOLD: THE MASK TAKES IT. THE PALE ONE HEALS BY HALF OF IT, AND THIS TURN OF SIX GOES DARK FOR GOOD.', 'ON A DARK TURN NOBODY CAN CARRY A WOUND, AND ITS BLOW IS HEAVIER.'];
+      sc.cardLines = ['THE MASK CAN CARRY THAT', 'TAP: YOU TAKE THIS WOUND.', 'HOLD: THE MASK TAKES IT FOR YOU. THE PALE ONE HEALS BY ' + (sc.F.room.feed >= 1 ? 'ALL' : 'HALF') + ' OF IT, AND THIS TURN OF SIX GOES DARK FOR GOOD.', 'ON A DARK TURN NOBODY CAN CARRY A WOUND, AND ITS BLOW IS HEAVIER.'];
       if (!sc.F.room.twice) sc.cardLines.push('WIN A STAGE WITHOUT HOLDING AND ONE DARK TURN COMES BACK.');
       sc.cardOpt = { head: true, tap: true }; yield 0.25; sc.taps = 0; yield function () { return sc.taps > 0; }; sc.taps = 0; sc.cardLines = null;
     }
@@ -233,9 +233,9 @@
       var D = R.D, r = sc.rect;
       if (sc.stage.soot && R.Hud.offer) { R.Hud.offer(g, r.y + r.h, o.dmg, o.lethal, Math.ceil(o.dmg * F.room.feed), S.hold / HOLD); return; }
       D.rect(g, r.x, r.y + r.h - 47, r.w, 47, 1);
-      R.Font.draw(g, 'HE CAN CARRY THAT', E.W >> 1, r.y + r.h - 44, 10, { align: 'center' });
+      R.Font.draw(g, 'THE MASK CAN CARRY THAT', E.W >> 1, r.y + r.h - 44, 10, { align: 'center' });
       R.Font.draw(g, 'TAP: I TAKE THE ' + o.dmg + (o.lethal ? ' AND FALL' : ''), E.W >> 1, r.y + r.h - 32, o.lethal ? 19 : 10, { align: 'center' });
-      R.Font.draw(g, 'HOLD: HE TAKES IT. IT HEALS ' + Math.ceil(o.dmg * F.room.feed), E.W >> 1, r.y + r.h - 21, 18, { align: 'center' });
+      R.Font.draw(g, 'HOLD: THE MASK DOES. FOE HEALS ' + Math.ceil(o.dmg * F.room.feed), E.W >> 1, r.y + r.h - 21, 18, { align: 'center' });
       D.rect(g, 40, r.y + r.h - 11, 100, 3, 3); D.rect(g, 40, r.y + r.h - 11, Math.round(100 * Math.min(1, S.hold / HOLD)), 3, 18);
     };
     sc.taps = 0;
@@ -249,7 +249,7 @@
     try { R.Bus.emit('cruel.answer', { gave: give, dmg: a.dmg, turn: a.turn, left: a.left, lethal: o.lethal }); } catch (e) { /* nobody listens */ }
     if (give) {
       sc.stage.flashRival(); sc.stage.shake(4); sfx('guard_break', { vol: 1, pitch: 0.7 - (6 - a.left) * 0.06 }); sfx('hit', { vol: 0.9, pitch: 0.5 }); E.hitStop(0.12); if (E.buzz) E.buzz([40]);
-      sc.view = F; sc.lag.r = F.r.hp; sc.say('THE MASK TOOK ' + a.dmg + '. IT HEALS ' + a.fed); yield 1.3;
+      sc.view = F; sc.lag.r = F.r.hp; sc.say('THE MASK TOOK ' + a.dmg + '. THE PALE ONE HEALS ' + a.fed); yield 1.3;
       sc.stage.rival('dark'); sc.stage.pose('you', 'ready'); sc.stage.pose('he', 'ready'); sfx('seal', { pitch: 0.4 }); sc.say('TURN ' + ROMAN[a.turn] + ' IS DARK NOW'); yield 1.2;
     } else {
       sc.stage.pose('you', a.over ? 'down' : 'recoil'); sc.stage.shake(3 + Math.min(4, a.dmg / 3)); sfx('hit', { vol: 1.1, pitch: 0.7 }); if (a.dmg >= 9) sfx('deathblow', { vol: 0.8 }); E.hitStop(0.1); if (E.buzz) E.buzz([60]);

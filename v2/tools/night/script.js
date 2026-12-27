@@ -19,6 +19,9 @@
 //   cap: 0|1|N                          1 every frame (jpg), N every Nth frame, 0 none      sheet: [t0, t1, cols, rows]  a contact sheet of this span (seconds)
 //   sheets: true                        one contact sheet for each blow, 24 pictures evenly spread from its start to its end
 //   capFrom: 4000                       pictures only from this frame on
+//   doors: 300, door: 1 or 2          after a title: so many frames before the two doors, then this one is taken (1); map: 200  the whole map is opened after so many      max: 900  stops after so many frames
+//   hud: false                         no bars, cards or lines over the picture (for a trailer)
+//   keys: [[460, 'x'], ...]            after so many frames this key is given to the scene that is open
 //   ms: 7, seed: 5, view: '390x844', scale: 1 }
 'use strict';
 const pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'), fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -31,6 +34,7 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
   await p.evaluate(J => {
     const R = RIVAL, E = R.Engine, K = window.K = { k: 0, last: 0, i: 0, log: [], au: [], done: 0, left: null };
     for (const f of ['sfx', 'music', 'place', 'sour', 'pummel', 'beat', 'heat', 'duck']) if (typeof R.Audio[f] === 'function') { const o = R.Audio[f]; R.Audio[f] = function (...a) { K.au.push([K.k, f, ...a.map(x => x === undefined ? null : x)]); return o.apply(this, a); }; }
+    if (J.hud === false) for (const f of ['top', 'hand', 'line']) R.NightUI[f] = () => {};
     if (!J.intro) R.Save.data.seen = new Proxy({}, { get: () => true, set: () => true, has: () => true });
     R.NightGame.fresh(Object.assign(J.intro ? {} : { again: true }, J.from || {})); if (J.room) R.NightGame.room(J.room, { intro: J.intro ? 'long' : 'none' }); else if (J.title) { K.title = J.title; R.NightGame.title(); } else R.NightGame.step();
     R.Night.heYields = (h => function (F, g) { return J.bets ? false : h(F, g); })(R.Night.heYields);
@@ -42,6 +46,9 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
         window.__now += 1000 / 60; const f = window.__raf; window.__raf = null; E.paused = false; if (f) f(window.__now); K.k++;
         const S = R.Scenes, sc = S.nfight, is = q => E.sceneName === q, wait = K.k - K.last > (J.think || 50);
         if (K.title && --K.title <= 0 && is('title')) { K.title = 0; S.title.press('go'); }
+        if (is('npath')) { K.dk = (K.dk || 0) + 1; if (J.map && K.dk === J.map) S.npath.key('w'); if (J.doors && K.dk === J.doors) S.npath.key(String(J.door || 1)); }
+        for (const q of J.keys || []) if (q[0] === K.k && S[E.sceneName].key) S[E.sceneName].key(q[1]);
+        if (J.max && K.k >= J.max) K.done = 1;
         if (J.only && K.only && is('nfight') && sc.picking) { K.only(); K.only = null; }
         if (is('nfight') && sc.F && !J.only) {
           if (J.bets) sc.F.bets = true; if (J.hp && !K.set) { K.set = 1; sc.F.p.hp = J.hp[0]; sc.F.r.hp = J.hp[1]; sc.view = R.Night.clone(sc.F); }
