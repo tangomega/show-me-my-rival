@@ -25,6 +25,7 @@
   // A goal that a landed blow alone does not tell (losing on purpose, noise, oaths): score(F) -> -1..1, how good this state is for the player. With it the Rival looks ahead by himself (R.NightMind, src/rooms/_mind.rule.js) and worth is not asked.
   //   sealed(F, g)   after his blow is drawn (F.now.k may still be changed)      auto(F) -> k: this turn is not chosen, the blow was fixed before      free: true: blows are not spent      hides: true: his hand is not shown
   //   top(g, F, y, sc, U)   the upper row, 14 high   options(F, sc) -> [{ id, s, on }]   more buttons   act(F, id, sc) -> true: pressed, and the turn is still yours
+  //   prompt(F) -> [large, small, kind?] or null: what this turn is about, asked for before each pick and drawn by ask(g, sc, U)      shows(F) -> { hands, health, tie }: what is on the screen yet      quiet: true: the cards of the first new hand and of the file stay away
   var RM = R.NightRooms = R.NightRooms || { defs: {}, add: function (id, q) { var d = RM.defs[id] = RM.defs[id] || { id: id }, k; for (k in q) d[k] = q[k]; return d; }, of: function (F) { return F && RM.defs[F.room] || null; } };
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function rnd(g) { return g && g.next ? g.next() : g ? g() : Math.random(); }
