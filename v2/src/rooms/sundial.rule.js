@@ -15,7 +15,7 @@
     ends: function (F, s) { return !F.dark && F.rays[s] === NEED - 1; },
     score: function (F) { var c = [0, 0.1, 0.22, 0.38, 0.6, 1]; return 0.4 * MI.health(F) + c[F.rays.p] - c[F.rays.r]; }, depth: 3,
     cards: function () { return [[['THE ECLIPSE', 'BY DAY, WHOEVER LANDS A BLOW TAKES A RAY OF THE SUN. BY NIGHT, WHOEVER IS HIT TAKES IT.', 'A GUARD THAT LANDS GIVES ITS RAY FIRST, THEN TURNS DAY INTO NIGHT, OR NIGHT INTO DAY.', 'FIVE RAYS WIN.']]]; },
-    fact: function (F, k) { return F.dark ? F.rays.r === NEED - 1 ? ['HE WINS', true] : ['RAY: HIS', false] : N.ends(F, 'p', k) ? ['ENDS IT', true] : [k === 'G' ? 'RAY, NIGHT' : 'RAY: YOURS', true]; },
+    fact: function (F, k) { return F.dark ? F.rays.r === NEED - 1 ? ['HE WINS', true] : ['RAY: HIS', false] : N.ends(F, 'p', k) ? ['ENDS IT', true] : [k === 'G' ? 'RAY NIGHT' : 'YOUR RAY', true]; },
     foot: function (F) { return (F.dark ? 'NIGHT: BE HIT' : 'DAY: LAND IT') + '. YOU ' + F.rays.p + ', HE ' + F.rays.r; },
     told: function (r, F, head) { return head + '. ' + lost(r) + '. ' + (r.ray.side === 'p' ? 'THE RAY IS YOURS' : 'THE RAY IS HIS') + (r.ev.indexOf('flip') >= 0 ? F.dark ? '. NIGHT FALLS' : '. DAY BREAKS' : ''); }
   });

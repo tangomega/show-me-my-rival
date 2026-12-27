@@ -54,10 +54,10 @@
   R.Hud.line = function (g, ls, y) { var i, w; if (!on()) return false; for (i = 0; i < ls.length; i++) { w = M.min(180, R.Font.width(ls[i]) + 27 >> 3 << 3); S.stroke(g, 180 - w >> 1, y - (ls.length - i) * 11 - 1, w, 13, 0, 0, 3 + i, false, true); } for (i = 0; i < ls.length; i++) T(g, ls[i], 90, y - (ls.length - i) * 11 + 2, S.BONE, 'center'); return true; };
   // the offer: two scraps, yours in bone, his in the red of the scarf, which fills while you hold. y: its lower edge, k 0..1
   R.Hud.offer = function (g, y, dmg, dead, heal, k) {
-    S.slab(g, y - 53, 53, true); S.big(g, 'HE CAN CARRY THAT', 90, y - 54, 9, S.BONE, { align: 'center' });
+    S.slab(g, y - 53, 53, true); S.big(g, 'THE MASK CAN CARRY THAT', 90, y - 54, 9, S.BONE, { align: 'center' });
     S.paper(g, 3, y - 39, 86, 34, 41, { deep: 2 }); T(g, 'TAP', 46, y - 35, S.DEEP, 'center'); T(g, 'I TAKE THE ' + dmg, 46, y - 25, S.INK, 'center'); if (dead) T(g, 'AND FALL', 46, y - 15, S.INK, 'center');
     S.paper(g, 91, y - 39, 86, 34, 42, { kind: 3, deep: 2 }); if (k > 0) { g.save(); g.beginPath(); g.rect(91, 0, M.round(86 * M.min(1, k)), 999); g.clip(); S.stroke(g, 92, y - 38, 84, 32, 0, 0, 43, false, true); R.D.rect(g, 95, y - 36, 78, 28, S.HIS); g.restore(); }
-    T(g, 'HOLD', 134, y - 35, S.ASH, 'center'); T(g, 'HE TAKES IT', 134, y - 25, k > 0.1 ? S.WHITE : S.HIS, 'center'); T(g, 'IT HEALS ' + heal, 134, y - 15, S.BONE, 'center');
+    T(g, 'HOLD', 134, y - 35, S.ASH, 'center'); T(g, 'THE MASK DOES', 134, y - 25, k > 0.1 ? S.WHITE : S.HIS, 'center'); T(g, 'PALE ONE HEALS ' + heal, 134, y - 15, S.BONE, 'center');
   };
   // after the fight: the same paper on the same dark
   var c = R.Scenes && R.Scenes.card, dr;

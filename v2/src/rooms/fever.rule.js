@@ -13,7 +13,7 @@
     tie: function (F) { return F.p.hp < F.r.hp ? 'p' : F.r.hp < F.p.hp ? 'r' : F.took === 'p' ? 'r' : 'p'; },
     after: function (F, res) { F.bell--; if (!F.over && F.bell <= 0) F.over = { winner: F.p.hp < F.r.hp ? 'p' : F.r.hp < F.p.hp ? 'r' : other(res.won), by: 'door' }; },
     score: function (F) { var d = F.r.hp - F.p.hp, m = Math.max(1, N.weight(F, 'p')); function risk(s) { return F[s].hp <= m ? -0.25 : 0; } return d / (Math.abs(d) + 4 + F.bell) + risk('p') - risk('r'); }, depth: 3,
-    cards: function () { return [[['THE FEVER WARD', 'AFTER 10 EXCHANGES THE DOOR OPENS, AND WHOEVER HAS LESS HEALTH MAY LEAVE. HE HAS WON.', 'WHOEVER HAS NONE LEFT IS DEAD. SO GO LOW, BUT NOT TOO LOW. HITS GROW WITH EACH BLOW OF A HAND.']]]; },
+    cards: function () { return [[['THE FEVER WARD', 'AFTER 10 EXCHANGES THE DOOR OPENS, AND WHOEVER HAS LESS HEALTH MAY LEAVE. THAT ONE WINS.', 'WHOEVER HAS NONE LEFT IS DEAD. SO GO LOW, BUT NOT TOO LOW. HITS GROW WITH EACH BLOW OF A HAND.']]]; },
     fact: function (F, k) { return N.weight(F, 'p', k) >= F.r.hp ? ['KILLS HIM', true] : ['HITS ' + N.weight(F, 'p', k), false]; },
     foot: function (F) { return F.bell + ' TO GO. ' + (N.weight(F, 'r') >= F.p.hp ? 'HIS NEXT HIT KILLS' : F.p.hp < F.r.hp ? 'YOU WOULD LEAVE' : F.r.hp < F.p.hp ? 'HE WOULD LEAVE' : 'AS LOW AS HE IS'); },
     told: function (r, F, head) { return head + '. ' + lost(r) + (F.over && F.over.by === 'door' ? '. THE DOOR OPENS' : ''); }

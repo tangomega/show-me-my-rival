@@ -22,6 +22,7 @@
     score: function (F) { var n = F.row.length, d = many(F.row, 'p') - many(F.row, 'r'), e = 0; if (n) e = (F.row[0] === 'p' ? 0.1 : -0.1) + (F.row[n - 1] === 'p' ? 0.1 : -0.1); return 0.5 * MI.health(F) + d * (0.06 + 0.02 * n) + e; }, depth: 3,
     cards: function () { return [[['THE CLOISTER', 'A STRIKE SETS YOUR CANDLE AT THE LEFT END OF THE ROW, A FEINT AT THE RIGHT. HIS BETWEEN TWO OF YOURS BECOME YOURS.', 'A GUARD TURNS THE LAST CANDLE SET INTO YOURS.', 'WHEN SEVEN BURN, WHOEVER HAS MORE WINS.']]]; },
     fact: function (F, k) { var q = lay(F, 'p', k), g = many(q.row, 'p') - many(F.row, 'p'); return N.ends(F, 'p', k) ? ['ENDS IT', true] : g ? ['+' + g, g > 1] : ['NO GAIN', false]; },
+    same: function (F, k) { if (!(F.r.hand[k] > 0)) return null; var w = N.tie(F, k), q = lay(F, w, k), g = many(q.row, w) - many(F.row, w); return N.ends(F, w, k) ? [w === 'p' ? 'TIE: WINS' : 'TIE: LOST', w === 'p'] : ['TIE: ' + (w === 'p' ? 'YOU' : 'HE') + ' +' + g, w === 'p']; },      // the same blow from both can turn half the row: how much, and for whom
     foot: function (F) { return 'YOURS ' + many(F.row, 'p') + ', HIS ' + many(F.row, 'r') + ', OF ' + LONG; },
     told: function (r, F, head) { return head + '. ' + lost(r) + '. ' + (r.set.turned.length ? (r.won === 'p' ? 'YOU TURN ' : 'HE TURNS ') + r.set.turned.length : r.ev.indexOf('candle') < 0 ? 'NO CANDLE TURNS' : r.won === 'p' ? 'YOUR CANDLE BURNS' : 'HIS CANDLE BURNS'); }
   });

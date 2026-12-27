@@ -16,11 +16,11 @@
     landed: function (F, w, k, res) { var a = F.at; F.at = [a[0] + WAY[k][0], a[1] + WAY[k][1]]; res.slid = { from: a, to: F.at, k: k }; res.ev.push('slide'); if (far(F.at[0], F.at[1]) >= RIM) F.over = { winner: w, by: 'water' }; },
     after: function (F, res) { MI.free(F, res); },
     tie: function (F) { return F.took === 'p' ? 'r' : 'p'; },
-    same: function (F, k) { var y = N.tie(F, k) === 'p'; return [goes(F, k) >= RIM ? y ? 'SAME: HE IN' : 'SAME: YOU IN' : y ? 'TIE: YOURS' : 'TIE: HIS', y]; },
+    same: function (F, k) { var y = N.tie(F, k) === 'p'; return [goes(F, k) >= RIM ? y ? 'TIE: HE IN' : 'TIE: YOU IN' : y ? 'TIE: YOURS' : 'TIE: HIS', y]; },
     ends: function (F, s, k) { return goes(F, k) >= RIM; },
     score: function (F) { return 0.9 * MI.health(F); },
     cards: function () { return [[['THE ICEHOUSE', 'EVERY BLOW THAT LANDS SLIDES YOU BOTH ONE STEP. STRIKE, GUARD AND FEINT EACH SLIDE THEIR OWN WAY.', 'WHOEVER IS HIT OVER THE EDGE GOES INTO THE WATER.', 'BLOWS ARE NOT USED UP IN HERE.']]]; },
-    fact: function (F, k) { return goes(F, k) >= RIM ? ['HE GOES IN', true] : [goes(F, k) === RIM - 1 ? 'TO THE RIM' : 'INWARD', false]; },
+    fact: function (F, k) { return goes(F, k) >= RIM ? ['HE GOES IN', true] : [goes(F, k) === RIM - 1 ? 'NEAR RIM' : 'INWARD', false]; },
     foot: function (F) { var q = KS.filter(function (k) { return goes(F, k) >= RIM; }); return q.length ? 'OVER THE EDGE: ' + q.map(function (k) { return WORD[k]; }).join(' OR ') : 'NO BLOW GOES OVER FROM HERE'; },
     told: function (r, F, head) { return head + '. ' + (F.over && F.over.by === 'water' ? (r.won === 'p' ? 'HE GOES IN' : 'YOU GO IN') : lost(r)); }
   });
