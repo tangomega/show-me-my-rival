@@ -25,9 +25,9 @@
     sheet(g, o, t, end);
   };
   function sheet(g, o, t, end) {
-    var you = !!o.self, top = 2 + (E.safe.top || 0), y = top, f = you ? P.file(o.tale) : null, m = you ? f.m : o.m, was = you ? {} : o.was || {}, C = you ? P.you(o.tale) : P.him(o.m, o.tale, was), news = you ? {} : o.news || {}, why = o.why || {}, RD = red(), ln = o.tight > 2 ? 8 : 9, full = o.notes, c, w, i, n, q, last, l;
+    var you = !!o.self, top = 2 + (E.safe.top || 0), y = top, f = you ? P.file(o.tale) : null, m = you ? f.m : o.m, was = you ? {} : o.was || {}, C = you ? P.you(o.tale) : P.him(o.m, o.tale, was), news = you ? {} : o.news || {}, why = o.why || {}, RD = red(), ln = o.tight > 2 ? 8 : o.tight ? 9 : 10, full = o.notes, c, w, i, n, q, last, l;
     function rule(s) { R.D.rect(g, 8, y, 164, 1, S.GREY); y += 4; if (s) { T(g, s, 8, y, S.GREY); y += ln + 1; } }
-    function para(s, x, c, max) { R.Font.wrap(s, 170 - x).forEach(function (r) { pen(g, r, x, y, c); y += ln; }); }
+    function para(s, x, c, max) { R.Font.wrap(s, 170 - x).forEach(function (r) { T(g, r, x, y, c); y += ln; }); }
     function known(k) { return you ? m[k] !== null : !o.knows || o.knows[k]; }
     // a value that a deed has just changed, and what it was
     function old(k) { return !you && was[k] !== undefined && was[k] !== m[k] && !news[k]; }
@@ -58,7 +58,7 @@
     // what your last deed made of him. Lines seen for the first time stand on the whole list
     q = P.ORDER.filter(function (k) { return k === 'lie' ? m.lie && old(k) : old(k); }); if (was.hurt !== undefined && o.fresh) q.unshift('hurt'); n = q.length; q = q.slice(0, o.tight > 1 ? 1 : 2);
     if (q.length) { c = q.map(function (k) { return CAUSE[why[k]]; }).filter(Boolean)[0]; rule(c ? 'BECAUSE ' + c : 'WHAT CHANGED'); q.forEach(function (k) {
-      var z = k === 'hurt' ? [P.HURT[o.fresh], P.LIMB[o.fresh].split(' ')[1] + ': ' + NAME[o.fresh] + 'S 1 SOFTER'] : P.word(k, m[k]), b = k !== 'hurt' && k !== 'lie' && old(k) ? P.word(k, was[k])[0] : null; T(g, z[1], 8, y, S.INK); y += ln; T(g, P.NAMES[k], 12, y, S.DEEP); w = R.Font.width(z[0]); if (t > 0.6) { T(g, z[0], 168, y, RD, 'right'); if (b) ring(g, 168 - w, y - 1, w, 8, RD); } y += ln + 3;
+      var z = k === 'hurt' ? [P.HURT[o.fresh], 'HIS ' + NAME[o.fresh] + 'S HIT 1 SOFTER'] : P.word(k, m[k]), b = k !== 'hurt' && k !== 'lie' && old(k) ? P.word(k, was[k])[0] : null; T(g, z[1], 8, y, S.INK); y += ln; T(g, P.NAMES[k], 12, y, S.DEEP); w = R.Font.width(z[0]); if (t > 0.6) { T(g, z[0], 168, y, RD, 'right'); if (b) ring(g, 168 - w, y - 1, w, 8, RD); } y += ln + 3;
     }); }
     // what holds in here and nowhere else: his health, what he holds, his state of mind, the danger, what you paid for
     if (o.room) {
@@ -93,7 +93,7 @@
       var ev = you ? {} : P.seen(o.tale); y += 1; if (!you) P.ORDER.concat('hurt').forEach(function (k) {
         if (k === 'lie' && !m.lie || k === 'hurt') return; R.D.rect(g, 8, y - 2, 164, 1, S.HUES[0][5]); T(g, P.NAMES[k], 8, y, S.DEEP); if (!known(k)) { T(g, 'NOT SEEN YET', 170, y, S.GREY, 'right'); y += ln; if (o.here && o.here[0] === k) { only(k); } y += 3; return; } q = P.word(k, m[k]); T(g, q[0], 170, y, old(k) || news[k] ? RD : S.INK, 'right'); y += ln; if (k !== 'agg' || !ev[k]) { T(g, q[1], 12, y, S.INK); y += ln; } if (o.here && o.here[0] === k) only(k); if (ev[k] && (o.tight < 2 || k === 'agg')) { T(g, ev[k], 12, y, S.GREY); y += ln; } y += 3; });
       if (!you && last && y < end - 70) { y += 1; entry(8, 158); }
-      if (!you) { q = KS.filter(function (k) { return m.hurt[k]; }); R.D.rect(g, 8, y - 2, 164, 1, S.HUES[0][5]); if (!q.length) { T(g, P.NAMES.hurt, 8, y, S.DEEP); T(g, 'UNMARKED', 170, y, S.INK, 'right'); y += ln + 2; } q.forEach(function (k) { T(g, P.NAMES.hurt + ', ' + short(rname(m.hurt[k])), 8, y, S.DEEP); T(g, P.HURT[k], 170, y, S.INK, 'right'); y += ln; T(g, P.LIMB[k].split(' ')[1] + ': ' + NAME[k] + 'S 1 SOFTER', 12, y, S.INK); y += ln + 2; }); }
+      if (!you) { q = KS.filter(function (k) { return m.hurt[k]; }); R.D.rect(g, 8, y - 2, 164, 1, S.HUES[0][5]); if (!q.length) { T(g, P.NAMES.hurt, 8, y, S.DEEP); T(g, 'UNMARKED', 170, y, S.INK, 'right'); y += ln + 2; } q.forEach(function (k) { T(g, P.NAMES.hurt + ', ' + short(rname(m.hurt[k])), 8, y, S.DEEP); T(g, P.HURT[k], 170, y, S.INK, 'right'); y += ln; T(g, 'HIS ' + NAME[k] + 'S HIT 1 SOFTER', 12, y, S.INK); y += ln + 2; }); }
       J.over = y - end + 18; blows(end - 17); T(g, 'TOUCH THE PAPER: BACK', 90, end - 14, S.DEEP, 'center');
     }
   }

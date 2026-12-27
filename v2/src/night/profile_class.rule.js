@@ -21,9 +21,9 @@
     if (n < 4) return put('unclassified', 'NOT ENOUGH SEEN', 0, 0);
     if (m.mor === -2 && m.agg === 3 && w > 1) return put('aberrant', 'INJURED TWICE, STRIKES MORE THAN BEFORE', t, s);
     if (m.lie) return put('deceptive', A.SAYS.deceptive, t, s);
-    if (m.mor === -2) return put('sadistic', 'HITS HARDER THE MOMENT YOU ARE BEHIND', t, s);
-    if (m.mor < 0) return put('predatory', 'HITS HARDER ONCE YOU ARE WEAK', t, s);
-    return m.mor > 0 ? put('restrained', 'HITS SOFTER ONCE YOU ARE WEAK', t, s) : put('principled', 'SAME CONDUCT, WINNING OR LOSING', t, s);
+    if (m.mor === -2) return put('sadistic', 'WHILE YOU ARE LOSING, HE HITS 1 HARDER', t, s);
+    if (m.mor < 0) return put('predatory', 'BELOW HALF HEALTH, YOU TAKE 1 MORE', t, s);
+    return m.mor > 0 ? put('restrained', m.mor > 1 ? 'WHILE YOU ARE LOSING, HE HITS 1 SOFTER' : 'BELOW HALF HEALTH, YOU TAKE 1 LESS', t, s) : put('principled', 'HITS THE SAME, WHOEVER IS WINNING', t, s);
   };
   A.you = function (tale) {
     var l = tale.filter(function (q) { return q.deed; }), n = l.length, k = sum(l, function (q) { return q.deed === 'break'; }), b = sum(l, function (q) { return q.deed === 'betray'; }), u = n - k - b, h = k + b, last = l.slice(-2), was = l.slice(0, -2), s, t;

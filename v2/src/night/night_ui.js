@@ -101,7 +101,7 @@
   // One or two rows over the panel: what just happened, or what he says (in the red of his scarf).
   U.rows = function (s, wide) { wide = wide || 168; var ls = R.Font.width(s) <= wide ? [s] : [], q = s.split('. '), i; if (!ls.length) for (i = 0; i < q.length; i++) ls = ls.concat(R.Font.wrap(q[i] + (i < q.length - 1 ? '.' : ''), wide)); return ls; };
   U.line = function (g, sc, y, c) {
-    var ls = U.rows(sc.line), i, w, n; if (sc.picking && ls.length > 2) ls = ls.slice(-1); n = ls.length; c = c === 18 ? P.cloth[5] : BONE;
+    var ls = U.rows(sc.line), i, w, n; if (sc.picking && ls.length > 2) return; n = ls.length; c = c === 18 ? P.cloth[5] : BONE;
     for (i = 0; i < n; i++) { w = M.min(180, (R.Font.width(ls[i]) + 27) >> 3 << 3); S.stroke(g, (180 - w) >> 1, y - (n - i) * 11 - 1, w, 13, 0, 0, 3 + i, false, true); } for (i = 0; i < n; i++) T(g, ls[i], 90, y - (n - i) * 11 + 1, c, 'center');
   };
 

@@ -50,7 +50,7 @@
   function half(F, s) { return (F.room === 'nave' ? F[s].steps : F[s].hp) * 2 <= F[s].max; }
   A.down = function (F) { return Math.abs(F.mind.mor) === 2 ? left(F, 'p') < left(F, 'r') : half(F, 'p'); };
   // why a hit of his is not what it would be: [by how much, the words] or null
-  A.why = function (F, k) { var m = F.mind, o = []; if (!m) return null; if (m.mor && A.down(F)) o.push(m.mor < 0 ? '1 MORE: HE HITS YOU WHEN YOU ARE DOWN' : '1 LESS: HE GOES EASY ON YOU'); if (m.hurt[k]) o.push('1 LESS, FOR HIS WOUNDED ' + A.LIMB[k]); return o.length ? o.join('. ') : null; };
+  A.why = function (F, k) { var m = F.mind, o = []; if (!m) return null; if (m.mor && A.down(F)) o.push((m.mor < 0 ? '1 MORE, ' : '1 LESS, ') + (Math.abs(m.mor) > 1 ? 'YOU ARE LOSING' : 'YOU ARE UNDER HALF')); if (m.hurt[k]) o.push('1 LESS, FOR HIS WOUNDED ' + A.LIMB[k]); return o.length ? o.join('. ') : null; };
   // what is added to a hit of his; w: the hit without it. It never makes a hit nothing
   A.hit = function (F, side, w, k) {
     var m = F.mind, a = 0; if (!m || side !== 'r') return 0; a = A.first(F); if (m.mor && A.down(F)) a += m.mor < 0 ? 1 : -1; if (k && m.hurt[k]) a--; return a < 0 && w + a < 1 ? Math.min(0, 1 - w) : a;
@@ -83,7 +83,7 @@
     ada: [['IMPRINTED', 'BEATEN: BLUFFS. TWICE: DROPS'], ['CORRECTIVE', 'DROPS A HABIT BEATEN ONCE'], ['BAITING', 'A BEATEN HABIT TURNS TO BAIT']],
     mem: [['TRANSIENT', 'FORGETS HOW YOU OPEN'], ['RETENTIVE', 'SAME OPENING TWICE: BEATS IT'], ['EIDETIC', 'BEATS YOUR LAST OPENING']],
     com: [['DISSOCIATIVE', 'HURT TO HALF: STOPS NOTICING'], ['REGULATED', 'NOTICES THE SAME WHEN HURT'], ['FLATLINED', 'HURT TO HALF: NOTICES SOONER']],
-    mor: [['EXPLOITATIVE', 'YOU BEHIND: HITS 1 MORE'], ['OPPORTUNISTIC', 'YOU AT HALF: HITS 1 MORE'], ['INDIFFERENT', 'YOUR WOUNDS CHANGE NOTHING'], ['LENIENT', 'YOU AT HALF: HITS 1 LESS'], ['ABSTAINING', 'YOU BEHIND: HITS 1 LESS']],
+    mor: [['EXPLOITATIVE', 'WHILE YOU LOSE: HITS 1 MORE'], ['OPPORTUNISTIC', 'YOU UNDER HALF: HITS 1 MORE'], ['INDIFFERENT', 'YOUR WOUNDS CHANGE NOTHING'], ['LENIENT', 'YOU UNDER HALF: HITS 1 LESS'], ['ABSTAINING', 'WHILE YOU LOSE: HITS 1 LESS']],
     pain: [['RESPONSIVE', 'HEALTH: NOT RAISED'], ['HABITUATED', 'HEALTH: A SIXTH MORE'], ['BLUNTED', 'HEALTH: A THIRD MORE'], ['ABSENT', 'HEALTH: NEARLY HALF MORE']], lie: [['EXTENDED', 'DOES NOT EXPECT YOU'], ['REVOKED', 'HIS HABITS LIE, 2 TIMES IN 3']]
   };
   A.HURT = { S: 'TREMOR', G: 'FAVORED', F: 'BUCKLING' };
