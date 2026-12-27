@@ -22,3 +22,11 @@ st = { W, H, floorY, t, step, rec, big, busy, you:{x, home, pose}, he:{x, home, 
 ```
 
 Draw it without a browser: `node v2/tools/render_look.js <n> out.png` (text is a bar there). In the page: `?fight=seven&endings=SFSSFS&stage=<n>`.
+
+## Moving it
+
+- `st.under(g, rec, o)` draws the thing with eased place, scale, lean, crouch and reach, so no pose ever jumps. Set `st.tau` (seconds) for a slower
+  or faster pace, `st.snap = true` for one hard cut.
+- `st.chips(x, y, n, dir, c)` throws chips of bone that stay on the floor. `st.edge` is where the player's blade lands: bring the body to it.
+- `st.apart(n, to)` lets it fall to pieces, its head rolling to `to`; `st.gone` hides the body, `st.pull` drags the pieces off into the dark.
+- `st.threat` is true while its next blow can kill you and nobody can carry it (last stage): the head hangs in.

@@ -5,7 +5,7 @@
 //   heat 0 the rim and his sash | 1 his shadow turns red and reaches for you | 2 the horizon and the edge of his blade | 3 his half of the ground
 // The world is taken away by k: a ruined city, banners, crows | the banners lie | the horizon alone | not even that, and the sun hangs there whole.
 // Woodcut: what is black in front of the sun is cut free of it by a white line. The bodies are drawn once in white, a pixel to each side, under themselves.
-// The wheel is not drawn here: the six stand in his back (body7_8.js). The player's browns become ink (map7).
+// The wheel is not drawn here: the six stand in his back (body7_8.js). The player's browns become ink (map7).  In the rough hands (grit7.js) he keeps them.
 // This file is the first of its four places. The other three (a blade for a bridge, the fall, the page as a clock) are in place7_8b.js: STEP says which.
 (function (R) {
   'use strict';
@@ -138,7 +138,7 @@
     d = M.floor((now - A.at) * 11); if (d < 0) d = 99;                          // which drawing of the falling
     // one of the six leaves him with every quarter of the way; the others when he falls. The last fifth of the time has room for the sun, his face and the red, and for nothing else
     R.Art.last8 = late; A.fresh = A.at < 0 && now - A.t > 0.7; A.t = now;
-    if (A.st) { i = M.min(4, M.floor((o.k || 0) * 4 + 0.001)); if (A.st.r.clip === 'death' && !A.fresh) { shed(max(i, R.Art.gone8), now); } else { R.Art.gone8 = 0; if (i > A.out || A.fresh || o.k < 0.25 || i < A.base) shed(i, now); } A.base = i; R.Art.shed8 = A.st.r.clip === 'death' ? R.Art.shed8 : M.max(i, A.out); if (R.Art.live7 && !A.st.r.hidden && A.st.r.def && A.st.r.def.hd) R.Art.live7(g, A.st.r, -200, 0, A.st.clock, 1, PAPER); if (late) ROWS.n = 0; else fan(A.st.r, cx, fy); }
+    if (A.st) { i = o.shed !== undefined ? o.shed : M.min(4, M.floor((o.k || 0) * 4 + 0.001)); if (A.st.r.clip === 'death' && !A.fresh) { shed(max(i, R.Art.gone8), now); } else { R.Art.gone8 = 0; if (i > A.out || A.fresh || o.k < 0.25 || i < A.base) shed(i, now); } A.base = i; R.Art.shed8 = A.st.r.clip === 'death' ? R.Art.shed8 : M.max(i, A.out); if (R.Art.live7 && !A.st.r.hidden && A.st.r.def && A.st.r.def.hd) R.Art.live7(g, A.st.r, -200, 0, A.st.clock, 1, PAPER); if (late) ROWS.n = 0; else fan(A.st.r, cx, fy); }
     i = R.Art.step7(o); if (i && R.Art.more8) {
       ROWS.n = 0; R.Art.more8(g, i, { cx: cx, fy: fy, bot: bot, t: t, now: now, heat: heat, time: time, k: o.k || 0, turn: turn, tilt: kr && kr.share !== undefined && A.st ? (A.st.p.x < A.st.r.x ? 1 : -1) * (kr.share - 0.5) : 0 });
       if (A.st) { if (i === 4) planted(g, cx, fy, now, -999); cutOut(g, A.st.r, cx, fy, false, false); cutOut(g, A.st.p, cx, fy, false); if (i !== 2 && i !== 3) shadow(g, A.st.r, cx, fy, i === 1 ? 0 : heat, i === 1 ? 32 : bot); }
@@ -170,7 +170,7 @@
   // and in the last of the time he has no greys either
   var LATE = new Uint8Array(256); (function () { for (var i = 0; i < 256; i++) LATE[i] = i; [G1, G2, G3].forEach(function (c) { LATE[c] = INK; }); })();
   function dim(st) { var a = st.r, own = a.map7 || null; if (a.dim8) return; a.dim8 = true; Object.defineProperty(a, 'map7', { configurable: true, get: function () { return st.act === 8 && R.Art.last8 ? LATE : own; }, set: function (v) { own = v; } }); }
-  function dye(st) { var a = st.p, own = a.map7 || null; if (a.dyed8) return; a.dyed8 = true; Object.defineProperty(a, 'map7', { configurable: true, get: function () { return st.act === 8 ? MAP : own; }, set: function (v) { own = v; } }); }
+  function dye(st) { var a = st.p, own = a.map7 || null; if (a.dyed8) return; a.dyed8 = true; Object.defineProperty(a, 'map7', { configurable: true, get: function () { return st.act === 8 && !(R.Grit && R.Grit.style) ? MAP : own; }, set: function (v) { own = v; } }); }
   R.Art.LOOK7[8] = function (q, t, cx, fy, o, st) {
     if (A && st) { A.st = st; dye(st); dim(st); }
     q.pal = PAL; q.amb = [1.1, 1.1, 1.1]; q.body = [1, 1, 1]; q.sky = [0, 0, 0]; q.con = 1; q.flat = 0.85;

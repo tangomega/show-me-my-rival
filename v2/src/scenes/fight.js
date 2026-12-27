@@ -17,7 +17,7 @@
     if (own) return own;                                         // a fight may word its own exchanges (the hunt)
     if (!w) return 'BOTH ' + y + ': EVEN. NEXT HIT +' + res.potNow;
     var tail = res.steps ? 'HE IS THROWN BACK' : (w === 'p' ? 'HE TAKES ' : 'YOU TAKE ') + n;
-    if (tie) return 'BOTH ' + y + '. ' + (res.why === 'edge' ? 'THE EVEN TIE IS YOURS' : res.why === 'health' ? (w === 'p' ? 'YOU ARE NEARER FALLING' : 'HE IS NEARER FALLING') : (w === 'p' ? 'YOU HAD FEWER' : 'HE HAD FEWER')) + ': ' + tail;
+    if (tie) return 'BOTH ' + y + '. ' + (res.why === 'health' ? (w === 'p' ? 'YOU ARE NEARER FALLING' : 'HE IS NEARER FALLING') : (w === 'p' ? 'YOU HAD FEWER' : 'HE HAD FEWER')) + ': ' + tail;
     return (w === 'p' ? y + ' BEATS ' + h : h + ' BEATS ' + y) + ': ' + tail;
   }
   function leftOf(F, side) { return [Rule.left(F, side, 'S'), Rule.left(F, side, 'G'), Rule.left(F, side, 'F')]; }
@@ -43,18 +43,16 @@
       }
       if (def.rules) yield* def.rules(sc, card);                 // a fight may show its own rule card (the hunt: the stage's name and lines)
       else {
-        if (s && s.text && !def.said) yield* card([def.name, s.textOf ? s.textOf(F) : s.text], { head: true, tap: true });      // def.said: this sentence was shown earlier in the same fight 7
-        if (def.stageLine) yield* card([def.name, def.stageLine], { head: true, tap: true });                                       // a stage's own one line (v2/FIGHT7.md)
+        if (s && s.text && !def.said) yield* card([def.name, (def.count || '') + (s.textOf ? s.textOf(F) : s.text)], { head: true, tap: true });      // def.said: this sentence was shown earlier in the same fight 7
+        if (def.stageLine) yield* card([def.name, (def.said || !(s && s.text) ? def.count || '' : '') + def.stageLine], { head: true, tap: true });                                       // a stage's own one line (v2/FIGHT7.md)
       }
       if (def.ready) yield* def.ready(sc);
     }
     if (R.Book && R.Book.begin) yield* R.Book.begin(sc);
-    if (F.turn === 0 && !def.seven && run && R.Karma && R.Karma.recall) yield* R.Karma.recall(sc, run.endings);      // he remembers how the last fight ended
     while (!F.over) {
       var mo = { depth: def.depth || 3, skill: 1 - (def.sloppy || 0), tremble: def.tremble || 0 };
       var sealed = (sc.sealed !== null && sc.sealed !== undefined) ? { slot: sc.sealed } : (def.choose ? def.choose(F, G.rng, mo) : R.Mind.choose(F, G.rng, mo));
       sc.sealed = sealed.slot; G.saveFight(F, sealed.slot);
-      if (R.Karma && R.Karma.brink) yield* R.Karma.brink(sc);      // can a blow of yours end it now? Then the buttons say what it would do
       sc.choice = null; sc.facts = null; sc.picking = true; sc.pickT = E.real || 0; var t0 = Date.now();
       yield function () { return sc.choice !== null; };
       sc.picking = false;
@@ -69,7 +67,7 @@
         turn: res.turn, p: before.p, r: before.r, win: res.won, dmg: res.dmg, tie: res.p.k !== res.r.k ? 0 : (res.won ? 1 : 2), hp: { p: F.p.hp, r: F.r.hp }, ms: ms, res: res, F: F });
       var own = def.played ? def.played(sc, res) : null;                          // a form may play an exchange its own way (the liar: your shot)
       if (own) yield* own; else yield* show(res);
-      sc.view = see(F); sc.facts = null; sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
+      sc.view = see(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
       if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       if (def.on) yield* def.on(sc, res);
       sc.view = see(F); sc.lag.p = F.p.hp; sc.lag.r = F.r.hp;
@@ -77,6 +75,22 @@
       yield* lessons(res);
     }
     yield* finish(F.over);
+  }
+
+  // The detailed stage (src/beats/classic.js) plays an exchange itself, with its own sounds, holds and shakes, and says when the blow lands.
+  function* detailed(res, w, last) {
+    var F = sc.F, v = sc.view, i, bk = R.Book && R.Book.say ? R.Book.say(res) : null;
+    sc.wide = 1;
+    yield* sc.stage.exchange({ p: res.p.k, r: res.r.k, won: res.won, w: w, dmg: res.dmg, last: last }, { hit: function () {
+      v.p.hp = F.p.hp; v.r.hp = F.r.hp; v.pot = F.pot;
+      for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'hurt' && res.ev[i].why !== 'hit') v[res.ev[i].side].hp += res.ev[i].n;
+      if (E.buzz && res.won) E.buzz(res.won === 'r' ? [20 + Math.round(Math.min(1, w / 12) * 60)] : [10]);
+      sc.line = line(res);
+    } });
+    if (!last) sc.wide = 0;
+    if (bk && !res.over && def0().bookSay !== false) { sc.line = bk[0]; sfx('type'); yield 1.1; if (bk[1]) { sc.line = bk[1]; yield 1.3; } }
+    if (res.torn) { sc.line = (res.torn.side === 'p' ? 'YOUR ' : 'HIS ') + WORD[res.torn.k] + ' IS TORN: IT HITS 1 LESS'; sfx('guard_break'); yield 0.9; }
+    for (i = 0; i < res.ev.length; i++) if (res.ev[i].t === 'refill' && res.ev[i].side === 'p' && !res.over) { sfx('seal', { vol: 0.5 }); break; }
   }
 
   function* show(res) {
@@ -88,7 +102,8 @@
     sc.line = null;
     if (last) { music(null); yield 0.35; }
     var own = sc.def.heft ? sc.def.heft(res, sc) : null, w = own ? own.w : res.won ? res[res.won].w + res.pot : 1;      // def.heft: how heavy an exchange looks where the numbers do not say it (the hunt's goals)
-    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: own ? own.last : res.last[res.won || 'p'], shown: res.dmg || 0, hitAt: accent() });
+    if (sc.stage.classic) { yield* detailed(res, w, last); return; }
+    var p = sc.stage.play({ you: res.p.k, he: res.r.k, won: res.won === 'p' ? 'you' : res.won === 'r' ? 'he' : 'none', weight: w, last: own ? own.last : res.last[res.won || 'p'], shown: (res.waits ? res.dmg : res.force || res.dmg) || 0, hitAt: accent() });
     var tHit = p.sec * 0.5, i;
     for (i = 0; i < p.cues.length; i++) if (p.cues[i].name === 'hit') tHit = p.cues[i].t;
     sfx(res.p.k === 'S' || res.r.k === 'S' ? 'whoosh_s' : 'whoosh_f', { vol: 0.7 });
@@ -117,8 +132,8 @@
     if (sc.F.over || sc.def.lessons === false) return;      // a fight whose blows do no damage teaches none of this
     if (!seen.letgo && R.MOVES.some(function (k) { return Rule.lets(sc.F, 'p', k); })) {
       seen.letgo = true;
-      yield* card(['LET GO', 'WITH ' + (sc.F.cfg.letAt > 1 ? 'TWO BLOWS OR ONE' : 'ONE BLOW') + ' LEFT YOU MAY DROP THEM AND THROW A KIND YOU NO LONGER HOLD, FROM A FRESH HAND. IT HITS LIKE A FIRST BLOW.'.replace('THEM', sc.F.cfg.letAt > 1 ? 'THEM' : 'IT'), (sc.F.cfg.letCost ? 'IT COSTS YOU ' + sc.F.cfg.letCost + ' HEALTH, BUT NEVER YOUR LAST POINT. ' : '') + 'HE MAY DO THE SAME.'], { head: true, tap: true });
-    } else if (!seen.ramp && R.MOVES.some(function (k) { return Rule.left(sc.F, 'p', k) > 0 && Rule.weightOf(sc.F, 'p', k) > sc.F.cfg.base; })) {
+      yield* card(['LET GO', 'WITH ' + (sc.F.cfg.letAt > 1 ? 'TWO BLOWS OR ONE' : 'ONE BLOW') + ' LEFT YOU MAY DROP THEM AND THROW A KIND YOU NO LONGER HOLD, FROM A FRESH HAND. IT HITS LIKE A FIRST BLOW.'.replace('THEM', sc.F.cfg.letAt > 1 ? 'THEM' : 'IT'), (sc.F.cfg.letCost ? 'IT COSTS YOU ' + sc.F.cfg.letCost + ' HEALTH. ' : '') + 'HE MAY DO THE SAME.'], { head: true, tap: true });
+    } else if (!seen.ramp) {
       seen.ramp = true;
       yield* card(['THE NUMBERS GREW', 'THE LONGER YOU KEEP A BLOW, THE HARDER IT HITS. THE LAST OF THE SIX HITS HARDEST.'], { head: true, tap: true });
     } else if (res.p.k === res.r.k && !seen.tie) {
@@ -137,11 +152,12 @@
     var def = sc.def, G = R.Game, run = G.run, fightNo = run ? run.fight + 1 : 1, ending = null;
     sc.picking = false;
     if (over.winner === 'p') {
-      sc.brink = null; if (sc.stage.pose) sc.stage.pose('he', 'kneel');
+      if (sc.stage.pose) sc.stage.pose('he', 'kneel');
       sfx('final_blow'); yield 0.9;
       if (def.outro) yield* def.outro(sc, over);
       if (def.ends !== false) {
-        if (R.Karma && R.Karma.ending) ending = yield* R.Karma.ending(sc, { blow: over.finisher, room: def.id, endings: run ? run.endings.slice() : [] });
+        if (over.told) { ending = { blow: over.finisher, cost: null }; R.Bus.emit('karma.ending', { blow: over.finisher, room: def.id, endings: (run ? run.endings : []).concat(over.finisher), cost: null }); }      // a form's own last scene has already shown what the last blow did
+        else if (R.Karma && R.Karma.ending) ending = yield* R.Karma.ending(sc, { blow: over.finisher, room: def.id, endings: run ? run.endings.slice() : [] });
         else ending = yield* plainEnding(over);
       }
     } else {
@@ -170,8 +186,8 @@
       if (def.hpR === undefined) def.hpR = row.hpR; if (def.sloppy === undefined) def.sloppy = row.sloppy;
       var cfg = {}, k; for (k in (def.cfg || {})) cfg[k] = def.cfg[k]; cfg.hpR = Math.max(1, def.hpR - ((run && !args.F && run.hpRNext) || 0)) + ((run && !def.seven && run.deaths) || 0);
       sc.def = def;
-      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.roomFor ? def.roomFor(run, G.rng) : def.room, p: { hp: (run && run.hpNext) || (run && run.hpLess ? Math.max(1, (cfg.hpP || R.Cfg.hpP) - run.hpLess) : undefined), max: cfg.hpP || R.Cfg.hpP, marks: run && run.marks, tears: run && run.tears }, r: { marks: (run && run.his) || undefined } });
-      if (run && !args.F) { run.hpNext = null; run.hpLess = 0; run.hpRNext = 0; }      // hpLess: what a mercy cost, off the full health of this room (each room has its own)
+      sc.F = args.F || Rule.newFight({ id: def.id, sentence: def.sentence, cfg: cfg, room: def.roomFor ? def.roomFor(run, G.rng) : def.room, p: { hp: (run && run.hpNext) || undefined, max: cfg.hpP || R.Cfg.hpP, marks: run && run.marks, tears: run && run.tears }, r: { marks: (run && run.his) || undefined } });
+      if (run && !args.F) { run.hpNext = null; run.hpRNext = 0; }
       sc.sealed = (args.F && typeof args.sealed === 'number') ? args.sealed : null;
       sc.view = see(sc.F); sc.lag = { p: sc.F.p.hp, r: sc.F.r.hp };
       sc.rect = { x: 0, y: 16, w: E.W, h: E.H - 121 };
@@ -179,11 +195,11 @@
       var so = { W: sc.rect.w, H: sc.rect.h, pal: R.Pal, place: def.place || {} };
       var lib = R.Beats && R.Beats.stage && !args.plain && !R.Game.plain && def.look;
       if (lib) so.place = def.look;
-      sc.facts = null;
-      sc.stage = lib ? R.Beats.stage(so) : R.Stage0.stage(so);
+      sc.facts = null; sc.wide = 0; sc.wideK = 0; sc.floors = null; if (R.Grit) R.Grit.use('');
+      sc.stage = lib && def.classic && !args.flat && R.Classic && R.Classic.ready(def.classic) ? R.Classic.stage(sc, def.classic) : lib ? R.Beats.stage(so) : R.Stage0.stage(so);
       if (sc.stage.setHand) sc.stage.setHand(sc.view.r.slots);
       if (R.Karma && R.Karma.dress && R.Game.run) R.Karma.dress(sc.stage, R.Game.run.endings);      // his body carries the kills and betrayals so far
-      sc.hud = true; sc.cover = null; sc.cardLines = null; sc.line = null; sc.sayT = 0; sc.picking = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.held = false; sc.brink = null; sc.brinkSeen = false;
+      sc.hud = true; sc.cover = null; sc.cardLines = null; sc.line = null; sc.sayT = 0; sc.picking = false; sc.choice = null; sc.pressed = null; sc.taps = 0; sc.held = false;
       if (def.enter) def.enter(sc);
       sc.co = E.co(main);
     },
@@ -191,6 +207,7 @@
     tapped: function () { if (sc.taps > 0) { sc.taps = 0; return true; } return false; },
     update: function (dt) {
       sc.stage.update(dt);
+      var wide = sc.hud || sc.stage.classic ? sc.wide : 0; if (sc.wideK !== wide) sc.wideK = wide > sc.wideK ? Math.min(1, sc.wideK + dt * 5) : Math.max(0, sc.wideK - dt * 4);      // while the blows fall your hand slides away and the place has the whole height
       var l = sc.lag, v = sc.view;
       if (l.p > v.p.hp) l.p = Math.max(v.p.hp, l.p - dt * 14); else l.p = v.p.hp;
       if (l.r > v.r.hp) l.r = Math.max(v.r.hp, l.r - dt * 14); else l.r = v.r.hp;
@@ -206,10 +223,12 @@
         var vw = def.view ? def.view(sc.view) : sc.view;
         var fa = sc.facts ? (def.view ? def.view(sc.facts) : sc.facts) : null;
         R.Hud.his(g, vw, sc.lag.r, Rule, def.hud, fa);
-        R.Hud.yours(g, vw, sc.lag.p, E.H - 104);
-        if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY, h: sc.handH, pressed: sc.pressed, on: sc.picking, noLet: !sc.picking && !R.Save.data.seen.letgo, marks: markColour, ends: sc.brink && R.Karma ? function (k) { return sc.brink[k] ? R.Karma.TEXT.name[k] : null; } : null }, Rule, fa);
-        if (sc.line && !sc.cardLines) { var ls = R.Font.wrap(sc.line, E.W - 8), li; D.rect(g, 0, r.y + r.h - 2 - ls.length * 10, E.W, ls.length * 10 + 2, 1); for (li = 0; li < ls.length; li++) R.Font.draw(g, ls[li], E.W >> 1, r.y + r.h - ls.length * 10 + li * 10, 10, { align: 'center' }); }
-      } else if (!sc.cover) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
+        var dy = sc.stage.classic ? Math.round(sc.wideK * sc.wideK * (3 - 2 * sc.wideK) * 108) : 0;
+        if (sc.stage.classic) D.rect(g, 0, E.H - 105 + dy, E.W, 105, 1);
+        R.Hud.yours(g, vw, sc.lag.p, Math.min(E.H - 104 + dy, E.H - 14));
+        if (!(sc.F.over && sc.F.over.winner !== 'p')) R.Hud.hand(g, vw, { y: sc.handY + dy, h: sc.handH, pressed: sc.pressed, on: sc.picking, marks: markColour }, Rule, fa);
+        if (sc.line && !sc.cardLines) { var ls = R.Font.wrap(sc.line, E.W - 8), li, ly; ly = r.y + r.h; if (sc.stage.classic) { ly = Math.min(E.H - 104 + dy, E.H - 14) - 1; if (R.Hud.line && R.Hud.line(g, ls, ly)) ls = []; for (li = 0; li < ls.length; li++) { var lw = R.Font.width(ls[li]) + 6; D.rect(g, (E.W - lw) >> 1, ly - 2 - (ls.length - li) * 10, lw, 11, 1); } } else D.rect(g, 0, r.y + r.h - 2 - ls.length * 10, E.W, ls.length * 10 + 2, 1); for (li = 0; li < ls.length; li++) R.Font.draw(g, ls[li], E.W >> 1, ly - ls.length * 10 + li * 10, 10, { align: 'center' }); }
+      } else if (!sc.cover && !sc.stage.classic) { D.rect(g, 0, 0, E.W, 16, 1); D.rect(g, 0, E.H - 105, E.W, 105, 1); }
       if (R.Book && R.Book.drawFight && def.bookSay !== false) R.Book.drawFight(g, sc);
       if (def.over && sc.hud) def.over(g, sc);          // drawn over the bars and buttons (the liar's cloth and the hole)
       if (R.Karma && R.Karma.draw) R.Karma.draw(g, sc);      // after the bars are blacked out: karma draws its own button there
@@ -221,7 +240,7 @@
     },
     up: function (x, y) {
       sc.held = false;
-      if (sc.def.tap && sc.def.tap(sc, x, y)) { sc.pressed = null; return; }      // a fight's own button (the hunt's RULES)
+      if (sc.def.tap && !sc.cardLines && sc.def.tap(sc, x, y)) { sc.pressed = null; return; }      // a fight's own button (the hunt's RULES)
       if (sc.picking && !sc.cardLines) {
         var k = R.Hud.hitTest(x, y, { y: sc.handY, h: sc.handH });
         if (sc.def.tap && sc.def.tap(sc, x, y)) { sc.pressed = null; return; }      // a form's own thing to tap while you choose (the liar: call the cloth)

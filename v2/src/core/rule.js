@@ -41,7 +41,6 @@
     if (typeof slot === 'string') return weightOf(F, side, slot);
     var f = F[side], s = f.slots[slot], c = F.cfg;
     var w = c.base + c.ramp * f.thrown + (live(F, side) === 1 ? c.lastBonus : 0) + c.mark * (f.marks[s.k] || 0) + (s.bonus || 0) - c.tear * (f.tears[s.k] || 0);
-    if (f.edge) w += (f.thrown === 0 ? f.edge.first || 0 : 0) + (live(F, side) === 1 ? f.edge.last || 0 : 0);   // what the fire gave this fighter for one fight (the book)
     if (w < 1) w = 1;
     var h = hook(F, 'weight', { side: side, slot: slot, k: s.k, w: w });
     return typeof h === 'number' ? h : w;
@@ -66,7 +65,7 @@
     return true;
   }
   // What letting go costs this side now.
-  function letPrice(F, side) { return Math.max(0, Math.min(F[side].edge && typeof F[side].edge.let === 'number' ? F[side].edge.let : F.cfg.letCost || 0, F[side].hp - 1)); }
+  function letPrice(F, side) { return Math.max(0, Math.min(F.cfg.letCost || 0, F[side].hp - 1)); }
   // Would naming kind k now be a letting go?
   function holds(F, side, k) { var s = F[side].slots; for (var i = 0; i < s.length; i++) if (s[i].k === k) return true; return false; }
   function lets(F, side, k) { return left(F, side, k) === 0 && holds(F, side, k) && mayLet(F, side); }
@@ -86,21 +85,14 @@
     var c = F.cfg, h = hook(F, 'tie', { k: k });
     if (h === 'p' || h === 'r' || h === 'even') return h === 'even' ? null : h;
     if (c.tieFirst === 'fewer') { var a = left(F, 'p', k), b = left(F, 'r', k); if (a < b) return 'p'; if (b < a) return 'r'; }
-    if (F.p.edge && F.p.edge.tie > 0) return 'p';      // taken at the fire: the next few even ties are yours (resolve counts them down)
     if (c.tieSecond === 'health') { var sp = F.p.hp * F.r.max, sr = F.r.hp * F.p.max; if (sp < sr) return 'p'; if (sr < sp) return 'r'; }   // the smaller share of his own health (rule sheet 5)
     return null;
-  }
-  // The same as a fact for the screen: if either would have to let go to throw k, his hand is counted as the fresh one.
-  function tieShown(F, k) {
-    var a = lets(F, 'p', k), b = lets(F, 'r', k), C = F;
-    if (a || b) { C = clone(F); if (a) refill(C, 'p'); if (b) refill(C, 'r'); }
-    return tieWinner(C, k);
   }
   function tieWhy(F, k) {
     var c = F.cfg;
     if (c.tieFirst === 'fewer' && left(F, 'p', k) !== left(F, 'r', k)) return 'fewer';
     if (c.tieSecond === 'health' && F.p.hp * F.r.max !== F.r.hp * F.p.max) return 'health';
-    return F.p.edge && F.p.edge.tie > 0 ? 'edge' : 'even';
+    return 'even';
   }
 
   function refill(F, side) {
@@ -138,6 +130,8 @@
   //         {t:'ko',side} and whatever a sentence adds ({t:'room', ...}).
   function resolve(F, pm, rm) {
     if (F.over) return null;
+    hook(F, 'lay', { p: pm, r: rm });             // a sentence may ready a hand for the blow that was named
+    hook(F, 'lay', { p: pm, r: rm });             // a sentence may ready a hand for the blow that was named
     var lastWas = { p: live(F, 'p') === 1, r: live(F, 'r') === 1 }, lg = { p: false, r: false };
     if (typeof pm !== 'number' && lets(F, 'p', pm)) { refill(F, 'p'); lg.p = true; F.p.letGone = (F.p.letGone || 0) + 1; }
     if (typeof rm !== 'number' && lets(F, 'r', rm)) { refill(F, 'r'); lg.r = true; F.r.letGone = (F.r.letGone || 0) + 1; }
@@ -148,7 +142,7 @@
       won: null, why: 'even', dmg: 0, pot: 0, potNow: 0, last: { p: lastWas.p && !lg.p, r: lastWas.r && !lg.r }, let: lg, ev: [], over: null };
     if (lg.p) res.ev.push({ t: 'letgo', side: 'p' }); if (lg.r) res.ev.push({ t: 'letgo', side: 'r' });
     if (lg.p) hurt(F, 'p', letPrice(F, 'p'), res.ev, 'letgo'); if (lg.r) hurt(F, 'r', letPrice(F, 'r'), res.ev, 'letgo');
-    if (P.k === Q.k) { res.won = tieWinner(F, P.k); res.why = res.won ? tieWhy(F, P.k) : 'even'; if (res.won === 'p' && res.why === 'edge') F.p.edge.tie--; }
+    if (P.k === Q.k) { res.won = tieWinner(F, P.k); res.why = res.won ? tieWhy(F, P.k) : 'even'; }
     else { res.won = R.BEATS[P.k] === Q.k ? 'p' : 'r'; res.why = 'beats'; }
     hook(F, 'before', res);                       // a sentence may change res.won / res.why here
     if (res.won) {
@@ -186,7 +180,7 @@
     sentence: function (id, hooks) { hooks.id = id; SENT[id] = hooks; return hooks; },
     sentences: SENT, sentenceOf: sent,
     newFight: newFight, resolve: resolve, peek: peek, clone: clone, other: other,
-    weight: weight, weightOf: weightOf, slotOf: slotOf, legal: legal, lets: lets, letPrice: letPrice, can: can, live: live, left: left, tieWinner: tieWinner, tieShown: tieShown, tieWhy: tieWhy,
+    weight: weight, weightOf: weightOf, slotOf: slotOf, legal: legal, lets: lets, letPrice: letPrice, can: can, live: live, left: left, tieWinner: tieWinner, tieWhy: tieWhy,
     hurt: hurt, heal: heal, tear: tear, mend: mend, refill: refill, makeHand: makeHand
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

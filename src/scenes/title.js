@@ -26,7 +26,15 @@
     S.bNew.st.glow = S.arm > 0;
     S.bDos.set(4, L.bottom - 40, 56, 24); S.bUnl.set(62, L.bottom - 40, 56, 24); S.bSet.set(120, L.bottom - 40, 56, 24);
     S.bDos.hidden = S.bUnl.hidden = S.bSet.hidden = S.first;
+    S.warnY = by - 23;
     S.remember = runs >= 1 ? K.fill(K.ui('titleRemembers', 'It remembers {runs} of you.'), { runs: runs }) : null;
+    // the last Rival you made is still in the ash, wounds and all; a beaten one begins again with the last of them
+    var F = R.Run.repairMeta(G.meta).forge;
+    S.wounds = has ? R.SceneForge.blowsOf(G.run) : F.last ? F.last.scars : [];
+    S.carry = !has && F.carry ? K.fill(F.carry === 'B' ? R.Text.forge.carryB : R.Text.forge.carry, { move: R.Text.move(F.carry) }) : null;
+    // and it is in the next run too, under its name
+    var gh = has ? null : R.Forge.ghostFrom(G.meta);
+    S.ghost = gh ? K.fill(R.Text.forge.waitsName, { name: R.Text.forge.name(gh.key) }) : null;
   }
 
   function begin() {
@@ -59,7 +67,8 @@
       E = R.Engine; G = R.Game; K = R.SceneKit;
       S = {
         clock: 0, top: 0, bottom: 320, floorY: 180, first: false, has: false, canNew: false, leaving: false,
-        arm: 0, emberT: 0, remember: null, anyDown: false,
+        warnY: 0, noSave: [K.ui('savingOff', 'SAVING IS OFF IN THIS BROWSER.'), K.ui('savingOffWhat', 'Close the page and all is lost.')],
+        arm: 0, emberT: 0, remember: null, carry: null, ghost: null, anyDown: false,
         credit: K.ui('credit', 'Developed by tangoSHELL · 2026'),
         fx: R.FX.create(96), bgOpts: { floorY: 0 }, fromArgs: { from: 'title' },
         bMain: K.Button(14, 0, 152, 40, '', { glow: true }),
@@ -79,6 +88,7 @@
     update: function (dt) {
       if (!S) return;
       S.clock += dt;
+      if (R.Art.room6idle && S.clock > 1) R.Art.room6idle(G.run ? R.Forge.roomAt(G.run, G.run.duelN) : 'nave');      // the room you go to is painted meanwhile
       if (S.arm > 0) { S.arm -= dt; if (S.arm <= 0) { S.arm = 0; refresh(); } }
       S.emberT += dt;
       if (S.emberT >= 0.7) { S.emberT -= 0.7; S.fx.burst('ember', CANDLE_X, S.floorY - 8, 1); }
@@ -89,17 +99,20 @@
       var i;
       S.bgOpts.floorY = S.floorY;
       R.Art.bg(g, 'title', S.clock, S.bgOpts);
-      R.Art.sprite(g, 'title_mask', 58, S.floorY - 58);
+      R.SceneForge.mask(g, 58, S.floorY - 58, S.wounds, S.clock - 0.6);
       S.fx.draw(g);
       R.Art.sprite(g, 'logo', 30, S.top + 14);
       if (S.remember) R.Font.draw(g, S.remember, 90, S.top + 54, 8, K.CS);
+      if (S.ghost) R.Font.draw(g, S.ghost, 90, S.top + 64, 19, K.CS);
+      if (S.carry) R.Font.draw(g, S.carry, 90, S.top + (S.ghost ? 74 : 64), S.ghost ? 8 : 19, K.CS);
+      if (!R.Save.persistent) for (i = 0; i < 2; i++) R.Font.draw(g, S.noSave[i], 90, S.warnY + i * 10, i ? 8 : 22, K.CS);
       for (i = 0; i < S.btns.length; i++) S.btns[i].draw(g);
       R.Font.draw(g, S.credit, 90, S.bottom - 11, 7, K.C);
     },
     down: function (x, y) {
-      if (!S || S.leaving) return;
+      if (!S || S.leaving) return false;
       S.anyDown = true;
-      K.press(S.btns, x, y);
+      return !!K.press(S.btns, x, y) || S.first;        // first launch: the whole screen is the button
     },
     up: function (x, y) {
       if (!S || S.leaving) return;

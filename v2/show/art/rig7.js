@@ -445,7 +445,7 @@
           if (++c === C) c = 0;
         }
         if (q.solid !== false && j === it - 1) push(X, Y, Z, p, n, ax, ay, dir);
-        for (o = p; o < n; o++) if (Y[o] < 0.4) { Y[o] = 0.4; OX[o] += (X[o] - OX[o]) * 0.45; }
+        for (o = p; o < n; o++) if (ay > -3 && Y[o] < 0.4) { Y[o] = 0.4; OX[o] += (X[o] - OX[o]) * 0.45; }
       }
       for (o = p; o < n; o++) { a0 = o - C; dx = X[o] - X[a0]; dy = Y[o] - Y[a0]; dz = Z[o] - Z[a0]; l = M.sqrt(dx * dx + dy * dy + dz * dz); a1 = LEN[o] * 1.06; if (l > a1) { w = a1 / l; X[o] = X[a0] + dx * w; Y[o] = Y[a0] + dy * w; Z[o] = Z[a0] + dz * w; } }
     }
@@ -477,7 +477,7 @@
   function lie(s, st, ax, ay, dir, t, amp) {                    // the drawing of a piece at rest: where it came to lie, its hem a pixel this way, that way, or not
     var C = s.C, N = s.N, g = s.g, o, i, w, f = st.beat * 2.094 + (s.q.ph || 0), dx = PT[0] - s.px, dy = PT[1] - s.py, x = s.x, y = s.y;
     if (s.q.chain) { band(s, s.lx - dir * dx, s.ly - dy, dir, s.tw + st.beat * 0.4); C = 2; } else for (o = 0; o < C * N; o++) { g.x[o] = dir * (x[o] - s.lx) + dx; g.y[o] = y[o] - s.ly + dy; g.z[o] = s.z[o]; }
-    if (amp > 0) for (o = C; o < C * N; o++) { i = (o / C) | 0; w = i / (N - 1); w *= w * amp; g.x[o] += w * wave(f + i * 0.7 + (s.q.chain ? 0 : (o % C) * 0.45)); g.y[o] += w * 0.5 * wave(f + 1.7 + i * 0.7 + (s.q.chain ? 0 : (o % C) * 0.45)); if (g.y[o] + ay < 0.4) g.y[o] = 0.4 - ay; }
+    if (amp > 0) for (o = C; o < C * N; o++) { i = (o / C) | 0; w = i / (N - 1); w *= w * amp; g.x[o] += w * wave(f + i * 0.7 + (s.q.chain ? 0 : (o % C) * 0.45)); g.y[o] += w * 0.5 * wave(f + 1.7 + i * 0.7 + (s.q.chain ? 0 : (o % C) * 0.45)); if (ay > -3 && g.y[o] + ay < 0.4) g.y[o] = 0.4 - ay; }
     whole(s, 0.5);
   }
   function whole(s, w) {
@@ -500,7 +500,8 @@
   var PH = { i: 0, j: 0, u: 0 };
   function phase(a, d) {
     var t = a.t, n, q, i;
-    if (a.seg > 0) { n = a.f1 - a.f0 + 1; q = n * t / (a.seg * 1000); i = q | 0; if (i >= n - 1) { PH.i = PH.j = a.f0 + n - 1; PH.u = 0; } else { PH.i = a.f0 + i; PH.j = PH.i + 1; PH.u = q - i; } return PH; }
+    if (a.seg > 0) { n = a.f1 - a.f0 + 1; q = M.max(0, n * t / (a.seg * 1000)); i = q | 0; if (i >= n - 1) { PH.i = PH.j = a.f0 + n - 1; PH.u = 0; } else { PH.i = a.f0 + i; PH.j = PH.i + 1; PH.u = q - i; } return PH; }
+    if (t < 0) t = d.loop ? d.total + t % d.total : 0;      // a clip that runs backwards (down a ladder)
     if (t >= d.total) { if (d.loopFrom && d.tail > 0) t = d.total - d.tail + (t - d.total) % d.tail; else if (d.loop) t %= d.total; else { PH.i = PH.j = d.n - 1; PH.u = 0; return PH; } }
     n = a.pre > 0 && a.t < a.pre ? 19 * a.rate : 0;              // the world may stop on the very tick before the blow: the blow is there one tick early, whole
     if (n && a.pre - a.t <= n) { PH.i = PH.j = d.contact >= 0 ? d.contact : 0; PH.u = 0; return PH; }
@@ -641,8 +642,10 @@
   function paint(B, K, s) {
     var i, n; clear(); for (i = 0, n = s.cloth.length; i < n; i++) K[s.cloth[i].q.id] = s.cloth[i].g;
     if (K.in > 0.5) scabbard(K, B); B.draw(C, K); finish(); if (B.after) B.after(C, K);
+    if (R.Rig7.skin) R.Rig7.skin(SKIN, B, K);                       // a room's own surface (v2/src/art/grit7.js): it may change every pixel and add some round the edge
     if (K.gl > 0.05) glint(K);
   }
+  var SKIN = { ix: ix, pid: pid, W: W, H: H, X0: X0, Y0: Y0, d: function () { return D; }, box: function () { return [bx0, by0, bx1, by1]; }, grow: grow };
   function keep(s) {
     var y, x, o, k = 0, t = s.raw; s.d = D; s.fx = X0 + K.head[0] * D - bx0; s.fy7 = Y0 - K.head[1] * D - by0; s.rx0 = bx0; s.ry0 = by0; s.rx1 = bx1; s.ry1 = by1; s.x0 = bx0; s.y0 = by0; s.x1 = bx1; s.y1 = by1;
     if (D !== 2 && bx1 >= bx0) { s.x0 = M.max(0, lo2(bx0, X0, D)); s.y0 = M.max(0, lo2(by0, Y0, D)); s.x1 = M.min(W - 1, hi2(bx1, X0, D)); s.y1 = M.min(H - 1, hi2(by1, Y0, D)); }

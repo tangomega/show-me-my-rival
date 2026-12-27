@@ -60,12 +60,13 @@ function eq(a, b, msg) { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { fai
   Rule.resolve(F, 'S', 'S'); eq([Rule.weight(F, 'r', 2), Rule.weight(F, 'r', 1)], [1, 2], 'torn Guard hits 1 less');
   eq(Rule.mend(F, 'r'), 'G', 'mended'); eq(Rule.weight(F, 'r', 2), 2, 'whole again');
 })();
-// Kiln: two heavy blows of one kind in a row.
+// Kiln: a heavy blow makes its kind hot for good, the hot kind landed again wins.
 (function () {
-  const F = Rule.newFight({ sentence: 'kiln', cfg: { hpP: 99, hpR: 99, tearAt: 0 } });
-  Rule.resolve(F, 'S', 'F'); Rule.resolve(F, 'S', 'F'); eq(F.room.hot, { p: null, r: null }, 'kiln: 1 and 2 are light, no iron is hot');
-  Rule.resolve(F, 'G', 'S'); eq([F.room.hot.p, F.over], ['G', null], 'kiln: a Guard of 3 is hot');
-  Rule.resolve(F, 'G', 'S'); eq([F.over && F.over.winner, F.over && F.over.finisher, F.room.full, F.room.hp > 0], ['p', 'G', 'p', true], 'kiln: the second heavy Guard wins at once');
+  const F = Rule.newFight({ sentence: 'kiln', cfg: { hpP: 99, hpR: 99, tearAt: 0 } }), K = Rule.sentences.kiln;
+  Rule.resolve(F, 'S', 'F'); Rule.resolve(F, 'S', 'F'); eq(K.count(F, 'p'), 0, 'kiln: 1 and 2 are light, nothing is hot');
+  Rule.resolve(F, 'G', 'S'); eq([F.room.hot.p.G, K.count(F, 'p'), K.ends(F, 'p', 'G'), K.ends(F, 'p', 'F')], [1, 1, true, false], 'kiln: a Guard of 3 is hot');
+  Rule.resolve(F, 'F', 'G'); eq([F.room.hot.p.G, F.room.hot.p.F, F.over], [1, 1, null], 'kiln: another kind heats too and cools nothing');
+  Rule.resolve(F, 'G', 'S'); eq([F.over && F.over.winner, F.over && F.over.finisher, F.room.full, F.room.hp > 0], ['p', 'G', 'p', true], 'kiln: the hot kind landed again wins at once');
 })();
 // Hunt, the steps.
 (function () {
@@ -107,8 +108,6 @@ function eq(a, b, msg) { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { fai
   F = start([5], 2); eq([lets(F), Rule.letPrice(F, 'p')], ['SG', 1], 'at 2 health it is allowed and costs 1');
   Rule.resolve(F, 'S', 'F'); eq(F.p.hp, 1, 'the price never kills');
   F = start([5], 1); eq([lets(F), Rule.letPrice(F, 'p')], ['SG', 0], 'at 1 health it is free');
-  // the tie a button shows is the tie that is played, also when somebody lets go
-  { const g = R.RNG.create(31); let bad = 0, seen = 0; for (let q = 0; q < 400; q++) { const T = Rule.newFight({}); for (let t = 0; t < 14 && !T.over; t++) { for (const k of R.MOVES) if (Rule.can(T, 'p', k) && Rule.can(T, 'r', k)) { const w = Rule.tieShown(T, k), x = Rule.peek(T, k, k); if (x.let.p || x.let.r) seen++; if (x.won !== w) bad++; } const l = Rule.legal(T, 'p'), m = Rule.legal(T, 'r'); Rule.resolve(T, l[g.int(l.length)], m[g.int(m.length)]); } } eq([bad, seen > 100], [0, true], 'the shown tie is the played tie'); }
   Rule.sentence('t.hold', { letgo: (G, c) => c.k === 'S' ? false : undefined });
   F = start([0, 2]); F.sentence = 't.hold'; eq(lets(F), '', 'a form holds one of the two blows: he may not drop it');
   F = start([2, 4]); F.sentence = 't.hold'; eq(lets(F), 'S', 'without that blow he may');

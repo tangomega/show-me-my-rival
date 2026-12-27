@@ -46,17 +46,16 @@ for (let g = 0; g < 300; g++) {
   const slip = S.stage(plan, 2, null, st); ok(slip.opts.sentence !== 'cruel' && !slip.opts.room.turns, 'a slip got his turns');
   let most = 0; for (let i = 0; i < 729; i++) { const e = []; let v = i; for (let j = 0; j < 6; j++) { e.push('SGF'[v % 3]); v = v / 3 | 0; } const p = S.of(e); if (p.form === 'cruel') most = Math.max(most, p.steps); }
   ok(most <= 7 && most >= 4, 'steps asked: ' + most); }
-// ---- his last stage: two blows of one kind that show 3 or more, landed one after the other, end it, for both
+// ---- his last stage: with each kind it may wound you once, the second time kills, unless he carries it. You win by its health
 { const plan = S.of('SFSSFS'.split('')), L = plan.stages.length, st = S.begin(plan, null);
-  for (let i = 1; i < L; i++) ok(!S.stage(plan, i, null, st).opts.room.twice, 'the goal stands before the last stage');
-  let by = { p: 0, r: 0 }, sd = 5; const rnd = m => { sd = (sd * 1664525 + 1013904223) >>> 0; return Math.floor(sd / 4294967296 * m); };
-  for (let g = 0; g < 300; g++) { const o = S.stage(plan, L, null, st).opts; o.room.auto = 1 + g % 4; o.room.turns = [1, g % 2, 1, g % 3 ? 1 : 0, 1, 1]; const F = Rule.newFight(o); ok(F.room.twice === 1, 'no goal in the last stage');
-    while (!F.over && F.turn < 200) { const row = Object.assign({}, F.room.row), pin = C.pinOf(F), lp = Rule.legal(F, 'p'), lr = Rule.legal(F, 'r');
-      if (row.r && pin) ok(!C.held(F).includes(row.r) || pin === row.r, 'the mask holds another kind than the one that ends you');
-      const res = Rule.resolve(F, lp[rnd(lp.length)], lr[rnd(lr.length)]), w = res.won, k = w && res[w].k, heavy = w && (res.offer ? res.offer.dmg : res.force || res.dmg) >= 3;
-      ok(!!res.twice === !!(w && heavy && !res.offer && row[w] === k), 'twice at the wrong time');
-      if (res.twice) { by[w]++; ok(F.over && F.over.winner === w, 'twice did not end it'); }
-      else if (w === 'p') ok(F.room.row.p === (heavy ? k : row.p), 'the player\'s row is wrong');
-      else if (w === 'r') ok(F.room.row.r === (res.ev.some(e => e.what === 'carried') ? row.r : heavy ? k : row.r), 'its row is wrong'); } }
-  ok(by.p > 20 && by.r > 20, 'the goal never ends a fight: ' + JSON.stringify(by)); }
+  for (let i = 1; i < L; i++) ok(!S.stage(plan, i, null, st).opts.room.twice, 'its last rule stands before the last stage');
+  let kills = 0, saved = 0, sd = 5; const rnd = m => { sd = (sd * 1664525 + 1013904223) >>> 0; return Math.floor(sd / 4294967296 * m); };
+  for (let g = 0; g < 300; g++) { const o = S.stage(plan, L, null, st).opts; o.room.auto = 1 + g % 4; o.room.turns = [1, g % 2, 1, g % 3 ? 1 : 0, 1, 1]; const F = Rule.newFight(o); ok(F.room.twice === 1 && F.room.cut === 'S', 'no last rule in the last stage, or not the wound of the blow you ended most fights with');
+    while (!F.over && F.turn < 200) { const row = F.room.cut, lit = F.room.turns[F.r.thrown % 6], lp = Rule.legal(F, 'p'), lr = Rule.legal(F, 'r'); ok(!C.pinOf(F), 'something is held back in the last stage');
+      const res = Rule.resolve(F, lp[rnd(lp.length)], lr[rnd(lr.length)]), k = res.r.k, gave = res.ev.some(e => e.what === 'carried');
+      ok(!!res.offer === !!(res.won === 'r' && lit), 'a red turn without an offer, or a dark one with one');
+      if (res.won === 'r' && row.includes(k)) { if (gave) { saved++; ok(!F.over && F.room.cut === row, 'a carried wound landed'); } else { kills++; ok(F.over && F.over.winner === 'r', 'the same blow twice did not kill'); } }
+      else ok(F.room.cut === row + (res.won === 'r' && !gave ? k : ''), 'the wounds counted are wrong');
+      if (res.won === 'p') ok(!F.over || F.over.winner === 'p' && F.r.hp === 0, 'you won by something else than its health'); } }
+  ok(kills > 20 && saved > 20, 'the last rule never matters: ' + kills + ' ' + saved); }
 console.log(bad ? 'test_cruel: ' + bad + ' of ' + n + ' checks FAILED' : 'test_cruel: all ' + n + ' checks passed'); process.exit(bad ? 1 : 0);
