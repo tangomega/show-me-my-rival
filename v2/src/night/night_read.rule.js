@@ -35,18 +35,18 @@
   var start0 = N.start, seal0 = N.seal, resolve0 = N.resolve;
   N.start = function (o) {
     var F = start0(o), a, b; if (!o.mind) return F;
-    F.read = { m: o.mind, sit: 'open', near: 0, hurt: false, round: 0, flat: false, honest: !!o.honest, quick: o.honest ? 0.8 : 1 }; F.habits = []; level(F);
+    F.read = { m: o.mind, sit: 'open', near: 0, hurt: false, round: 0, flat: false, honest: !!o.honest, quick: o.quick || (o.honest ? 0.8 : 1), wary: !!o.wary }; F.habits = []; level(F);
     F.t = 2; a = N.weight(F, 'p', 'S'); F.t = 4; b = N.weight(F, 'p', 'S'); F.read.flat = a === b && F.room !== 'nave'; F.t = 2;
     if (F.r.hp && !o.fair) { F.r.hp = Math.round(F.r.hp * A.HIS); F.r.max = Math.round(F.r.max * A.HIS); } return F;
   };
   // what his habit is at this moment, or null when there is none (the first blow, after the same blow from both)
   A.habit = function (F) { var q = F.read; return SITS.indexOf(q.sit) < 0 ? null : q.m[set(F)][q.sit]; };
   // How sure you can be of it: 'new' you have not seen it, 'sure' it holds, 'wise' he has noticed, and may lie
-  A.sure = function (F) { var q = F.read, s = set(F); return SITS.indexOf(q.sit) < 0 ? null : !q.m.known[s][q.sit] ? 'new' : q.m.wise[s][q.sit] ? 'wise' : 'sure'; };
+  A.sure = function (F) { var q = F.read, s = set(F); return SITS.indexOf(q.sit) < 0 ? null : !q.m.known[s][q.sit] ? 'new' : q.wary || q.m.wise[s][q.sit] ? 'wise' : 'sure'; };
   N.seal = function (F, g) {
     if (!F.read) return seal0(F, g);
     var q = F.read, m = q.m, h = A.habit(F), k = h || KS[Math.floor(rnd(g) * 3)], lie, marks = [], l;
-    lie = !!h && q.near < A.NEAR && !!m.wise[set(F)][q.sit] && rnd(g) < [0.4, 0.6, 0.8][m.crooked]; if (q.honest && !q.hurt) lie = false;
+    lie = !!h && q.near < A.NEAR && (q.wary || !!m.wise[set(F)][q.sit]) && rnd(g) < [0.4, 0.6, 0.8][m.crooked]; if (q.honest && !q.hurt && !q.wary) lie = false;
     if (lie) marks.push(m.sign); if (rnd(g) < A.DECOY) { l = Q.SIGNS.filter(function (x) { return x !== m.sign; }); marks.push(l[Math.floor(rnd(g) * 2)]); }
     F.now = { k: lie ? ANS[ANS[k]] : k, show: k, lie: lie, marks: marks, sit: q.sit, habit: null, forced: false, bet: false }; return F.now;
   };

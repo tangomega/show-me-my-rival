@@ -42,6 +42,7 @@
       habits: clone(o.habits || []), hold: o.hold || 0.6, turned: !!o.turned, bets: !!o.bet, shy: null, bread: !!(o.things && o.things.bread), coal: !!(o.things && o.things.coal), coalOn: false,
       swords: o.swords || 0, open: clone(o.open || []), took: null, hands: 0, heavy: 0, log: [], paid: {}, seen: clone(o.seen || {}) };
     if (o.room === 'nave') { F.p.steps = o.steps ? o.steps.p : 4; F.r.steps = o.steps ? o.steps.r : 3; F.p.max = F.p.steps; F.r.max = F.r.steps; F.line = o.line !== false; }
+    if (o.mean) F.mean = o.mean; if (o.rage) F.rage = o.rage;                // danger (path.rule.js): his hits take more, always or under half his health
     F.p.has = [].concat(o.mine || []); F.r.has = [].concat(o.his || []); F.p.hand = hand(F.p); F.r.hand = hand(F.r);
     ['p', 'r'].forEach(function (s) { var n = got(F, s, 'bread'); if (!n) return; if (F.room === 'nave') { F[s].steps += n; F[s].max = F[s].steps; } else { F[s].hp += BREAD * n; F[s].max += BREAD * n; } });
     var d = RM.of(F); if (d && d.start) d.start(F, o);
@@ -70,7 +71,7 @@
   }
   function got(F, side, t) { return F[side].has.filter(function (x) { return x === t; }).length; }
   function use(F, side, t) { var i = F[side].has.indexOf(t); if (i < 0) return false; F[side].has.splice(i, 1); return true; }
-  function extra(F, side, k) { return (got(F, side, 'coal') ? 4 : 0) + (side === 'p' && F.coalOn ? 4 : 0) + (F.read ? R.NightRead.extra(F, side, k) : 0); }      // what a thing adds to a hit
+  function extra(F, side, k) { return (side === 'r' ? (F.mean || 0) + (F.rage && F.r.hp * 2 <= F.r.max ? F.rage : 0) : 0) + (got(F, side, 'coal') ? 4 : 0) + (side === 'p' && F.coalOn ? 4 : 0) + (F.read ? R.NightRead.extra(F, side, k) : 0); }      // what a thing adds to a hit
   function weight(F, side, k) {                                      // what a hit does now (nave: steps are in push)
     var w = W[Math.min(F.t, 5)] + (F.room === 'nave' ? 0 : extra(F, side, k)); var d = RM.of(F); return d && d.weight ? d.weight(F, side, w, k) : w;
   }

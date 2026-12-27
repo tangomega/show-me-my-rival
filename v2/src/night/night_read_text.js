@@ -19,5 +19,12 @@
   X.PAY = { break: 'YOU GET 5 HEALTH NEXT ROOM. BUT HE GIVES UP EVERY HABIT YOU KNOW.', letup: 'IT PAYS NOTHING. BUT HE STAYS WHO YOU KNOW, AND WILL NOT LIE UNTIL HE BLEEDS.', betray: 'HE COMES HURT. BUT FROM NOW ON EVERY HABIT YOU KNOW CAN BE A LIE.' };
   X.MET = { break: 'YOU BROKE HIM: 5 MORE HEALTH FOR YOU. NOTHING YOU KNEW OF HIM IS TRUE ANY MORE.', letup: 'YOU LET HIM UP. HE STANDS LONGER BEFORE HE MOVES, AND HE DOES NOT LIE UNTIL HE BLEEDS.', betray: 'YOU BETRAYED HIM. HE COMES HURT. BUT HE KNOWS THAT YOU KNOW HIM: ANY HABIT CAN BE A LIE NOW.' };
   X.DOES = { whet: ['STRIKES HIT FOR 1 MORE', 'STRIKES HIT FOR 2 MORE'], stud: ['GUARDS HIT FOR 1 MORE', 'GUARDS HIT FOR 2 MORE'], veil: ['FEINTS HIT FOR 1 MORE', 'FEINTS HIT FOR 2 MORE'], coin: ['WHEN YOU BOTH THROW THE SAME, IT WINS ONCE', 'WHEN YOU BOTH THROW THE SAME, IT WINS TWICE'] };
+  // The dangers and the doors, in the words of this fight. Called once, before the first path is built
+  X.words = function () {
+    var A = R.Path, T = A.TWISTS, W = { S: 'STRIKES', G: 'GUARDS', F: 'FEINTS' };
+    ['S', 'G', 'F'].forEach(function (k) { T['edge' + k].short = ['HIS ' + W[k] + ' TAKE 1 MORE']; T['edge' + k].says = T['edge' + k].short[0]; }); T.bare.short = ['YOUR GUARDS HIT FOR 1 MORE']; T.bare.says = T.bare.short[0];
+    T.luck = { short: ['HE IS QUICKER'], says: 'HE MOVES SOONER AND HIS BLADE FALLS FASTER', quick: 1.3 }; T.wary = { short: ['HE LIES FROM THE START'], says: 'HE EXPECTS YOU: ANY HABIT CAN BE A LIE IN HERE', wary: true }; T.slow.short = ['YOU WIN ONE EQUAL BLOW']; T.slow.says = T.slow.short[0];
+    for (var k in X.DOES) A.THINGS[k].does = X.DOES[k]; A.THINGS.coin.says = ['1 EQUAL', '2 EQUAL'];
+  };
   X.LINE = { break: 'HE IS BROKEN. HE WILL FIGHT YOU ANOTHER WAY', letup: 'HE GETS UP. HE LOOKS AT THE OTHER DOOR', betray: 'HE COMES HURT NEXT. AND HE EXPECTS YOU' };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

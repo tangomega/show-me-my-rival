@@ -126,7 +126,7 @@
     for (i = 1; i < lines.length; i++) { w = R.Font.wrap(lines[i], 148); for (j = 0; j < w.length; j++) out.push(w[j]); out.push(null); } out.pop();
     h = hh + out.length * 10 + 12 + (o.pic ? 70 : 0); y = M.round((E.H - U.panelH - h) / 2) + 12; if (o.y) y = o.y; S.stroke(g, -4, y - 5, 190, h + 14, 0, 0, 33, true); S.paper(g, 5, y, 170, h, 32, { deep: 4 });
     for (i = 0; i < hs.length; i++) S.big(g, hs[i], 90, y + 8 + i * (z + 4), z, INK, { align: 'center' }); if (o.pic) o.pic(g, 90, y + hh + 2); y += hh + 4; for (i = 0; i < out.length; i++) if (out[i]) T(g, out[i], 90, y + (o.pic ? 70 : 0) + i * 10, INK, 'center');
-    y += h - hh - 4; S.stroke(g, 68, y + 1, 44, 13, 0, 0, 5, false, true); if (E.real % 1 < 0.7) T(g, 'TAP', 90, y + 4, WHITE, 'center');
+    if (o.still) return; y += h - hh - 4; S.stroke(g, 68, y + 1, 44, 13, 0, 0, 5, false, true); if (E.real % 1 < 0.7) T(g, 'TAP', 90, y + 4, WHITE, 'center');
   };
   // Who beats whom, once, as a picture: three signs in a ring
   U.ring = function (g, x, y) {

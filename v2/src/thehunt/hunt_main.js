@@ -7,12 +7,13 @@
   function save() { R.Save.data.hunt = S; R.Save.commit(); }
   G.state = function () { return S; };
   G.keep = function (F) { S.F = F; S.seen = F.seen; S.you = F.you; save(); };
-  G.start = function (i) { var o = {}, d = R.HuntStages[i].rule, k; for (k in d) o[k] = d[k]; o.stage = i + 1; o.habits = S.habits; o.you = S.you; o.seen = S.seen; o.trap = i > 3; return N.start(o, G.rng); };
+  // S.o, from the fortress: less: swords he comes without, more: health you lack, breath: the first fall leaves the swords you had pulled out of him
+  G.start = function (i) { var o = {}, d = R.HuntStages[i].rule, k, x = S.o || {}; for (k in d) o[k] = d[k]; if (x.less) { o.swords = Math.max(1, o.swords - x.less); } if (x.more && o.hp) o.hp = Math.max(6, o.hp - x.more); if (S.left) { o.swords = Math.min(o.swords, S.left); S.left = 0; } o.stage = i + 1; o.habits = S.habits; o.you = S.you; o.seen = S.seen; o.trap = i > 3; return N.start(o, G.rng); };
   G.go = function (i, F) {
     S.i = i; if (!F) { S.F = null; F = G.start(i); }
     E.go('hfight', { i: i, F: F, again: S.again, log: function (r) { var l = S.log[i]; l.blows++; if (r.p) { S.thrown = S.thrown || {}; S.thrown[r.p] = (S.thrown[r.p] || 0) + 1; } if (r.run) l.runs++; l.cost += r.dmg; if (G.log) G.log(r); }, done: function (q) {
       S.turns += q.F.turn; S.F = null;
-      if (!q.won) { S.falls++; S.again++; S.log[i].falls++; save(); G.go(i); return; }
+      if (!q.won) { S.falls++; S.again++; S.log[i].falls++; if (S.o && S.o.breath) { S.o.breath = false; S.left = Math.max(1, q.F.swords); } save(); G.go(i); return; }
       S.again = 0; if (i < 4) { G.learn(); save(); G.go(i + 1); return; } S.end = q.end; S.played++; save(); E.go('hend', {}, 0.5);
     } }, 0.3);
   };
@@ -67,7 +68,7 @@
   }, function () { if (G.after) { var f = G.after, n = S.falls; G.after = null; B(false); f({ falls: n }); } else G.fresh(0); });
   function B(on) { if (R.HuntBrush) R.HuntBrush.use(on); if (!on) R.Grit.use('ash'); }
   // The Hunt behind the last door of the fortress (v2/src/night): the page and its scenes are there already. after({ falls }): when its last page has been read
-  G.join = function (rng, after) { E = R.Engine; N = R.Hunt; G.rng = rng; G.after = after; B(true); S = R.Save.data.hunt; if (S && S.v === 3 && !S.end && S.guest && (S.i > 0 || S.F)) { G.go(S.i, S.F); return; } S = fresh(); S.guest = true; save(); G.go(0); };
+  G.join = function (rng, after, o) { E = R.Engine; N = R.Hunt; G.rng = rng; G.after = after; B(true); S = R.Save.data.hunt; if (S && S.v === 3 && !S.end && S.guest && (S.i > 0 || S.F)) { G.go(S.i, S.F); return; } S = fresh(); S.guest = true; S.o = o || null; save(); G.go(0); };
 
   G.boot = function () {
     var st = null, q = '', m, name; E = R.Engine; N = R.Hunt; try { st = window.localStorage; st.getItem('x'); } catch (e) { st = null; }

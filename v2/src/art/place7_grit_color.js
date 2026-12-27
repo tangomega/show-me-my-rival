@@ -88,7 +88,6 @@
   G.color('hoist', { back: 'petrol', floor: 'petrol', sheets: { lit: 'sand', dusk: 'sand' } });
   G.color('quarry', { back: 'rust' });
   G.color('fever', { back: 'sulfur' });
-  G.color('outer', { back: 'slate', floor: 'clay', front: 'slate', sheets: { sky: 'rose', court: 'butter', spill: 'butter' } });
   // the four last fights. The Duel is one day: night with the first rose in it, a green morning, a cold noon, the last warm light
   G.color('duel', { by: function (o) { var n = Math.max(0, Math.min(3, o.hour | 0)); return ['duel' + n].concat(o.turn > 0 && n < 3 ? ['duel' + (n + 1)] : []); }, sheets: { pave: 'clay', hilt: 'patina', guard: 'patina', white3: 'sand', mount: 'slate' } });
   G.color('duel0', { back: 'night/rose' });
@@ -111,5 +110,6 @@
   G.color('cruel3', { back: 'mould' });
   G.color('cruel4', { back: 'tallow' });
   G.color('cruel5', { back: 'drowned' });
+  G.color('outer', { back: 'slate', floor: 'clay', front: 'slate', sheets: { sky: 'rose', court: 'butter', spill: 'butter' } });
   G.color('sleeper', { back: 'ice', floor: 'moss', sheets: { steam: 'rose', skin: 'moss', edge: 'moss' } });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
