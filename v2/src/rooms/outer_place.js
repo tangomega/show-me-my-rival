@@ -5,10 +5,10 @@
 //   B.low(o) -> y (negative: up) of the grille's lowest points      B.raise(S, to, sec, quiet)  the chains run      B.drop(S, to, sec)  it falls and rings      B.LIFT[les] where it hangs in each lesson
 (function (R) {
   'use strict';
-  var M = Math, F = R.Fort, H = F.H, X = 180, HW = 47, HIGH = 118, SPR = 52, LIFT = [0, 0.1, 0.2, 0.32, 0.44, 0.56, 0.68];
+  var M = Math, F = R.Fort, H = F.H, X = 180, HW = 47, HIGH = 118, SPR = 52, LIFT = [0, 0.09, 0.18, 0.27, 0.35, 0.43, 0.52, 0.61, 0.7];
   var B = R.OuterKit = { X: X, HW: HW, HIGH: HIGH, LIFT: LIFT };
   B.low = function (o) { return -4 - o.lift * (HIGH - 10); };
-  B.raise = function (S, to, sec, quiet) { var o = S.o; if (to <= o.lift + 0.001) return; R.Engine.tween(o, 'lift', to, sec || 0.7, 'io'); o.shake = 1; R.Engine.tween(o, 'shake', 0, (sec || 0.7) + 0.3); if (quiet) return; H.sfx('guard_break', 0.45, 0.5); H.sfx('stone', 0.7, 0.6); for (var i = 0; i < 4; i++) R.Engine.after(i * (sec || 0.7) / 4, function () { H.sfx('clang', 0.5 + M.random() * 0.12, 0.28); }); };
+  B.raise = function (S, to, sec, quiet) { var o = S.o; if (to <= o.lift + 0.001) return; R.Engine.tween(o, 'lift', to, sec || 0.7, 'io'); o.shake = 1; R.Engine.tween(o, 'shake', 0, (sec || 0.7) + 0.3); if (quiet) return; H.sfx('guard_break', 0.45, 0.8); H.sfx('stone', 0.7, 0.9); for (var i = 0; i < 4; i++) R.Engine.after(i * (sec || 0.7) / 4, function () { H.sfx('clang', 0.5 + M.random() * 0.12, 0.28); }); };
   B.drop = function (S, to, sec) { R.Engine.tween(S.o, 'lift', to, sec || 0.16, 'in'); R.Engine.after(sec || 0.16, function () { S.o.shake = 1; R.Engine.tween(S.o, 'shake', 0, 0.5); S.kit.shake(6); H.sfx('door_burst', 0.6); H.sfx('big_bell', 0.6, 0.7); }); };
 
   function arch(K, x, y) { return K.lancet(x, y, HW, SPR, 70); }        // y counted down from the top of the opening; > 0 inside
@@ -69,9 +69,9 @@
     options: function () { return { lift: 0, shake: 0, chain: 1, lamps: 2, inside: 0, lean: 0 }; },
     text: {
       look: 'THE GATE IS OPEN. HE KNEELS IN IT.', says: '"SO YOU CAN FIGHT. AND NOW?"',
-      break: { act: 'BREAK HIS SWORD. PUT HIM BACK ON THE ROAD.', after: ['HE LIES WHERE YOU CAME FROM. HE IS ALREADY GETTING UP.'] },
-      letup: { act: 'HOLD OUT YOUR HAND. LET HIM GO IN FIRST.', after: ['HE GOES IN. HE LOOKS BACK ONCE.'] },
-      betray: { act: 'LET HIM HOLD THE GATE FOR YOU. THEN LET IT FALL.', after: ['HE HELD IT FOR YOU. HE WILL NOT DO IT AGAIN.'] }
+      break: { act: 'BREAK HIS SWORD. PUT HIM BACK ON THE ROAD.', price: 'YOU GET 5 HEALTH IN THE FIRST ROOM. HE HAS NO HABITS THERE.', after: ['HE LIES WHERE YOU CAME FROM. HE IS ALREADY GETTING UP.'] },
+      letup: { act: 'HOLD OUT YOUR HAND. LET HIM GO IN FIRST.', price: 'HE COMES BACK WHOLE. HE WILL REMEMBER IT.', after: ['HE GOES IN. HE LOOKS BACK ONCE.'] },
+      betray: { act: 'LET HIM HOLD THE GATE FOR YOU. THEN LET IT FALL.', price: 'HE COMES BACK HURT. BUT HE USES HIS HABITS AS TRAPS.', after: ['HE HELD IT FOR YOU. HE WILL NOT DO IT AGAIN.'] }
     }
   });
   F.on('outer', {
@@ -83,9 +83,10 @@
   // ------------------------------------------------------------------ the order of this turn, on paper over the buttons, and the blow he shows, over his head
   R.NightRooms.add('outer', {
     ask: function (g, sc, U) {
-      var S = R.Soot, q = sc.ask, L = U.layout(), ls = R.Font.wrap(q[1], 164), h = 22 + ls.length * 10, y = L.y - h - 4 + (sc.slide || 0), i, z = S.fit(q[0], 13, 160, 9), st = sc.stage.st, V = sc.stage.V, f, x, b;
-      S.paper(g, 2, y, 176, h, 71, { deep: 2 }); S.big(g, q[0], 90, y + 4, z, S.INK, { align: 'center' }); for (i = 0; i < ls.length; i++) U.T(g, ls[i], 90, y + 20 + i * 10, S.INK, 'center');
-      if (q[2]) { f = st.face(V); if (!f) return; b = M.floor(R.Engine.real * 3) % 2; x = M.max(20, M.min(160, f.x)); y = M.max(L.top + 4, f.y - 60 - b); S.stroke(g, x - 20, y - 3, 40, 38, 0, 0, 44, true); S.sign(g, q[2], x - 13, y + 3, 26, S.WHITE); R.D.poly(g, [x - 5, y + 34, x + 5, y + 34, x, y + 41], S.INK); }
+      var S = R.Soot, q = sc.ask, L = U.layout(), ls = R.Font.wrap(q[1], 164), h = 24 + ls.length * 10, y = L.y - h - 4 + (sc.slide || 0), i, z = S.fit(q[0], 13, 160, 9), st = sc.stage.st, V = sc.stage.V, f, x, b;
+      S.paper(g, 2, y, 176, h, 71, { deep: 2 }); S.big(g, q[0], 90, y + 4, z, S.INK, { align: 'center' }); for (i = 0; i < ls.length; i++) U.T(g, ls[i], 90, y + 22 + i * 10, S.INK, 'center');
+      if (q[2]) { f = st.face(V); if (!f) return; b = M.floor(R.Engine.real * 3) % 2; x = M.max(20, M.min(160, f.x)); y = f.y - 60 - b; i = L.top + (sc.F.les >= 3 ? 36 : 4); if (y < i) { if (sc.F.les >= 3) x -= 38; y = i + b; }      // on a short phone his hand is up there: then beside his head
+        S.stroke(g, x - 20, y - 3, 40, 38, 0, 0, 44, true); S.sign(g, q[2], x - 13, y + 3, 26, S.WHITE); if (y < f.y - 40) R.D.poly(g, [x - 5, y + 34, x + 5, y + 34, x, y + 41], S.INK); }
     }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

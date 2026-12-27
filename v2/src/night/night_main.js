@@ -35,7 +35,7 @@
   // Over him. last: the sixth room, where a deed buys nothing in a next room but settles who waits behind the last door. alone: a room picked from the list
   function kneel(id, last, alone) {
     var t = (R.Fort.rooms[id] && R.Fort.rooms[id].text) || TEXT[id] || {}, NAME = { break: 'BREAK HIM', letup: 'LET HIM UP', betray: 'BETRAY HIM' }, PAY = { break: 'YOU GET 5 HEALTH NEXT ROOM, BUT CANNOT READ HIM THERE.', letup: 'IT PAYS NOTHING. HE COMES BACK WHOLE.', betray: 'HE COMES BACK HURT, BUT YOUR FILE ON HIM LIES.' }, o = { look: t.look, says: t.says };
-    ['break', 'letup', 'betray'].forEach(function (k) { var d = t[k] || {}; o[k] = { name: NAME[k], act: d.act || '', price: alone ? 'THIS FIGHT STANDS ALONE. NOTHING COMES AFTER IT.' : last ? 'THE LAST DOOR IS NEXT. ' + THEN[form(ends().concat(LETTER[k]))] : PAY[k], after: d.after || [] }; }); return o;
+    ['break', 'letup', 'betray'].forEach(function (k) { var d = t[k] || {}; o[k] = { name: NAME[k], act: d.act || '', price: alone ? 'THIS FIGHT STANDS ALONE. NOTHING COMES AFTER IT.' : last ? 'THE LAST DOOR IS NEXT. ' + THEN[form(ends().concat(LETTER[k]))] : d.price || PAY[k], after: d.after || [] }; }); return o;
   }
   // What he makes of the last thing you did, when you meet again.
   // The more often you did it, the less he wonders: the lines go on with the count, over all nights
