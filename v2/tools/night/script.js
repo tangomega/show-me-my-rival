@@ -19,6 +19,7 @@
 //   cap: 0|1|N                          1 every frame (jpg), N every Nth frame, 0 none      sheet: [t0, t1, cols, rows]  a contact sheet of this span (seconds)
 //   sheets: true                        one contact sheet for each blow, 24 pictures evenly spread from its start to its end
 //   capFrom: 4000                       pictures only from this frame on
+//   probe: file                         a script put into the page once it has loaded; what it leaves in K.probe comes out in log.json (v2/tools/night/placed.js)
 //   ms: 7, seed: 5, view: '390x844', scale: 1 }
 'use strict';
 const pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'), fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -68,9 +69,10 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
       return { fr, done: K.done, k: K.k };
     };
   }, J);
+  if (J.probe) await p.evaluate(fs.readFileSync(J.probe, 'utf8'));
   const cap = J.cap === undefined ? (J.sheet || J.sheets ? 2 : 0) : J.cap; let r = { k: 0 };
   while (r.k < 60 * 400) { r = await p.evaluate(c => stepTo(40, c), cap); r.fr.forEach(q => fs.writeFileSync(path.join(J.out, 'f' + String(q[0]).padStart(5, '0') + '.jpg'), Buffer.from(q[1].split(',')[1], 'base64'))); if (r.done || err) break; }
-  const log = await p.evaluate(() => ({ log: K.log, au: K.au, k: K.k })); fs.writeFileSync(path.join(J.out, 'log.json'), JSON.stringify(log));
+  const log = await p.evaluate(() => ({ log: K.log, au: K.au, k: K.k, probe: K.probe })); fs.writeFileSync(path.join(J.out, 'log.json'), JSON.stringify(log));
   function sheet(a, z, cols, rows, name) { const n = cols * rows, fs1 = []; for (let i = 0; i < n; i++) { let k = Math.round(a + (z - a) * i / Math.max(1, n - 1)); k -= k % cap; const f = path.join(J.out, 'f' + String(k).padStart(5, '0') + '.jpg'); if (fs.existsSync(f)) fs1.push("file '" + f + "'"); } fs.writeFileSync(J.out + '/l.txt', fs1.join('\n')); cp.execSync(`ffmpeg -v error -y -f concat -safe 0 -i ${J.out}/l.txt -vf "scale=200:-1:flags=area,tile=${cols}x${rows}:padding=2" -frames:v 1 ${J.out}/${name}`); }
   if (J.sheet) sheet(J.sheet[0] * 60, Math.min(log.k, J.sheet[1] * 60), J.sheet[2] || 8, J.sheet[3] || 3, 'sheet.png');
   if (J.sheets) log.log.forEach((q, i) => { if (q.length > 3 && q[4]) sheet(q[0], q[3], 8, 3, 'blow' + i + '_' + q[4].replace(/\W/g, '-') + '.png'); });

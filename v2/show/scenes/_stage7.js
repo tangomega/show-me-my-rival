@@ -357,9 +357,14 @@
     };
 
     // ---------------------------------------------------------------- update
+    // A walk is as quick as the way it covers, and runs backwards when he gives ground with his face to you: its feet were drawn for def.go[0] units a second
+    function gait(a) {
+      var d = a.def, v; if (!d || d.feet !== 1 || !d.loop || !d.go || !(d.go[0] > 0) || a.seg > 0 || a.glide || !(a.mt < a.md) || a.y < -0.5) return 1;
+      v = a.vx * (a.flip ? -1 : 1) / d.go[0]; return Math.abs(v) < 0.25 ? 0.25 * sgn(v) : clamp(v, -3.2, 3.2);
+    }
     function step(a, dt) {
       var p, k, sp;
-      a.t += (breathing && !arena ? Math.max(dt, rtick * 0.5) : dt) * 1000 * (a.pre > 0 && a.t < a.pre ? a.rate : a.haste);
+      a.t += (breathing && !arena ? Math.max(dt, rtick * 0.5) : dt) * 1000 * (a.pre > 0 && a.t < a.pre ? a.rate : a.haste) * gait(a);
       if (a.getup && a.clip === 'tumble' && a.y === 0 && a.t >= (a.seg > 0 ? a.seg * 1000 : a.def.total)) { face(a); play0(a, 'rise'); a.haste = a.after; }
       if (a.next) { a.nextT -= dt; if (a.nextT <= 0.001) play0(a, a.next); }
       if (a.white > 0) a.white -= dt * 1000;
@@ -652,6 +657,12 @@
       return clamp(sy + (hd ? cam.ky : Math.round(cam.ky)), 0, h - sh);
     }
     function ASKEW(l) { return l.id === 11; }
+    // The picture of the hit: whoever strikes has gone as far as his blow needs. A few units short he is carried on to it (c.reach: a whole step; for a blow with the body or the blade only)
+    function met() {
+      var m = st.meet, q = st.reach, k; if (q) for (k = 0; k < 2; k++) { if (q.was[k] !== undefined && !q.was[k] && (k ? V : P).hurt > 0 && !m) m = { A: k ? P : V, L: k ? V : P, d: sgn(k ? V.x - P.x : P.x - V.x), far: q.far }; q.was[k] = (k ? V : P).hurt > 0; }      // st.reach: the same for the smaller hits on the way, which a move gives by itself
+      st.meet = null; if (!m || !R.Rig7 || !R.Rig7.between || !hd) return;
+      q = R.Rig7.between(m.A, m.L, m.d, st.clock); if (q === null || q < 0.5 || q > m.far) return; m.A.x += m.d * (q + 2.5); m.A.px = m.A.x; m.A.mx0 += m.d * (q + 2.5); m.A.mx1 += m.d * (q + 2.5);
+    }
     st.draw = function (g) {
       var A = o.getArena ? o.getArena() : E.lay && { y: E.lay.arenaY, h: E.lay.arenaH }, h = A.h | 0, fy = Math.round((o.getFloorY ? o.getFloorY() : A.y + h - 32) - A.y + (st.rise || 0));
       var k, q, still = !moved && !E.paused, sw, sh, sx, sy, u, n, first, second, near;
@@ -660,7 +671,7 @@
       if (cv.height !== h) { cv.height = h; wg.imageSmoothingEnabled = false; }
       hd = R.Lens7 && (!arena || arena.light) ? R.Lens7.layers(h) : null;
       var B = hd ? hd.b : wg, A2 = hd ? hd.a : wg, F = hd ? hd.f : wg, wg0 = wg; wg = B;
-      view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
+      if (st.meet || st.reach) met(); view(); sw = VW.sw; sh = hd ? h * sw / W : Math.min(h, Math.round(h * sw / W));
       sx = Math.round((W - sw) / 2); ox = VW.x - sx; if (hd) { ox = Math.round(ox * 2) / 2; sx = VW.x - ox; }                          // the world is drawn 180 wide around the view
       if (ox < VL) { sx += ox - VL; ox = VL; } if (ox > VR - W) { sx += ox - VR + W; ox = Math.max(VL, VR - W); }
       acam.x = ox; aopt.floorY = fy; aopt.bottom = h; aopt.souls = st.opts.souls || 0; aopt.held = V.held = st.opts.held || null; aopt.last = st.opts.last || null; aopt.blows = st.opts.blows; aopt.k = st.opts.k || 0; aopt.shed = st.opts.shed; aopt.tip = Math.round(st.tip || 0); aopt.vw = hd ? R.Lens7.state().sw : sw; aopt.vx = Math.round((ox + clamp(sx + (sw - aopt.vw) / 2, 0, W - aopt.vw)) * 180 / aopt.vw) * aopt.vw / 180 - ox;      // the piece of the picture that the lens is about to show
@@ -822,6 +833,7 @@
       if (c.broke) { burst('shard', L.x - d * 8, y, 12, d > 0 ? -0.4 : PI + 0.4, 1.8, 1.2); ring(L.x, y, 26, 1, 0.2, 28, 5); sfx('guard_break'); if (how === 'skid') how = 'break'; }
       kx_ *= 0.75 + pw * 0.3; room = d > 0 ? WR - L.x : L.x - WL; if (room < 90) kx_ *= Math.max(0.3, room / 90);
       if (c.fatal && how !== 'slam') how = 'drop';
+      st.meet = { A: Wn, L: L, d: d, far: c.reach ? 26 : 7 };
       halt(L); L.trail = 0.2; L.getup = !c.fatal && !arena && !!L.def.hd; L.after = 1;
       if (how === 'skid') { play(L, 'hit', 0.34, 1, 2); go(L, L.x + d * kx_, 0.36, eOut); L.skid = 0.4; }
       else if (how === 'break') { play(L, 'stagger'); go(L, L.x + d * kx_, 0.42, eOut); L.skid = 0.4; }
