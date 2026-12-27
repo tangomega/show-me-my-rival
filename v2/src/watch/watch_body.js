@@ -24,7 +24,12 @@
   function full(h, w) { var r = mix(h, w); r.a = [h.n[0] + w.a[0], h.n[1] + w.a[1]]; r.o = [h.n[0] + w.o[0], h.n[1] + w.o[1]]; return r; }
   // the clip holds every key as a frame, so the rig stretches them to this body once: 0..3 weights, 4..7 swords, 8.. the ways of carrying it
   var L = KEY.map(function (k) { return full(HIP[k], SWORD.N); }).concat(KEY.map(function (k) { return full(HIP.N, SWORD[k]); }), W.WAYS.map(function (w) { return full(HIP.N, mix(SWORD.N, w)); }));
-  G.clip('rk_watch', L.map(function () { return 100; }), { loop: false, quiet: true, fast: 0.12 }); G.POSE.rival.rk_watch = L; G.POSE.player.rk_watch = G.POSE.player.stand.slice(0, 1);
+  G.clip('rk_watch', L.map(function () { return 100; }), { loop: false, quiet: true, fast: 0.12 }); G.POSE.rival.rk_watch = L;
+  // a body built from the player's poses (moon7) stands lower: the same weights in his measure
+  function low(p) { var r = mix(p, {}); ['h', 'n', 'f', 'g', 'a', 'o'].forEach(function (k) { r[k] = [p[k][0] * 0.8, p[k][1] * 0.7]; }); return r; }
+  G.POSE.player.rk_watch = L.map(low);
+  // a body whose limbs lie another way (the Ringer hangs head down) brings its own: hip, sword: { N, S, G, F } as above, ways: one or more ways of carrying it. -> the list for his clip
+  W.poses = function (hip, sword, ways) { return KEY.map(function (k) { return full(hip[k], sword.N); }).concat(KEY.map(function (k) { return full(hip.N, sword[k]); }), W.WAYS.map(function (w, i) { return full(hip.N, mix(sword.N, ways[i % ways.length])); })); };
   var ARM = {}; [11, 12, 13, 14, 15, 16, 17, 18, 19, 25, 26, 27, 28, 29].forEach(function (i) { ARM[i] = 1; });
   function near(a, b) { b = (b - a) % 360; return b > 180 ? b - 360 : b < -180 ? b + 360 : b; }
   W.drive = function (body) {

@@ -22,7 +22,7 @@
     var ps = R.Night.kinds(F.p.hand), rs = R.Night.kinds(F.r.hand), A = ps.map(function (a) { return rs.map(function (b) { var c = play(F, a, b); return c.over || d <= 1 ? leaf(c) : look(c, d - 1).v * 0.97; }); }), q = solve(A); q.ps = ps; q.rs = rs; return q;
   }
   M.mix = function (F, depth) { var q = look(F, depth || M.DEPTH), o = { p: {}, r: {}, v: q.v }; KS.forEach(function (k) { o.p[k] = o.r[k] = 0; }); q.ps.forEach(function (k, i) { o.p[k] = q.p[i]; }); q.rs.forEach(function (k, i) { o.r[k] = q.r[i]; }); return o; };
-  M.his = function (F, hs) { var d = R.NightRooms.of(F), q = M.mix(d.guess ? d.guess(F) : F, d.depth), n = hs.length; return hs.map(function (k) { return (1 - M.SLIP) * (q.r[k] || 0) + M.SLIP / n; }); };
+  M.his = function (F, hs) { var d = R.NightRooms.of(F), q = M.mix(d.guess ? d.guess(F) : F, F.watch ? 2 : d.depth), n = hs.length; return hs.map(function (k) { return (1 - M.SLIP) * (q.r[k] || 0) + M.SLIP / n; }); };
   // would he be a fool to throw k now, habit or not? Against your best mix it leaves him clearly worse off than his own
   M.fool = function (F, k) { var d = R.NightRooms.of(F), G = d.guess ? d.guess(F) : F, q = look(G, 2), v = 0; q.ps.forEach(function (a, i) { var c = play(G, a, k); v += q.p[i] * (c.over ? leaf(c) : look(c, 1).v); }); return v - q.v > 0.3; };
   M.extra = function (F, w) { return w - R.Night.W[Math.min(F.t, 5)]; };

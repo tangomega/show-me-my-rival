@@ -31,11 +31,12 @@
     var s = m.pace, b = { real: o.real, show: o.show && o.show !== o.real ? o.show : null, change: o.change && o.change !== o.real ? o.change : null, amp: m.amp, s: s }, z = b.change ? T.change : 0;
     if (o.rush) { b.show = null; b.rush = true; } b.start = z * s; b.plant = (z + T.plant) * s; b.sword = (z + (b.rush ? T.rushSword : T.sword)) * s; b.turn = b.show ? (z + T.turn) * s : 0; b.hold = b.rush ? 0 : (o.hold || 0) * s; b.swing = (z + (b.rush ? T.rush : b.show ? T.late : T.swing)) * s + b.hold; b.hit = b.swing + T.fall * s; return b;
   }
-  function begin(F) {
-    var d = F.draw, m = F.m, hurt = F.r <= C.hpR / 2, e = F.eye, real = other(d, d() < 0.55 ? [F.last] : []), lie, ch, ru, b;
+  // given: the blow it has to be (the rooms of the night choose it by their own goal); else he draws one
+  function begin(F, given) {
+    var d = F.draw, m = F.m, hurt = F.r <= C.hpR / 2, quick = F.quick || 0.92, e = F.eye, real = given || other(d, d() < 0.55 ? [F.last] : []), lie, ch, ru, b;
     F.n++; lie = F.n > 2 && d() < Math.min(0.85, m.lie * (1.35 - 0.7 * e) * (hurt ? 1.2 : 1)); ch = F.n > 2 && d() < m.change * (0.4 + 1.3 * e); ru = F.n > 2 && d() < m.rush * (0.25 + 1.3 * F.wait); if (F.night === 1 && F.n === 3) lie = true;
     b = blow(m, d, { real: real, show: lie ? other(d, [real]) : null, change: ch ? other(d, [real]) : null, rush: ru, hold: d() < m.hold ? 0.15 + 0.25 * d() : 0 });
-    if (hurt) ['start', 'plant', 'sword', 'turn', 'swing', 'hit', 'hold', 's'].forEach(function (k) { b[k] *= 0.92; });
+    if (hurt) ['start', 'plant', 'sword', 'turn', 'swing', 'hit', 'hold', 's'].forEach(function (k) { b[k] *= quick; });
     b.rest = F.chain ? 0.12 : 0.55 + 1.35 * d(); F.last = real; return (F.now = b);
   }
   // how far his hips and his sword are in what, t seconds after he began (t < 0: he has not)
@@ -46,6 +47,12 @@
     return { hip: h, sword: w };
   }
   function when(b, t) { return t < 0 ? 'first' : t < b.plant ? 'hips' : t < b.swing ? 'foot' : 'blow'; }
+  // what he takes from the moment you answered at; rate: how fast he learns
+  function learn(F, k, t, b, rate) { var w = when(b, t); if (!k || w === 'first') return; F.eye += rate * ((w === 'hips' ? 1 : w === 'foot' ? (b.show && t < b.turn ? 0.8 : 0.4) : 0) - F.eye); F.wait += rate * ((w === 'foot' ? 1 : 0) - F.wait); }
+  // the same moment for the page: u 0..1 along his hips, his sword, the blow
+  function mark(k, t, b, ok) { var w = when(b, t); return { u: !k ? 1 : w === 'first' ? 0 : w === 'hips' ? 0.02 + 0.31 * t / b.plant : w === 'foot' ? 0.33 + 0.34 * (t - b.plant) / (b.swing - b.plant) : Math.min(1, 0.67 + 0.33 * (t - b.swing) / (b.hit - b.swing)), ok: ok, lie: !!(b.show || b.change || b.rush) }; }
+  // what a wrong answer fell for: 'sword' | 'hips' | 'rush' | ''
+  function fooled(b, k, t) { return !k || t < 0 ? '' : b.show && k === ANSWER[b.show] && t > b.sword ? 'sword' : b.change && k === ANSWER[b.change] && t < b.plant + 0.1 ? 'hips' : b.rush ? 'rush' : ''; }
   // k: 'S' | 'G' | 'F' | null (no answer), t: seconds after he began
   function answer(F, k, t) {
     var b = F.now, w = when(b, t), res = { k: k, when: w, t: t, b: b, real: b.real, show: b.show, won: null, dmg: 0, fooled: '' }, d = F.draw;
@@ -53,11 +60,9 @@
     else if (k && k === ANSWER[b.real]) { res.won = 'p'; res.dmg = C.cut[w]; F.r -= res.dmg; if (w !== 'blow') F.turned = 0; else if (++F.turned > 1) { res.graze = C.graze; F.p -= C.graze; } }
     else if (k && k === b.real) { res.dmg = C.clash; F.p -= C.clash; }
     else { res.won = 'r'; res.dmg = C.lose; F.p -= C.lose; }
-    if (k && res.won !== 'p' && w !== 'first') res.fooled = b.show && k === ANSWER[b.show] && t > b.sword ? 'sword' : b.change && k === ANSWER[b.change] && t < b.plant + 0.1 ? 'hips' : b.rush ? 'rush' : '';
-    if (k && w !== 'first') F.eye += 0.22 * ((w === 'hips' ? 1 : w === 'foot' ? (b.show && t < b.turn ? 0.8 : 0.4) : 0) - F.eye);
-    if (k && w !== 'first') F.wait += 0.22 * ((w === 'foot' ? 1 : 0) - F.wait);
-    F.marks.push({ u: !k ? 1 : w === 'first' ? 0 : w === 'hips' ? 0.02 + 0.31 * t / b.plant : w === 'foot' ? 0.33 + 0.34 * (t - b.plant) / (b.swing - b.plant) : Math.min(1, 0.67 + 0.33 * (t - b.swing) / (b.hit - b.swing)), ok: res.won === 'p', lie: !!(b.show || b.change || b.rush) });
+    if (res.won !== 'p') res.fooled = fooled(b, k, t);
+    learn(F, k, t, b, 0.22); F.marks.push(mark(k, t, b, res.won === 'p'));
     F.chain = !!(F.m.chain && !(res.won === 'p' && w !== 'blow') && d() < F.m.chain); if (F.r <= 0) F.over = 'p'; else if (F.p <= 0) F.over = 'r'; F.now = null; return res;
   }
-  R.Watch = { C: C, T: T, KS: KS, ANSWER: ANSWER, NIGHTS: NIGHTS, rnd: rnd, ease: ease, night: night, start: start, blow: blow, begin: begin, at: at, when: when, answer: answer };
+  R.Watch = { C: C, T: T, KS: KS, ANSWER: ANSWER, NIGHTS: NIGHTS, rnd: rnd, ease: ease, night: night, start: start, blow: blow, begin: begin, at: at, when: when, learn: learn, mark: mark, fooled: fooled, answer: answer };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
