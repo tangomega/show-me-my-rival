@@ -11,9 +11,12 @@
 
   // Why a tie fell as it did, in a room with a rule of its own for it
   var TIED = { penance: ['. HE HAS BORNE LESS: IT HITS HIM', '. YOU HAVE BORNE LESS: IT HITS YOU'], moon: ['. YOU HAVE LESS OF THE MOON: YOURS', '. HE HAS LESS OF THE MOON: HIS'], ice: ['. HE HIT LAST: YOURS', '. YOU HIT LAST: HIS'], fever: ['. YOU HAVE LESS HEALTH: YOURS', '. HE HAS LESS HEALTH: HIS'] };
+  // Both hold as many coins: none of them turns a tie
+  function even(F) { function n(s) { return F[s].has.filter(function (t) { return t === 'coin'; }).length; } return n('p') > 0 && n('p') === n('r'); }
   // One true line about the blow that just fell.
   function told(r, F) {
     var a = WORD[r.p], b = WORD[r.r], w = r.won, head = r.p === r.r ? 'BOTH ' + a : w === 'p' ? a + ' BEATS ' + b : b + ' BEATS ' + a, k;
+    if (w && r.p === r.r && even(F) && !(r.used || []).some(function (u) { return u[1] === 'coin'; })) head += '. THE COINS CANCEL';
     if (w && r.p === r.r) head += F.room === 'hunt' ? '' : (r.used || []).some(function (u) { return u[1] === 'coin'; }) ? (w === 'p' ? '. YOUR COIN WINS IT' : '. HIS COIN WINS IT') : r.even ? (w === 'p' ? '. EVEN, AND HE HIT LAST: YOURS' : '. EVEN, AND YOU HIT LAST: HIS') : TIED[F.room] ? TIED[F.room][w === 'p' ? 0 : 1] : w === 'p' ? '. YOU HAVE LOST MORE: YOURS' : '. HE HAS LOST MORE: HIS';
     if (F.room === 'nave') return head + '. ' + (w === 'p' ? 'HE GOES BACK ' : 'YOU GO BACK ') + r.push;
     k = RM(F); if (k && k.told) return k.told(r, F, head); k = WORD[w === 'p' ? r.p : r.r];

@@ -28,7 +28,7 @@
     var on = !R.Save.data.settings.muted, l = [{ id: 'go', s: 'GO ON' }, { id: 'how', s: 'THE RULES AGAIN' }, { id: 'file', s: 'MY JOURNAL ON HIM' }, { id: 'mute', s: on ? 'SOUND: ON' : 'SOUND: OFF' }, { id: 'notes', s: 'COPY MY PLAY NOTES' }, { id: 'out', s: R.NightGame.testing ? 'LEAVE THIS FIGHT' : 'TO THE TITLE. IT IS SAVED' }], h = 22, y = Math.round((E.H - l.length * (h + 5)) / 2) + 8;
     l.forEach(function (b, i) { b.x = 8; b.w = 164; b.h = h; b.y = y + i * (h + 5); b.soft = i > 0; }); return l;
   }
-  function corner() { return { x: 180 - W, y: (E.safe.top || 0) + 34, w: W, h: H }; }
+  function corner() { return { x: 180 - W, y: (E.safe.top || 0) + (E.sceneName === 'npath' ? 3 : 34), w: W, h: H }; }      // on the map it stands in the row of the heading, so that it covers no room
   function inCorner(x, y) { var c = corner(); return x >= c.x - 5 && x <= 185 && y >= c.y - 4 && y < c.y + H + 5; }
   function rules() {
     var sc = R.Scenes[E.sceneName], n = E.sceneName, F = sc && sc.F, l = [{ l: ['THREE BLOWS'], p: function (g, x, y) { R.NightUI.ring(g, x, y); } }], add = function (c) { if (!l.some(function (q) { return q.l[0] === c[0] && q.l[1] === c[1]; })) l.push({ l: c }); };

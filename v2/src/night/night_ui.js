@@ -91,7 +91,7 @@
     g.restore();
   };
   // One or two rows over the panel: what just happened, or what he says (in the red of his scarf).
-  U.rows = function (s) { var ls = R.Font.width(s) <= 168 ? [s] : [], q = s.split('. '), i; if (!ls.length) for (i = 0; i < q.length; i++) ls = ls.concat(R.Font.wrap(q[i] + (i < q.length - 1 ? '.' : ''), 168)); return ls; };
+  U.rows = function (s, wide) { wide = wide || 168; var ls = R.Font.width(s) <= wide ? [s] : [], q = s.split('. '), i; if (!ls.length) for (i = 0; i < q.length; i++) ls = ls.concat(R.Font.wrap(q[i] + (i < q.length - 1 ? '.' : ''), wide)); return ls; };
   U.line = function (g, sc, y, c) {
     var ls = U.rows(sc.line), i, w, n; if (sc.picking && ls.length > 2) ls = ls.slice(-1); n = ls.length; c = c === 18 ? P.cloth[5] : BONE;
     for (i = 0; i < n; i++) { w = M.min(180, (R.Font.width(ls[i]) + 27) >> 3 << 3); S.stroke(g, (180 - w) >> 1, y - (n - i) * 11 - 1, w, 13, 0, 0, 3 + i, false, true); } for (i = 0; i < n; i++) T(g, ls[i], 90, y - (n - i) * 11 + 1, c, 'center');
@@ -103,11 +103,12 @@
   // What the deed does to the ground, on the right of its name: [words, half floors down]
   function floor(g, f, y, k) { var i, n = M.abs(f[1]), d = f[1] < 0 ? -1 : 1; T(g, f[0], 172 - (n ? 11 : 0), y, k, 'right'); for (i = 0; i < n; i++) R.D.poly(g, [163, y + 3 - d * 2 + (i - (n - 1) / 2) * 4, 171, y + 3 - d * 2 + (i - (n - 1) / 2) * 4, 167, y + 3 + d * 2 + (i - (n - 1) / 2) * 4], k); }
   U.choices = function (g, sc) {
+    function room(r) { var o = sc.kneel[r.k], f = o.floor; return S.fit(o.name, 13, f ? 172 - (f[1] ? 11 : 0) - R.Font.width(f[0]) - 6 - r.x - 9 : 150); }      // the names are all as large as the one with the least room beside its floor
     var rs = crects(), i, j, b, c = sc.kneel, dn, ls, hue, y, h, t, w, q; S.slab(g, rs[0].y - 4, 400, true);
     for (i = 0; i < rs.length; i++) {
       b = rs[i]; dn = sc.pressed === b.k; hue = S.HUE[b.k]; y = b.y + (dn ? 1 : 0); S.paper(g, b.x, y, b.w, b.h, 60 + i, { kind: dn ? 2 : 0, deep: 3 });
       ls = R.Font.wrap(c[b.k].act, 162).slice(0, 2); t = R.Font.wrap(c[b.k].price, 162).slice(0, 2); w = 20; q = b.h - (ls.length + t.length) * 9 < 22 ? 8 : 9;      // four rows on a short phone stand closer; the heading stays as large as the others
-      S.stroke(g, b.x - 3, y, 178, w, hue, hue === 2 ? 4 : 3, 21 + i, true, true); h = S.fit(c[b.k].name, w - 7, 150); S.big(g, c[b.k].name, b.x + 9, y + 3 + ((w - 7 - h) >> 1), h, hue === 2 ? INK : WHITE); if (c[b.k].floor) floor(g, c[b.k].floor, y + 6, hue === 2 ? INK : WHITE);
+      S.stroke(g, b.x - 3, y, 178, w, hue, hue === 2 ? 4 : 3, 21 + i, true, true); h = M.min.apply(null, rs.map(room)); S.big(g, c[b.k].name, b.x + 9, y + 3 + ((w - 7 - h) >> 1), h, hue === 2 ? INK : WHITE); if (c[b.k].floor) floor(g, c[b.k].floor, y + 6, hue === 2 ? INK : WHITE);
       j = b.h - w - 1 - (ls.length + t.length) * q; y += w + (j > 5 ? 2 : j > 1 ? 1 : 0);
       for (h = 0; h < ls.length; h++, y += q) T(g, ls[h], b.x + 7, y, dn ? S.ASH : DEEP); y = b.y + (dn ? 1 : 0) + b.h - 3 - t.length * q; for (h = 0; h < t.length; h++, y += q) T(g, t[h], b.x + 7, y, dn ? WHITE : INK);
     }
