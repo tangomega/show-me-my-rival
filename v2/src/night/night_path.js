@@ -50,7 +50,7 @@
   }
   function make(P) { if (W1.key === P.seed) return; W1 = { key: P.seed, plate: plate(P), edges: edges(P), tiles: {}, n: 0 }; }
   // One tile of one laying. now: it is on the screen, so it has to be there; else it waits its turn
-  function tile(v, i, j, now) { var k = v + ',' + i + ',' + j, q = W1.tiles[k]; if (q || !now) return q; return (W1.tiles[k] = W1.plate.ink(v, { warp: 0.8, part: [i * TS, j * TS, TS, TS] }).get(0)); }
+  function tile(v, i, j, now) { var k = v + ',' + i + ',' + j, q = W1.tiles[k]; if (q || !now) return q; return (W1.tiles[k] = W1.plate.ink(v, { warp: 0.8, part: [i * TS, j * TS, TS, TS] }).inked('petrol').get(0)); }
 
   // ------------------------------------------------------------------ a window. how: 'door' full light, 'near' a room behind a door, 'shut' further on, 'gone' no way leads there any more, or a hue 1..3 for what you did in it
   function win(P, n, how, v) {
@@ -58,7 +58,7 @@
       var p = S.plate(WW, WH), q = A.ROOMS[n.room], f = q.window || NM.IN[n.room], i;
       if (how === 'shut' || how === 'gone') { p.arch(21, 40, 17, 15, how === 'shut' ? 1 : 0, 20); if (how === 'shut') { p.arch(21, 40, 15, 14, 0, 18); p.line(6, 16 + n.r % 3 * 2, 37, 12, 2, 4); p.line(5, 30, 36, 33 - n.s % 3, 2, 4); p.line(6, 14 + n.r % 3 * 2, 37, 10, 1, 1); } else for (i = 0; i < 3; i++) p.rect(8 + i * 11, 20 + i * 5, 6, 1, 1); }
       else if (how === 'near') f(p, 3, 2); else f(p, 5, 3);
-      return p.ink(v, { warp: 0.55, seed: n.s * 40 + n.r * 7 });
+      return p.ink(v, { warp: 0.55, seed: n.s * 40 + n.r * 7 }).inked(how === 'door' || how === 'near' ? R.Grit.doorInk && R.Grit.doorInk(n.room) : 'petrol');
     });
   }
   function running(id, v, hue) { return S.keep('pu' + id + v, function () { var z = id.length * 31 + id.charCodeAt(0) * 7 + id.charCodeAt(2); return S.from(46, 20, function (x, y) { var c = M.floor(x / 2), l = 3 + M.pow(H1(c, z, 81), 2) * 18 * (1 - M.abs(x - 23) / 34); if (x < 3 || x > 42 || y > l) return -1; return y < 2 ? 4 : S.st(x * 3 + z, y + v * 9) > 0.6 ? 3 : 2; }); }).get(hue); }
