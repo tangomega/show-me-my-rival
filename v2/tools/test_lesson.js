@@ -15,13 +15,13 @@ function rule() {
       while (!F.over && t++ < 200) {
         F = N.clone(F); N.seal(F, null); const q = D.prompt(F), k = F.now.k, les = F.les;                      // clone: as after a reload
         if (!(F.r.hand[k] > 0)) no('he throws what he has not got, part ' + les); if (les < 5 && q[2] !== k) no('he shows ' + q[2] + ' and throws ' + k);
-        if (les === 5 && F.r.hand.F) no('he has a Feint in part 5'); if (/THAT IS YOU/.test(q && q[1]) && N.tie(F, 'G') !== 'p') no('the tie is not yours'); if (/THAT IS HIM/.test(q && q[1]) && N.tie(F, 'G') !== 'r') no('the tie is not his'); if (/LESS HEALTH LANDS/.test(q && q[1]) && !(F.p.hp < F.r.hp)) no('you do not have less health');
+        if (les === 5 && F.r.hand.F) no('he has a Feint in part 5'); if (/THAT IS YOU|TIE IS YOURS/.test(q && q.join(' ')) && N.tie(F, 'G') !== 'p') no('the tie is not yours'); if (/THAT IS HIM|TIE IS HIS/.test(q && q.join(' ')) && N.tie(F, 'G') !== 'r') no('the tie is not his'); { const s = q ? q.join(' ') : '', d = F.p.hp - F.r.hp; if (/YOU HAVE LOST MORE/.test(s) && d >= 0 || /HE HAS LOST MORE/.test(s) && d <= 0 || /EVEN/.test(s) && d) no('who has lost more: ' + s); } if (/LESS HEALTH LANDS/.test(q && q[1]) && !(F.p.hp < F.r.hp)) no('you do not have less health');
         if (les === 7 && NAME[q[1].match(/OPENS WITH A (\w+)/)[1]] !== k) no('his habit is not what he does'); if (les === 7 && !(F.p.hand.S === 2 && F.p.hand.G === 2 && F.p.hand.F === 2 && F.t === 0)) no('the new hands are not new');
         const a = bots[b](F), hp = [F.p.hp, F.r.hp]; if (!(F.p.hand[a] > 0)) { no('the answer cannot be pressed, part ' + les + ' ' + a); break; } const r = N.resolve(F, a, false);
         if (les < 5 && (F.p.hp !== hp[0] || F.r.hp !== hp[1])) no('health in part ' + les); if (les < 3 && (r.won === 'p') !== (F.les === les + 1)) no('part ' + les + ' does not follow the answer'); if (F.les < les) no('back to an earlier part');
-        if (b === 'careful' && les < 8 && r.won !== 'p') no('the advice of part ' + les + ' lost'); if (F.over && F.les < 7) no('over in part ' + F.les);
+        if (b === 'careful' && les < 8 && r.won !== 'p') no('the advice of part ' + les + ' lost'); if (F.over && F.les < 6) no('over in part ' + F.les);
       }
-      if (!F.over) no('never over'); if (F.over && F.over.winner === 'p') won++; else if (F.over) { const G = D.again(F); if (G.les !== 8 || !G.habits.length || G.over) no('up again'); } turns += F.turn; most = Math.max(most, F.turn);
+      if (!F.over) no('never over'); if (F.over && F.over.winner === 'p') won++; else if (F.over) { const G = D.again(F); if (G.les !== (F.les < 7 ? 7 : 8) || !G.habits.length || G.over) no('up again'); } turns += F.turn; most = Math.max(most, F.turn);
     }
     console.log('  ' + b + ': wins ' + Math.round(won / n * 100) + ' of 100, ' + (turns / n).toFixed(1) + ' blows, at most ' + most);
   }
