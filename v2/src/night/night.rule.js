@@ -142,7 +142,7 @@
 
   // One exchange. a: the player's kind, bet: he bet and was not refused (or the Rival's bet stands). Returns what happened, changes F.
   function resolve(F, a, bet, g) {
-    var b = F.now.k, w = winner(F, a, b), pt = a === b ? plainTie(F, a) : null, res = { turn: ++F.turn, p: a, r: b, won: w, why: a === b ? 'same' : 'beats', even: a === b && sits(F, w).indexOf('low') < 0, dmg: 0, push: 0, bet: !!bet, ev: [], over: null, last: false, w: weight(F, w || 'p', w === 'r' ? b : a) }, d = RM.of(F), l, sw = F.swords, q, h = F.now.habit;
+    var b = F.now.k, w = winner(F, a, b), pt = a === b ? plainTie(F, a) : null, res = { turn: ++F.turn, p: a, r: b, won: w, why: a === b ? 'same' : 'beats', even: a === b && sits(F, w).indexOf('low') < 0, dmg: 0, push: 0, bet: !!bet, ev: [], over: null, last: false, w: weight(F, w || 'p', w === 'r' ? b : a) }, d = RM.of(F), l, sw = F.swords, q, h = F.now.habit, lied = F.turned;
     F.log.push([sits(F, 'p'), a, kinds(F.p.hand)]); if (F.fresh) F.opens = F.opens.concat(a).slice(-3); if (F.mind && w === 'r' && !F.sim) res.mind = R.Profile.why(F, b);
     if (h && !F.turned && h[0] !== 'row' && h[0] !== 'trap') { q = F.seen[h[0] + h[2]] || (F.seen[h[0] + h[2]] = [0, 0]); q[1]++; if (b === h[2]) q[0]++; }
     if (w) {
@@ -174,6 +174,7 @@
     if (F.over) { F.over.k = w === 'p' ? a : b; F.over.turn = F.turn; res.over = F.over; res.last = true; }
     if (F.mind) { if (h && h[0] === 'trap') { F.trap = null; res.ev.push('trap'); } else if (h && w === 'p' && b === h[1] && a !== b && !F.over && !F.sim) { res.drop = R.Profile.beaten(F, h, function () { return rnd(g || R.Game && R.Game.rng); }); if (res.drop) F.drops = (F.drops || 0) + 1; } }
     else if (h && w === 'p' && b === h[1] && !F.turned) { F.shy = h[0] + h[2]; F.paid[F.shy] = (F.paid[F.shy] || 0) + 1; }      // paid: how often each habit has cost him, for what he unlearns
+    if (F.mind && !F.sim && w === 'r' && h && h[1] === b && (lied && h[0] !== 'row' && h[0] !== 'trap' ? a === ANS[h[2]] : h[0] === 'row' || h[0] === 'trap')) res.read = h[0] === 'row' || h[0] === 'trap' ? h[0] : 'lie';      // he had you: he knew what you would answer
     F.last = { p: a, r: b, won: w };
     return res;
   }

@@ -7,7 +7,7 @@
 //   mor  -2..2   MORALITY     what his hits do while you are down
 //   pain -1..2   PAIN         health
 //   hurt {S,G,F} INJURIES     a kind that was broken hits 1 softer and he throws it less
-//   lie  0|1     TRUST        betrayed: for one room he expects you to know his habits, and beats your answer to them
+//   lie  0|1     TRUST        betrayed: for one room he expects you to know his habits, and beats your answer to them, until you have beaten that twice
 // HABITS ARE ALWAYS TRUE, UNTIL HE NOTICES. A habit that held three times in five was played as a coin flip and called unfair. Now it holds every time he has the blow, and is used up instead:
 //   so knowing one is worth something once, twice or three times, and hits grow through a hand: when do you spend it?
 // HE CHANGES BY WHAT YOU DO (after()): few lines a room, each with its cause. A room adds one thing of its own while you are in it (HERE).
@@ -15,7 +15,7 @@
   'use strict';
   var A = R.Profile = {}, KS = ['S', 'G', 'F'];
   A.RANGE = { agg: [0, 3], ada: [0, 2], mem: [0, 2], com: [-1, 1], mor: [-2, 2], pain: [-1, 2] };
-  A.STRIKE = [0.45, 1, 1.9, 3.4]; A.TIMES = [2, 1, 1]; A.ROW = [0, 2, 1]; A.HEALTH = [0, 0.15, 0.3, 0.45];
+  A.STRIKE = [0.12, 1, 4, 16]; A.TIMES = [2, 1, 1]; A.ROW = [0, 2, 1]; A.HEALTH = [0, 0.15, 0.3, 0.45];
   A.HERE = {
     nave: ['mor', 1], bell: ['mem', 1], kiln: ['agg', 1], wake: ['com', -1], feast: ['agg', 1], moon: ['mem', 1], leak: ['com', -1], stage: ['ada', 1], draught: ['ada', -1], ice: ['com', 1], bridge: ['agg', -1],
     bones: ['mor', -1], oath: ['mor', 1], sundial: ['mem', 1], cloister: ['agg', -1], scales: ['com', 1], auction: ['ada', 1], organ: ['mem', 1], penance: ['mor', 1], hoist: ['agg', 1], quarry: ['mor', -1], fever: ['com', -1], sleeper: ['agg', -1]
@@ -44,7 +44,7 @@
   function half(F, s) { return (F.room === 'nave' ? F[s].steps : F[s].hp) * 2 <= F[s].max; }
   A.down = function (F) { return Math.abs(F.mind.mor) === 2 ? left(F, 'p') < left(F, 'r') : half(F, 'p'); };
   // why a hit of his is not what it would be: [by how much, the words] or null
-  A.why = function (F, k) { var m = F.mind, o = []; if (!m) return null; if (m.mor && A.down(F)) o.push((m.mor < 0 ? '1 MORE: HE IS ' : '1 LESS: HE IS ') + W.mor[m.mor + 2][0]); if (m.hurt[k]) o.push('1 LESS: HIS ' + A.LIMB[k]); return o.length ? o.join('. ') : null; };
+  A.why = function (F, k) { var m = F.mind, o = []; if (!m) return null; if (m.mor && A.down(F)) o.push((m.mor < 0 ? '1 MORE: HE IS ' : '1 LESS: HE IS ') + W.mor[m.mor + 2][0]); if (m.hurt[k]) o.push('1 LESS: ' + A.HURT[k] + ', ' + A.LIMB[k]); return o.length ? o.join('. ') : null; };
   // what is added to a hit of his; w: the hit without it. It never makes a hit nothing
   A.hit = function (F, side, w, k) {
     var m = F.mind, a = 0; if (!m || side !== 'r') return 0; if (m.mor && A.down(F)) a += m.mor < 0 ? 1 : -1; if (k && m.hurt[k]) a--; return a < 0 && w + a < 1 ? Math.min(0, 1 - w) : a;
@@ -56,23 +56,25 @@
   A.lean = function (F, k) { var m = F.mind; return (k === 'S' ? A.STRIKE[m.agg] : 1) * (m.hurt[k] ? 0.5 : 1); };
   // A habit was beaten. Returns [situation, what he did, what he does now] if that was once too often
   A.beaten = function (F, h, g) {
-    var n = A.times(F), i, q, l; if (F.turned) { F.turned = false; return ['lie', h[2], null]; } if (h[0] === 'row') { F.rowN = (F.rowN || 0) + 1; if (n > 0 && F.rowN >= n) { F.dumb = true; return ['row', h[2], null]; } return null; }
+    var n = A.times(F), i, q, l; if (F.turned) { F.lies = (F.lies || 0) + 1; if (F.lies < 2) return null; F.turned = false; return ['lie', h[2], null]; } if (h[0] === 'row') { F.rowN = (F.rowN || 0) + 1; if (n > 0 && F.rowN >= n) { F.dumb = true; return ['row', h[2], null]; } return null; }
     for (i = 0; i < F.habits.length; i++) { q = F.habits[i]; if (q[0] !== h[0]) continue; q[2] = (q[2] || 0) + 1; if (n < 0 || q[2] < n) return null; l = KS.filter(function (k) { return k !== q[1]; }); q = F.habits[i] = [q[0], l[Math.floor(g() * 2)], 0]; delete F.seen[h[0] + h[2]]; if (F.mind.ada === 2) F.trap = [h[0], KS.filter(function (k) { return R.Night.BEATS[k] === R.Night.ANS[h[2]]; })[0]]; return [h[0], h[2], q[1]]; }
     return null;
   };
 
   // ------------------------------------------------------------------ the journal's words: [level word, what it does]
-  A.NAMES = { agg: 'AGGRESSION', ada: 'ADAPTATION', mem: 'MEMORY', com: 'COMPOSURE', mor: 'MORALITY', pain: 'TOLERANCE FOR PAIN', lie: 'TRUST', hurt: 'INJURIES' };
+  A.NAMES = { agg: 'AGGRESSION', ada: 'ADAPTATION', mem: 'MEMORY', com: 'COMPOSURE', mor: 'MORALITY', pain: 'PAIN', lie: 'TRUST', hurt: 'INJURY' };
   A.ORDER = ['agg', 'ada', 'mem', 'com', 'mor', 'pain', 'lie'];
   A.LIMB = { S: 'SWORD HAND', G: 'LEFT SHOULDER', F: 'RIGHT KNEE' };
-  var W = {
-    agg: [['LOW', 'GUARDS MORE THAN HE STRIKES'], ['MODERATE', 'NO BLOW PREFERRED'], ['HIGH', 'STRIKES MORE THAN HE GUARDS'], ['EXTREME', 'STRIKES IF NO HABIT STOPS HIM']],
-    ada: [['LOW', 'DROPS A HABIT BEATEN TWICE'], ['MODERATE', 'DROPS A HABIT BEATEN ONCE'], ['ADVANCED', 'DROPS IT AT ONCE, SETS A TRAP']],
-    mem: [['SHORT', 'FORGETS HOW YOU OPEN'], ['MODERATE', '2 HANDS OPENED ALIKE: BEATS IT'], ['LONG', 'EXPECTS YOUR LAST OPENING BLOW']],
-    com: [['FRAGILE', 'AT HALF HEALTH, STOPS NOTICING'], ['STEADY', 'HALF HEALTH CHANGES NOTHING'], ['COLD', 'AT HALF HEALTH, NOTICES SOONER']],
-    mor: [['CRUEL', 'HITS 1 MORE WITH YOU BEHIND'], ['HARSH', 'HITS 1 MORE WITH YOU AT HALF'], ['NEUTRAL', 'YOUR WOUNDS CHANGE NOTHING'], ['FAIR', 'HITS 1 LESS WITH YOU AT HALF'], ['HONORABLE', 'HITS 1 LESS WITH YOU BEHIND']],
-    pain: [['LOW', 'NO MORE HEALTH THAN YOU'], ['MODERATE', 'A LITTLE MORE HEALTH THAN YOU'], ['HIGH', 'A THIRD MORE HEALTH THAN YOU'], ['EXTREME', 'HALF AGAIN YOUR HEALTH']], lie: [['INTACT', 'DOES NOT EXPECT TO BE READ'], ['NONE', 'BEATS YOUR ANSWER TO A HABIT']]
+  // mildest first; the last word of a line is the one nobody wants to read there. Only words: any of them can be swapped here
+  var W = A.WORDS = {
+    agg: [['DOCILE', 'SELDOM STRIKES EARLY'], ['REACTIVE', 'NO BLOW PREFERRED'], ['PROVOKED', 'OFTEN STRIKES EARLY'], ['UNPROVOKED', 'STRIKES FIRST IF HE CAN']],
+    ada: [['IMPRINTED', 'DROPS A HABIT BEATEN TWICE'], ['CORRECTIVE', 'DROPS A HABIT BEATEN ONCE'], ['BAITING', 'DROPS IT, KEEPS IT AS BAIT']],
+    mem: [['TRANSIENT', 'FORGETS HOW YOU OPEN'], ['RETENTIVE', 'OPEN ALIKE TWICE: HE KNOWS'], ['EIDETIC', 'KNOWS YOUR LAST OPENING']],
+    com: [['DISSOCIATIVE', 'AT HALF, STOPS NOTICING'], ['REGULATED', 'THE SAME AT HALF HEALTH'], ['FLATLINED', 'AT HALF, NOTICES SOONER']],
+    mor: [['EXPLOITATIVE', 'YOU BEHIND: HITS 1 MORE'], ['OPPORTUNISTIC', 'YOU AT HALF: HITS 1 MORE'], ['INDIFFERENT', 'YOUR WOUNDS CHANGE NOTHING'], ['LENIENT', 'YOU AT HALF: HITS 1 LESS'], ['ABSTAINING', 'YOU BEHIND: HITS 1 LESS']],
+    pain: [['RESPONSIVE', 'HEALTH: ORDINARY'], ['HABITUATED', 'HEALTH: SLIGHTLY RAISED'], ['BLUNTED', 'HEALTH: A THIRD MORE'], ['ABSENT', 'HEALTH: NEARLY HALF MORE']], lie: [['EXTENDED', 'DOES NOT EXPECT YOU'], ['REVOKED', 'BEATS YOUR ANSWER, TWICE']]
   };
+  A.HURT = { S: 'TREMOR', G: 'FAVORED', F: 'BUCKLING' };
   A.idle = function (k, v) { return k === 'agg' && v === 1 || k === 'mem' && !v || k === 'com' && !v || k === 'mor' && !v || k === 'pain' || k === 'lie' && !v; };      // a value that does nothing needs no second line
   A.word = function (k, v) { var r = A.RANGE[k]; return W[k][v - (r ? r[0] : 0)]; };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

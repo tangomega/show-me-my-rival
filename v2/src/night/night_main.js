@@ -9,7 +9,7 @@
   var E, N, A, G = R.NightGame = {}, S, seedOf = null;                                // S: the saved night
   R.Game = R.Game || {};
   // step: 'outer' (the lesson before the gate) | 'doors' (door: the one you took last, while you fight behind it) | 'room' | 'seven' | 'way' | 'file' | 'mask'
-  function fresh() { return { v: 4, night: 1, step: 'doors', P: null, door: null, tonight: {}, deeds: [], all: { break: 0, letup: 0, betray: 0 }, next: null, habits: null, known: [], seen: {}, log: [], F: null, falls: 0, met: {}, sevenFalls: 0, nights: 0, told: false, played: 0, m: null, was: {}, tale: [], opens: [], dropped: [], apex: null }; }
+  function fresh() { return { v: 4, night: 1, step: 'doors', P: null, door: null, tonight: {}, deeds: [], all: { break: 0, letup: 0, betray: 0 }, next: null, habits: null, known: [], seen: {}, log: [], F: null, falls: 0, met: {}, sevenFalls: 0, nights: 0, told: false, played: 0, m: null, was: {}, tale: [], opens: [], dropped: [], knows: {}, news: {}, noted: {}, apex: null }; }
   function save() { if (G.testing) return; R.Save.data.night = S; R.Save.commit(); }
   function note(s) { if (R.Notes) R.Notes.add(s); }
   function mmss(t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
@@ -18,7 +18,7 @@
   G.keep = function (F) { S.F = F; save(); };
   R.Game.saveFight = function () { /* the seventh fight begins again at the stage it stood in after a reload */ };
   function roll() { return Math.floor(R.Game.rng.next() * 4294967296) >>> 0; }
-  function begin() { S.P = A.build(seedOf === null ? roll() : seedOf); seedOf = null; note('NIGHT ' + S.night + ', FORTRESS ' + S.P.seed); S.tonight = {}; S.step = 'doors'; S.door = null; S.next = null; S.F = null; S.told = false; S.moved = null; S.won = null; S.slid = false; S.face = null; S.m = R.Profile.fresh(A.rng(S.P.seed ^ 0x2f17)); S.was = {}; S.wound = null; S.tale = []; S.opens = []; S.dropped = []; S.apex = null; }
+  function begin() { S.P = A.build(seedOf === null ? roll() : seedOf); seedOf = null; note('NIGHT ' + S.night + ', FORTRESS ' + S.P.seed); S.tonight = {}; S.step = 'doors'; S.door = null; S.next = null; S.F = null; S.told = false; S.moved = null; S.won = null; S.slid = false; S.face = null; S.m = R.Profile.fresh(A.rng(S.P.seed ^ 0x2f17)); S.was = {}; S.wound = null; S.tale = []; S.opens = []; S.dropped = []; S.knows = {}; S.news = {}; S.apex = null; }
 
   // ------------------------------------------------------------------ what a deed is worth in the next fight, and only there
   var MARK = { break: 'dark', letup: 'lamp', betray: 'ajar' };
@@ -34,12 +34,12 @@
   };
   // Over him. last: the sixth room, where a deed buys nothing in a next room but settles who waits behind the last door. alone: a room picked from the list
   // What a deed does to the ground you stand on (path.rule.js, A.pull)
-  var GROUND = { crack: 'THE FLOOR CRACKS.', sink: 'THE FLOOR GIVES WAY: YOU SINK.', light: 'A STAIR UP COMES CLOSE.', rise: 'YOU RISE ONE FLOOR.', even: 'THE FLOOR HOLDS AGAIN.' };
+  var GROUND = { crack: 'THE FLOOR CRACKS.', sink: 'THE FLOOR GIVES WAY.', light: 'A STAIR UP IS CLOSE.', rise: 'YOU RISE ONE FLOOR.', even: 'THE FLOOR HOLDS AGAIN.' };
   function will(k) { var P = N.clone(S.P); A.won(P, S.door); A.pull(P, k); return A.who(P.end, did().concat(k)); }      // who would wait after this deed in the sixth room
   function did() { return S.P.way.map(function (k) { return S.tonight[k]; }).filter(Boolean); }
   function kneel(id, last, alone) {
-    var w, t = (R.Fort.rooms[id] && R.Fort.rooms[id].text) || TEXT[id] || {}, NAME = { break: 'BREAK HIM', letup: 'LET HIM UP', betray: 'BETRAY HIM' }, PAY = { break: '5 HEALTH NEXT ROOM. HE GROWS CRUELER.', letup: 'HE COMES BACK WHOLE, AND FAIRER.', betray: 'HE COMES BACK HURT, AND EXPECTS TO BE READ.' }, o = { look: t.look, says: t.says };
-    ['break', 'letup', 'betray'].forEach(function (k) { var d = t[k] || {}; o[k] = { name: NAME[k], act: d.act || '', price: alone ? 'THIS FIGHT STANDS ALONE. NOTHING COMES AFTER IT.' : last ? ((w = A.leans(S.P, k, S.door)) === 'sink' || w === 'rise' ? GROUND[w] + ' ' : 'THE LAST DOOR IS NEXT. ') + THEN[will(k)] : d.price || PAY[k] + ' ' + (GROUND[A.leans(S.P, k, S.door)] || 'THE FLOOR STAYS AS IT IS.'), after: d.after || [] }; }); return o;
+    var w, t = (R.Fort.rooms[id] && R.Fort.rooms[id].text) || TEXT[id] || {}, NAME = { break: 'BREAK HIM', letup: 'LET HIM UP', betray: 'BETRAY HIM' }, PAY = { break: '+5 HEALTH. HE TURNS CRUELER.', letup: 'HE HEALS. HE TURNS FAIRER.', betray: 'HE COMES HURT, AND ON GUARD.' }, o = { look: t.look, says: t.says };
+    ['break', 'letup', 'betray'].forEach(function (k) { var d = t[k] || {}; o[k] = { name: NAME[k], act: d.act || '', price: alone ? 'THIS FIGHT STANDS ALONE. NOTHING COMES AFTER IT.' : last ? ((w = A.leans(S.P, k, S.door)) === 'sink' || w === 'rise' ? GROUND[w] + ' ' : 'THE LAST DOOR IS NEXT. ') + THEN[will(k)] : d.price || PAY[k] + ' ' + (GROUND[A.leans(S.P, k, S.door)] || 'THE FLOOR HOLDS.'), after: d.after || [] }; }); return o;
   }
   // What he makes of the last thing you did, when you meet again.
   // The more often you did it, the less he wonders: the lines go on with the count, over all nights
@@ -73,15 +73,16 @@
     var go = function () { G.alone = null; E.go('nfight', { room: id, set: st.set, F: F, music: st.music, log: seen, cards: cards, intro: first ? 'long' : 'none', mine: mine, known: S.known, beats: 0, kneel: kneel(id, step === A.DEEP), say: first ? { first: meets() } : null, done: function (r) { note((r.won ? 'WON' : 'FELL') + ' AFTER ' + (r.F.turn - turn0) + ' BLOWS, ' + mmss(E.real - t0) + (r.won ? ', DEED ' + String(r.deed).toUpperCase() : '')); done(r, last); } }, 0.35); };
     if (page) { save(); G.keep(F); E.go('njournal', Object.assign(G.journal(), { button: 'GO IN', done: go }), 0.35); } else go();
   }
+  // A line of his file stands there once it has been seen: strikes after some blows, pain and composure once he has been down to half, memory after two rooms, adaptation when he has dropped something, morality when it has shown in a hit, and whatever a deed has just changed
+  function learn(S, z) { var K = S.knows, n = S.tale.reduce(function (a, q) { return a + q.b.length; }, 0), k; function see(k) { K[k] = K[k] || 2; } if (n > 3) see('agg'); see('com'); see('pain'); if (S.tale.length > 1) see('mem'); z.forEach(function (q) { see(q[0]); }); S.news = {}; S.why = {}; for (k in K) if (K[k] === 2) { S.news[k] = 1; K[k] = 1; } z.forEach(function (q) { S.why[q[0]] = q[3]; }); }
   // one blow, for the journal
-  function seen(r, w) { w = w || S; var t = w.tale[w.tale.length - 1]; if (t) { var a = r.was, h = a && N.habitNow(a), kn = h && !a.turned && N.known(a, 2).some(function (q) { return q.sit === h[0] && q.k === h[2]; }); t.b.push(r.r + r.p + r.won + (kn ? 'k' : '') + (a && N.left(a, 'p') < N.left(a, 'r') ? 'b' : '')); } if (r.drop && r.drop[1] && 'row lie'.indexOf(r.drop[0]) < 0) w.dropped.push([r.drop[0], r.drop[1]]); }
+  function seen(r, w) { w = w || S; var t = w.tale[w.tale.length - 1]; if (t) { var a = r.was, h = a && N.habitNow(a), kn = h && !a.turned && N.known(a, 2).some(function (q) { return q.sit === h[0] && q.k === h[2]; }); t.b.push(r.r + r.p + r.won + (kn ? 'k' : '') + (a && N.left(a, 'p') < N.left(a, 'r') ? 'b' : '')); } if (r.drop && r.drop[1] && 'row lie'.indexOf(r.drop[0]) < 0) w.dropped.push([r.drop[0], r.drop[1]]); if (t && r.read) t.read = (t.read || 0) + 1; if (w.knows) { if (r.drop) w.knows.ada = w.knows.ada || 2; if (r.read === 'row' || r.drop && r.drop[0] === 'row') w.knows.mem = w.knows.mem || 2; if (r.mind) w.knows.mor = w.knows.mor || 2; } }
   // what your journal says about him now: before a fight, and from the menu at any time
   G.journal = function () {
-    var a = R.Engine.sceneName === 'nfight' && G.alone, q; if (a) { q = R.Profile.HERE[a.room][0]; return { m: a.F.mind, hp: a.room === 'nave' ? 0 : a.F.r.hp, has: a.F.r.has, was: {}, here: a.F.mind[q] !== a.m[q] ? q : null, room: a.room, step: 1, night: 1, tale: a.tale, mine: N.counts(a.F.log, 3).slice(0, 3), habits: N.known(a.F, 2), dropped: a.dropped }; }
+    var a = R.Engine.sceneName === 'nfight' && G.alone, q; if (a) { q = R.Profile.HERE[a.room][0]; return { m: a.m, knows: null, news: {}, why: {}, hp: a.room === 'nave' ? 0 : a.F.r.hp, has: a.F.r.has, was: {}, here: a.F.mind[q] !== a.m[q] ? [q, a.F.mind[q]] : null, room: a.room, step: 1, night: 1, tale: a.tale, mine: N.counts(a.F.log, 3).slice(0, 3), habits: N.known(a.F, 2), dropped: a.dropped }; }
     if (S.apex && (R.Engine.sceneName === 'fight' || R.Engine.sceneName === 'hfight')) return { apex: S.apex, tale: S.tale, mine: N.counts(S.log, 3).slice(0, 2), night: S.night, room: 'gate', step: 7 };
-    var F = S.F, id = F && !F.over && S.door ? S.P.nodes[S.door].room : null, m = id ? R.Profile.here(S.m, id) : S.m, h = id && R.Profile.HERE[id][0], k = N.known({ seen: F && F.seen || S.seen }, 2);
-    var old = N.clone(S.m), w = {}, z; for (z in S.was) old[z] = S.was[z]; if (id) old = R.Profile.here(old, id); for (z in S.was) if (z !== 'hurt') w[z] = old[z]; else w[z] = true;
-    return { m: m, was: w, fresh: S.wound, hp: F && id && id !== 'nave' ? F.r.hp : 0, has: F && F.r.has, here: id && m[h] !== S.m[h] ? h : null, room: id, step: Math.min(6, S.P.way.length + 1), night: S.night, tale: S.tale, mine: N.counts(S.log.concat(F ? F.log : []), 3).slice(0, 3), habits: k, dropped: S.dropped };
+    var F = S.F, id = F && !F.over && S.door ? S.P.nodes[S.door].room : null, h = id && R.Profile.HERE[id][0], here = id && R.Profile.here(S.m, id);
+    return { m: S.m, was: S.was, news: S.news, why: S.why || {}, knows: S.knows, noted: S.noted, fresh: S.wound, hp: F && id && id !== 'nave' ? F.r.hp : 0, has: F && F.r.has, here: id && here[h] !== S.m[h] ? [h, here[h]] : null, room: id, step: Math.min(6, S.P.way.length + 1), night: S.night, tale: S.tale, mine: N.counts(S.log.concat(F ? F.log : []), 3).slice(0, 3), habits: N.known({ seen: F && F.seen || S.seen }, 2), dropped: S.dropped };
   };
 
   // THE LESSON before the gate (src/rooms/outer.rule.js). alone: from the list, then nothing of it is kept
@@ -101,17 +102,19 @@
   }
   function inside(r) {                                                // r: how it ended, or null if it was skipped: then the cards of the first room tell the rules
     var q = R.Save.data.seen; q.outer = true; S.F = null; S.step = 'doors';
-    if (r) { q.nhand = q.nfile = true; S.told = true; S.seen = r.F.seen; S.next = { room: 'outer', deed: r.deed, hurt: r.F.p.hp / r.F.p.max }; S.deeds.push(S.next); S.all[r.deed]++; }
+    if (r) { q.nhand = q.nfile = true; S.told = true; S.seen = r.F.seen; S.next = { room: 'outer', deed: r.deed, hurt: r.F.p.hp / r.F.p.max }; S.deeds.push(S.next); S.all[r.deed]++; S.tale.push({ room: 'outer', step: 0, b: [], deed: r.deed, left: S.next.hurt }); changed(r.deed, r.F.last ? r.F.last.r : 'S', 'outer', 0); }
     save(); step();
   }
 
+  // what you did changes who he is: the next page shows it struck out, with its cause
+  function changed(deed, last, room, drops) { var z = R.Profile.after(S.m, { deed: deed, last: last, room: room, drops: drops, opens: S.opens }); S.was = {}; S.wound = null; learn(S, z); z.forEach(function (q) { if (S.was[q[0]] === undefined) S.was[q[0]] = q[1]; if (q[0] === 'hurt') S.wound = q[2]; }); }
   function done(r, last) {
     var w, i, z, F = r.F, d, id = S.door, room = S.P.nodes[id].room; S.F = null; S.played++;
     for (i = last; i < F.log.length; i++) S.log.push(F.log[i]); if (S.log.length > 90) S.log = S.log.slice(-90);
     S.seen = F.seen; S.habits = F.habits; S.opens = F.opens;
     S.known = S.known.filter(function (q) { return S.habits.some(function (h) { return h[0] === q.sit && h[1] === q.k; }); });
     if (!r.won) S.tale[S.tale.length - 1].fell = true;
-    S.was = {}; S.wound = null; if (r.won) { i = S.tale[S.tale.length - 1]; i.deed = r.deed; i.left = F.room === 'nave' ? Math.min(1, F.p.steps / F.p.max) : F.p.hp / F.p.max; z = R.Profile.after(S.m, { deed: r.deed, last: i.b.length ? i.b[i.b.length - 1][0] : 'S', room: room, drops: F.drops || 0, opens: S.opens }); z.forEach(function (q) { if (S.was[q[0]] === undefined) S.was[q[0]] = q[1]; if (q[0] === 'hurt') S.wound = q[2]; }); }      // what you did changes who he is: the next page shows it struck out
+    S.was = {}; S.news = {}; S.wound = null; if (r.won) { i = S.tale[S.tale.length - 1]; i.deed = r.deed; i.left = F.room === 'nave' ? Math.min(1, F.p.steps / F.p.max) : F.p.hp / F.p.max; changed(r.deed, i.b.length ? i.b[i.b.length - 1][0] : 'S', room, F.drops || 0); }      // what you did changes who he is: the next page shows it struck out
     if (!r.won) {
       var had = S.P.keep.p.length > 0, st = S.P.stay[0], kr = S.P.keep.r[0]; S.falls++; S.again = room; A.fall(S.P); S.step = 'doors'; save();
       E.go('npage', { head: 'YOU FALL', lines: [room === 'nave' ? 'YOU ARE OUT OF STEPS.' : 'HE STANDS OVER YOU UNTIL YOU MOVE.', (had ? 'EVERYTHING YOU CARRIED IS GONE.' : 'WHAT YOU TOOK IS GONE.') + (st ? ' WHAT YOU KEEP ALL NIGHT STAYS.' : '') + (kr ? ' HE KEEPS THE ' + A.THINGS[kr].name + ' FROM BEFORE.' : '') + ' THE FORTRESS HAS MOVED: TWO OTHER ROOMS STAND BEFORE YOU.'], button: 'GET UP', music: 'death', done: step }); return;
@@ -130,7 +133,7 @@
   }
   function file(button, next) { E.go('nfile', { night: S.night, deeds: S.all, word: S.apex && S.step === 'file' ? R.Apex.FORMS[S.apex.form].word : R.Profile.you(S.tale).word, says: '"' + sentence() + '"', counts: N.counts(S.log, 3).slice(0, 2), him: S.night === 1 ? N.known({ seen: S.seen }) : null, did: S.deeds.slice(-6), button: button, done: next }, 0.35); }
   function dawn() {                                                  // the night ends: who waits in the next fortress has what you did in this one
-    var c = N.counts(S.log, 3).slice(0, 2), h; S.known = c; S.seen = {}; c.forEach(function (q) { S.seen[q.sit + q.k] = [q.n, q.of]; }); h = N.habitsOf(c); if (!h.length) h = N.draw(R.Game.rng, 2); S.habits = h; S.log = []; S.night++; S.again = null; h = R.Profile.become(S.tale); begin(); S.m = h; save();      // he is who you were: your habits and your levels
+    var c = N.counts(S.log, 3).slice(0, 2), h; S.known = c; S.seen = {}; c.forEach(function (q) { S.seen[q.sit + q.k] = [q.n, q.of]; }); h = N.habitsOf(c); if (!h.length) h = N.draw(R.Game.rng, 2); S.habits = h; S.log = []; S.night++; S.again = null; h = R.Profile.become(S.tale); begin(); S.m = h; R.Profile.ORDER.forEach(function (k) { S.knows[k] = 1; }); save();      // he is who you were: your habits and your levels
   }
 
   // ------------------------------------------------------------------ behind the last door

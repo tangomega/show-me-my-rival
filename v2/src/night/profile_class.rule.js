@@ -46,7 +46,7 @@
     c = l.filter(function (x) { return x.indexOf('b') > 0; }); a = sum(c, function (x) { return x[2] === 'p'; }); if (c.length >= A.MIN) { m.com = a / c.length < 0.4 ? -1 : a / c.length < 0.6 ? 0 : 1; d.com = 'LANDED WHILE BEHIND, ' + of(a, c.length); }
     if (won.length) {
       a = sum(won, function (q) { return q.deed === 'letup'; }); b = 2 * a - won.length; m.mor = Math.max(-2, Math.min(2, b)); d.mor = 'SPARED HIM, ' + of(a, won.length); c = sum(won, function (q) { return q.deed === 'betray'; }); m.lie = c ? 1 : 0; if (c) d.lie = 'BETRAYED HIM ' + (c === 1 ? 'ONCE' : c + ' TIMES');
-      e = Math.min.apply(null, won.map(function (q) { return q.left; })); m.pain = e > 0.7 ? -1 : e > 0.45 ? 0 : e > 0.2 ? 1 : 2; d.pain = 'WON WITH ' + Math.max(1, Math.round(e * 100)) + ' OF 100 HEALTH LEFT';
+      e = Math.min.apply(null, won.map(function (q) { return q.left; })); if (e < 0.9) { m.pain = e > 0.7 ? -1 : e > 0.45 ? 0 : e > 0.2 ? 1 : 2; d.pain = 'STILL WON WITH ' + (e > 0.7 ? 'MOST' : e > 0.45 ? 'HALF' : e > 0.2 ? 'A THIRD' : 'ALMOST NONE') + ' OF YOUR HEALTH'; }
     }
     return { m: m, does: d, falls: sum(tale, function (q) { return q.fell; }) };
   };
