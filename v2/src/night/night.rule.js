@@ -25,6 +25,7 @@
   // A goal that a landed blow alone does not tell (losing on purpose, noise, oaths): score(F) -> -1..1, how good this state is for the player. With it the Rival looks ahead by himself (R.NightMind, src/rooms/_mind.rule.js) and worth is not asked.
   //   sealed(F, g)   after his blow is drawn (F.now.k may still be changed)      auto(F) -> k: this turn is not chosen, the blow was fixed before      free: true: blows are not spent      hides: true: his hand is not shown
   //   top(g, F, y, sc, U)   the upper row, 14 high   options(F, sc) -> [{ id, s, on }]   more buttons   act(F, id, sc) -> true: pressed, and the turn is still yours
+  //   prompt(F) -> [large, small, kind?] or null: what this turn is about, asked for before each pick and drawn by ask(g, sc, U)      shows(F) -> { hands, health, tie }: what is on the screen yet      quiet: true: the cards of the first new hand and of the file stay away
   var RM = R.NightRooms = R.NightRooms || { defs: {}, add: function (id, q) { var d = RM.defs[id] = RM.defs[id] || { id: id }, k; for (k in q) d[k] = q[k]; return d; }, of: function (F) { return F && RM.defs[F.room] || null; } };
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function rnd(g) { return g && g.next ? g.next() : g ? g() : Math.random(); }
@@ -41,6 +42,7 @@
       habits: clone(o.habits || []), hold: o.hold || 0.6, turned: !!o.turned, mind: o.mind || null, opens: [].concat(o.opens || []), bets: !!o.bet, shy: null, bread: !!(o.things && o.things.bread), coal: !!(o.things && o.things.coal), coalOn: false,
       swords: o.swords || 0, open: clone(o.open || []), took: null, hands: 0, heavy: 0, log: [], paid: {}, seen: clone(o.seen || {}) };
     if (o.room === 'nave') { F.p.steps = o.steps ? o.steps.p : 4; F.r.steps = o.steps ? o.steps.r : 3; F.p.max = F.p.steps; F.r.max = F.r.steps; F.line = o.line !== false; }
+    if (o.mean) F.mean = o.mean; if (o.rage) F.rage = o.rage;                // danger (path.rule.js): his hits take more, always or under half his health
     F.p.has = [].concat(o.mine || []); F.r.has = [].concat(o.his || []); F.p.hand = hand(F.p); F.r.hand = hand(F.r);
     ['p', 'r'].forEach(function (s) { var n = got(F, s, 'bread'); if (!n) return; if (F.room === 'nave') { F[s].steps += n; F[s].max = F[s].steps; } else { F[s].hp += BREAD * n; F[s].max += BREAD * n; } });
     var d = RM.of(F); if (d && d.start) d.start(F, o);
@@ -70,7 +72,7 @@
   }
   function got(F, side, t) { return F[side].has.filter(function (x) { return x === t; }).length; }
   function use(F, side, t) { var i = F[side].has.indexOf(t); if (i < 0) return false; F[side].has.splice(i, 1); return true; }
-  function extra(F, side, k) { return (got(F, side, 'coal') ? 4 : 0) + (side === 'p' && F.coalOn ? 4 : 0); }      // what a thing adds to a hit
+  function extra(F, side, k) { return (side === 'r' ? (F.mean || 0) + (F.rage && F.r.hp * 2 <= F.r.max ? F.rage : 0) : 0) + (got(F, side, 'coal') ? 4 : 0) + (side === 'p' && F.coalOn ? 4 : 0); }      // what a thing adds to a hit
   function weight(F, side, k) {                                      // what a hit does now (nave: steps are in push)
     var w = W[Math.min(F.t, 5)] + (F.room === 'nave' ? 0 : extra(F, side, k)); var d = RM.of(F); if (d && d.weight) w = d.weight(F, side, w, k); return F.mind ? w + R.Profile.hit(F, side, w, k) : w;      // and what his morality and his wounds make of it (profile.rule.js)
   }

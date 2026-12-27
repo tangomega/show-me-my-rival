@@ -32,7 +32,7 @@
   // one drawing in tones (-1: nothing there), handed out once for each colour. The canvases are made when they are first asked for
   function sheet(w, h, f) {
     var a = new Int8Array(w * h), x, y, q = { w: w, h: h, cv: [] }; for (y = 0; y < h; y++) for (x = 0; x < w; x++) a[y * w + x] = f(x, y);
-    q.get = function (hue) { var c = q.cv[hue], g, d, u, i, m; if (c) return c; c = q.cv[hue] = document.createElement('canvas'); c.width = w; c.height = h; g = c.getContext('2d'); d = g.createImageData(w, h); u = new Uint32Array(d.data.buffer); m = (!hue && q.own || HUES[hue]).map(abgr); for (i = 0; i < a.length; i++) if (a[i] >= 0) u[i] = m[a[i]]; g.putImageData(d, 0, 0); return c; };
+    q.get = function (hue) { var n = !hue && q.own ? 'own' : G.inkKey ? G.inkKey(hue || 0) : hue, c = q.cv[n], g, d, u, i, m; if (c) return c; c = q.cv[n] = document.createElement('canvas'); c.width = w; c.height = h; g = c.getContext('2d'); d = g.createImageData(w, h); u = new Uint32Array(d.data.buffer); m = (!hue && q.own || HUES[hue]).map(abgr); for (i = 0; i < a.length; i++) if (a[i] >= 0) u[i] = m[a[i]]; g.putImageData(d, 0, 0); return c; };
     return q;
   }
   function lancet(x, y, hw, spr, r) { x = abs(x); if (y > spr) return hw - x; return r - M.sqrt((x + r - hw) * (x + r - hw) + (y - spr) * (y - spr)); }        // > 0 inside a pointed window

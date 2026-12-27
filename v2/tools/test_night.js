@@ -7,9 +7,9 @@ const DEEDS = { hunt: ['break'], duel: ['letup'], liar: ['betray'], cruel: ['bre
 async function night(b, form) {
   const ctx = await b.newContext({ viewport: { width: vw, height: vh }, hasTouch: true }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 900)));
   await p.addInitScript(s0 => { let s = s0; window.__now = 1000; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.now = () => window.__now; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }, seed);
-  const url = 'file://' + path.resolve(__dirname, '../night.html') + '?seed=' + seed, load = async () => { await p.goto(url); await p.waitForTimeout(300); await p.evaluate(boot, DEEDS[form]); };
-  function boot(deeds) {
-    const R = RIVAL, E = R.Engine, cv = document.getElementById('game'), B = window.B = { sec: 0, sig: '', quiet: 0, log: [], n: 0, ask: null, end: false, deeds };
+  const url = 'file://' + path.resolve(__dirname, '../night.html') + '?seed=' + seed, load = async () => { await p.goto(url); await p.waitForTimeout(300); await p.evaluate(boot, [DEEDS[form], form]); };
+  function boot([deeds, form]) {
+    const R = RIVAL, E = R.Engine, cv = document.getElementById('game'), B = window.B = { sec: 0, sig: '', quiet: 0, log: [], n: 0, ask: null, end: false, deeds, form };
     const ev = (t, x, y) => { const r = cv.getBoundingClientRect(), k = r.width / E.W; window.dispatchEvent(new PointerEvent(t, { pointerId: 1, pointerType: 'touch', clientX: r.left + (x + 0.5) * k, clientY: r.top + (y + 0.5) * k, button: 0, cancelable: true })); };
     const tick = n => { for (let i = 0; i < n; i++) { __now += 1000 / 30; const f = __raf; __raf = null; E.paused = false; if (f) f(__now); B.sec += 1 / 30; } }, tap = (x, y) => { ev('pointerdown', x, y); tick(2); ev('pointerup', x, y); };
     const find = (hit, want) => { const l = []; for (let y = 4; y < E.H; y += 6) for (let x = 5; x < 178; x += 8) if (hit(x, y) === want) l.push([x, y]); return l.length ? l[Math.floor(Math.random() * l.length)] : null; };
@@ -21,7 +21,7 @@ async function night(b, form) {
         if (R.NightMenu.open) return 'menu left open'; if (B.ask && B.ask(n, sc)) continue;
         if (n === 'title') { sc.t = Math.max(sc.t, 5); at(sc.bs[0]); }
         else if (n === 'nlist') at(sc.b[sc.b.length - 1]);
-        else if (n === 'npath') { if (sc.card || sc.o.far) { any(); continue; } if (sc.gone) continue; let w = null; const seen = {}; for (let y = 4; y < E.H; y += 6) for (let x = 5; x < 178; x += 8) { const h = sc.hit(x, y); if (h) (seen[h] = seen[h] || []).push([x, y]); } const ks = Object.keys(seen).filter(k => sc.o.end ? k === 'end' : sc.last ? k === 'seven' : sc.d.includes(k)); w = ks[Math.floor(Math.random() * ks.length)]; if (w) tap(...seen[w][Math.floor(Math.random() * seen[w].length)]); else any(); }
+        else if (n === 'npath') { if (sc.card || sc.o.far) { any(); continue; } if (sc.gone || sc.from) continue; if (sc.sheet) { const l = sc.b2.filter(b => b.id !== '-' && (b.id !== 'back' || Math.random() < 0.2)), b = l[Math.floor(Math.random() * l.length)]; if (b.id === 'slip') B.slips = (B.slips || 0) + 1; at(b); continue; } let w = null; const seen = {}; for (let y = 4; y < E.H; y += 6) for (let x = 5; x < 178; x += 8) { const h = sc.hit(x, y); if (h) (seen[h] = seen[h] || []).push([x, y]); } const ks = Object.keys(seen).filter(k => sc.o.end ? k === 'end' : sc.last ? /^seven/.test(k) : sc.d.includes(k)); w = ks[Math.floor(Math.random() * ks.length)]; const u = sc.d.length && !sc.o.end && { hunt: 0, cruel: 1 }[B.form]; if (ks.length > 1 && (u === 0 || u === 1) && ks.includes(sc.d[u])) w = sc.d[u]; if (w) tap(...seen[w][Math.floor(Math.random() * seen[w].length)]); else any(); }
         else if (n === 'nfight') {
           if (st.night > 1 && sc.picking) { B.end = true; break; }
           if (sc.choosing) { const q = find((x, y) => R.NightUI.hit(sc, x, y), B.deeds[B.n % B.deeds.length]); if (q) { tap(...q); if (sc.choice) B.n++; } else any(); }

@@ -36,7 +36,7 @@
       R.NightGame.rules(sc.o.room, F).forEach(function (c) { add(c[0]); });
       add(['THE CARDS', 'THE CUTS NEXT TO A SIGN ARE HOW MANY OF THAT BLOW ARE LEFT. ABOVE STANDS WHAT HE HAS LEFT.', 'WHEN ONE OF YOU HAS ONLY ONE KIND LEFT, YOU BOTH GET A NEW HAND.']);
     }
-    if (n === 'npath') { add(['TWO DOORS', 'TOUCH A DOOR TO GO THROUGH IT. THE CUTS SHOW HOW HARD THE ROOM IS: MORE CUTS, HARDER.', 'YOU GET WHAT LIES BEHIND YOUR DOOR. HE COMES THROUGH THE OTHER ONE AND GETS WHAT LIES THERE.', 'IT LASTS TWO FIGHTS.']); add(['THE NIGHT', 'SIX ROOMS, AND THEN HIM. WHAT YOU DO TO HIM WHEN HE KNEELS DECIDES WHO HE IS IN THE SEVENTH FIGHT.', 'IF YOU FALL, YOU LOSE WHAT YOU CARRY, AND THE FORTRESS MOVES. YOU KEEP THE ROOMS YOU HAVE WON.']); }
+    if (n === 'npath') { add(['TWO DOORS', 'TOUCH A DOOR TO GO THROUGH IT. THE CUTS ARE ITS DANGER, 1 TO 5.', 'YOU GET WHAT LIES BEHIND YOUR DOOR. HE COMES THROUGH THE OTHER ONE AND GETS WHAT LIES THERE.', 'IT LASTS TWO FIGHTS.']); add(['DANGER', 'UP IS EASIER, DOWN IS HARDER. 3 AND MORE: THE ROOM HOLDS TWO.', '4: ONE OF THEM STAYS YOURS ALL NIGHT, ALSO WHEN YOU FALL. 5: A TROPHY FOR THE LAST FIGHT.', 'LEAVE A 5 TO HIM, AND HE IS STRONGER IN THE LAST FIGHT.', 'YOU CAN SLIP PAST A 4 OR A 5, TWICE A NIGHT. THEN HE GETS WHAT LIES BEHIND BOTH DOORS.']); add(['THE FLOOR', 'BREAK HIM TWICE, AND IT GIVES WAY: YOU SINK ONE FLOOR. LET HIM UP TWICE, AND YOU RISE ONE.', 'ONE OF EACH AND NOTHING MOVES. A BETRAYAL MOVES NOTHING.', 'THE DOORS CAN TAKE YOU THE OTHER WAY.']); add(['THE NIGHT', 'SIX ROOMS, AND THEN HIM. WHERE YOU COME OUT DECIDES WHO HE IS: AT THE PEAK THE DUEL, AT THE BOTTOM THE CRUEL.', 'BETWEEN THEM IT IS THE HUNT IF YOU BROKE HIM MORE THAN YOU BETRAYED HIM, ELSE THE LIAR.', 'IF YOU FALL, YOU LOSE WHAT YOU CARRY, AND THE FORTRESS MOVES. YOU KEEP THE ROOMS YOU HAVE WON.']); }
     if (toldOf === key()) told.forEach(add); return l;
   }
   function key() { var sc = R.Scenes[E.sceneName] || {}; return E.sceneName + (sc.o && (sc.o.room || sc.o.i) || ''); }
@@ -79,7 +79,8 @@
       E = R.Engine; li.o = o || {}; li.gone = false; li.p = null; var ids = Object.keys(R.Path.ROOMS), top = (E.safe.top || 0) + 30, bot = E.H - 27 - Math.min(8, E.safe.bottom || 0), h, i, n; ids.sort(function (a, b) { return R.Path.ROOMS[a].name.replace(/^THE /, '') < R.Path.ROOMS[b].name.replace(/^THE /, '') ? -1 : 1; });
       n = Math.ceil(ids.length / 2) + 2; h = Math.min(24, Math.floor((bot - top - 26) / n)); li.top = top; li.b = [];
       END.forEach(function (q, k) { li.b.push({ id: '7' + q[0], s: q[1], x: 3 + (k % 2) * 88, y: top + 10 + (k >> 1) * h, w: 86, h: h - 2 }); }); li.y2 = top + 12 + 2 * h;
-      ids.forEach(function (id, k) { li.b.push({ id: id, s: R.Path.ROOMS[id].name.replace(/^THE /, ''), x: 3 + (k % 2) * 88, y: li.y2 + 11 + (k >> 1) * h, w: 86, h: h - 2, soft: true }); }); li.b.push({ id: 'back', s: 'BACK', x: 3, y: bot, w: 174, h: 21 });
+      ids.push('outer');                                                // the lesson stands last
+      ids.forEach(function (id, k) { li.b.push({ id: id, s: id === 'outer' ? 'HOW TO FIGHT' : R.Path.ROOMS[id].name.replace(/^THE /, ''), x: 3 + (k % 2) * 88, y: li.y2 + 11 + (k >> 1) * h, w: 86, h: h - 2, soft: true }); }); li.b.push({ id: 'back', s: 'BACK', x: 3, y: bot, w: 174, h: 21 });
       try { R.Audio.music('title', 1); } catch (e) { /* silent */ }
     },
     update: function () {},

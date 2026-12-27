@@ -11,18 +11,22 @@
   function pen(g, s, x, y, c, right) { var q = s.split(' '), i, w = R.Font.width(s); if (right) x -= w; for (i = 0; i < q.length; i++) { T(g, q[i], x, y + wob(q[i] + i, 1), c); x += R.Font.width(q[i] + ' '); } return w; }
   function strike(g, x, y, w, c) { var i; for (i = 0; i < w; i++) R.D.rect(g, x + i, y + 3 - M.round(i / w * 2) + (R.Grit.h(i >> 2, x, 5) > 0.6 ? 1 : 0), 1, 1, c); for (i = 0; i < w - 3; i++) R.D.rect(g, x + 1 + i, y + 4 + (R.Grit.h(i >> 2, x, 8) > 0.6 ? -1 : 0), 1, 1, c); }
   function ring(g, x, y, w, h, c) { var a, n = 90; for (a = 0; a < n; a++) { var u = a / n * M.PI * 2.16 - 0.5, k = 1 + a / n * 0.06; R.D.rect(g, M.round(x + w / 2 + M.cos(u) * (w / 2 + 3) * k), M.round(y + h / 2 + M.sin(u) * (h / 2 + 2) * k), 1, 1, c); } }
-  function rname(id) { return (R.Path.ROOMS[id] || { name: id.toUpperCase() }).name.replace(/^THE /, ''); }
+  J.pen = pen; J.strike = strike;
+  function rname(id) { return id === 'gate' ? 'THE LAST DOOR' : (R.Path.ROOMS[id] || { name: id.toUpperCase() }).name.replace(/^THE /, ''); }
   var CAUSE = { break: 'BROKEN', letup: 'LET UP', betray: 'BETRAYED', drops: '3 HABITS BEATEN', opens: '3 HANDS OPENED ALIKE', time: '' };
   J.sum = function (tale) { var c = { S: 0, G: 0, F: 0, n: 0, to: { S: 0, G: 0, F: 0 }, of: { S: 0, G: 0, F: 0 } }; tale.forEach(function (q) { q.b.forEach(function (b) { c[b[0]]++; c.n++; c.of[b[1]]++; if (b[2] === 'p') c.to[b[1]]++; }); }); return c; };
   // the same blows from the other side: yours first, and red is what landed on him
   function turn(q) { return { room: q.room, b: q.b.map(function (x) { return x[1] + x[0] + (x[2] === 'p' ? 'r' : 'p'); }) }; }
+  // o.apex: the seventh fight has a page of its own (apex.js). o.crown: he is beaten, and his last word goes to you
   J.draw = function (g, o, t, end) {
+    if (o.apex && !o.self) { R.Apex.draw(g, o, t, end); return; }
     var top = 2 + (E.safe.top || 0), y = top, h = end - top, tall = h > 330, i, k, v, w, x, q, c, n, ls, you = !!o.self, f = you ? P.file(o.tale) : null, m = you ? f.m : o.m, was = you ? {} : o.was || {}, C = you ? P.you(o.tale) : P.him(o.m, o.tale, was), ln = tall ? 10 : 9, z;
     R.D.rect(g, 0, 0, 180, E.H, S.INK); S.paper(g, 1, top, 178, h, 91, { deep: 4 }); for (i = top + 34; i < end - 6; i += ln) R.D.rect(g, 6, i + 8, 167, 1, S.HUES[0][5]);
     // head
     S.big(g, you ? 'YOU' : 'THE RIVAL', 8, y + 6, 13, S.INK, { dry: 0 }); T(g, 'NIGHT ' + o.night + ', ROOM ' + o.step, 172, y + 6, S.DEEP, 'right'); pen(g, rname(o.room), 172, y + 15, S.INK, true); y += 25;
     // the classification, and what it rests on
-    n = C.id === 'unclassified' ? 0 : 1; S.stroke(g, 2, y - 1, 176, 17, n, n ? 3 : 0, 35, false, true); S.big(g, C.word, 8, y + 2, 11, S.WHITE, { dry: 0 }); T(g, C.trend, 171, y + 4, S.WHITE, 'right'); y += 19;
+    n = C.id === 'unclassified' ? 0 : 1; S.stroke(g, 2, y - 1, 176, 17, n, n ? 3 : 0, 35, false, true); if (o.crown) { w = R.Font.width(C.word); T(g, C.word, 8, y + 4, S.WHITE); R.D.rect(g, 6, y + 7, M.round((w + 4) * M.max(0, M.min(1, (t - 0.8) / 0.4))), 1, S.WHITE); if (t > 1.6) S.big(g, o.crown, 171, y + 2, S.fit(o.crown, 11, 154 - w), S.WHITE, { align: 'right', dry: 0 }); }
+    else { S.big(g, C.word, 8, y + 2, 11, S.WHITE, { dry: 0 }); T(g, C.trend, 171, y + 4, S.WHITE, 'right'); } y += 19;
     R.Font.wrap('BASIS: ' + C.basis + '.', 164).forEach(function (s) { pen(g, s, 8, y, S.INK); y += ln; }); pen(g, 'CONFIDENCE: ' + C.sure, 8, y, S.INK); y += ln + 1; R.D.rect(g, 8, y - 1, 150, 1, S.GREY); y += 2;
     function row(name, word, old, does, mark, note) {
       pen(g, name, 8, y, S.DEEP); w = R.Font.width(word); x = 172 - w; if (old && t > 0.5) ring(g, x, y - 1, w, 8, red()); pen(g, word, x, y, old && t > 0.5 ? red() : S.INK); if (old) { w = R.Font.width(old); T(g, old, x - w - 7, y, S.GREY); strike(g, x - w - 8, y, w + 2, red()); } else if (mark) { w = R.Font.width('HERE'); T(g, 'HERE', x - w - 6, y, red()); }
@@ -44,11 +48,12 @@
       if (o.hp) { pen(g, 'HEALTH ' + o.hp, 14, k - 36, S.INK); pen(g, o.has && o.has.length ? 'CARRIES' : 'CARRIES NOTHING', 14, k - 22, S.INK); (o.has || []).slice(0, 3).forEach(function (t, i) { R.NightThing(g, t, 62 + i * 15, k - 25, S.INK, S.WHITE); }); }
     }
   };
+  function go() { var o = sc.o; if (o.crown && !o.self) { J.flip(o); sc.t = 0; sc.b[0].s = 'GO ON'; return; } o.done(); }
   var sc = {
-    enter: function (o) { E = R.Engine; T = R.NightUI.T; sc.o = o; sc.t = 0; sc.p = null; var y = E.H - 24 - M.min(8, E.safe.bottom || 0); sc.b = [{ id: 'you', s: 'MY OWN FILE', x: 3, y: y, w: 86, h: 21, soft: true }, { id: 'go', s: o.button || 'GO IN', x: 91, y: y, w: 86, h: 21 }]; o.self = false; try { R.Audio.sfx('page'); } catch (e) { /* silent */ } },
+    enter: function (o) { E = R.Engine; T = R.NightUI.T; sc.o = o; sc.t = 0; sc.p = null; var y = E.H - 24 - M.min(8, E.safe.bottom || 0); sc.b = [{ id: 'you', s: 'MY OWN FILE', x: 3, y: y, w: 86, h: 21, soft: true }, { id: 'go', s: o.button || 'GO IN', x: 91, y: y, w: 86, h: 21 }]; o.self = false; if (o.crown) sc.b = [{ id: 'go', s: o.button, x: 3, y: y, w: 174, h: 21 }]; try { R.Audio.sfx('page'); } catch (e) { /* silent */ } },
     update: function (dt) { var a = sc.t; sc.t += dt; if (a < 0.5 && sc.t >= 0.5 && sc.o.was && Object.keys(sc.o.was).length) try { R.Audio.sfx('type'); } catch (e) { /* silent */ } },
     draw: function (g) { J.draw(g, sc.o, sc.t, sc.b[0].y - 2); sc.b.forEach(function (b) { R.NightMap.button(g, b, sc.p === b.id); }); },
-    down: function (x, y) { sc.p = R.NightMap.hitB(sc.b, x, y); }, up: function (x, y) { var k = R.NightMap.hitB(sc.b, x, y), p = sc.p; sc.p = null; if (k && k === p && sc.t > 0.3) { if (k === 'you') { J.flip(sc.o); sc.b[0].s = sc.o.self ? 'HIS FILE' : 'MY OWN FILE'; return; } try { R.Audio.sfx('select'); } catch (e) { /* silent */ } sc.o.done(); } }, key: function () { if (sc.t > 0.3) sc.o.done(); }
+    down: function (x, y) { sc.p = R.NightMap.hitB(sc.b, x, y); }, up: function (x, y) { var k = R.NightMap.hitB(sc.b, x, y), p = sc.p; sc.p = null; if (k && k === p && sc.t > 0.3) { if (k === 'you') { J.flip(sc.o); sc.b[0].s = sc.o.self ? 'HIS FILE' : 'MY OWN FILE'; return; } try { R.Audio.sfx('select'); } catch (e) { /* silent */ } go(); } }, key: function () { if (sc.t > 0.3) go(); }
   };
   J.flip = function (o) { o.self = !o.self; try { R.Audio.sfx('page'); } catch (e) { /* silent */ } };
   J.boot = function () { E = R.Engine; T = R.NightUI.T; };

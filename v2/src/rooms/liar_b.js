@@ -283,7 +283,7 @@
     if (kind === 'sun') {for (i = -44; i<=0; i++) {w=sqrt(44*44-i*i)+(G.h(i >> 1,b,3)-.5)*5; rect(g,INK,fx-w,p.fy-66+i,w*2,1);} rect(g,INK,CX-W2/2+sw-p.cx,p.fy-66,W2,2);}
     if (kind === 'slit') stroke(g,INK,fx-10,p.fy+edge(m,m.fl[1])+4,fx+4,p.fy-4,3,15,5);
   }
-  function sheetsOf(n) {var d=L.rooms[n]; return d.q||(d.q=d.build(G.kit));}
+  function sheetsOf(n) {return L.sheets(L.rooms[n]);}
   function ropes(p,m,s) {      // a crooked beam with the cloth on it, four ropes, and those that have let go
     var g=p.g,i,x,y,sw=sway(m,p.t),t=p.t,k=m.tie,j=[2,0,3]; for (i=0; i<4; i++) {
       x=CX-66+i*44; y=p.fy+edge(m,x)-3; if (j.indexOf(i)>=0&&j.indexOf(i)<k) {stroke(g,p.m[3],x+8-p.cx,-4,x+8-p.cx+sin(t*2+i)*9,y-34,2,1,i); continue;} stroke(g,p.m[3],x+(i-1.5)*6-p.cx,-4,x+sw-p.cx,y,2.4,2.4,i);}

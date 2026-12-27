@@ -220,7 +220,7 @@
   // Both stay as they are, black and brown, wherever they stand: what parts them from the shadow is a torn edge of bone round the whole outline (duel_body.js, rim)
 
   // =============================================================== the whole picture: an hour, or two while one becomes the other
-  var HOURS = [hour0_, hour1_, hour2_, hour3_], lt = 0;
+  var HOURS = [hour0_, hour1_, hour2_, hour3_].map(function (f, n) { return function (p) { if (G.lay) G.lay('duel', 'back', { hour: n }); f(p); }; }), lt = 0;      // each hour in its own inks, also where two of them are seen at once
   function moved(p, dy, o) { var q = {}, k; for (k in p) q[k] = p[k]; q.fy = p.fy + rnd(dy); if (o) { q.o = {}; for (k in p.o) q.o[k] = p.o[k]; for (k in o) q.o[k] = o[k]; } return q; }
   function shut(g, x, y, w, hh, f) { if (hh < 1) return; g.save(); g.beginPath(); g.rect(x, rnd(y), w, rnd(hh)); g.clip(); f(); g.restore(); }
   function travel(p, n, e, dir) {                                    // dir 1: up the blade, -1: down it. The blade is always there; the air goes by
@@ -235,14 +235,14 @@
   function lay2(p, t, x0, x1, oy) { p.g.save(); p.g.beginPath(); p.g.rect(x0, 0, x1 - x0, p.H); p.g.clip(); lay(p, t, 0.4, 1, x0, 0, x1, p.H, 0, oy); p.g.restore(); }
 
   // night over the same place: the seven tones two steps down. Extra rows of the kit's own table, so every sheet has them too
-  var DARK = [K.HUES.length, K.HUES.length + 1, K.HUES.length + 2]; (function () { var m = K.HUES[0]; K.HUES.push([m[0], m[1], m[2], m[3], m[3], m[4], m[5]], [m[0], m[0], m[1], m[2], m[2], m[3], m[4]], [m[0], m[0], m[1], m[1], m[2], m[2], m[3]]); })();
+  var DARK = [K.HUES.length, K.HUES.length + 1, K.HUES.length + 2]; (function () { var m = K.HUES[0]; [[0, 1, 2, 3, 3, 4, 5], [0, 0, 1, 2, 2, 3, 4], [0, 0, 1, 1, 2, 2, 3]].forEach(function (l) { K.HUES.push(l.map(function (j) { return m[j]; })); if (G.derive) G.derive(K.HUES.length - 1, l); }); })();
   function hueOf(p) { var o = p.o, n = num(o.night, 0), d = o.day; if (typeof d === 'number') n = M.max(n, d < 0.42 ? 0 : d < 0.6 ? (d - 0.42) / 0.18 : d < 0.88 ? 1 : (1 - d) / 0.12); return p.hue || n < 0.2 ? p.hue : DARK[n < 0.45 ? 0 : n < 0.75 ? 1 : 2]; }
   function heaven(p) {                                               // o.day: what goes over the sky while somebody watches over you
     var d = p.o.day, moon, u, x, y, r, m = p.m; if (typeof d !== 'number' || d <= 0 || d >= 1) return; moon = d > 0.58; if (!moon && (p.o.hour === 1 || p.o.hour === 3)) return; u = moon ? (d - 0.58) / 0.36 : d / 0.56; if (u > 1) return; x = mix(-30, 210, u); y = p.fy - 40 - sin(u * M.PI) * M.min(90, p.fy * 0.55); r = moon ? 15 : 25;
     p.m = p.hue ? m : K.HUES[0]; if (p.hue >= 4) p.m = K.HUES[0]; rows(p, y - r - 3, y + r + 4, function (Y) { var k = (r + 3) * (r + 3) - (Y - y) * (Y - y); return k <= 0 ? null : [x - M.sqrt(k), x + M.sqrt(k)]; }, moon ? 0 : 1); rows(p, y - r, y + r + 1, function (Y) { var k = r * r - (Y - y) * (Y - y); if (k <= 0) return null; k = M.sqrt(k) + h(Y >> 1, p.v, 98) * 1.6; return [x - k, x + k]; }, 6); p.m = m;
   }
   D.place = G.place({
-    id: 'duel', bounds: [-20, 380], wind: 0.1, build: function () { var v; [sky0, wet, sky1, pave, sea, mount, hilt, guard, sky3, white3].forEach(function (f) { for (v = 0; v < 3; v++) f(v).get(0); }); return {}; },
+    id: 'duel', bounds: [-20, 380], wind: 0.1, build: function () { var v; [sky0, wet, sky1, pave, sea, mount, hilt, guard, sky3, white3].forEach(function (f) { for (v = 0; v < 3; v++) f(v).get(0); }); return Q; },
     rush: function (p) { var m = p.m, n = p.o.hour; return n === 2 ? [m[5], m[4], m[6], m[6], m[3], m[1]] : n === 0 ? [m[0], m[0], m[1], m[2], m[4]] : [m[0], m[2], m[3], m[4], m[5]]; },
     floor: function () { /* the hours draw it with the rest */ },
     back: function (p) {
@@ -250,7 +250,7 @@
       if (dt > 0 && dt < 0.2 && o.ring > 0 && !o.hold) { o.ring = M.max(0, o.ring - dt * (0.18 + o.ring * 0.9)); }
       z = hueOf(p); if (z !== p.hue) { p.hue = z; p.m = K.HUES[z]; }
       if (n === 1 && tu > 0.3) travel(p, 1, sm((tu - 0.3) / 0.7), 1); else if (n === 2 && tu > 0.02) travel(p, 2, sm(tu), -1);
-      else { HOURS[n](p); if (n === 0 && tu > 0.6) { z = 430 * sm((tu - 0.6) / 0.4); within(p, 0, p.H, function (y) { var u = y - p.fy + 20, k = z * z - u * u; if (k <= 0) return null; k = M.sqrt(k) + (h(y >> 1, p.v, 25) - 0.5) * 30 + (h(y >> 3, 1, 25) - 0.5) * 30; return [90 - k, 90 + k]; }, function () { hour1_(moved(p, 0, { hour: 1, turn: 0, dawn: 0, slab: 0, cuts: [], stands: [], part: null })); }); } }
+      else { HOURS[n](p); if (n === 0 && tu > 0.6) { z = 430 * sm((tu - 0.6) / 0.4); within(p, 0, p.H, function (y) { var u = y - p.fy + 20, k = z * z - u * u; if (k <= 0) return null; k = M.sqrt(k) + (h(y >> 1, p.v, 25) - 0.5) * 30 + (h(y >> 3, 1, 25) - 0.5) * 30; return [90 - k, 90 + k]; }, function () { HOURS[1](moved(p, 0, { hour: 1, turn: 0, dawn: 0, slab: 0, cuts: [], stands: [], part: null })); }); } }
       heaven(p);
     },
     front: function (p) { p.H = 440; var o = p.o, z = hueOf(p); if (z !== p.hue) { p.hue = z; p.m = K.HUES[z]; } if (o.hour === 0 && !(o.turn > 0.5)) front0(p); }
