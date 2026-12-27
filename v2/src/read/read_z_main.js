@@ -28,7 +28,7 @@
 
   R.Scenes.rpage = pageScene(function (g, o) {
     var r = o.r, q = know(), y = (E.safe.top || 0) + 14, z = Q.SITS; S.big(g, r.won ? 'HE KNEELS' : 'HE READ YOU', 90, y, 18, S.WHITE, { align: 'center' }); y += 34; U.T(g, r.won ? 'TRY ' + D.tries + ', ' + r.F.n + ' EXCHANGES' : 'HE HAD ' + Math.max(0, r.F.r) + ' OF ' + Q.C.hpR + ' LEFT', 90, y, S.GREY, 'center'); y += 22;
-    S.stroke(g, 6, y - 5, 168, 15, 0, 2, 4, false); U.T(g, 'WHAT YOU KNOW OF HIM', 90, y, S.BONE, 'center'); y += 20; U.T(g, 'WHEN HE LIES', 16, y, S.GREY); U.T(g, q.sign ? { look: 'LOOKS AWAY', foot: 'FOOT LIFTS', hand: 'HAND OPENS' }[r.F.man.sign] : '?', 112, y, q.sign ? S.WHITE : S.DUST); y += 20;
+    S.stroke(g, 6, y - 5, 168, 15, 0, 2, 4, false); U.T(g, 'WHAT YOU KNOW OF HIM', 90, y, S.BONE, 'center'); y += 20; U.T(g, 'WHEN HE LIES', 16, y, S.GREY); U.T(g, r.F.man.manner === 'proud' ? 'NEVER' : q.sign ? { look: 'LOOKS AWAY', foot: 'FOOT LIFTS', hand: 'HAND OPENS' }[r.F.man.sign] : '?', 112, y, q.sign ? S.WHITE : S.DUST); y += 20;
     U.T(g, 'FIRST', 131, y, S.DUST, 'center'); U.T(g, 'HURT', 163, y, S.DUST, 'center'); y += 14; z.forEach(function (a, i) { U.T(g, U.SIT[a], 8, y + i * 16, S.GREY); cell(g, 131, y + i * 16, q.first[a]); cell(g, 163, y + i * 16, q.second[a]); }); y += 70;
     if (r.F.man.manner) U.T(g, U.WAY[r.F.man.manner][0], 90, y, S.BONE, 'center'); if (said) U.T(g, said, 90, y + 14, S.HIS, 'center');
   }, function (o) { return buttons(o.r.won ? [['next', 'ANOTHER NIGHT'], ['copy', 'COPY MY PLAY NOTES'], ['title', 'TITLE']] : [['go', 'AGAIN'], ['copy', 'COPY MY PLAY NOTES'], ['title', 'TITLE']]); });

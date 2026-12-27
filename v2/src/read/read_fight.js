@@ -61,7 +61,8 @@
 
   // The moment he lied, once more and still: this is what you could have seen. In full the first times, then only said.
   function* again(res) {
-    var full = sc.fooled++ < 2, i, m; sc.know.sign = true;
+    var full = sc.fooled++ < 2, i, m; if (res.when !== 'knew') sc.know.sign = true;
+    if (res.when === 'knew') { sc.fooled--; say('HE LIED. YOU ANSWERED BEFORE IT COULD SHOW', 18); yield 1.3; return; }
     if (!full) { say(U.SIGN[sc.F.man.sign] + '. HE LIED', 18); yield 0.9; return; }
     sc.line = null; yield 0.25; stand(0.3); yield* ready(0.32); sfx('silence', 1, 0.7); sfx('mind', 1, 0.6); m = V.x; look(2, m - 10); k.play(V, Q.clip(res.show, [sc.F.man.sign]), 0); sc.ring = { sign: sc.F.man.sign, show: res.show, t: 0 }; sc.taps = 0;
     say('LOOK AGAIN. ' + U.SIGN[sc.F.man.sign] + '. HE WAS LYING.', 18); for (i = 0; i < 90 && !(sc.taps && i > 24); i++) { sc.ring.t += 1 / 30; yield 1 / 30; } sc.ring = null; sc.line = null;
@@ -69,11 +70,11 @@
 
   function told(res) {
     var n = U.NAME, a = res.k && n[res.k], b = n[res.real];
-    if (res.won === 'p') return res.when === 'late' ? res.ev.indexOf('graze') >= 0 ? 'TURNED ASIDE, BUT IT CUT YOU' : 'TURNED ASIDE. HE COMES CLOSER' : res.lie ? 'YOU SAW THROUGH IT' : res.when === 'knew' ? 'YOU KNEW HIM. ' + a + ' BEATS ' + b : a + ' BEATS ' + b + (res.near === 3 && !res.close && res.when === 'saw' ? '. NOW HE IS CLOSE' : '');
+    if (res.won === 'p') return res.when === 'late' ? res.ev.indexOf('graze') >= 0 ? 'TURNED ASIDE, BUT IT CUT YOU' : 'TURNED ASIDE. HE COMES CLOSER' : res.lie ? 'YOU SAW THROUGH IT' : res.when === 'knew' ? 'YOU KNEW HIM. ' + a + ' BEATS ' + b : a + ' BEATS ' + b + (res.near === 3 && !res.close && res.when === 'saw' && !sc.F.over ? '. NOW HE IS CLOSE' : '');
     if (res.ev.indexOf('clash') >= 0) return 'BOTH ' + b + '. HE IS STRONGER';
     return !res.k ? 'TOO LATE. IT WAS A ' + b : res.lie ? 'HE SHOWED ' + n[res.show] + ' AND THREW ' + b : b + ' BEATS ' + a + '. HE MEANT IT';
   }
-  function learn(res) { var q = sc.know; if (Q.SITS.indexOf(res.sit) >= 0 && !(sc.F.hurt || res.ev.indexOf('hurt') >= 0 && q.first[res.sit]) && !q.first[res.sit]) q.first[res.sit] = res.show; if (Q.SITS.indexOf(res.sit) >= 0 && sc.wasHurt && !q.second[res.sit]) q.second[res.sit] = res.show; if (res.won === 'p' && res.lie && res.when === 'saw') q.sign = true; }
+  function learn(res) { var q = sc.know, set = sc.wasHurt ? q.second : q.first; if (Q.SITS.indexOf(res.sit) >= 0 && !set[res.sit]) set[res.sit] = res.show; if (res.won === 'p' && res.lie && res.when === 'saw') q.sign = true; }
 
   function* exchange() {
     var F = sc.F, s = (sc.o.slow ? 1.55 : 1) * (F.hurt ? 0.86 : 1), b, res, near = F.near, t0, clip, ans = false; stand(0.36); yield* ready(0.38); sc.chosen = sc.pressed = null; b = Q.begin(F); sc.wasHurt = F.hurt;
