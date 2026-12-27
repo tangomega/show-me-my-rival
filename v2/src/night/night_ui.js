@@ -73,7 +73,7 @@
     t = d && d.same ? d.same(F, k) : null; if (t) return t; t = R.Night.tie(F, k); return !(F.r.hand[k] > 0) ? ['NO TIE', false] : [t === 'p' ? 'TIE: YOURS' : 'TIE: HIS', t === 'p']; }
   // the three moments at which he may lie: the one it is now in white on black, and a cross (he lied) or a tick (he meant it) for what you have seen there
   function moments(g, L, q) {
-    S.paper(g, 1, L.strip - 7, 178, 27, 12, { deep: 1.6 }); q.cells.forEach(function (c, i) { if (c.now) S.stroke(g, 3 + i * 58, L.strip - 5, 57, 13, 0, 0, 7 + i, false, true); }); q.cells.forEach(function (c, i) { var x = 3 + i * 58, w = R.Font.width(c.s), a = x + ((58 - w - (c.m ? 10 : 0)) >> 1), y = L.strip - 2, k, n = c.now ? WHITE : INK; T(g, c.s, a, y, n);
+    S.paper(g, 1, L.strip - 7, 178, 27, 12, { deep: 1.6 }); q.cells.forEach(function (c, i) { if (c.now) S.stroke(g, 3 + i * 58, L.strip - 5, 57, 13, 0, 0, 7 + i, false, true); }); [1, 2].forEach(function (i) { R.D.rect(g, 2 + i * 58, L.strip - 5, 1, 13, INK); }); q.cells.forEach(function (c, i) { var x = 3 + i * 58, w = R.Font.width(c.s), a = x + ((58 - w - (c.m ? 10 : 0)) >> 1), y = L.strip - 2, k, n = c.now ? WHITE : INK; T(g, c.s, a, y, n);
       if (c.m) for (k = 0; k < 7; k++) { a = x + ((58 - w - 10) >> 1) + w + 3; if (c.m === 'lie') { R.D.rect(g, a + k, y + k, 2, 1, HIS); R.D.rect(g, a + k, y + 6 - k, 2, 1, HIS); } else R.D.rect(g, a + k, k < 3 ? y + 3 + k : y + 7 - k, 2, 2, n); } });
     T(g, q.t, 90, L.strip + 9, DEEP, 'center');
   }

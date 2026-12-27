@@ -16,6 +16,6 @@
     cards: function () { return [[['THE AUCTION', 'NINE LOTS, ONE EACH TURN. WHOEVER LANDS THE BLOW MUST TAKE THE LOT, GOOD OR CURSED.', 'YOU SEE THE NEXT ONES COMING. WHOEVER HOLDS MORE AT THE END WINS.']]]; },
     fact: function (F, k) { var n = F.lots[F.lot]; return n < 0 ? ['COSTS ' + -n, false] : ['WORTH ' + n, n >= 3]; },
     foot: function (F) { return 'NOW ' + (F.lots[F.lot] > 0 ? '+' : '') + F.lots[F.lot] + ', THEN ' + (F.lots.slice(F.lot + 1, F.lot + 5).map(function (n) { return n > 0 ? '+' + n : n; }).join(' ') || 'NOTHING. THE LAST'); },
-    told: function (r, F, head) { var q = r.lot, me = q.side === 'p'; return head + '. ' + (me ? 'YOU GET ' : 'HE GETS ') + (q.n < 0 ? 'THE CURSE, ' : 'THE LOT, +') + q.n + '. YOU ' + F.purse.p + ', HE ' + F.purse.r; }
+    told: function (r, F, head) { var q = r.lot, me = q.side === 'p'; return head + '. ' + (me ? 'YOU GET ' : 'HE GETS ') + (q.n < 0 ? 'THE CURSE, ' : 'THE LOT, +') + q.n + '. YOU ' + F.purse.p + ', HE ' + F.purse.r + (F.over && F.over.by === 'lots' && F.lot < F.lots.length ? '. THE REST CANNOT CHANGE IT' : ''); }
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
