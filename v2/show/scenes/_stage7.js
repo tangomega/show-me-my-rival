@@ -215,7 +215,7 @@
 
     // ---------------------------------------------------------------- effects
     function ghost(a, col, life, vx) {
-      if (a.sink) return;
+      if (a.sink || a.offX || a.offY || !vx && WAS && (a === P ? leapt(a, WAS[0]) : a === V && leapt(a, WAS[1]))) return;      // no trail of a place where the picture has not carried him yet
       var q = gh[gi = (gi + 1) % GN];
       q.life = q.l0 = life || 0.16; q.def = a.def; q.who = a.who; q.clip = a.clip; q.f = frameOf(a); q.flip = a.flip; q.x = a.x; q.y = a.y; q.col = col || a.tcol; q.vx = vx || 0;
       q.snap = a.def.hd && (!arena || arena.light) ? q.own = R.Art.snap7(a, q.own || null, q.col) : null;
@@ -663,19 +663,20 @@
       st.meet = null; if (!m || !R.Rig7 || !R.Rig7.between || !hd) return;
       q = R.Rig7.between(m.A, m.L, m.d, st.clock); if (q === null || q < 0.5 || q > m.far) return; m.A.x += m.d * (q + 2.5); m.A.px = m.A.x; m.A.mx0 += m.d * (q + 2.5); m.A.mx1 += m.d * (q + 2.5);
     }
-    // Nobody is suddenly somewhere else. Where a move sets a body down 11 to 100 units from where it was drawn a moment ago, the picture carries it over in a tenth of a second; the body
-    // itself is already there. Not over a cut: both of them moved, or he was hidden, or the picture is dark; and not when he is hit just now, nor on the ice, where they are pulled along
+    // Nobody is suddenly somewhere else. Where a move sets a body down 11 to 64 units (on the Bridge, where they swing across, 100) from where it was drawn a moment ago, the picture carries it over in a tenth of a second; the body
+    // itself is already there. Not over a cut: the eye moved too, now or two pictures ago (a room sets them on its floor late), or both of them did, or he was hidden, or the picture is dark; and not when he is hit just now, nor on the ice, where they are pulled along, or in the Hoist, whose floors carry them
     var WAS = [{ on: false, x: 0, y: 0, dx: 0, dy: 0, vx: 0, vy: 0, clip: '' }, { on: false, x: 0, y: 0, dx: 0, dy: 0, vx: 0, vy: 0, clip: '' }], wasT = 0;
     function leapt(a, w) {      // how far, if it is no step of a run or a leap that begins or ends here
       var x = a.x - w.x, y = a.y - w.y, d;
       if (a.md > 0 && a.mt <= a.md && w.x > Math.min(a.mx0, a.mx1) - 9 && w.x < Math.max(a.mx0, a.mx1) + 9) x = 0; if (a.yd > 0 && a.yt <= a.yd && w.y > Math.min(a.my0, a.my1) - Math.abs(a.mh) - 9 && w.y < Math.max(a.my0, a.my1) + 9) y = 0; d = Math.hypot(x, y);
        return w.on && d > 11 && d > 2.2 * Math.hypot(w.vx, w.vy) + 6 ? d : 0;
     }
-    function carry() {
-      var k, a, w, dt = clamp(E.real - wasT, 0, 0.1), j0 = leapt(P, WAS[0]), j1 = leapt(V, WAS[1]), cut_ = j0 && j1 && Math.max(j0, j1) > 30 || black > 0.4 || dark > 0.7 || sil.mode === 1 || arena && arena.id === 'ice'; wasT = E.real;
+    var SEEN = [0, 0, 0], cutN = 0;
+    function carry(sy) {
+      var k, a, w, c = VW.x + VW.sw / 2, shot = Math.abs(VW.sw - SEEN[0]) > 8 || Math.abs(c - SEEN[1]) > 12 || Math.abs(sy - SEEN[2]) > 12, dt = clamp(E.real - wasT, 0, 0.1), j0 = leapt(P, WAS[0]), j1 = leapt(V, WAS[1]), cut_ = (cutN = shot ? 2 : cutN - 1) >= 0 || j0 && j1 && Math.max(j0, j1) > 30 || black > 0.4 || dark > 0.7 || sil.mode === 1 || arena && (arena.id === 'ice' || arena.id === 'hoist'); wasT = E.real; SEEN[0] = VW.sw; SEEN[1] = c; SEEN[2] = sy;
       for (k = 0; k < 2; k++) {
         a = k ? V : P; w = WAS[k]; u_(w, dt); if (cut_ || a.hidden || !w.on) w.dx = w.dy = 0;
-        else if ((k ? j1 : j0) && (k ? j1 : j0) < 100 && !a.instant && !(a.clip !== w.clip && a.def && a.def.contact >= 0 && a.f0 === a.def.contact)) { w.dx = w.x - a.x + w.dx; w.dy = w.y - a.y + w.dy; }
+        else if ((k ? j1 : j0) && (k ? j1 : j0) < (arena && arena.id === 'bridge' ? 100 : 64) && !a.instant && !(a.clip !== w.clip && a.def && a.def.contact >= 0 && a.f0 === a.def.contact)) { w.dx = w.x - a.x + w.dx; w.dy = w.y - a.y + w.dy; }
         if (a.hurt > 0 && !(w.hurt > 0) && st.meet) w.dx = w.dy = 0;
         w.hurt = a.hurt; w.vx = a.x - w.x; w.vy = a.y - w.y; w.x = a.x; w.y = a.y; w.clip = a.clip; w.on = !a.hidden;
       }
@@ -719,7 +720,7 @@
         if (hd && R.Art.fx7) R.Art.fx7.floor(wg, POOL, ox, fy, st); else
         for (k = 0; k < CN; k++) { q = cr[k]; if (q.t < 14) { u = Math.round(q.x - ox); n = q.t > 10 ? q.w >> 1 : q.w; wg.fillStyle = hex(1); wg.fillRect(u, fy + 2, n, 1); wg.fillRect(u + 3 * q.d, fy + 3, n >> 1, 1); if (q.t < 0.5) { wg.fillStyle = hex(20); wg.fillRect(u, fy + 1, n, 1); } } }
         if (st.aux) st.aux.draw(wg, 0, fy, ox, still, sil.mode);
-        carry(); P.offX = WAS[0].dx; P.offY = WAS[0].dy; V.offX = WAS[1].dx; V.offY = WAS[1].dy;      // here, since a room may set them on its own floor while it draws itself
+        carry(rowOf(h, fy, sh)); P.offX = WAS[0].dx; P.offY = WAS[0].dy; V.offX = WAS[1].dx; V.offY = WAS[1].dy;      // here, since a room may set them on its own floor while it draws itself
         if (arena && arena.mirror !== undefined ? arena.mirror : QUIET) { drawWheel(wg, 1, 0, 0, fy); if (!hd || first !== P || P.glass) mirrorOf(wg, first, fy); if (!hd || second !== P || P.glass) mirrorOf(wg, second, fy); }
         else { eased(V, function () { drawShadow(wg, V, fy); }); eased(P, function () { drawShadow(wg, P, fy); }); }
         if (hd && R.Art.fx7) R.Art.fx7.ghosts(wg, gh, ox, fy, drawGhost); else
