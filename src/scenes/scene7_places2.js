@@ -62,14 +62,14 @@
   } });
 
   // ---------------------------------------------------------------- the Thief, Guard against Guard: nobody takes a step. Every time the light comes back there is less room
-  add({ trick: 'dark', id: 'thief_nearer', cell: 'GG', acts: '3', who: 'x', len: 8, tags: [], fn: function* (c) {
-    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, G = [50, 38, 27, 17, 9], i0 = c.brief ? 3 : 0;
-    cam.fast = 2.4; cam.zf = 0.95; cam.hold = 90; k.go(P, 90 - d * 60, 0.4, k.eIO); k.go(V, 90 + d * 60, 0.4, k.eIO); both('guard', 0.2, 0, 1); yield 0.9;
+  add({ trick: 'dark', id: 'thief_nearer', cell: 'GG', acts: '3', who: 'x', len: 5.2, tags: [], fn: function* (c) {
+    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, G = [48, 37, 28, 20, 13], i0 = c.brief ? 3 : 0, C = ['parry', 'tell_G', 'deflect', 'low', 'lock'];      // no two lights show the same guard
+    cam.fast = 2.4; cam.zf = 0.95; cam.hold = 90; k.go(P, 90 - d * 60, 0.4, k.eIO); k.go(V, 90 + d * 60, 0.4, k.eIO); both('guard', 0.2, 0, 1); yield 0.42;
     for (i = i0; i < 5; i++) {
-      k.black(1); k.sfx('tick', 0.9 - i * 0.1); yield 0.34 + i * 0.05; put(P, 90 - d * G[i]); put(V, 90 + d * G[i]); face(); pose('guard', 1); cam.zf = 1 + i * 0.2; jump(k0 + 0.2 * (i + 1)); k.black(0); yield 0.05; dim(); yield 0.74 - i * 0.06;
+      k.black(1); k.sfx('tick', 0.9 - i * 0.1); yield 0.2; put(P, 90 - d * (G[i] + 5)); put(V, 90 + d * (G[i] + 5)); face(); k.play(P, C[i], 0.4, 0, 2); k.play(V, C[(i + (i < 4 ? 1 + (i & 1) : 0)) % 5], 0.4, 0, 2); k.go(P, 90 - d * G[i], 0.4, k.eOut); k.go(V, 90 + d * G[i], 0.4, k.eOut); cam.zf = 1 + i * 0.2; jump(k0 + 0.2 * (i + 1)); k.black(0); yield 0.05; dim(); yield 0.42 - i * 0.03;
     }
-    yield 0.5; k.go(P, 90 - d * 6, 0.3); k.go(V, 90 + d * 6, 0.3); k.shake(1); yield 0.5;                             // forehead to forehead
-    k.black(1); yield 0.3; k.black(0); k.tink(c, 20, 1.7); k.fire(c); both('stagger', 0.3); k.apart(c, 40, 0.4); cam.zf = 1; cam.hold = null; yield 0.7; st.opts.k = k0;
+    k.go(P, 90 - d * 7 + d * 9, 0.26, k.eIO); k.go(V, 90 + d * 7 + d * 9, 0.26, k.eIO); k.shake(1); yield 0.3; k.go(P, 90 - d * 6, 0.2, k.eIO); k.go(V, 90 + d * 6, 0.2, k.eIO); yield 0.24;                             // forehead to forehead
+    k.black(1); yield 0.16; k.black(0); k.tink(c, 20, 1.7); k.fire(c); both('stagger', 0.3); k.apart(c, 40, 0.4); cam.zf = 1; cam.hold = null; yield 0.7; st.opts.k = k0;
   } });
 
   // ---------------------------------------------------------------- the Thief, Feint against Feint: in every dark they take each other's place, and each other's stance
@@ -84,17 +84,17 @@
   } });
 
   // ---------------------------------------------------------------- the Late Mirror, Strike against Strike: the blades meet, and make no sound. Then the sound
-  add({ id: 'mirror_sound', cell: 'SS', acts: '7', who: 'x', len: 7.8, tags: [], fn: function* (c) {
-    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, s = d, n = c.brief ? 1 : 3, W = [0.55, 0.85, 0];
-    cam.fast = 4; cam.zf = 1; cam.hold = 90; k.go(P, 90 - d * 46, 0.3, k.eIO); k.go(V, 90 + d * 46, 0.3, k.eIO); both('tell_S', 0.3, 0, 3); yield 0.7;
+  add({ id: 'mirror_sound', cell: 'SS', acts: '7', who: 'x', len: 4, tags: [], fn: function* (c) {
+    var k = st.kit, P = st.p, V = st.r, cam = k.cam, d = way(), k0 = st.opts.k || 0, i, s = d, n = c.brief ? 1 : 3, W = [0.4, 0.55, 0];
+    cam.fast = 4; cam.zf = 1; cam.hold = 90; k.go(P, 90 - d * 46, 0.3, k.eIO); k.go(V, 90 + d * 46, 0.3, k.eIO); both('tell_S', 0.3, 0, 3); yield 0.36;
     for (i = 3 - n; i < 3; i++) {
-      if (i === 2) { cam.zf = 1.5; k.play(P, 'tell_S', 0.3, 0, 3); k.play(V, 'tell_S', 0.3, 0, 3); yield 0.5; k.line(78, -28, 102, -28, 3, 0.14); k.ring(90, -28, 30, 1, 0.24, 28, 3); k.sfx('clash', 1); k.shake(4); jump(1); yield 0.06; dim(); yield 0.7; }      // the third time the clash is there first
+      if (i === 2) { cam.zf = 1.5; k.play(P, 'tell_S', 0.2, 0, 3); k.play(V, 'tell_S', 0.2, 0, 3); yield 0.24; k.line(78, -28, 102, -28, 3, 0.14); k.ring(90, -28, 30, 1, 0.24, 28, 3); k.sfx('clash', 1); k.shake(4); jump(1); yield 0.06; dim(); yield 0.32; }      // the third time the clash is there first
       k.cut(P, i & 1 ? 'slash2' : 'strike', 0.12); k.cut(V, i & 1 ? 'strike' : 'spin', 0.12); P.trail = V.trail = 0.16; k.go(P, 90 - s * 13, 0.12, k.eIn); k.go(V, 90 + s * 13, 0.12, k.eIn); yield 0.14;
-      if (i === 2) { k.fire(c); k.silhouette(26); yield 0.5; break; }
-      yield 0.12; k.go(P, 90 + s * 40, 0.24, k.eOut); k.go(V, 90 - s * 40, 0.24, k.eOut); s = -s; yield 0.26; face(); both('guard', 0.2, 0, 1); yield W[i] - 0.2;
-      k.line(78, -28, 102, -28, 3, 0.14); k.ring(90, -28, 24 + i * 6, 1, 0.24, 28, 3); k.sfx('clash', 0.9 - i * 0.1); k.shake(2 + i); jump(k0 + 0.3 * (i + 1)); yield 0.06; dim(); yield 0.5;
+      if (i === 2) { k.fire(c); k.silhouette(26); yield 0.4; break; }
+      yield 0.06; k.go(P, 90 + s * 40, 0.2, k.eOut); k.go(V, 90 - s * 40, 0.2, k.eOut); s = -s; yield 0.2; face(); both('guard', 0.2, 0, 1); yield W[i] - 0.2;
+      k.line(78, -28, 102, -28, 3, 0.14); k.ring(90, -28, 24 + i * 6, 1, 0.24, 28, 3); k.sfx('clash', 0.9 - i * 0.1); k.shake(2 + i); jump(k0 + 0.3 * (i + 1)); yield 0.06; dim(); yield 0.2;
     }
-    both('stagger', 0.3); k.apart(c, 34, 0.4); cam.zf = 0.95; cam.hold = null; yield 0.6; st.opts.k = k0;
+    both('stagger', 0.3); k.apart(c, 34, 0.36); cam.zf = 0.95; cam.hold = null; yield 0.4; st.opts.k = k0;
   } });
 
   // ---------------------------------------------------------------- the Late Mirror, Guard against Guard: they have both put the sword down. The fight goes on without them

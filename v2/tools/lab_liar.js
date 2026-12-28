@@ -50,6 +50,8 @@ function wary() {
     }
   };
 }
+// letgo=0: nobody may let his last blow go; letgo=you: only the player may (default: both, as the rule sheet has it)
+if (args.letgo === 'you') { const own = Rule.sentenceOf({ sentence: 'liar' }), was = own.letgo; own.letgo = (F, c) => c.side === 'r' ? false : was(F, c); }
 const W = wary();
 const bots = {
   masher: { pick: (F, rng) => { const l = Rule.legal(F, 'p'); return l[rng.int(l.length)]; } },
@@ -60,10 +62,10 @@ const bots = {
 console.log('the liar, one stage: n=' + N + ' chance of the lie here=' + prior + ' his health=' + hpR + ' depth=' + depth);
 for (const name of (args.bots || 'masher,believer,wary,cheat').split(',')) {
   const rng = R.RNG.create(R.RNG.hash(name) ^ 31), bot = bots[name];
-  let guns = 0, gunHit = 0, win = 0, turns = 0, lies = 0, landed = 0, caught = 0, dmg = 0, dead = 0, pos = [0, 0, 0, 0, 0, 0], winLie = 0, winNo = 0, nNo = 0;
+  let byThree = 0, guns = 0, gunHit = 0, win = 0, turns = 0, lies = 0, landed = 0, caught = 0, dmg = 0, dead = 0, pos = [0, 0, 0, 0, 0, 0], winLie = 0, winNo = 0, nNo = 0;
   for (let g = 0; g < N; g++) {
     const wrap = rng.int(6), here = rng.next() < prior, shows = R.Cfg.hand[wrap], oth = KINDS.filter(k => k !== shows);
-    const F = Rule.newFight({ sentence: 'liar', cfg: { hpR }, room: Object.assign({ wrap, truth: here ? oth[rng.int(2)] : null }, args.keep === undefined ? {} : { keep: +args.keep }, { late: !!+(args.late || 0), heavy: +(args.heavy || 0) }) });
+    const F = Rule.newFight({ sentence: 'liar', cfg: Object.assign({ hpR }, args.letgo === '0' ? { letGo: false } : {}), room: Object.assign({ wrap, truth: here ? oth[rng.int(2)] : null }, args.keep === undefined ? {} : { keep: +args.keep }, { late: !!+(args.late || 0), heavy: +(args.heavy || 0), three: !!+(args.three || 0) }) });
     if (bot.reset) bot.reset();
     while (!F.over && F.turn < 300) {
       const c = L.choose(F, rng, { depth }), F0 = bot.saw ? Rule.clone(F) : null; let pm = bot.pick(F, rng);
@@ -77,6 +79,7 @@ for (const name of (args.bots || 'masher,believer,wary,cheat').split(',')) {
       }
       const res = Rule.resolve(F, pm, c.slot); if (res.gun && res.won === 'p') gunHit++;
       if (bot.saw) bot.saw(F0, res);
+      if (F.over && res.ev.some(e => e.why === 'three')) byThree++;
       if (res.lie) { lies++; pos[res.turn - 1]++; if (res.won === 'r') { landed++; dmg += res.dmg; if (F.over) dead++; } else if (res.won === 'p') caught++; }
     }
     const w = F.over && F.over.winner === 'p'; turns += F.turn; if (w) win++;
@@ -84,5 +87,5 @@ for (const name of (args.bots || 'masher,believer,wary,cheat').split(',')) {
   }
   const pc = (a, b) => b ? (100 * a / b).toFixed(0) + '%' : '-';
   console.log(name.padEnd(9) + 'wins ' + pc(win, N).padStart(4) + '  (stage with the lie ' + pc(winLie, lies) + ', honest stage ' + pc(winNo, nNo) + ')  turns ' + (turns / N).toFixed(1) +
-    '  lie lands ' + pc(landed, lies) + ' caught ' + pc(caught, lies) + '  hit when it lands ' + (landed ? (dmg / landed).toFixed(1) : '-') + '  dies on it ' + pc(dead, lies) + '  thrown as blow 1..6 ' + pos.map(x => pc(x, lies)).join(' ') + (useGun ? '  your lie fired ' + pc(guns, N) + ' lands ' + pc(gunHit, guns) : ''));
+    '  lie lands ' + pc(landed, lies) + ' caught ' + pc(caught, lies) + '  hit when it lands ' + (landed ? (dmg / landed).toFixed(1) : '-') + '  dies on it ' + pc(dead, lies) + '  thrown as blow 1..6 ' + pos.map(x => pc(x, lies)).join(' ') + (args.three ? '  by three kinds ' + pc(byThree, N) : '') + (useGun ? '  your lie fired ' + pc(guns, N) + ' lands ' + pc(gunHit, guns) : ''));
 }

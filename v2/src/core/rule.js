@@ -53,16 +53,19 @@
     for (var i = 0; i < s.length; i++) if (!s[i].spent && s[i].k === k) { var w = weight(F, side, i); if (w > bw) { bw = w; best = i; } }
     return best;
   }
-  // LET GO (rule sheet 7): a fighter with one blow left may drop it and throw another kind as the first blow of a
-  // fresh hand. Naming the kind he still holds throws that last blow; naming another kind lets go. cfg.letGo = false
-  // switches it off; a sentence forbids it with the hook letgo(F, { side, slot, k }) -> false (a blow that must be thrown).
+  // LET GO (rule sheet 13): a fighter with cfg.letAt blows or fewer left may drop them and throw a kind he does not hold
+  // as the first blow of a fresh hand. Naming a kind he holds throws that blow; naming another lets go, for cfg.letCost
+  // health, never below 1. cfg.letGo = false switches it off; a sentence forbids it with the hook
+  // letgo(F, { side, slot, k }) -> false, asked for every blow he would drop (a blow that must be thrown).
   function mayLet(F, side) {
-    if (!F.cfg.letGo || live(F, side) !== 1) return false;
+    var n = live(F, side), s = F[side].slots, i;
+    if (!F.cfg.letGo || n < 1 || n > F.cfg.letAt) return false;
     if (side === 'r' && F.cfg.letHis >= 0 && (F.r.letGone || 0) >= F.cfg.letHis) return false;            // he has used his up
-    if (F.cfg.letCost && F[side].hp <= F.cfg.letCost) return false;                                       // nobody lets go of his last health
-    var s = F[side].slots, i; for (i = 0; i < s.length; i++) if (!s[i].spent) break;
-    return hook(F, 'letgo', { side: side, slot: i, k: s[i].k }) !== false;
+    for (i = 0; i < s.length; i++) if (!s[i].spent && hook(F, 'letgo', { side: side, slot: i, k: s[i].k }) === false) return false;
+    return true;
   }
+  // What letting go costs this side now.
+  function letPrice(F, side) { return Math.max(0, Math.min(F.cfg.letCost || 0, F[side].hp - 1)); }
   // Would naming kind k now be a letting go?
   function holds(F, side, k) { var s = F[side].slots; for (var i = 0; i < s.length; i++) if (s[i].k === k) return true; return false; }
   function lets(F, side, k) { return left(F, side, k) === 0 && holds(F, side, k) && mayLet(F, side); }
@@ -138,7 +141,7 @@
     var res = { turn: ++F.turn, p: { k: P.k, slot: ps, w: weight(F, 'p', ps) }, r: { k: Q.k, slot: rs, w: weight(F, 'r', rs) },
       won: null, why: 'even', dmg: 0, pot: 0, potNow: 0, last: { p: lastWas.p && !lg.p, r: lastWas.r && !lg.r }, let: lg, ev: [], over: null };
     if (lg.p) res.ev.push({ t: 'letgo', side: 'p' }); if (lg.r) res.ev.push({ t: 'letgo', side: 'r' });
-    if (F.cfg.letCost) { if (lg.p) hurt(F, 'p', F.cfg.letCost, res.ev, 'letgo'); if (lg.r) hurt(F, 'r', F.cfg.letCost, res.ev, 'letgo'); }
+    if (lg.p) hurt(F, 'p', letPrice(F, 'p'), res.ev, 'letgo'); if (lg.r) hurt(F, 'r', letPrice(F, 'r'), res.ev, 'letgo');
     if (P.k === Q.k) { res.won = tieWinner(F, P.k); res.why = res.won ? tieWhy(F, P.k) : 'even'; }
     else { res.won = R.BEATS[P.k] === Q.k ? 'p' : 'r'; res.why = 'beats'; }
     hook(F, 'before', res);                       // a sentence may change res.won / res.why here
@@ -177,7 +180,7 @@
     sentence: function (id, hooks) { hooks.id = id; SENT[id] = hooks; return hooks; },
     sentences: SENT, sentenceOf: sent,
     newFight: newFight, resolve: resolve, peek: peek, clone: clone, other: other,
-    weight: weight, weightOf: weightOf, slotOf: slotOf, legal: legal, lets: lets, can: can, live: live, left: left, tieWinner: tieWinner, tieWhy: tieWhy,
+    weight: weight, weightOf: weightOf, slotOf: slotOf, legal: legal, lets: lets, letPrice: letPrice, can: can, live: live, left: left, tieWinner: tieWinner, tieWhy: tieWhy,
     hurt: hurt, heal: heal, tear: tear, mend: mend, refill: refill, makeHand: makeHand
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

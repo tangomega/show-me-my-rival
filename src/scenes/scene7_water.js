@@ -91,10 +91,10 @@
   } });
 
   // ---------------------------------------------------------------- Guard over Strike: he is not there any more. In the water he is
-  add({ id: 'water_reads', cell: 'G', acts: '4', who: 'x', len: 7.2, tags: ['blow:G'], fn: function* (c, A, L, d) {
+  add({ id: 'water_reads', cell: 'G', acts: '4', who: 'x', len: 6.7, tags: ['blow:G'], fn: function* (c, A, L, d) {
     var k = st.kit, cam = k.cam, x = 90, i, s = d, g, k0 = st.opts.k || 0, H = [-34, -18, -30];
-    cam.fast = 3; cam.hold = x; cam.zf = 1; k.go(A, x, 0.4, k.eIO); k.play(A, 'guard', 0.3, 0, 1); k.play(L, 'tell_S', 0.4, 0, 3); k.go(L, x + d * 56, 0.4, k.eIO); yield 0.6;
-    g = free(k, L, 'tell_S'); low(28); k.pose(g, 'tell_S', 3); g.flip = L.flip; k.vanish(L); k.dark(0.35); yield 0.4;               // only the water still has him
+    cam.fast = 3; cam.hold = x; cam.zf = 1; k.go(A, x, 0.4, k.eIO); k.play(A, 'guard', 0.3, 0, 1); k.play(L, 'tell_S', 0.4, 0, 3); k.go(L, x + d * 56, 0.4, k.eIO); yield 0.46;
+    g = free(k, L, 'tell_S'); low(28); k.pose(g, 'tell_S', 3); g.flip = L.flip; k.vanish(L); k.dark(0.35); yield 0.26;               // only the water still has him
     for (i = c.brief ? 3 : 1; i < 3; i++) {
       k.play(g, 'dash'); g.flip = s > 0; k.go(g, x - s * 50, 0.44 - i * 0.08, k.eIO); k.ring(g.x, 5, 20, 0.2, 0.6, 28, 2); yield 0.22 - i * 0.04; k.ring(g.x, 5, 20, 0.2, 0.6, 28, 2); k.sfx('step', 0.7, 0.4); yield 0.24 - i * 0.04;      // it walks through under the feet, to the other side
       s = -s; k.play(g, 'tell_S', 0.24, 0, 3); g.flip = s > 0; yield 0.2; A.flip = s < 0; k.play(A, 'guard', 0.14, 0, 1); yield 0.3 - i * 0.08;
@@ -103,7 +103,7 @@
     }
     k.play(g, 'tell_S', 0.2, 0, 3); g.flip = s > 0; k.go(g, x + s * 44, 0.2); A.flip = s < 0; k.play(A, 'guard', 0.14, 0, 1); yield 0.34;      // it is in front of him. The blade is not
     L.x = L.px = x - s * 70; L.flip = s < 0; L.hidden = false; k.cut(L, 'slash2', 0.1); L.trail = 0.16; k.go(L, x + s * 34, 0.2, k.eIO); yield 0.1; k.play(A, 'stagger', 0.34); A.white = 30; k.go(A, x + s * 10, 0.2); k.lune(L, 1, 30, 1); k.kick(s * 4, 0); k.hold(0.08); k.sfx('hit', 1.2, 0.5); splash(k, x, 8); yield 0.16; k.vanish(L); yield 0.24;
-    g.hidden = true; k.ring(x, 5, 130, 0.2, 1.4, 10, 2); k.play(A, 'kneel', 0.4); cam.fast = 1.5; cam.zf = 1.15; k.dark(0.55); yield 0.5;                              // now the water is empty too
+    g.hidden = true; k.ring(x, 5, 130, 0.2, 1.4, 10, 2); k.play(A, 'kneel', 0.3); cam.fast = 1.5; cam.zf = 1.15; k.dark(0.55); yield 0.34;                              // now the water is empty too
     L.free = false; L.x = L.px = A.x + s * 34; L.y = -92; L.hidden = false; L.flip = s > 0; k.pose(L, 'air', 0); L.trail = 0.3; k.lift(L, 0, 0.24, k.eIn); k.cut(L, 'strike', 0.2); cam.fast = 9; yield 0.1; A.flip = s < 0; k.play(A, 'guard', 0.08, 0, 1); yield 0.1; k.dark(0);
     L.y = 0; k.halt(L); L.airborne = false; k.play(A, 'parry', 0.14); k.tink(even(c), 24, 1.8, -38); splash(k, x, 18); k.ring(x, 3, 110, 0.2, 1, 28, 3); yield 0.14; k.play(L, 'stagger', 0.3, 0, 2); k.go(L, L.x + s * 8, 0.16); yield 0.18;
     k.cut(A, 'thrust', 0.07); A.trail = 0.1; k.go(A, L.mx1 - s * 26, 0.08, k.eIn); yield 0.08; c.pow = Math.max(c.pow, 1.1); k.blow(c, 'skid', 62, 0, s); home(k, k0); cam.zf = 1; yield* k.settle(c, 0.6);

@@ -77,8 +77,7 @@ function slim(code) {
   const bare = code.replace(/^[ \t]*\/\/.*$/gm, '').replace(/\/\/[^\n]*`[^\n]*$/gm, '');
   if (bare.indexOf('`') >= 0 || /\\\n/.test(code)) return code;
   const block = /\/\*/.test(code.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, '""'));      // a comment over several lines: its lines look like code
-  return code.split('\n').map(l => tail(l).replace(/^[ \t]+/, '').replace(/[ \t]+$/, '')).filter(l => l && !/^\/\//.test(l)).map(block ? l => l : tight)
-    .reduce((out, l) => { const was = out[out.length - 1]; if (!block && l[0] === '}' && was && was.indexOf('//') < 0) out[out.length - 1] = was + l; else out.push(l); return out; }, []).join('\n');      // a closing brace needs no line of its own
+  return code.split('\n').map(l => tail(l).replace(/^[ \t]+/, '').replace(/[ \t]+$/, '')).filter(l => l && !/^\/\//.test(l)).map(block ? l => l : tight).join('\n');
 }
 
 const files = ORDER.concat(sceneFiles(), ['main.js']);

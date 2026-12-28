@@ -16,9 +16,9 @@
     R.Classic.add('n_nave', cell, id, 'r', flags, function* (c, A, L, d, s) {
       lend(s); var tick = st.tick, passed = o.passed, X = [A, L];
       st.tick = function (dt) { if (tick) tick(dt); T += dt * R.Engine.timeScale; A.drift = L.drift = 0; };      // where somebody stands, he stands
-      cam.fast = 8;
+      cam.fast = 8; c.reach = /^(arches|runner|blind)$/.test(id); st.reach = { far: c.reach ? 26 : 7, was: [] };      // see F.REACH in src/rooms/_fort.js
       try { yield* fn(c, A, L, d); } finally {
-        st.tick = tick; st.front = st.behind = st.each = null; o.passed = passed; o.snuffed = false; o.flash = 0; cam.fast = 6;
+        st.reach = null; st.tick = tick; st.front = st.behind = st.each = null; o.passed = passed; o.snuffed = false; o.flash = 0; cam.fast = 6;
         X.forEach(function (a) { a.sink = a.hidden = a.free = false; a.tint = 0; a.land = ''; if (a.y > -1) { a.y = 0; a.airborne = false; } });
       }
     });

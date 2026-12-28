@@ -18,9 +18,9 @@
   'use strict';
   var LIT = { S: 19, G: 28, F: 30 }, PLAIN = 11, COST = 3, UP = 2.4, SINK = 0.5;
   var TEXT = {
-    put: { S: 'A STRIKE PUT IT DOWN', G: 'A GUARD PUT IT DOWN', F: 'A FEINT PUT IT DOWN' },
-    so: { S: 'SO YOU KILL IT', G: 'SO YOU GET IT UP', F: 'SO YOU BETRAY IT' },
-    hold: 'KEEP YOUR THUMB DOWN', price: 'IT COSTS 3 HEALTH', took: 'YOU TAKE 3 FROM IT', stands: 'IT STANDS', here: 'HOLD HERE', held: 'HOLD',
+    put: { S: 'A STRIKE PUT HIM DOWN', G: 'A GUARD PUT HIM DOWN', F: 'A FEINT PUT HIM DOWN' },
+    so: { S: 'SO YOU KILL HIM', G: 'SO YOU GET HIM UP', F: 'SO YOU BETRAY HIM' },
+    hold: 'KEEP YOUR THUMB DOWN', price: 'IT COSTS 3 HEALTH', took: 'YOU TAKE 3 FROM HIM', stands: 'HE STANDS', here: 'HOLD HERE', held: 'HOLD',
     sink: ['Do not let go.', 'Not alone. Please.', 'Hold. Or leave me.']
   };
   function px(g, c, x, y, w, h) { g.fillStyle = R.Pal.hex[c]; g.fillRect(x, y, w, h); }
@@ -135,7 +135,7 @@
     else { px(g, c, x + 1, y, 1, 3); px(g, c, x + 2, y + 2, 1, 3); px(g, c, x + 3, y + 4, 1, 2); px(g, c, x + 4, y + 2, 1, 3); px(g, c, x + 5, y, 1, 3); }
   }
   function draw(g, sc) {
-    if (!A) { var run = R.Game && R.Game.run; if (sc.hud && sc.rect && run && run.endings && run.endings.length && !(sc.F && sc.F.over)) drawMaskSign(g, sc.rect.x + sc.rect.w - 25, sc.rect.y + 4, run.endings); return; }
+    if (!A) { var run = R.Game && R.Game.run; if (sc.hud && sc.rect && run && run.endings && run.endings.length && !(sc.F && sc.F.over)) drawMaskSign(g, sc.rect.x + sc.rect.w - 25, sc.rect.y + (sc.def && sc.def.bookY || 2) + 16, run.endings); return; }   // under the room's strip and the page tags, never over them
     var r = sc.rect || { x: 0, y: 16, w: 180, h: 200 }, top = r.y, C = { align: 'center', shadow: 1 }, mx = 114, H = 74, i, m, n, HH = R.Engine ? R.Engine.H : top + r.h + 105, y = sc.handY !== undefined ? Math.round(sc.handY + ((sc.handH || 92) - 30) / 2) : HH - 62, mark = R.Cfg ? R.Cfg.mark : 2;
     g.globalAlpha = 0.9; px(g, 1, 0, top, 180, H); g.globalAlpha = 1; px(g, LIT[A.blow], 0, top + H, 180, 1);
     drawMask(g, 8, top + 6, A.sel ? A.endings : A.endings.slice(0, -1), A.t, A.sel ? A.k : 1);

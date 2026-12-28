@@ -32,7 +32,7 @@
   // one drawing in tones (-1: nothing there), handed out once for each colour. The canvases are made when they are first asked for
   function sheet(w, h, f) {
     var a = new Int8Array(w * h), x, y, q = { w: w, h: h, cv: [] }; for (y = 0; y < h; y++) for (x = 0; x < w; x++) a[y * w + x] = f(x, y);
-    q.get = function (hue) { var c = q.cv[hue], g, d, u, i, m; if (c) return c; c = q.cv[hue] = document.createElement('canvas'); c.width = w; c.height = h; g = c.getContext('2d'); d = g.createImageData(w, h); u = new Uint32Array(d.data.buffer); m = HUES[hue].map(abgr); for (i = 0; i < a.length; i++) if (a[i] >= 0) u[i] = m[a[i]]; g.putImageData(d, 0, 0); return c; };
+    q.get = function (hue) { var n = !hue && q.own ? 'own' : G.inkKey ? G.inkKey(hue || 0) : hue, c = q.cv[n], g, d, u, i, m; if (c) return c; c = q.cv[n] = document.createElement('canvas'); c.width = w; c.height = h; g = c.getContext('2d'); d = g.createImageData(w, h); u = new Uint32Array(d.data.buffer); m = (!hue && q.own || HUES[hue]).map(abgr); for (i = 0; i < a.length; i++) if (a[i] >= 0) u[i] = m[a[i]]; g.putImageData(d, 0, 0); return c; };
     return q;
   }
   function lancet(x, y, hw, spr, r) { x = abs(x); if (y > spr) return hw - x; return r - M.sqrt((x + r - hw) * (x + r - hw) + (y - spr) * (y - spr)); }        // > 0 inside a pointed window
@@ -90,7 +90,7 @@
   function build() {
     if (SET) return SET; SET = { wall: [], dusk: [], pier: [], rub: [], floor: [], end: [], leaf: [], pews: [], sun: [] };
     for (var v = 0; v < 3; v++) { SET.wall.push(wall(v, false)); SET.dusk.push(wall(v, true)); SET.pier.push([pier(0, v), pier(1, v), pier(2, v)]); SET.rub.push(rubble(v)); SET.floor.push(floor(v)); SET.end.push(endWall(v)); SET.leaf.push(leaf(v)); SET.pews.push(pewsF(v)); SET.sun.push(sun(v)); }
-    return SET;
+    if (G.sheetInks) G.sheetInks('nave', SET); return SET;
   }
   function fill(g, c, x, y, w, h) { g.fillStyle = R.Pal.hex[c]; g.fillRect(M.round(x), M.round(y), M.max(1, M.round(w)), M.max(1, M.round(h))); }
   function flame(g, x, y, i, t, wind, m) { var n = M.floor(t * 12 + i * 5), h = 5 + G.h(n, i, 3) * 4, q, w; for (q = 0; q < h; q++) { w = q < 2 ? 2 : q < h * 0.6 ? 3 : 1; fill(g, q < h * 0.5 ? m[6] : m[5], x - (w >> 1) + wind * q * 0.5, y - q, w, 1); } }
@@ -101,6 +101,7 @@
   function open(o) { return cl(M.max(num(o.doors, 0), num(o.turn, 0))); }
 
   function paint(g, t, cx, fy, o, hue) {
+    if (G.lay && !hue) G.lay('nave', 'back');
     var q = SET, v = M.floor(t * 6) % 3, m = HUES[hue], op = open(o), sd = num(o.doorX, 360) - cx, passed = num(o.passed, 0), i, j, k, x, lit, w, wind = -vel * 3, near = cl((cx - 60) / 190), a, u, f;
     // the wall: the deeper you have driven him towards his gate, the more light stands in the windows
     x = -md(cx * FAR + 14, PER); a = 180 * near; g.drawImage(q.dusk[v].get(hue), x, fy - UP); f = M.round(180 - a * 1.15);
@@ -125,6 +126,7 @@
     }
   }
   function ground(g, t, cx, fy, o, hue) {
+    if (G.lay && !hue) G.lay('nave', 'floor');
     var q = SET, v = M.floor(t * 6) % 3, m = HUES[hue], T = o.torn, i, j, x0, x1, y, k, op = open(o), sd = num(o.doorX, 360) - cx;
     fill(g, INK, 0, fy, 180, DN + 80); g.drawImage(q.floor[v].get(hue), -140 - M.round(md(cx, PER)), fy);
     if (op > 0.1) for (j = 0; j < 60; j++) { y = 2 + j * j * 0.024; k = 1 + y / 60; x0 = sd - 30 * k - G.h(j, v, 41) * 240 * op * (1 - j / 90); x1 = sd + 30 * k; if (x1 > 0 && x0 < 180 && G.h(j, v, 42) > j / 90) fill(g, j % 4 ? m[5] : m[4], M.max(0, x0), fy + y, M.min(180, x1) - M.max(0, x0), 1); }
@@ -138,8 +140,9 @@
     var A = { snug: true, id: 'nave', style: 1, tag: 'n', bounds: [-20, 440], o: o };
     A.pal = [INK, P.night[1]].concat(P.steel, P.bone, P.stone, P.cloth, P.gold, P.wood, P.violet, P.night);
     A.prime = function () { build(); }; A.warm = function () { build(); return true; };
+    if (G.palOf) A.pal = G.palOf('nave', A.pal);
     A.back = function (g, t, cam, op) {
-      var cx = M.round(num(cam && cam.x, 0)), fy = M.round(op.floorY - num(cam && cam.y, 0)), h = ST.k > 0 ? ST.hue : 0, dt = t - lastT, r = ST.k * 520, m = HUES[h]; build(); if (dt > 0.004 && dt < 0.2) vel += (M.max(-1, M.min(1, (cx - lastX) / dt / 260)) - vel) * M.min(1, dt * 9); else if (dt < 0 || dt > 0.2) vel = 0; lastX = cx; lastT = t;
+      if (G.lay) G.lay('nave', 'back'); var cx = M.round(num(cam && cam.x, 0)), fy = M.round(op.floorY - num(cam && cam.y, 0)), h = ST.k > 0 ? ST.hue : 0, dt = t - lastT, r = ST.k * 520, m = HUES[h]; build(); if (dt > 0.004 && dt < 0.2) vel += (M.max(-1, M.min(1, (cx - lastX) / dt / 260)) - vel) * M.min(1, dt * 9); else if (dt < 0 || dt > 0.2) vel = 0; lastX = cx; lastT = t;
       if (G.rush.k > 0) { G.smear(g, 180, fy, -cx * 3 - t * 900 * (G.rush.x || 0.2), open(o) > 0.5 ? [m[4], m[3], m[5], m[6]] : [m[0], m[1], m[2], m[3], m[5]]); if (R.Lens7.place) R.Lens7.place(true); return; }
       paint(g, t, cx, fy, o, h && ST.k >= 1 ? h : 0); ground(g, t, cx, fy, o, h && ST.k >= 1 ? h : 0);
       if (h && ST.k < 1) { g.save(); torn(g, ST.x - cx, fy + ST.y, r); g.clip(); paint(g, t, cx, fy, o, h); ground(g, t, cx, fy, o, h); g.restore(); }
@@ -147,7 +150,7 @@
       if (num(o.flash, 0) > 0.5) { fill(g, HUES[h][6], 0, 0, 180, fy); }
       if (R.Lens7.place) R.Lens7.place(true);
     };
-    A.front = function (g, t, cam, op) { var cx = num(cam && cam.x, 0), fy = M.round(op.floorY - num(cam && cam.y, 0)), v = M.floor(t * 6) % 3, x = -md(cx * 1.8, PER), h = ST.k >= 0.6 ? ST.hue : 0; if (!G.rush.k) for (; x < 180; x += PER) g.drawImage(SET.pews[v].get(h), M.round(x), fy + 33); G.over(); };
+    A.front = function (g, t, cam, op) { var cx = num(cam && cam.x, 0), fy = M.round(op.floorY - num(cam && cam.y, 0)), v = M.floor(t * 6) % 3, x = -md(cx * 1.8, PER), h = ST.k >= 0.6 ? ST.hue : 0; if (!G.rush.k) for (; x < 180; x += PER) g.drawImage(SET.pews[v].get(h), M.round(x), fy + 33); if (G.lay) G.lay(null); G.over(); };
     A.light = function (q) { q.flat = 1; q.pal = A.pal; };
     return A;
   }

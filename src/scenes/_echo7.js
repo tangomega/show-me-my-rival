@@ -73,7 +73,7 @@
       if (AUD() && AUD().breath) AUD().breath(true);
       S.input = true;
       yield function () { return S.choice !== null; };
-      S.input = false; S.fourth = false; S.legal.B = false; ask_ = null; A.show(null); if (AUD() && AUD().breath) AUD().breath(false);
+      S.input = false; S.fourth = false; S.legal.B = false; ask_ = null; A.show(null); S.tell = null; if (AUD() && AUD().breath) AUD().breath(false);      // the stance he showed is no longer on the screen once he moves
       A.sfx('select'); E.buzz(8);
       sealed.ctx = undefined; m = {}; for (i in sealed) m[i] = sealed[i]; m.ctx = ctx;
       return m;

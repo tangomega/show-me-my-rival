@@ -29,7 +29,7 @@
     kiln: function (p, L, D) { p.rect(2, 4, 38, 36, 0); p.arch(21, 38, 17, 14, D, 18); p.arch(21, 38, 14, 12, 0, 15); p.arch(21, 38, 13, 11, L > 1 ? 4 : 1, 14); [[12, 24, -2], [18, 15, 2], [25, 21, -1], [30, 27, 2]].forEach(function (q) { p.poly([q[0] - 5, 38, q[0] - 3, q[1] + 9, q[0] + q[2], q[1], q[0] + 3, q[1] + 8, q[0] + 5, 38], L > 1 ? 6 : 2); }); p.rect(4, 2, 1, 14, D); p.disc(4.5, 17, 1.6, D); p.rect(37, 2, 1, 9, D); p.poly([25, 31, 40, 31, 37, 34, 34, 34, 35, 39, 28, 39, 30, 34, 27, 34], 0); p.line(26, 31, 39, 31, L, 1); p.rect(2, 38, 38, 2, 0); },
     leak: function (p, L, D) { p.rect(2, 6, 38, 34, L); p.disc(21, 7, 19, L, 5); p.rect(2, 11, 24, 4, 0); p.rect(23, 11, 4, 10, 0); p.rect(21, 20, 8, 2, 0); p.rect(24, 23, 2, 3, 0); p.rect(25, 28, 1, 5, 0); p.rect(2, 34, 38, 6, 0); p.disc(25, 35, 9, D, 1.4); p.disc(25, 35, 5, 0, 0.8); p.rect(33, 6, 2, 28, 0); p.line(8, 15, 8, 20, 0, 1); }
   };
-  function lit(id, v) { return S.keep('mr' + id + v, function () { var p = S.plate(RW, RH), c = CELL[id]; IN[id](p, 5, 3); return p.ink(v, { warp: 0.55, seed: c.x * 3 + c.y }); }); }
+  function lit(id, v) { return S.keep('mr' + id + v, function () { var p = S.plate(RW, RH), c = CELL[id]; IN[id](p, 5, 3); return p.ink(v, { warp: 0.55, seed: c.x * 3 + c.y }).inked(R.Grit.doorInk && R.Grit.doorInk(id)); }); }
   function nailed(c, i, v) {                                         // shut: you can just see what stands in there
     return S.keep('mn' + i + v, function () {
       var p = S.plate(RW + 6, RH), q = S.plate(RW, RH), x, y, n; IN[c.id](q, 1, 2); for (y = 0; y < RH; y++) for (x = 0; x < RW; x++) p.a[y * (RW + 6) + x + 3] = q.a[y * RW + x];
@@ -64,14 +64,14 @@
     return p;
   }
   // under it: the light of the sky on wet rock, and roots of the wall
-  function fort(v) { if (!FORT[v]) CELLS.forEach(function (c, i) { nailed(c, i, v); }); return FORT[v] || (FORT[v] = plate().ink(v, { warp: 0.85 })); }
+  function fort(v) { if (!FORT[v]) CELLS.forEach(function (c, i) { nailed(c, i, v); }); return FORT[v] || (FORT[v] = plate().ink(v, { warp: 0.85 }).inked('petrol')); }
   function sky(v, top) {                                              // top: where the fortress begins on this screen
     var k = v + ',' + top + ',' + E.H; if (SKY[k]) return SKY[k]; if (v === 0) SKY = {};
     return (SKY[k] = S.from(180, E.H, function (x, y) {
       var q = y - top, dx = x - 140, dy = q - 24, r = M.sqrt(dx * dx + dy * dy) + (S.fl(x + v * 30, y) - 0.5) * 6 + (S.big1(x + v * 40, y, 9) - 0.5) * 6, s = S.st(x + v * 17, y + v * 29), f = S.fl(x + v * 40, y), t; if (q > 226) return 0;
       if (r < 35) return s < 0.04 ? 5 : 6; if (r < 38) return 3;
       t = r < 62 ? 5 : 4; if (S.big1(x * 0.55 + y * 0.5, y * 1.6 - x * 0.3, 26, 4) > 0.66) t = 3; if (y < 26 - S.big1(x, 3, 14) * 20) t = 3; if (q > 150 && t > 3) t = 5; return S.brush(t, s, f);
-    }).get(0));
+    }).inked('rose').get(0));
   }
   function runs(id, v, hue) {                                        // what ran down the wall from the window
     return S.keep('mu' + id + v, function () { var z = CELL[id].x; return S.from(46, 46, function (x, y) { var c = M.floor(x / 2), l = 4 + M.pow(R.Grit.h(c, z, 81), 3) * 42 * (1 - M.abs(x - 23) / 34), s = S.st(x * 3 + z, y + v * 9), w = R.Grit.h(c, z, 82) < 0.24; if (x < 3 || x > 42) return -1; if (y < 3) return s < 0.2 ? 2 : 4; if (w || y > l) return -1; return y > l - 2 ? 4 : s > 0.6 ? 3 : 2; }); }).get(hue);
@@ -123,7 +123,7 @@
   function music(n) { try { R.Audio.music(n, 1.2); } catch (e) { /* silent */ } }
   function button(g, b, down) { S.paper(g, b.x, b.y + (down ? 1 : 0), b.w, b.h, 40 + b.s.length % 3, { kind: down ? 2 : b.soft ? 3 : 0 }); R.NightUI.T(g, b.s, b.x + (b.w >> 1), b.y + (b.h >> 1) - 3 + (down ? 1 : 0), down || b.soft ? S.BONE : S.INK, 'center'); }
   function hitB(bs, x, y) { for (var i = 0; i < bs.length; i++) if (x >= bs[i].x && x < bs[i].x + bs[i].w && y >= bs[i].y - 2 && y < bs[i].y + bs[i].h + 2) return bs[i].id; return null; }
-  NM.button = button; NM.hitB = hitB;
+  NM.button = button; NM.hitB = hitB; NM.IN = IN; NM.alive = alive; NM.flame = flame; NM.sky = sky; NM.him = him; NM.closer = closer;
 
   // through the window: the picture itself, nearer in whole steps, until the room's light is all there is
   function dive(g, id, k) { var c = CELL[id]; closer(g, [1, 2, 2, 3, 3, 4, 5, 6, 8][M.min(8, M.floor(k * 9))], c.x + 21, sc.top + c.y + 22); }
@@ -165,8 +165,8 @@
   // ------------------------------------------------------------------ the title. It begins close to him, on the highest stone; then the eye steps back until the whole fortress stands there, and the name is painted over it
   var BACK = [[1.5, 6], [1.9, 5], [2.2, 4], [2.5, 3], [2.9, 2]], NAME = 3.1, DONE = 4.3;
   var ti = {
-    enter: function (o) { E = R.Engine; T = R.NightUI.T; ti.t = 0; ti.pressed = null; ti.o = o; ti.gone = 0; if (ti.seen) ti.t = DONE; ti.seen = true; music('title'); ti.make(); ti.top = M.max((E.safe.top || 0) + 40, ti.bs[0].y - 226); NM.bake(ti.top); ti.s = { rooms: o.rooms, open: [], at: null, names: false, him: true }; },
-    make: function () { var y = E.H - 24 - M.min(8, E.safe.bottom || 0), m = R.Save.data.settings.muted; ti.bs = [{ id: 'go', s: ti.o.goon ? 'GO ON' : 'GO IN', x: 3, y: y - 24, w: 174, h: 21 }, { id: 'mute', s: m ? 'SOUND: OFF' : 'SOUND: ON', x: ti.o.goon ? 92 : 3, y: y, w: ti.o.goon ? 85 : 174, h: 18, soft: true }]; if (ti.o.goon) ti.bs.push({ id: 'new', s: 'FIRST NIGHT', x: 3, y: y, w: 85, h: 18, soft: true }); },
+    enter: function (o) { E = R.Engine; T = R.NightUI.T; ti.t = 0; ti.pressed = null; ti.o = o; ti.gone = 0; ti.ask = false; if (ti.seen) ti.t = DONE; ti.seen = true; music('title'); ti.make(); ti.top = M.max((E.safe.top || 0) + 40, ti.bs[0].y - 226); NM.bake(ti.top); ti.s = { rooms: o.rooms, open: [], at: null, names: false, him: true }; },
+    make: function () { var y = E.H - 24 - M.min(8, E.safe.bottom || 0), m = R.Save.data.settings.muted; var row = [{ id: 'list', s: 'PICK A FIGHT' }, { id: 'mute', s: m ? 'SOUND: OFF' : 'SOUND: ON' }], w; if (ti.ask) { row = [{ id: 'erase', s: 'START OVER' }, { id: 'keep', s: 'KEEP IT' }]; if (R.NightGame.knows()) row.unshift({ id: 'skip', s: 'ALL AT ONCE' }); } else if (ti.o.goon) row.unshift({ id: 'new', s: 'NEW GAME' }); w = M.floor((174 - (row.length - 1) * 3) / row.length); row.forEach(function (b, i) { b.x = 3 + i * (w + 3); b.y = y; b.w = w; b.h = 18; b.soft = true; }); if (ti.o.goon && !ti.ask) row[1].s = 'ANY FIGHT'; ti.bs = ti.ask ? row : [{ id: 'go', s: ti.o.goon ? 'GO ON' : 'GO IN', x: 3, y: y - 24, w: 174, h: 21 }].concat(row); },
     update: function (dt) { var a = ti.t; ti.t += dt; BACK.forEach(function (q, i) { if (a < q[0] && ti.t >= q[0]) sfx(i === 4 ? 'big_bell' : 'gust', i === 4 ? 0.5 : 0.6 + i * 0.1, i === 4 ? 0.7 : 0.4); }); if (ti.gone) { ti.gone += dt; if (ti.gone > 0.3 && !ti.left) { ti.left = true; ti.o.done('go'); } } },
     draw: function (g) {
       var i, st = E.safe.top || 0, room = ti.top - st, h = S.fit('MY RIVAL', 32, 166), y; h = M.min(h, M.floor((room + 2) / 2.5)); y = st + M.max(5, M.round((room - h * 2.3) * 0.42)); NM.draw(g, ti.s, ti.t, ti.top);
@@ -177,12 +177,13 @@
       for (i = 0; i < BACK.length; i++) if (ti.t < BACK[i][0]) { closer(g, BACK[i][1], 122, ti.top + 6); return; }
       if (ti.gone) { closer(g, [1, 2, 3, 4, 6, 8][M.min(5, M.floor(ti.gone * 20))], CELL.nave.x + 21, ti.top + CELL.nave.y + 22); return; }
       if (ti.t < DONE) return;
+      if (ti.ask) { S.slab(g, ti.bs[0].y - 25, 60, true); T(g, 'YOUR NIGHT IN THE FORTRESS WILL', 90, ti.bs[0].y - 21, S.WHITE, 'center'); T(g, 'BE GONE. START OVER?', 90, ti.bs[0].y - 11, S.WHITE, 'center'); }
       for (i = 0; i < ti.bs.length; i++) button(g, ti.bs[i], ti.pressed === ti.bs[i].id);
     },
     down: function (x, y) { if (ti.t < DONE) { ti.t = DONE; ti.pressed = null; return; } ti.pressed = hitB(ti.bs, x, y); },
-    up: function (x, y) { if (ti.gone) return; var k = hitB(ti.bs, x, y), p = ti.pressed; ti.pressed = null; if (k && k === p) ti.press(k); else if (!k && x > 126 && y < ti.bs[0].y - 150) { E.debug = !E.debug; sfx('tick'); } },      // a tap on the sun: pictures a second, on the screen
-    key: function (k) { ti.press(k === 'n' && ti.o.goon ? 'new' : 'go'); },
-    press: function (k) { if (ti.gone) return; ti.t = M.max(ti.t, DONE); sfx('select'); if (k === 'mute') { var s = R.Save.data.settings; s.muted = !s.muted; R.NightGame.mute(); R.Save.commit(); ti.make(); return; } if (k === 'go' && !ti.o.goon) { ti.gone = 0.001; ti.left = false; sfx('gust', 0.7, 0.8); return; } ti.o.done(k); }
+    up: function (x, y) { if (ti.gone) return; var k = hitB(ti.bs, x, y), p = ti.pressed; ti.pressed = null; if (k && k === p) ti.press(k); },
+    key: function (k) { if (ti.ask) { ti.press(k === 'y' ? 'erase' : 'keep'); return; } ti.press(k === 'n' && ti.o.goon ? 'new' : 'go'); },
+    press: function (k) { if (ti.gone) return; ti.t = M.max(ti.t, DONE); sfx('select'); if (k === 'mute') { var s = R.Save.data.settings; s.muted = !s.muted; R.NightGame.mute(); R.Save.commit(); ti.make(); return; } if (k === 'new' && ti.o.goon || k === 'keep') { ti.ask = k === 'new'; ti.make(); return; } if (k === 'erase') k = 'new'; if (k === 'go' && !ti.o.goon) { ti.gone = 0.001; ti.left = false; sfx('gust', 0.7, 0.8); return; } ti.o.done(k); }
   };
   R.Scenes = R.Scenes || {}; R.Scenes.nmap = sc; R.Scenes.title = ti;
 })(globalThis.RIVAL = globalThis.RIVAL || {});

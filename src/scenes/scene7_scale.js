@@ -110,9 +110,9 @@
   R.Dies7 = R.Dies7 || {};
   R.Dies7[11] = function* (stage) {
     st = stage; var k = st.kit, cam = k.cam, P = st.p, V = st.r, e = P.x < V.x ? -1 : 1, i; k.reset(); st.top = 'r'; cam.zf = 1; cam.hold = 90; cam.fast = 5; k.face(P); k.face(V); k.play(P, 'stagger'); k.go(P, 90 + e * 40, 0.3, k.eOut); k.go(V, 90 - e * 30, 0.3, k.eIO); yield 0.4; k.play(P, 'kneel', 0.3); k.sfx('step', 0.5); k.puff(P.x, 0, true); yield 0.5;
-    tip(e * 14); k.sfx('clank', 0.35); yield 0.4; yield* R.Slide11(st, 'p', true); cam.zf = 1.15; k.play(V, 'idle'); yield 0.7;
+    tip(e * 14); k.sfx('clank', 0.35); yield 0.4; yield* R.Slide11(st, 'p', true); cam.zf = 1.15; k.play(V, 'idle'); k.go(V, V.x + e * 8, 0.3, k.eIO); yield 0.34;      // he comes one step nearer, and that is enough
     cam.zf = 1; P.sink = true; k.play(P, 'fall'); P.trail = 0.4; k.sfx('whoosh_f', 0.5); k.lift(P, 130, 0.46, k.eIn); yield 0.42; P.hidden = true; k.sfx('splash', 0.7); for (i = 0; i < 3; i++) k.ring(P.x, 70, 26 + i * 18, 0.2, 0.6 + i * 0.3, 28, 3 - i); k.shake(3); st.opts.hang = 0; st.opts.over11 = false; tip(-e * 12); yield 0.4;
-    k.go(V, 90, 0.8, k.eIO); k.play(V, 'walk'); V.flip = e < 0; tip(0); yield 0.8; k.play(V, 'idle'); yield 0.7;
+    k.go(V, 90, 0.8, k.eIO); k.play(V, 'walk'); V.flip = e < 0; tip(0); yield 0.8; k.play(V, 'idle'); yield 0.2;
   };
   function down(A, x, dt) { var k = st.kit; A.hidden = A.free = A.sink = false; A.x = A.px = x; A.y = -210; k.play(A, 'fall'); A.trail = 0.6; k.lift(A, 0, dt, k.eIn); k.sfx('whoosh_f', 0.8); }
   function thud(A, e) { var k = st.kit; k.play(A, 'tumble', 0.3); A.white = 30; A.hurt = 0.2; k.hold(0.14); k.sfx('hit', 0.6); k.shake(5); k.kick(0, 8, 0); k.puff(A.x - 10, -90, true); k.puff(A.x + 10, 90, true); k.scar(A.x - 14, 28, e); st.tipBy(e * 200); }

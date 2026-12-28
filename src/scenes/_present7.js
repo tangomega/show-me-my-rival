@@ -106,7 +106,7 @@
       },
       4: function* () {                        // they walk past each other, as people do who have nothing left to settle, and stop
         var a = P.x, b = V.x, d = side(), t; k.cam.hold = 90; k.cam.zf = 0.95; k.cam.fast = 2; k.face(P); k.face(V); k.dark(0.3); sfx('tick', { pitch: 0.4 });
-        k.play(P, 'walk'); k.play(V, 'walk'); t = Math.max(0.7, Math.min(1.8, Math.abs(b - a) / 46)); k.go(P, b, t, k.eLin); k.go(V, a, t, k.eLin); k.ring(a, 3, 34, 0.2, 1, BONE, 2); k.ring(b, 3, 34, 0.2, 1, BONE, 2); yield t / 2; jump(0.8, STEEL); k.silhouette(40); sfx('bell_far'); yield t / 2;
+        k.play(P, 'walk'); k.play(V, 'walk'); t = Math.max(0.5, Math.min(1, Math.abs(b - a) / 80)); k.go(P, b, t, k.eLin); k.go(V, a, t, k.eLin); k.ring(a, 3, 34, 0.2, 1, BONE, 2); k.ring(b, 3, 34, 0.2, 1, BONE, 2); yield t / 2; jump(0.8, STEEL); k.silhouette(40); sfx('bell_far'); yield t / 2;
         k.play(P, 'idle', 0.1); k.play(V, 'idle', 0.1); yield 0.3; k.cut(P, 'spin', 0.1); k.cut(V, 'spin', 0.1); P.flip = d > 0; V.flip = d < 0; yield 0.1; k.dark(0); k.ring(90, 3, 130, 0.2, 1.4, BONE, 3); yield 0.2;
       },
       5: function* () { music(0); stand(); k.cam.hold = 90; k.cam.zf = 0.9; k.cam.fast = 2; yield 0.5; jump(0.75, 22); sfx('toll'); k.shake(6); k.kick(0, 8); k.play(P, 'launch', 0.3); k.play(V, 'launch', 0.3); k.lift(P, -30, 0.2); k.lift(V, -30, 0.2); yield 0.4; k.lift(P, 0, 0.18, k.eIn); k.lift(V, 0, 0.18, k.eIn); yield 0.2; k.play(P, 'land', 0.3); k.play(V, 'land', 0.3); k.shake(2); yield 0.4; },
@@ -154,7 +154,7 @@
       veilT = 1; show(act, text, why, col); yield* run(OPEN[act]); gone(); veilT = 0; st.opts.k = 0; st.opts.last = null; music(0.3);
     };
     api.turn = function* (act) { if (TURN[act]) yield* run(TURN[act]); };
-    api.close = function* (act) { if (!CLOSE[act]) return; veilT = 1; S.bub = null; k.cam.fast = 3; yield* CLOSE[act](); V.white = 0;
+    api.close = function* (act) { if (!CLOSE[act]) return; veilT = 1; k.cam.fast = 3; yield* CLOSE[act](); V.white = 0;
       if (V.hidden) { k.blink(V, V.x); k.play(V, 'kneel', 0.2); sfx('mind', { pitch: 0.7 }); yield 0.35; }      // he is not gone. He is never gone
       else if (act === 6) { V.str = 0.8; sfx('yank'); k.play(V, 'rise', 0.5); yield 0.5; V.str = 0; }
       veilT = 0; };

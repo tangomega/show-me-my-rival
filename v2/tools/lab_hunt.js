@@ -38,7 +38,7 @@ function play(st, bot, rng, stat) {
 const zero = () => ({ forced: 0, sure: 0, fbeat: 0, hands: 0, open: { S: 0, G: 0, F: 0 }, even: 0, e12: 0, w12: 0, l12: 0, beat: 0, press: 0, turns: 0, capped: 0 });
 function custom() {
   const cfg = {}, room = {}, skip = ['n', 'try', 'bots', 'press', 'run', 'cap', 'hpR', 'sloppy', 'depth', 'steps', 'runbots', 'seed'];
-  for (const k in args) { if (skip.includes(k)) continue; if (k in R.Cfg && k !== 'hand') cfg[k] = +args[k]; else room[k] = +args[k]; }
+  for (const k in args) { if (skip.includes(k)) continue; if (k in R.Cfg && k !== 'hand') cfg[k] = +args[k]; else room[k] = isNaN(+args[k]) ? args[k] : +args[k]; }
   return { opts: { sentence: args.try, cfg, room, r: { hp: +(args.hpR || 14) } }, sloppy: +(args.sloppy || 0), depth: +(args.depth || 3) };
 }
 function line(label, st, names) {

@@ -79,7 +79,7 @@
       if (on && !ask_ && L.btnY) { g.fillStyle = hex(1); g.fillRect(0, L.btnY - 1, 180, L.btnH + 3); }             // they are not Strike, Guard and Feint now
       if (!ask_ || !S.input) return;
       o = ask_.o; mine = o.hides === 'p'; g.fillStyle = hex(1); g.fillRect(0, L.bandY + 1, 180, L.btnY + L.btnH - L.bandY + 2);
-      R.Font.draw(g, mine ? 'FOUND: YOU TAKE YOUR NUMBER' : 'FOUND: IT TAKES ITS NUMBER', 90, L.btnY - 27, mine ? 19 : 21, C2);
+      R.Font.draw(g, mine ? 'FOUND: YOU TAKE YOUR NUMBER' : 'FOUND: IT TAKES THAT NUMBER', 90, L.btnY - 27, mine ? 19 : 21, C2);
       R.Font.draw(g, (o.last ? '' : 'BOTH CUTS ') + (mine ? (o.last ? 'IT MISSES' : 'MISS') + ': IT TAKES IT' : (o.last ? 'YOU MISS' : 'MISS') + ': YOU TAKE IT'), 90, L.btnY - 13, mine ? 21 : 19, C2);
       for (i = 0; i < 3; i++) {
         m = MOVES[i]; x = BX[m]; can = o.can.indexOf(m) >= 0; dn = S.press === m && can ? 1 : 0; y = L.btnY + dn; n = o.worth[m];

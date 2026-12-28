@@ -11,12 +11,15 @@
     draw: function (g) {
       var E = R.Engine, D = R.D, t = E.time, run = R.Game.resumable();
       D.rect(g, 0, 0, E.W, E.H, 1);
-      D.disc(g, 90, 96, 54, 16);
-      R.Fig.draw(g, { who: 'r', pose: 'idle', x: 90, y: 150, s: 2, flip: false, t: Math.floor(t * 12) / 12, cols: { body: 1, inner: 2, blade: 23, mask: 10, scarf: 18, spent: 5 }, hand: R.Rule.makeHand(R.Cfg.hand) });
-      D.rect(g, 0, 150, E.W, 2, 10);
-      R.Font.draw(g, 'SHOW ME MY', 90, 164, 10, { align: 'center' });
-      R.Font.draw(g, 'RIVAL', 90, 176, 10, { align: 'center', scale: 3 });
-      R.Font.draw(g, '2.0  FIRST PLAYABLE', 90, 202, 7, { align: 'center' });
+      // The one drawing of his mask, close, cut by the red of his scarf. Every run he was beaten in has cracked it, three at most.
+      var hx = R.Pal.hex, wins = Math.min(3, (R.Save.data.meta && R.Save.data.meta.wins) || 0), sway = Math.round(Math.sin(t * 0.7) * 2);
+      D.disc(g, 90, 84, 66, 18);
+      D.poly(g, [20, 156, 36, 96, 52, 40, 74, 14, 92, 8, 112, 16, 130, 42, 144, 98, 160, 156], 1);      // the hood
+      if (R.Mask) R.Mask.draw(g, 90, 84, 104, { col: hx[10], edge: hx[2], crack: wins, tilt: sway * 0.5 });
+      D.poly(g, [38, 134, 90, 146, 142, 134, 148, 148, 90, 160, 32, 148], 18);
+      D.poly(g, [132, 138, 172, 126 + sway, 180, 136 + sway * 2, 180, 144 + sway * 2, 136, 150], 16);
+      R.Font.draw(g, 'SHOW ME MY', 90, 170, 10, { align: 'center' });
+      R.Font.draw(g, 'RIVAL', 90, 183, 10, { align: 'center', scale: 3 });
       btn(g, title.b[0], run ? 'GO ON' : 'FIGHT', title.pr === 'go');
       if (run) btn(g, title.b[1], 'START AGAIN', title.pr === 'new');
       btn(g, title.b[2], R.Save.data.settings.muted ? 'SOUND: OFF' : 'SOUND: ON', title.pr === 'snd');

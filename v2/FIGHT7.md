@@ -85,7 +85,7 @@ What failed, so nobody tries it again:
 
 A form may say how many stages of its own it has: `R.Seven.form('duel', { count: 4, steps: [four steps], ... })`.
 Then a pure run is those four stages and nothing beyond. Every returning room still comes back as a stage of its own
-between them (three at most), so a run has 4 to 6 stages (with three returning rooms the form plays its stages 1, 2 and 4): `GGSGFG` is duel 1, duel 2, Kiln, duel 3, Feast, duel 4.
+between them (three at most), so a run has 4 to 6 stages (with three returning rooms the form plays its first, its last and one between; `skip: [2]` says stage 2 goes first): `GGSGFG` is duel 1, duel 2, Kiln, duel 3, Feast, duel 4.
 The form's first stage is always played first among its own and its last stage is always the last of the fight.
 Without `count` nothing changes: six stages, and a seventh beyond in a pure run.
 
@@ -99,3 +99,33 @@ return ['BEING CAUGHT COSTS 3 MORE.']; } })`. The lines returned are the ones on
 
 A page you turned stays turned until fight 7 is over, also after a fall (`run.seven.mine`, `R.Book.keep`). A returning
 room says why it is back: its name, then YOU KILLED / SPARED / BETRAYED HIM HERE.
+
+## Every won stage pays
+
+A won stage plays one scene before the next one begins. The frame passes `won = { n, of, size, form, step, room, ending, blow }`:
+`n` of `of` stages, `size` 0..1 (0 the first stage, 1 the last), `blow` the kind that put him down. Use `size` so that every
+scene is bigger than the one before it.
+
+- A form draws its own: `R.Seven.form(id, { won: function* (sc, over, won) {...} })`, or as held drawings
+  `R.Beats.moments.win_<form> = function (won) { return shots; }` (won also has W and H). `won` hook first, then the drawings,
+  then the plain `R.Beats.moments.win`.
+- A returning room closes with `R.Beats.moments.shut_<room>` (nave, tower, kiln, wake, feast), then the tear shuts.
+- The last stage has the form's own last scene (`outro`), and that is the biggest of all.
+- Drawings are full screen, 3 to 7 seconds, cues `break land ring cut hush`; a tap skips after a third. After it the place
+  should show that it happened (your look can read `R.Game.run.seven.n`).
+
+### What happens in them, in what order, how long (settled 25 Dec; the drawings are drafts until the look is judged)
+
+Order at every won stage: the last blow lands, he goes to his knees (0.9 s), the scene, the tear shuts if it was a room,
+one hard cut, the next stage. No card and no button in between.
+
+| who | what happens | last blow S / G / F | seconds, first to last stage |
+|---|---|---|---|
+| Nave | a church stood on its face; your blow decides what its doors do | both open, the pews fall / they hold, it comes down on them / only his drops | 4 to 6 |
+| Bell Tower | the bell is destroyed by its own sound | it splits like a nut / you stop the clapper and the bell swings round it / he rings it himself | 4 to 6 |
+| Kiln | the fire goes dark, and the flames were his masks, cooling | one cut slides it apart / your shadow swallows the light / the fire leans after your empty blade | 4 to 6 |
+| Wake | the boards of the wall are mourners; every head comes up at you, then the ground shuts over him | you cut the strap / you let him down yourself / he falls head first | 4 to 6.5 |
+| Feast | every guest is him, and they go over in a row until the real one | you split the board from below / you hold the table and heave it off / you pull the cloth | 4 to 6 |
+| a form | its own thread's scene (`won`, `win_<form>`) | must differ | 4 to 7, the last stage's own ending longest |
+
+What each room leaves behind: a scar in the arena, one step further broken each time (places7 `broken`).

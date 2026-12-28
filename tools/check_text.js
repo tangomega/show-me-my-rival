@@ -529,7 +529,6 @@ const FRESH_KNOWN = [
   "victory_summary: Run {runs}. The one where you finally listened.",
   "victory_summary: Wins: {wins}. I remember when that number was a joke.",
   "credits_footnotes: Deaths provided by you. All {deaths} of them.",
-  "credits_footnotes: One duelist was harmed. {deaths} times. I kept count.",
   "credits_footnotes: {runs} runs. I was there for all of them."
 ];
 // Lines a new player can meet that use a history marker but claim nothing the profile lacks (reviewed at P1.0): they

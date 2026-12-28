@@ -92,19 +92,19 @@
     function* three(L, A) {
       var i, o = ['F', 'S', 'G'], q; holes = []; who = L.who; L.hidden = true; st.inDark = true;
       for (i = 0; i < 3; i++) {                    // somebody cuts, in the dark
-        q = PLACE[o[i]]; K.line(q.x - 14, q.y - 62, q.x + 14, q.y - 62, 2, 0.3); yield 0.06; K.line(q.x + 14, q.y - 60, q.x + 10, q.y - 4, 3, 0.3); K.line(q.x - 14, q.y - 60, q.x - 10, q.y - 4, 3, 0.3); K.sfx('clank', 1.5 - i * 0.2, 0.9); yield 0.05; K.sfx('draw', 1.7 - i * 0.2, 0.7); K.shake(1 + i * 0.4); hole(o[i], L); yield 0.24 - i * 0.03;
+        q = PLACE[o[i]]; K.line(q.x - 14, q.y - 62, q.x + 14, q.y - 62, 2, 0.3); yield 0.06; K.line(q.x + 14, q.y - 60, q.x + 10, q.y - 4, 3, 0.3); K.line(q.x - 14, q.y - 60, q.x - 10, q.y - 4, 3, 0.3); K.sfx('clank', 1.5 - i * 0.2, 0.9); yield 0.05; K.sfx('draw', 1.7 - i * 0.2, 0.7); K.shake(1 + i * 0.4); hole(o[i], L); yield 0.12 - i * 0.02;
       }
-      yield 0.12; st.inDark = false; light(); K.sfx('mind', 0.7, 0.8); K.shake(2); K.dark(0.2); st.opts.flash = 0; look(A, 0); yield 0.3;
+      yield 0.06; st.inDark = false; light(); K.sfx('mind', 0.7, 0.8); K.shake(2); K.dark(0.2); st.opts.flash = 0; look(A, 0); yield 0.3;
     }
     function* open() {
       begin(); st.opts.whole = null; clock = 0; top(P); K.halt(P); K.halt(V); K.play(P, 'guard', 0.2, 0, 1); K.play(V, 'tell_F', 0.24, 0, 3); K.face(P); K.face(V); yield 0.3; K.play(V, 'bow', 0.3, 0, 1); K.sfx('mind', 0.5, 0.6); yield 0.36;      // he looks at his empty hand. Then at the lamp
-      off(); st.opts.whole = 1; lamp(k0 + 0.25); put(P, WAITS); K.pose(P, 'idle', 0); yield 0.34; K.sfx('step', 0.7, 0.8); yield 0.2; K.sfx('step', 0.6, 0.5); yield 0.24; yield* three(V, P);
+      off(); st.opts.whole = 1; lamp(k0 + 0.25); put(P, WAITS); K.pose(P, 'idle', 0); yield 0.12; K.sfx('step', 0.7, 0.8); yield 0.1; K.sfx('step', 0.6, 0.5); yield 0.1; yield* three(V, P);      // the dark is short: under a second, and something is cut in it all the time
       K.play(P, 'guard', 0.2, 0, 1); look(P, 200); yield 0.26; look(P, 0); yield 0.24; K.play(P, 'idle'); look(P, 200);
     }
     // and now it is you
     function* swap() {
       holes.forEach(function (h) { if (h.cut < 0) h.cut = clock; }); K.sfx('step', 1.4, 0.5); yield 0.24; K.halt(P); K.halt(V); K.play(V, 'idle'); K.play(P, 'idle'); K.face(P); K.face(V); yield 0.1;
-      off(); lamp(k0 + 0.5); yield 0.3; put(V, WAITS); P.y = V.y = 0; P.airborne = V.airborne = false; V.hidden = false; K.pose(V, 'idle', 0); top(V); K.sfx('step', 1, 0.7); yield 0.24; yield* three(P, V); K.play(V, 'tell_S', 0.3, 0, 2); yield 0.3;
+      off(); lamp(k0 + 0.5); yield 0.14; put(V, WAITS); P.y = V.y = 0; P.airborne = V.airborne = false; V.hidden = false; K.pose(V, 'idle', 0); top(V); K.sfx('step', 1, 0.7); yield 0.12; yield* three(P, V); K.play(V, 'tell_S', 0.3, 0, 2); yield 0.3;
     }
     // the dark in which one may step over into the other
     function* between(step) {

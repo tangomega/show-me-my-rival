@@ -153,5 +153,5 @@
     return out;
   }
   R.Hunt = R.Hunt || {};
-  R.Hunt.press = press; R.Hunt.TEXT = TEXT; R.Hunt.SUB = R.Rule.sentences['hunt.walk'].sub; R.Hunt.lines = function (F) { var s = R.Rule.sentenceOf(F); return s && s.linesFor ? s.linesFor(F) : null; }; R.Hunt.kinds = { 'hunt.steps': 'steps', 'hunt.walk': 'steps', 'hunt.road': 'road', 'hunt.hands': 'hands' };
+  R.Hunt.press = press; R.Hunt.TEXT = TEXT; R.Hunt.SUB = R.Rule.sentences['hunt.walk'].sub; R.Hunt.lines = function (F) { var s = R.Rule.sentenceOf(F); return s && s.linesFor ? s.linesFor(F) : null; }; R.Hunt.kinds = { 'hunt.steps': 'steps', 'hunt.walk': 'steps', 'hunt.road': 'road', 'hunt.hands': 'hands', 'hunt.doors': 'steps', 'hunt.debt': 'road', 'hunt.grip': 'hands', 'hunt.debt2': 'road', 'hunt.mixed': 'road', 'hunt.all': 'hands' };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

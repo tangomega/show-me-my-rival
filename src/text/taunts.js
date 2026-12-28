@@ -1286,7 +1286,7 @@
     // Credits roll: in-fiction heckles only. The one real credit is R.Text.ui.credit.
     credits_footnotes: [
       "Deaths provided by you. All {deaths} of them.",
-      "One duelist was harmed. {deaths} times. I kept count.",
+      "One duelist was harmed. Deaths: {deaths}, by my count.",
       "Candles lit by me. Every night. Nobody thanks me.",
       "The smile was painted by hand. Mine. It took an age.",
       "Your habits appear courtesy of you.",

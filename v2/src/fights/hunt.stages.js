@@ -20,6 +20,7 @@
   var WORDS = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN'];
   function sentence(id) { try { return (R.Rule.sentenceOf && R.Rule.sentenceOf({ sentence: id })) || {}; } catch (e) { return {}; } }
   function kindOf(F) { var k = R.Hunt && R.Hunt.kinds && R.Hunt.kinds[F.sentence]; return k || KIND[F.sentence] || sentence(F.sentence).kind || 'steps'; }
+  function goalOf(F) { var s = F && sentence(F.sentence); return s && s.goal ? s : null; }      // a stage won by which blow lands (hunt_goal.rule.js)
   // The stage's rule in its own words, read when it is shown: the sentence's `name` and `lines`, or (older) `text` and `sub`.
   function rules(F, def) {
     var s = sentence(F.sentence), name = s.name || (def && def.title) || TITLE[kindOf(F)] || '', lines = [], i, t;
@@ -57,8 +58,8 @@
     m.sw = Math.max(12, Math.min(30, Math.floor(150 / m.road)));
     D.rect(g, 0, y0, 180, BAND, 1);
     R.Font.draw(g, 'STAGE ' + num(sc.def.stage, 1) + ': ' + rules(F, sc.def).name, 4, y0 + 1, 6);      // which stage, small, always
-    txt = m.gap + (m.gap === 1 ? ' STEP' : ' STEPS') + ' OF ' + m.max + (bonus ? '. STRIKE ' + (bonus > 0 ? '+' : '') + bonus : '');
-    R.Font.draw(g, txt, 4, y0 + 10, m.gap <= 1 ? 19 : 10);
+    txt = goalOf(F) ? goalOf(F).now(sc.goalSeen || F) : m.gap + (m.gap === 1 ? ' STEP' : ' STEPS') + ' OF ' + m.max + (bonus ? '. STRIKE ' + (bonus > 0 ? '+' : '') + bonus : '');
+    R.Font.draw(g, txt, 4, y0 + 10, goalOf(F) ? 23 : m.gap <= 1 ? 19 : 10);
     D.rect(g, RB.x, y0 + RB.y, RB.w, RB.h, 10); D.rect(g, RB.x + 1, y0 + RB.y + 1, RB.w - 2, RB.h - 2, 1); R.Font.draw(g, 'RULES', RB.x + (RB.w >> 1) + 1, y0 + RB.y + 2, 10, { align: 'center' });
     D.rect(g, 2, fy, 20, 3, 10);                                                                 // where you stand
     for (i = 0; i < m.max; i++) { x = slabX(m, i); D.rect(g, x, fy, m.sw - 2, 3, i < m.gap ? 10 : 6); }
@@ -129,7 +130,11 @@
     if (kind === 'hands') { p.bare = function () { return true; }; p.bareYou = p.bare; p.zoom = 1.16; p.over = sash; }      // no sword in either hand, a closer camera
     return p;
   }
-  function redraw(sc) { try { if (sc.stage.pose && !(sc.stage.busy && sc.stage.busy())) sc.stage.pose('you', 'rise'); } catch (e) { /* the band shows it all the same */ } }
+  // They stand as far apart as the band says: he is near when he is near.
+  function stand(sc, now) { try { if (sc.stage.spread) sc.stage.spread(Math.max(0, room(sc).gap - 1) * 26, now); } catch (e) { /* the band says it */ } }
+  function redraw(sc) {
+    stand(sc);
+ try { if (sc.stage.pose && !(sc.stage.busy && sc.stage.busy())) sc.stage.pose('you', 'rise'); } catch (e) { /* the band shows it all the same */ } }
 
   // ---------------------------------------------------------------- played moments
   function* breaks(sc, ev) {
@@ -198,12 +203,40 @@
   // The exchange in the hunt's own words, two short lines: who won and why, then what it did (read from the events).
   function lineOf(res, sc) {
     var W = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, w = res.won, y = W[res.p.k], h = W[res.r.k], i, ev, back = 0, closer = 0, head, tail = '', lostP = 0;
-    if (!w) return null;
+    if (!w) return goalOf(sc.F) ? 'BOTH ' + y + ', EVEN\nNOBODY WINS, NOBODY MOVES' : null;
     for (i = 0; i < res.ev.length; i++) { ev = res.ev[i]; if (!ev) continue; if (ev.t === 'room' && ev.what === 'back') back += num(ev.n, 0); if (ev.t === 'room' && ev.what === 'closer') closer += num(ev.n, 0); if (ev.t === 'hurt' && ev.side === 'p' && ev.why !== 'beating') lostP += num(ev.n, 0); }
+    var gl = null, owed = null; for (i = 0; i < res.ev.length; i++) if (res.ev[i] && res.ev[i].t === 'room') { if (res.ev[i].what === 'goal') gl = res.ev[i]; if (res.ev[i].what === 'owed') owed = res.ev[i]; }
     head = res.p.k === res.r.k ? 'BOTH ' + y + '. TIE GOES TO ' + (w === 'p' ? 'YOU' : 'HIM') : w === 'p' ? 'YOUR ' + y + ' BEAT HIS ' + h : 'HIS ' + h + ' BEAT YOUR ' + y;
-    if (w === 'p') tail = res.dmg > 0 ? 'HE LOSES ' + res.dmg : back > 0 ? 'HE IS THROWN BACK ' + back + (back === 1 ? ' STEP' : ' STEPS') : 'NO DAMAGE';
+    if (w === 'p') tail = gl ? { DOOR: 'THE DOOR OPENS', KNOT: 'A KNOT GOES', DEBT: 'PAID BACK' }[gl.goal] + ': ' + gl.n + ' OF ' + gl.of : res.dmg > 0 ? 'HE LOSES ' + res.dmg : back > 0 ? 'HE IS THROWN BACK ' + back + (back === 1 ? ' STEP' : ' STEPS') : 'NO DAMAGE';
     else tail = (lostP > 0 ? 'YOU LOSE ' + lostP : 'NO DAMAGE') + (closer > 0 ? '. HE IS ' + closer + (closer === 1 ? ' STEP' : ' STEPS') + ' CLOSER' : '');
+    if (owed) tail += (tail ? '. ' : '') + 'PAY BACK A ' + W[owed.k];
     return head + '\n' + tail;
+  }
+
+  // What each button would do if its blow lands, in one word, over the number (which means nothing where no blow hurts):
+  // the wanted kind in red, the others the steps they push him. And his bar becomes the stage's goals, one mark each.
+  function told(g, sc, k, t, red) {                 // one word at the foot of a button, and the number gone
+    var D = R.D, i = 'SGF'.indexOf(k), bx = [2, 61, 121][i], bw = [57, 58, 57][i], by = sc.handY, dn = sc.pressed === k, d = dn ? 1 : 0, mid = bx + d + ((bw - 2) >> 1), tw = t.length * 6;
+    D.rect(g, bx + d + 28, by + d + 5, bw - 33, 20, dn ? 1 : 10);
+    if (red) D.rect(g, bx + d + 3, by + d + 67, bw - 8, 11, 18);
+    R.Font.draw(g, t, mid, by + d + 69, red ? 10 : dn ? 10 : 1, { align: 'center' });
+  }
+  function stepsTold(g, sc) {                       // where his health counts: the Guard and the Feint that win push him, they do not hurt
+    var r = sc.F.room, n = Math.min(num(r.push, 1), num(r.gapMax, 2) - num(r.gap, 0)), i;
+    if (sc.F.over || goalOf(sc.F) || typeof r.push !== 'number') return;
+    for (i = 1; i < 3; i++) if (R.Rule.left(sc.view, 'p', 'SGF'[i])) told(g, sc, 'SGF'[i], '+' + n + (n === 1 ? ' STEP' : ' STEPS'), false);
+  }
+  function goalHud(g, sc) {
+    var D = R.D, F = sc.goalSeen || sc.F, s = goalOf(F), v = sc.view, w, i, k, r = F.room, n = r.plan ? r.plan.length : 1, x, want, push, W = { DOOR: 'OPENS', KNOT: 'KNOT', DEBT: 'PAYS' };
+    if (!s) return;
+    D.rect(g, 0, 0, 98, 16, 1); w = Math.floor(90 / n);
+    for (i = 0; i < n; i++) { x = 5 + i * w; D.rect(g, x, 4, w - 3, 8, i < r.done ? 18 : 4); if (i >= r.done) D.rect(g, x + 1, 5, w - 5, 6, 1); }
+    if (F.over && F.over.winner !== 'p') return;
+    want = s.want(F); push = Math.min(num(r.push, 1), num(r.gapMax, 2) - num(r.gap, 0));
+    for (i = 0; i < 3; i++) {
+      k = 'SGF'[i]; if (!R.Rule.left(v, 'p', k)) continue;
+      told(g, sc, k, k === want ? W[s.what[r.plan[r.done]]] : '+' + push + (push === 1 ? ' STEP' : ' STEPS'), k === want);
+    }
   }
 
   // BARE HANDS, the way in: three seconds on the stage itself, in the same flat figures as the fight. Neither holds a
@@ -223,14 +256,19 @@
 
   // ---------------------------------------------------------------- one stage
   function make(step, n) {
-    var kind = KIND[step.sentence] || 'steps', def = {
+    var kind = KIND[step.sentence] || (R.Hunt.kinds && R.Hunt.kinds[step.sentence]) || 'steps', def = {
       id: step.fight || 'hunt' + n, name: 'THE HUNT', title: TITLE[kind], kind: kind, form: 'hunt', stage: n, sentence: step.sentence, row: 7, sloppy: step.sloppy || 0, depth: step.depth || 3,
       music: MUSIC[n] || 'hunt5', fallbackMusic: 'boss2', room: step.room, cfg: step.cfg, look: look(kind),
       place: { bg: [12, 13, 1], accent: 18, floor: 0.82, you: { body: 3, inner: 4, blade: 23, dark: 1 }, he: { body: 1, inner: 2, blade: kind === 'hands' ? 0 : 23, mask: 10, scarf: 18, dark: 1, spent: 6 },
         back: function (g, x, y, W, H) { var D = R.D, fy = y + Math.round(H * 0.82), hy = y + Math.round(H * 0.52); D.disc(g, x + 128, y + Math.round(H * 0.26), 30, 1); D.rect(g, x, hy, W, fy - hy, 13); D.poly(g, [x + 96, hy, x + 122, hy, x + W + 40, fy, x - 30, fy], 1); } },
+      lessons: sentence(step.sentence).goal ? false : undefined,
       lineSec: 1, bookSay: false,                    // a result line stands a second at least; the book's lines are not explained in the hunt and are not shown here
       line: lineOf,
-      enter: function (sc) { cur = sc; sc.gapShown = sc.gapSeen = sc.maxSeen = sc.bonusSeen = sc.hpCaught = undefined; sc.brk = null; sc.pullT = 0; sc.beatLast = undefined; sc.rulesOpen = false; sc.slack = false; sc.introLine = null; prowl(sc.F); },
+      // a blow that meets the goal, and the one of his that catches you, are played as the heaviest; the rest grow through the hand
+      heft: function (res, sc) { if (!goalOf(sc.F)) return null; var big = res.ev.some(function (e) { return e.t === 'room' && (e.what === 'goal' || e.what === 'caught'); }); return { w: big ? 9 : res.won ? 1 + Math.min(4, sc.F.p.thrown) : 1, last: big }; },
+      over: function (g, sc) { goalHud(g, sc); stepsTold(g, sc); },
+      before: function (sc) { sc.goalSeen = goalOf(sc.F) ? R.Rule.clone(sc.F) : null; },      // the goal on the screen moves with the played event, not before it
+      enter: function (sc) { cur = sc; sc.goalSeen = null; sc.gapShown = sc.gapSeen = sc.maxSeen = sc.bonusSeen = sc.hpCaught = undefined; sc.brk = null; sc.pullT = 0; sc.beatLast = undefined; sc.rulesOpen = false; sc.slack = false; sc.introLine = null; prowl(sc.F); stand(sc, true); },
       // ONE card at the start of the stage: its name and its whole rule. After a fall at this stage only the RULES button shows it.
       rules: function* (sc, card) {
         var ru = rules(sc.F, sc.def), again = !!sc.def.again || !!(R.Game.run && R.Game.run.rises > 0);
@@ -246,7 +284,7 @@
       intro: kind === 'hands' ? handsIntro : undefined,
       update: function (sc, dt) {
         var st = sc.stage, F = sc.F; cur = sc; if (sc.brk) { sc.brk.t += dt; redraw(sc); }
-        if (sc.picking) { sc.gapSeen = num(F.room.gap, 0); sc.maxSeen = num(F.room.gapMax, 5); }
+        if (sc.picking) { sc.goalSeen = null; sc.gapSeen = num(F.room.gap, 0); sc.maxSeen = num(F.room.gapMax, 5); }
         try { if (st.state && st.state.youLeft === false && st.setStance && !(st.busy && st.busy())) st.setStance(st.state.name, true); } catch (e) { /* the map still says who is who */ }   // you stay on the left, as on the map
       },
       draw: function (g, sc) {
@@ -263,6 +301,8 @@
         for (i = 0; i < res.ev.length; i++) {
           ev = res.ev[i]; if (!ev || ev.t !== 'room') continue;
           if ((ev.what === 'back' || ev.what === 'closer') && typeof ev.gap === 'number') { sc.gapShown = ev.gap; redraw(sc); sfx('step'); yield 0.25; }
+          else if (ev.what === 'mark' || ev.what === 'owed') sc.goalSeen = null;
+          else if (ev.what === 'goal') { sc.goalSeen = null; sfx(ev.goal === 'DOOR' ? 'guard_break' : ev.goal === 'KNOT' ? 'whoosh_f' : 'clang', { vol: 0.9, pitch: 0.8 }); R.Engine.shake(3, 0.2); yield 0.45; }
           else if (ev.what === 'break') { yield* breaks(sc, ev); sc.maxSeen = num(ev.gapMax, sc.maxSeen); }
           else if (ev.what === 'run' && typeof ev.gap === 'number') { sc.gapShown = ev.gap; redraw(sc); }
           else if (ev.what === 'pull' && !F.over) { if (typeof ev.gap === 'number') sc.gapShown = ev.gap; yield* pull(sc); }

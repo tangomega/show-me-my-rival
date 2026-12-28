@@ -42,7 +42,8 @@
     def.form = plan.form; def.stage = sv.n; def.sentence = st.opts.sentence; def.cfg = st.opts.cfg; def.room = st.opts.room;
     def.hpR = st.opts.r.hp; def.sloppy = st.sloppy; def.depth = st.depth;
     sv.said = sv.said || {};
-    def.said = !!(def.sentence && sv.said[def.sentence]); def.stageLine = st.line;      // the sentence is shown once in a fight 7, a stage's own line every time
+    def.said = !!(def.sentence && sv.said[def.sentence]); def.stageLine = sv.falls && sv.fallen === sv.n ? null : st.line;      // the sentence is shown once in a fight 7, a stage's own line when you first come to it
+    def.count = plan.stages.length > 1 ? 'STAGE ' + sv.n + ' OF ' + plan.stages.length + '. ' : '';
     def.ends = lastOne;                                   // only the blow that ends the whole fight is an ending
     var P7 = R.Places7 && R.Beats && R.Beats.stage ? R.Places7 : null, before = 0, i;
     for (i = 0; i < sv.n - 1; i++) if (plan.stages[i].kind === 'slip') before++;
@@ -76,8 +77,11 @@
       if (s.kind === 'last' || s.kind === 'beyond') yield* echo(sc, plan, s, st.echo);
     };
     def.outro = function* (sc, over) {
+      // A won stage pays: `won` says which it is and how far in, so that each can be bigger than the one before.
+      var won = { n: sv.n, of: plan.stages.length, size: plan.stages.length > 1 ? (sv.n - 1) / (plan.stages.length - 1) : 1, form: plan.form, step: s.step, room: slip ? s.room : null, ending: s.ending, blow: over.finisher };
+      if (slip) yield* reel(sc, 'shut_' + s.room, won, inks(def.look, s.room));
       if (slip && def.arena) { sfx('guard_break', { vol: 0.8 }); yield def.arena.close() + 0.5; }
-      if (!slip && !lastOne && fx.won) yield* fx.won(sc, over);                              // the form's own beat for a won stage      // the tear shuts on him and leaves a scar
+      if (!slip && !lastOne) { if (fx.won) yield* fx.won(sc, over, won); else if (!(yield* reel(sc, 'win_' + plan.form, won, def.look))) yield* reel(sc, 'win', won, def.look); }                              // the form's own beat for a won stage      // the tear shuts on him and leaves a scar
       if (base && base.outro && lastOne) yield* base.outro(sc, over);                      // a form with its own last scene unmasks him itself
       else if (lastOne && R.Unmask && R.Unmask.play) { sc.hud = false; yield* R.Unmask.play(sc, {}); sc.hud = true; }      // every won fight 7 ends with the mask coming off
     };
@@ -86,6 +90,41 @@
   }
 
   var P7ROOM = { tower: 'bell' };
+  // A scene of held drawings over the whole screen (R.Beats.moments[id](won) -> shots, see beats/README.md). Cues: break, land,
+  // ring, cut, hush. A tap skips after a third. -> true if there was one to play.
+  function* reel(sc, id, won, look) {
+    var B = R.Beats, E = R.Engine, make = B && B.stage && B.moments && B.moments[id], full, tl, o, k, i = 0, t0, seen = 0, hud = sc.hud;
+    if (!make || !(sc.stage && sc.stage.reel)) return false;
+    o = { W: E.W, H: E.H }; for (k in won) o[k] = won[k];
+    full = B.stage({ W: E.W, H: E.H, place: look, form: (look && look.form) || undefined });
+    if (R.Karma && R.Karma.dress && R.Game && R.Game.run) R.Karma.dress(full, R.Game.run.endings);
+    tl = full.reel(make(o)); sc.hud = false; sc.line = null; sc.sayT = 0; sc.taps = 0;
+    sc.cover = function (g) { full.draw(g, 0, 0); };
+    t0 = E.time;
+    yield function () {
+      var t = E.time - t0; full.update(t - seen); seen = t;
+      while (i < tl.cues.length && tl.cues[i].t <= t) cue(tl.cues[i++].name, won.size);
+      return t >= tl.sec || (sc.taps > 0 && t > tl.sec / 3);
+    };
+    sc.cover = null; sc.hud = hud; sc.taps = 0; if (sc.stage.skip) sc.stage.skip();
+    return true;
+  }
+  // A returning room ends in its own colours, not in the arena's.
+  function inks(look, room) {
+    var own = R.Places7 && R.Places7.look && R.Places7.look.rooms[P7ROOM[room] || room], pal = {}, out = {}, k;
+    if (!own || !own.pal || !look) return look;
+    for (k in look) out[k] = look[k];
+    pal = { blade: '#ffffff', mask: '#ffffff', red: '#c8141c' }; for (k in own.pal) pal[k] = own.pal[k]; pal.edge = own.pal.edge || own.pal.ink;
+    out.pal = pal; return out;
+  }
+  function cue(n, size) {
+    var E = R.Engine, v = 0.7 + 0.3 * size;
+    if (n === 'break') { sfx('guard_break', { vol: v }); sfx('deathblow', { vol: v * 0.8 }); E.shake(3 + size * 3, 0.4); }
+    if (n === 'land') { sfx('deathblow', { vol: v }); sfx('hit', { vol: v, pitch: 0.55 }); E.shake(4 + size * 5, 0.6); }
+    if (n === 'ring') sfx('clang', { vol: v, pitch: 0.45 });
+    if (n === 'cut') sfx('whoosh_s', { vol: v, pitch: 0.6 });
+    if (n === 'hush') { try { if (R.Audio.duck) R.Audio.duck(0.15, 0.8); } catch (e) { /* no sound is not a fault */ } }
+  }
   // A slip in the real places: a white line where the last blow went, and the room stands on his side of it.
   function* slipIn(sc, place, s) {
     var E = R.Engine;
@@ -156,7 +195,7 @@
       sv.falls++; run.rises++;
       var a = S.again(sv.carry, sv.falls); sv.carry = a.carry; G.save();
       var owes = (sv.carry.deaths || 0) + (sv.carry.fell || 0) <= S.TUNE.DEATHS && sv.n < plan.stages.length;
-      E.go('card', { head: 'YOU GET UP', lines: ['THIS STAGE BEGINS AGAIN.'].concat(sv.n < plan.stages.length ? [owes ? 'HE NOW HAS ' + Math.min(S.TUNE.DEATHS, (sv.carry.deaths || 0) + (sv.carry.fell || 0)) + ' MORE HEALTH IN EVERY LATER STAGE. ' + S.TUNE.DEATHS + ' AT MOST.' : 'HE GAINS NO MORE HEALTH FROM YOUR FALLS.'] : []), button: 'AGAIN', next: G.startFight, music: 'death' });
+      E.go('card', { head: 'YOU GET UP', lines: ['STAGE ' + sv.n + ' OF ' + plan.stages.length + ' BEGINS AGAIN.'].concat(sv.n < plan.stages.length ? [owes ? 'HE NOW HAS ' + Math.min(S.TUNE.DEATHS, (sv.carry.deaths || 0) + (sv.carry.fell || 0)) + ' MORE HEALTH IN EVERY LATER STAGE. ' + S.TUNE.DEATHS + ' AT MOST.' : 'HE GAINS NO MORE HEALTH FROM YOUR FALLS.'] : []), button: 'AGAIN', next: G.startFight, music: 'death' });
       return;
     }
     if (sv.n < plan.stages.length) {

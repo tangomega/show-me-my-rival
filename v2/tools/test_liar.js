@@ -65,6 +65,15 @@ ok(Rule.weight(F, 'r', 2) === Rule.weight(L.view(F), 'r', 2), 'marks do not show
 
 // Exactly once over a whole fight 7, whatever the six endings, also when you fall and get up.
 const rng = R.RNG.create(+(process.env.SEED || 5));
+// THREE KINDS: the first to have landed all three wins at once; the false blow counts as what it is, a shot as nothing.
+{ const G = Rule.newFight({ sentence: 'liar', room: { wrap: 2, three: true } });
+  Rule.resolve(G, 'S', 'F'); Rule.resolve(G, 'G', 'S'); ok(!G.over && G.room.got.p.S && G.room.got.p.G && !G.room.got.p.F, 'three: two kinds do not win');
+  const r1 = Rule.resolve(G, 'F', 'G'); ok(G.over && G.over.winner === 'p' && r1.ev.some(e => e.why === 'three') && G.over.finisher === 'F', 'three: the third wins at once');
+  const H = Rule.newFight({ sentence: 'liar', room: { wrap: 2, truth: 'S', three: true } });
+  Rule.resolve(H, 'F', 2); ok(H.room.got.r.S === 1 && !H.room.got.r.G, 'three: the false blow counts as what it truly is');
+  H.room.gunNow = true; Rule.resolve(H, 'G', Rule.legal(H, 'r')[0]); ok(!H.room.got.p.G, 'three: a shot is no kind');
+  const K = Rule.newFight({ sentence: 'liar', room: { wrap: 3, truth: 'S', three: true, must: true } });
+  Rule.resolve(K, 'S', 'F'); Rule.resolve(K, 'G', 'S'); Rule.resolve(K, 'F', 2); ok(!K.over && K.r.hp === 1, 'three: he still stands until he has lied'); }
 // A stage where the wrapped blow is his last and hits 3 harder: it is thrown sixth every time, the player's view
 // allows him the same kinds as the truth, and the number on it is the same under the cloth.
 for (let t = 0; t < 60; t++) {

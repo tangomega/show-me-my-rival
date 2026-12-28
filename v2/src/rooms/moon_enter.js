@@ -32,7 +32,7 @@
   L.ready = function (S) { MK = R.MoonKit; L.t = 1.6; L.n = 0; L.h = 0; S.set.rest = rest; };      // the place calls it when a fight is made
   function rest(S, dt) {
     var k = S.kit, V = S.V, B = R.MoonBody, q; if (S.over || !S.fort) return;
-    if (L.h > 0) { L.h -= dt; B.hover = M.min(1, B.hover + dt * 1.1); if (L.h <= 0) MK.touch(S, V.x, 0.5, 2); } else if (B.hover > 0) B.hover = M.max(0, B.hover - dt * 9);      // up slowly, down at once
+    if (L.h > 0) { L.h -= dt; B.hover = M.min(1, B.hover + dt * 1.1); if (L.h <= 0) MK.touch(S, V.x, 0.5, 2); } else B.hover += M.max(-dt * 9, M.min(dt, 0.45 - B.hover));      // up slowly, down at once; and never quite down
     if ((L.t -= dt) > 0 || S.pace && S.pace.a === V || V.clip !== 'idle') return;
     q = [0, 1, 0, 2, 0, 3][L.n++ % 6]; L.t = 2.4 + M.random() * 1.8;
     if (q === 0) L.h = 1.9; else if (q === 1) k.play(V, 'mn_look'); else if (q === 2) { k.play(V, 'mn_tilt'); H.sfx('tick_low', 0.5, 0.2); } else { MK.gust(S, 1.8); L.h = 1; }

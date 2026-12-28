@@ -5,19 +5,16 @@
   var X = R.Rooms, NAME = X.NAME, KL = { t: 0 };
   var BL = []; (function () { var s = 7; for (var i = 0; i < 26; i++) { s = (s * 73 + 11) % 997; BL.push([4 + i * 7 + (s % 3), 8 + (s % 34), s % 5 === 0 ? 2 : 1]); } })();
   R.Fights.add({
-    id: 'kiln', name: 'THE KILN', sentence: 'kiln', row: 3, hpR: 20, sloppy: 0.45, cfg: { hpP: 20 }, bookY: 20, depth: 3, music: 'kiln', fallbackMusic: 'boss',
+    id: 'kiln', name: 'THE KILN', sentence: 'kiln', row: 3, hpR: 22, sloppy: 0.45, cfg: { hpP: 22 }, bookY: 20, depth: 3, music: 'kiln', fallbackMusic: 'boss',
     look: 'kiln', classic: 'kiln', enter: X.fresh(KL), update: X.tick(KL), see: X.keepHp,
-    // each fighter's hot iron: the kind of his last heavy blow. It blinks while he holds a heavy blow of that kind
+    // three irons for each fighter: filled is hot. A hot one blinks while he can win with it now
     draw: function (g, sc) {
-      var D = R.D, y = sc.rect.y, F = sc.view, S = R.Rule.sentences.kiln, on = (KL.t % 0.8) < 0.5, i, w, k, x, c;
-      if (sc.stage.classic && !F.room.hot.p && !F.room.hot.r) return;      // nothing is hot yet: nothing to show
-      if (!sc.stage.classic) D.rect(g, 0, y, R.Engine.W, 19, 1);
-      if (sc.stage.classic) { D.rect(g, 1, y + 4, 52, 11, 1); D.rect(g, 128, y + 4, 51, 11, 1); }
-      R.Font.draw(g, 'YOUR IRON', 4, y + 6, 10); R.Font.draw(g, 'HIS IRON', 176, y + 6, 18, { align: 'right' });
-      for (i = 0; i < 2; i++) {
-        w = i ? 'r' : 'p'; k = F.room.hot[w]; x = i ? 96 : 62; c = i ? 18 : 10;
-        D.rect(g, x, y + 1, 22, 17, k && on && S.ends(F, w, k) ? 23 : 7); D.rect(g, x + 1, y + 2, 20, 15, k ? c : 1);
-        if (k) D.icon(g, k, x + 7, y + 5, i ? 10 : 1);
+      var D = R.D, y = sc.rect.y, F = sc.view, S = R.Rule.sentences.kiln, on = (KL.t % 0.8) < 0.5, KS = ['S', 'G', 'F'], i, j, w, k, x, c, h;
+      D.rect(g, 0, y, R.Engine.W, 19, 1);
+      R.Font.draw(g, 'YOU', 4, y + 6, 10); R.Font.draw(g, 'HE', 176, y + 6, 18, { align: 'right' });
+      for (i = 0; i < 2; i++) for (j = 0; j < 3; j++) {
+        w = i ? 'r' : 'p'; k = KS[j]; h = F.room.hot[w][k]; x = (i ? 96 : 24) + j * 21; c = i ? 18 : 10;
+        D.rect(g, x, y + 1, 19, 17, h && on && S.ends(F, w, k) ? 23 : 4); D.rect(g, x + 1, y + 2, 17, 15, h ? c : 1); D.icon(g, k, x + 6, y + 5, h ? (i ? 10 : 1) : 7);
       }
     },
     on: function* (sc, res) {
@@ -26,9 +23,9 @@
       if (res.over) return;
       if (h) {
         X.sfx('clang', { vol: 0.8, pitch: 0.8 }); R.Engine.shake(2, 0.2); n = NAME[h.k];
-        // a threat only while that kind is still in the hand; otherwise it says what the heat is worth later
+        // a threat only while that kind is still in the hand
         var me = h.side === 'p', who = me ? 'YOUR ' : 'HIS ', has = R.Rule.left(sc.F, h.side, h.k) > 0;
-        sc.say(who + n + ' IS HOT' + (h.from ? ', ' + who + NAME[h.from] + ' IS COLD' : '') + '. ' + (has ? 'ONCE MORE AT 3 OR MORE AND ' + (me ? 'YOU WIN' : 'YOU LOSE') : (me ? 'IT STAYS HOT FOR YOUR NEXT HAND' : 'IT STAYS HOT FOR HIS NEXT HAND')), 2.2); yield sc.stage.classic ? 0.4 : 1.9;      // the line stays while you choose
+        sc.say(who + n + ' IS HOT NOW. ' + (has ? 'ONCE MORE AT 3 AND ' + (me ? 'YOU WIN' : 'YOU LOSE') : 'IT STAYS HOT FOR ' + (me ? 'YOUR' : 'HIS') + ' NEXT HAND'), 2.2); yield sc.stage.classic ? 0.4 : 1.9;      // the line stays while you choose
       }
     },
     place: {

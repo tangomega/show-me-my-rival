@@ -2218,15 +2218,33 @@
       var d, k, m;
       reset(); d = sgn(V.x - P.x); face(P); face(V); st.top = 'p'; cam.fast = 3; curCol = 9; play(V, 'kneel', 0.2);
       if (kind === 'S') {
-        go(P, V.x - d * 60, 0.3, eIO); cam.zf = 1; yield 0.3; play(P, 'tell_S', 0.4, 0, 3); yield 0.65; impact(2, 1, 1, 1); sil.t = 34; cut(P, 'slash2', 0.05); P.trail = 0.2; go(P, V.x + d * 52, 0.14, eOut); yield 0.05; line(V.x - d * 240, -24, V.x + d * 240, -24, 6, 0.8, 28); sfx('whoosh_s', 0.6); hold(0.2); yield 0.8;
+        go(P, V.x - d * 60, 0.3, eIO); cam.zf = 1; yield 0.3; play(P, 'tell_S', 0.4, 0, 3); go(P, V.x - d * 66, 0.45, eOut); cam.zf = 1.3; yield 0.45; impact(2, 1, 1, 1); sil.t = 34; cut(P, 'slash2', 0.05); P.trail = 0.2; go(P, V.x + d * 52, 0.14, eOut); yield 0.05; line(V.x - d * 240, -24, V.x + d * 240, -24, 6, 0.8, 28); sfx('whoosh_s', 0.6); hold(0.2); play(V, 'stagger', 0.4, 0, 2); go(V, V.x + d * 5, 0.4, eOut); P.skid = 0.3; cam.zf = 1.5; yield 0.4;      // he is still on his feet for as long as the line takes to fade
         sfx('final_blow'); V.white = 30; shake(3); play(V, 'death'); ring(V.x, 3, 160, 0.2, 1.6, 10, 3); for (k = 0; k < 8; k++) { burst('ember', V.x + rnd(-9, 9), -rnd(4, 30), 5, -PI / 2, 1.4, 1.2); burst('ash', V.x + rnd(-9, 9), -rnd(4, 30), 3, -PI / 2, 2, 1.2); yield 0.12; } play(P, 'rise', 0.3); yield 0.45; P.flip = !P.flip; go(P, P.x - d * 6, 0.5, eIO); ring(P.x, 3, 22, 0.2, 0.7, 28, 2); yield 0.5;
       } else if (kind === 'G') {               // the blade goes down
         go(P, V.x - d * 48, 0.4, eIO); cam.zf = 1.3; yield 0.5; play(P, 'tell_S', 0.4, 0, 3); yield 0.9; play(P, 'bow', 0.7); sfx('guard_up', 0.6); yield 0.8; k = prop(0, 'sword', P.x + d * 12, -20, d * 4, 0, 2 * d); yield 0.5; play(V, 'rise', 0.4); yield 0.3; if (wh.on) { wh.fell = 2; dropAll(); } yield 0.4; play(V, 'bow', 0.6); yield 0.7; ring(V.x, 3, 60, 0.2, 1, 28, 2);
         for (k = 0; k < 5; k++) { V.alpha = 1 - (k + 1) * 0.2; burst('ash', V.x, -20, 4, -PI / 2, 2); ring(V.x, 3, 22 + k * 8, 0.2, 0.7, 28, 2); yield 0.18; } V.hidden = true; cam.hold = P.x; yield 0.6;
       } else {                                 // and the mask changes hands
-        go(P, V.x - d * 44, 0.6, eIO); cam.zf = 2; yield 0.7; play(P, 'kneel', 0.3); sfx('bow'); yield 0.5; m = (P.x + V.x) / 2; ring(m, 3, 26, 0.24, 0.9, 10, 2); sfx('splash', 1.2, 0.6); k = prop(0, 'mask', m, 0, 0, 0, 0); k.stuck = true; glide(k, m, -20, 0.7); yield 0.8; glide(k, P.x + d * 7, -15, 0.5); sfx('mask_off', 0.9); yield 0.5;
-        sfx('phase2', 0.7); impact(2, 1, 1, 1); sil.t = 30; ring(P.x, -28, 90, 1, 0.8, 19, 5); shake(3); pr[0].on = false; yield 0.3; P.who = body('rival', arena, 1); P.mask = 'porcelain'; P.tcol = 17; play(P, 'idle'); if (wh.on) { for (k = 0; k < 6; k++) wh.bl[k].m = 6; wh.host = P; recall(0.34, 0.11); } play(V, 'death'); for (k = 0; k < 6; k++) { burst('ash', V.x, -16, 6, -PI / 2, 2.4, 1.2); yield 0.12; if (wh.on) { clank(3, k > 3); P.hurt = 0.04; lift(P, k & 1 ? 0 : -3, 0.08, eOut); } } lift(P, 0, 0.08, eIn); yield 0.5; P.flip = !P.flip; cam.zf = 1; yield 0.7;
+        go(P, V.x - d * 44, 0.6, eIO); cam.zf = 2; yield 0.7; play(P, 'kneel', 0.3); sfx('bow'); yield 0.5; m = (P.x + V.x) / 2;
+        if (st.unmasking) { yield* st.unmasking(); k = prop(0, 'mask', P.x + d * 7, -15, 0, 0, 0); k.stuck = true; }      // as large as the screen (last7.js): it comes off, and what is under it, and it goes on
+        else { ring(m, 3, 26, 0.24, 0.9, 10, 2); sfx('splash', 1.2, 0.6); k = prop(0, 'mask', m, 0, 0, 0, 0); k.stuck = true; glide(k, m, -20, 0.7); yield 0.8; glide(k, P.x + d * 7, -15, 0.5); sfx('mask_off', 0.9); yield 0.5; }
+        sfx('phase2', 0.7); impact(2, 1, 1, 1); sil.t = 30; ring(P.x, -28, 90, 1, 0.8, 19, 5); shake(3); pr[0].on = false; yield 0.3; P.who = body('rival', arena, 1); P.mask = 'porcelain'; P.tcol = 17; play(P, 'idle'); if (wh.on) { for (k = 0; k < 6; k++) wh.bl[k].m = 6; wh.host = P; recall(0.34, 0.11); } play(V, 'death'); for (k = 0; k < 6; k++) { burst('ash', V.x, -16, 6, -PI / 2, 2.4, 1.2); yield 0.12; if (wh.on) { clank(3, k > 3); P.hurt = 0.04; lift(P, k & 1 ? 0 : -3, 0.08, eOut); } } lift(P, 0, 0.08, eIn); yield 0.3; P.flip = !P.flip; cam.zf = 1; yield 0.3;
       }
+    };
+    // After the mask: he is ash, and you stand where he stood. Somebody comes in where you came in. It is the picture the fight began with, from the other side
+    st.heir = function* (hush) {
+      var d, k, a, b, m, e;
+      reset(); d = sgn(V.x - P.x) || 1; st.top = 'p'; cam.fast = 2; curCol = 9; a = P.x; b = clamp(V.x, 40, 140);
+      for (k = 0; k < 4; k++) { V.alpha = 0.75 - k * 0.25; burst('ash', V.x, -10, 5, -PI / 2, 2.4, 1.3); if (k === 1) { play(P, 'walk'); P.flip = d < 0; go(P, b, 1.3, eLin); } sfx('step', 0.6, 0.4); yield 0.13; }
+      V.hidden = true; cam.zf = 1.15; cam.hold = b - d * 20;
+      for (k = 0; k < 3; k++) { yield 0.26; sfx('step', 0.6 - k * 0.04, 0.6); puff(P.x, 0, false); }      // through what is left of him
+      play(P, 'idle'); ring(P.x, 3, 40, 0.2, 0.9, 10, 2); if (wh.on) recall(0.3, 0.06); yield 0.14; cut(P, 'spin', 0.14); yield 0.14; P.flip = d > 0; play(P, 'idle'); sfx('bell_far', 0.7, 0.7); yield 0.3;
+      e = clamp(b - d * 150, WL + 6, WR - 6); halt(V); V.who = body('player', arena, 1); V.mask = null; V.tcol = ashen(V) ? 13 : 17; V.alpha = 1; V.white = 0; V.x = V.px = e; V.y = 0; V.flip = d < 0; V.hidden = false; play(V, 'walk');      // the one who comes
+      m = b - d * 62; go(V, m, 1.5, eLin); cam.zf = 1; cam.hold = b - d * 34; cam.fast = 1.4; darkT = 0.25;
+      for (k = 0; k < 5; k++) { sfx('step', 0.9, 0.3 + k * 0.1); puff(V.x, 0, false); if (k === 2) { if (hush) hush(); play(P, 'bow', 0.5, 0, 2); sfx('bow'); } yield 0.3; }
+      play(V, 'idle'); yield 0.16; play(V, 'tell_S', 0.34, 0, 3); go(V, m - d * 5, 0.34, eOut); sfx('guard_up', 0.8); yield 0.2; play(P, 'tell_S', 0.3, 0, 3); go(P, b + d * 5, 0.3, eOut); cam.zf = 1.3; cam.fast = 3; darkT = 0.55; ring((m + b) / 2, 3, 120, 0.2, 1.1, 28, 3); yield 0.42;
+      k = (m + b) / 2; P.trail = V.trail = 0.3; cut(P, 'slash2', 0.06); cut(V, 'strike', 0.06); go(P, k + d * 12, 0.1, eIn); go(V, k - d * 12, 0.1, eIn); sfx('whoosh_s', 0.7); yield 0.1;
+      impact(2, 1, 1, 1); sil.t = 44; line(k - 240, -26, k + 240, -26, 5, 0.7, 28); spark(k, -28, 22, -PI / 2, 5, 260, 28, 9); ring(k, -28, 150, 1, 0.5, 28, 5); sfx('final_blow'); shake(5); hold(0.24); cam.zf = 1.7; cam.hold = k; yield 0.34;
+      darkT = 1; black = 0.4; yield 0.1; black = 0.75; yield 0.1; black = 1; yield 0.3;
     };
     st.defeat = function* () {
       var d, k, m;
@@ -2240,7 +2258,7 @@
       yield 0.2;
     };
 
-    ['finisher', 'enter', 'transition', 'end', 'defeat', 'arm', 'posture', 'toll', 'bet', 'late'].forEach(function (n) { var f = st[n]; st[n] = function () { return st.quick(f.apply(st, arguments)); }; });
+    ['finisher', 'enter', 'transition', 'end', 'heir', 'defeat', 'arm', 'posture', 'toll', 'bet', 'late'].forEach(function (n) { var f = st[n]; st[n] = function () { return st.quick(f.apply(st, arguments)); }; });
     st.cam = cam;
     st._frame = frameOf; st._pale = function () { return [X, Y]; }; st._fx = function () { var k, n = 0; for (k = 0; k < LN; k++) if (ln[k].t < ln[k].life) n += ln[k].t; for (k = 0; k < SN; k++) if (sl[k].t < sl[k].life) n += sl[k].t; for (k = 0; k < GN; k++) if (gh[k].life > 0) n += Math.round(gh[k].x); for (k = 0; k < RN; k++) if (rg[k].t < rg[k].life) n += rg[k].t; return n.toFixed(3); };
     // The vocabulary, for finishers written elsewhere (src/scenes/_trials.js).
