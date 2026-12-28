@@ -19,29 +19,31 @@
   // the picture of tones, read once
   function load(n) {
     if (tones[n]) return tones[n]; var q = R.PLATES[n], t = tones[n] = { h: q.h, a: null, img: new Image() };
-    t.img.onload = function () { var c = document.createElement('canvas'), d, i; c.width = W; c.height = q.h; c.getContext('2d').drawImage(t.img, 0, 0); d = c.getContext('2d').getImageData(0, 0, W, q.h).data; t.a = new Float32Array(W * q.h); for (i = 0; i < t.a.length; i++) t.a[i] = d[i * 4] / 9 * 0.25 - 0.6; };
+    t.img.onload = function () { var c = document.createElement('canvas'), d, i; c.width = W; c.height = q.h; c.getContext('2d').drawImage(t.img, 0, 0); d = c.getContext('2d').getImageData(0, 0, W, q.h).data; t.a = new Float32Array(W * q.h); for (i = 0; i < t.a.length; i++) t.a[i] = d[i * 4] / 9 * 0.25 - 0.6; if (q.low) { t.b = new Uint8Array(W * q.h); for (i = 0; i < t.b.length; i++) t.b[i] = M.round(d[i * 4 + 1] / 80); } };
     t.img.src = 'data:image/png;base64,' + q.src; return t;
   }
   En.load = function (l) { (l || Object.keys(R.PLATES)).forEach(load); };
+  // the entrance to a last fight: its own picture
+  En.gate = function (who) { return R.PLATES['g_' + who] ? 'g_' + who : 'gate'; };
   En.ready = function (n) { return !!load(n).a; };
   // the brush: the same strokes as everywhere, three layings
   function noise() { var v, i, j; N = []; for (v = 0; v < 3; v++) { N[v] = new Float32Array(128 * 128); for (j = 0; j < 128; j++) for (i = 0; i < 128; i++) N[v][j * 128 + i] = (S.st(i + v * 41, j + v * 23) - 0.5) * 0.55 + (S.fl(i * 1.7 + v * 31, j) - 0.5) * 0.35; } }
-  var LUT = null; function lut() { LUT = new Uint32Array(8); R.Grit.ink(INK).forEach(function (k, i) { var c = R.Pal.rgb[k]; LUT[i] = 0xff000000 | c[2] << 16 | c[1] << 8 | c[0]; }); LUT[7] = LUT[6]; }
+  var LUT = null, RED = null; function lut() { LUT = new Uint32Array(8); R.Grit.ink(INK).forEach(function (k, i) { var c = R.Pal.rgb[k]; LUT[i] = 0xff000000 | c[2] << 16 | c[1] << 8 | c[0]; }); LUT[7] = LUT[6]; RED = new Uint32Array(7); R.Grit.ink('0a0610 2c0a14 5a121c 8e1c22 c43028 e4503c ffe2cc').forEach(function (k, i) { var c = R.Pal.rgb[k]; RED[i] = 0xff000000 | c[2] << 16 | c[1] << 8 | c[0]; }); }
   function sheet(id, h) { var s = sheets[id]; if (!s || s.h !== h) { s = sheets[id] = { h: h, key: null, c: document.createElement('canvas') }; s.c.width = W; s.c.height = h; s.g = s.c.getContext('2d'); s.d = s.g.createImageData(W, h); s.p = new Uint32Array(s.d.data.buffer); } return s; }
   function shift(n, h) {      // which row of the plate lies at the top: as it was composed, else both doors and as much of the way as there is room for
-    var q = R.PLATES[n], a, b; if (q.h !== 340 || h >= 320) return M.round((q.h - h) / 2); a = M.min.apply(null, q.doors.map(function (d) { return d.box[1]; })) - 30; b = M.max.apply(null, q.doors.map(function (d) { return d.foot[1]; })) + 20; if (n === 'gate') { a = 60; b = 260; }
+    var q = R.PLATES[n], a, b; if (q.low) return M.max(0, M.min(q.h - h, q.low - h)); if (q.h !== 340 || h >= 320) return M.round((q.h - h) / 2); a = M.min.apply(null, q.doors.map(function (d) { return d.box[1]; })) - 30; b = M.max.apply(null, q.doors.map(function (d) { return d.foot[1]; })) + 20; if (n === 'gate') { a = 60; b = 260; }
     return M.max(0, M.min(340 - h, M.round(h > b - a + 30 ? M.min((340 - h) / 2 + 6, a) : (a + b - h) / 2)));
   }
-  En.at = function (n, h) { var q = R.PLATES[n], o = shift(n, h); return { off: o, doors: q.doors.map(function (d) { return { box: [d.box[0], d.box[1] - o, d.box[2], d.box[3] - o], foot: [d.foot[0], d.foot[1] - o], mir: d.mir && [d.mir[0] - o, d.mir[1] - o] }; }), way: q.way.map(function (p) { return [p[0], p[1] - o]; }) }; };
+  En.at = function (n, h) { var q = R.PLATES[n], o = shift(n, q.low ? h + 4 : h); return { off: o, doors: q.doors.map(function (d) { return { box: [d.box[0], d.box[1] - o, d.box[2], d.box[3] - o], foot: [d.foot[0], d.foot[1] - o], mir: d.mir && [d.mir[0] - o, d.mir[1] - o] }; }), way: q.way.map(function (p) { return [p[0], p[1] - o]; }) }; };
   // t: seconds, for the light that goes slowly over it. squash: the whole plate in this height, not a part of it
   function paint(id, n, h, t, o, squash) {
-    var T = load(n), v = S.beat(), s = sheet(id, h), key = n + v + (o.dy || 0) + '|' + (o.k || 0) + M.floor(t * 7), i, j, q, a, y, off, nz, c, L, u, l, k = o.k || 0, e; if (!N) noise(); if (!LUT) lut(); if (!T.a) { s.p.fill(LUT[0]); s.g.putImageData(s.d, 0, 0); return s.c; } if (s.key === key) return s.c; s.key = key;
+    var T = load(n), v = S.beat(), s = sheet(id, h), key = n + v + (o.dy || 0) + '|' + (o.k || 0) + M.floor(t * 7), i, j, q, a, y, off, nz, c, L, u, l, k = o.k || 0, e, e1; if (!N) noise(); if (!LUT) lut(); if (!T.a) { s.p.fill(LUT[0]); s.g.putImageData(s.d, 0, 0); return s.c; } if (s.key === key) return s.c; s.key = key;
     off = shift(n, h) + M.round(o.dy || 0); nz = N[v]; c = ((t * 9) % 460) - 60; L = o.glow || [];
     for (j = 0; j < h; j++) {
       y = squash ? j * T.h / h : j + off; if (squash) { e = y - M.floor(y); y = M.floor(y); } else { if (o.dy) { y = ((y % T.h) + T.h) % T.h; } e = 0; } if (y >= T.h) y = T.h - 1; if (y < 0) y = 0; q = y * W;
       for (i = 0; i < W; i++) {
         a = T.a[q + i]; if (e && y + 1 < T.h) a += (T.a[q + W + i] - a) * e; l = i * 0.85 + (j + off) * 0.5 - c; if (l > -40 && l < 40) a += (a > 0.5 && a < 4.4 ? 0.75 : 0.2) * (1 - (l < 0 ? -l : l) / 40);
-        a += k + nz[((j + (o.dy ? off : 0)) & 127) * 128 + (i & 127)]; u = a < 0 ? 0 : a > 6 ? 6 : (a + 0.5) | 0; s.p[j * W + i] = LUT[u];
+        a += k + nz[((j + (o.dy ? off : 0)) & 127) * 128 + (i & 127)]; u = a < 0 ? 0 : a > 6 ? 6 : (a + 0.5) | 0; s.p[j * W + i] = !T.b || !(e1 = T.b[q + i]) ? LUT[u] : e1 === 1 ? RED[u] : e1 === 2 ? 0xffffffff : 0xff0f0704;
       }
     }
     for (i = 0; i < L.length; i++) { /* the lit rooms of the well */ e = L[i]; for (j = M.max(0, M.floor(e[1] - e[2])); j < M.min(h, e[1] + e[2]); j++) for (u = M.max(0, M.floor(e[0] - e[2])); u < M.min(W, e[0] + e[2]); u++) { l = 1 - M.sqrt((u - e[0]) * (u - e[0]) + (j - e[1]) * (j - e[1])) / e[2]; if (l > 0 && l * 1.5 + nz[(j & 127) * 128 + (u & 127)] > 0.55) { a = s.p[j * W + u]; y = LUT.indexOf(a); if (y >= 0 && y < 3) s.p[j * W + u] = LUT[y + 1 + (l > 0.72 ? 1 : 0)]; } } }

@@ -26,7 +26,7 @@
       E = R.Engine; T = R.NightUI.T; sc.o = o; sc.P = JSON.parse(JSON.stringify(o.P));      // its own copy: the walk goes on while this page still fades
       sc.t = 0; sc.gone = null; sc.pressed = null; sc.zoom = 0; sc.info = null; sc.far = !!(o.far && got('DANGER') || o.end); if (!got('DANGER')) sc.o.far = false; sc.farT = 0; sc.walk = null; 
       sc.d = A.doors(sc.P); sc.last = !sc.d.length; sc.ahead = A.reach(sc.P); sc.sheet = null; sc.from = null; sc.offer = null; sc.now = !sc.P.at ? null : sc.P.nodes[sc.P.at]; sc.card = o.first ? FIRST : o.card || null; sc.near = {}; sc.d.forEach(function (k) { var n = sc.P.nodes[k]; if (n.up) sc.near[n.up] = sc.near[n.down] = true; });
-      sc.view = sc.last ? 'gate' : En.view(sc.P); sc.him = null; sc.lay(); sc.stand(); En.load(); if ((o.moved === 'sink' || o.moved === 'rise') && !o.end) sc.pull(o.moved); try { R.Audio.music(o.music || 'bonfire', 1.2); } catch (e) { /* silent */ } if (sc.P.at && !o.end) E.after(0.5, function () { sfx('splash', 0.6, 0.7); });
+      sc.view = sc.last ? En.gate(o.last && o.last.pick[0].id) : En.view(sc.P); sc.him = null; sc.lay(); sc.stand(); En.load(); if ((o.moved === 'sink' || o.moved === 'rise') && !o.end) sc.pull(o.moved); try { R.Audio.music(o.music || 'bonfire', 1.2); } catch (e) { /* silent */ } if (sc.P.at && !o.end) E.after(0.5, function () { sfx('splash', 0.6, 0.7); });
       if (!o.end) E.after(1.6, function () { sfx('boom', 0.5, 0.5); });
     },
     // where the doors, the bridge and the two of you are on the screen
@@ -60,7 +60,7 @@
       var z = sc.from, t = sc.t, i, q, d, x, w, s, u, o1 = sc.offer, pale = En.PALE[sc.view];
       if (z) { sc.fall(g, z); return; }
       En.draw(g, sc.view, 0, sc.floor + 4, t, { }); air(g, sc.view, t, sc.floor);
-      if (sc.last) sc.gate(g, t);
+      if (sc.last) { if (sc.view === 'gate') sc.gate(g, t); }
       else sc.d.forEach(function (k, i) { var n = sc.P.nodes[k]; q = sc.pl.doors[i]; En.door(g, n.room, q.box, sc.top, sc.pressed === k || sc.gone === k, q.mir, t); });
       // he stands where the way parts, until you choose
       if (sc.him) En.him(g, sc.him[0], sc.him[1], t); else if (!sc.last && got('HIS')) En.him(g, sc.J[0] + 5, sc.J[1], t);
