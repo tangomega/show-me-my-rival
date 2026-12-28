@@ -34,7 +34,7 @@
     var sc = R.Scenes[E.sceneName], n = E.sceneName, F = sc && sc.F, l = [{ l: ['THREE BLOWS'], p: function (g, x, y) { R.NightUI.ring(g, x, y); } }], add = function (c) { if (!l.some(function (q) { return q.l[0] === c[0] && q.l[1] === c[1]; })) l.push({ l: c }); };
     if (n === 'nfight' && F) {
       R.NightGame.rules(sc.o.room, F).forEach(function (c) { add(c[0]); });
-      if (F.watch) { add(['HIS BODY', 'HE LEANS BACK: A STRIKE. HE SINKS LOW: A GUARD. HE LEANS IN: A FEINT.', 'HIS SWORD CAN SHOW ANOTHER BLOW. BELIEVE HIS HIPS.', 'THE SOONER YOU ANSWER, THE DEEPER YOU CUT. BUT NEVER BEFORE HE BEGINS.']); if (toldOf === key()) told.forEach(add); return l; }
+      if (F.watch) { add(['HIS BODY', 'HE LEANS BACK: A STRIKE. HE SINKS LOW: A GUARD. HE LEANS IN: A FEINT.']); add(['HIS HIPS', 'HIS SWORD CAN SHOW ANOTHER BLOW. BELIEVE HIS HIPS.']); add(['THE MOMENT', 'THE SOONER YOU ANSWER, THE DEEPER YOU CUT. BUT NEVER BEFORE HE BEGINS.']); if (toldOf === key()) told.forEach(add); return l; }
       add(['THE CARDS', 'THE CUTS NEXT TO A SIGN ARE HOW MANY OF THAT BLOW ARE LEFT. ABOVE STANDS WHAT HE HAS LEFT.', 'WHEN ONE OF YOU HAS ONLY ONE KIND LEFT, YOU BOTH GET A NEW HAND.']);
     }
     if (n === 'npath' && R.First.of(sc.P) < R.First.L.ALL) { l = []; R.First.told(sc.P).forEach(add); if (!l.length) l.push({ l: ['TWO DOORS', 'TOUCH THE ONE YOU WANT.'] }); }      // only what has been told so far
