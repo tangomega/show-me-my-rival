@@ -231,7 +231,7 @@
       sfx('h_face', how === 'boot' ? 0.7 : 0.95 + 0.2 * noise(X.hits) - 0.25 * w, 0.8 + 0.3 * w, { w: 0.45 + 0.5 * w, pan: (noise(X.hits + 5) - 0.5) * 0.3 }); if (b) { sfx('h_slam', 0.7, 0.9); sfx('h_crack', 0.8, 0.8); } if (SK && SK.hit && how !== 'fist') SK.hit(TT, CX - 10, gy(), X.hits, how === 'boot'); U.quake(5 + 11 * w); buzz(b ? [40, 20, 40] : [18]);
     };
     X.calm = function (dt) { settle(dt || 0); }; X.dark = function () { flash = 0; }; X.sync = sync; X.set = function (l, b, n) { lift = l; body = b; nod = n; grip = 1; }; X.angry = function (v) { rage = v; };
-    X.kit = { sleeve: sleeve, S: S, SK: SK, by: by, on: on, limb: limb, plate: plate, turn: turn, shiver: shiver, focus: focus, puff: puff, breaths: breaths, splats: splats, scarf: scarf, v3: v3, bust: bust, CX: CX, gy: gy };
+    X.kit = { U: U, TT: TT, K: K, sfx: sfx, sleeve: sleeve, S: S, SK: SK, by: by, on: on, limb: limb, plate: plate, turn: turn, shiver: shiver, focus: focus, puff: puff, breaths: breaths, splats: splats, scarf: scarf, v3: v3, bust: bust, CX: CX, gy: gy };
     var PIC = { near: near, wide: wide, under: under, face: face, hate: hate };
     X.show = function (n) { if (page === n) return; page = n; U.wipe(); steam.length = 0; from = 0; U.paint(PIC[n]); };
     X.growl = function (w, v, sec) { sfx('h_rage', by === 'r' ? 0.9 : 1.6, (by === 'r' ? 0.62 : 0.42) * (v || 1), { w: w, sec: sec }); };
@@ -327,8 +327,8 @@
   R.Beat7 = R.Beat7 || {}; R.Beat7.more = R.Beat7.more || {};
   R.Beat7.more[6] = function (st, U) {
     return function* (c) {
-      var V = st.r, P = st.p, w = V.who, b = R.Art.bareYou7; yield* U.begin(c);
-      try { if (w === 'k8') V.who = 'k8b'; R.Art.bareYou7 = true; yield* B.run(st, { n: c.short ? 14 : 50, by: st.opts && st.opts.swap ? 'p' : 'r' }); } finally { V.who = w; R.Art.bareYou7 = b; }
+      var V = st.r, P = st.p, w = V.who, b = R.Art.bareYou7, f, k; yield* U.begin(c);
+      try { if (w === 'k8') V.who = 'k8b'; R.Art.bareYou7 = true; f = st.opts && st.opts.swap ? 'p' : 'r'; k = B.ground ? B.ground((R.Scenes.hfight && R.Scenes.hfight.def || {}).id, f) : 'ground'; if (k === 'ground') yield* B.run(st, { n: c.short ? 14 : 50, by: f }); else yield* B.room(st, k, { n: 12, by: f }); } finally { V.who = w; R.Art.bareYou7 = b; }
       st.kit.play(P, 'idle'); st.kit.play(V, 'idle');
     };
   };
@@ -342,14 +342,16 @@
     p = p || B.past(); if (d === 'betray') return { n: CRUEL[M.min(5, p.break + p.betray)], slow: true };
     if (d !== 'break') return { n: 0 }; if (!p.break && p.letup > 1) return { n: 1, slow: true }; return { n: LADDER[M.min(5, p.break)], slow: p.betray > p.break };
   };
+  // A room's machine does not need fifty turns: it gets faster, the eye jumps, and it is over. Only the Hunt's ground counts to fifty
+  B.turns = function (n) { return n < 8 ? n : M.round(8 + (n - 11) * 0.3); };
   // tapped(): a wish to go past it. The music of the room stops for it: only the stone is heard
   // The room again: he lies where you have left him, and gets up on his knees for what is still to come
   B.left = function* (S, n) {
     var k = S.kit, V = S.V; if (!V || n < 2) return; k.halt(V); k.play(V, 'death', 0.06); yield 0.45 + 0.05 * M.min(8, n); k.play(V, 'kneel', 0.5); try { R.Audio.sfx('h_land', 0.9, 0.4); } catch (e) { /* silent */ } yield 0.55;
   };
   B.deed = function* (S, d, tapped) {
-    var o = B.blows(d), st = S.st, sk = B.rooms && B.rooms[(S.name || 'nave').replace(/^[fn]_/, '')] || null, E = R.Engine, it, r, w = 0, t = 0, t0, s = st && st.beat; if (!o.n || !s || !s.pen || S.name === 'f_cruel' || !R.HuntSheets) return;      // the Cruel has no head to hold
-    if (tapped) tapped(); it = B.run(st, { n: o.n, by: 'p', slow: o.slow, end: o.n > 5, skin: sk && sk(), way: sk && B.way && (B.way(S) || [])[0], thing: sk && B.way && (B.way(S) || [])[2] }); st.long = true; try { R.Audio.music(null, 0.25); R.Audio.pummel(true); } catch (e) { /* silent */ }
+    var rm, o = B.blows(d), st = S.st, sk = B.rooms && B.rooms[(S.name || 'nave').replace(/^[fn]_/, '')] || null, E = R.Engine, it, r, w = 0, t = 0, t0, s = st && st.beat; if (!o.n || !s || !s.pen || S.name === 'f_cruel' || !R.HuntSheets) return;      // the Cruel has no head to hold
+    if (tapped) tapped(); rm = (S.name || 'nave').replace(/^[fn]_/, ''); it = B.hasRoom && B.hasRoom(rm) ? B.room(st, rm, { n: B.turns(o.n), slow: o.slow, skin: sk && sk() }) : B.run(st, { n: o.n, by: 'p', slow: o.slow, end: o.n > 5, skin: sk && sk(), way: sk && B.way && (B.way(S) || [])[0], thing: sk && B.way && (B.way(S) || [])[2] }); st.long = true; try { R.Audio.music(null, 0.25); R.Audio.pummel(true); } catch (e) { /* silent */ }
     try {
       for (;;) { r = it.next(); if (r.done) { yield* B.left(S, o.n); break; } w += +r.value > 0 ? +r.value : 0.001; while (w > 0) { t0 = E.time; yield 0; w -= E.time - t0; t += E.time - t0; if (tapped && tapped() && t > 0.8) return; } }
     } finally { it.return(); st.long = false; E.timeScale = 1; try { R.Audio.pummel(false); R.Audio.music('bonfire', 2); } catch (e) { /* silent */ } }

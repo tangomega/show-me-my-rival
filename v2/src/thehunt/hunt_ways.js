@@ -4,7 +4,7 @@
 //   in every fight   B.cut(S, sc, o)   function*: the close picture of an ordinary hit, 0.3 to 1.2 seconds, in the moment it lands. The world of the fight stands still meanwhile (st.still)
 //        o: { by: 'p' | 'r' who hits, k: 'S' | 'G' | 'F' with what, heavy: 0..1 }
 //        The first of a fight on each side, and the one that ends it, may be a whole series; the others are one or two, or it would be in the way of the fight.
-//   B.fury(sc)       0..1  how much hatred there is tonight: your deeds of tonight, and always 1 in the Hunt. At 0 only every other hit is seen close, and it is one blow. At 1 he, or you, cannot stop.
+//   B.fury(sc)       0..1  how much hatred there is tonight: your deeds of tonight, and always 1 in the Hunt. Below 0.4 only the heavy hits are seen close, and it is one blow. At 1 he, or you, cannot stop.
 // The way is drawn with the one who hits on the left; when he does it, the picture is turned round.
 (function (R) {
   'use strict';
@@ -35,11 +35,12 @@
 
   // ---------------------------------------------------------------- the pictures (made with everything that make() knows)
   B.ways = function (st, X, U, TT, o) {
-    var K = X.kit, S = K.S, SK = K.SK, by = K.by, on = K.on, limb = K.limb, turn = K.turn, shiver = K.shiver, arm = 0, snap = 0, back = 0, thing = o.thing && THINGS[o.thing] || null, last = 0, split = 0, half = 0, near = 0, jolt = 0, quick = false, cutK = 0, white = 0;
+    var K = X.kit, S = K.S, SK = K.SK, by = K.by, on = K.on, limb = K.limb, turn = K.turn, shiver = K.shiver, arm = 0, snap = 0, back = 0, thing = o.thing && THINGS[o.thing] || null, last = 0, split = 0, half = 0, near = 0, jolt = 0, quick = false, cutK = 0, white = 0, meet = 0, soil = RED;
     var mine = by === 'p' ? WOOD : INK, rim = by === 'p' ? INK : PAPER, his = on === 'p' ? WOOD : INK, hrim = on === 'p' ? INK : PAPER;
     var over = 0, slide = 0;
     function two(g, m) { K.sleeve(g, m === WOOD ? 'p' : 'r', [].slice.call(arguments, 3)); }
-    function page(g, h, y) { var f = TT.f; K.now = X.sync(g, h, y); if (TT.f > 0 && TT.big) { S.burst(g, 100, h * 0.42, 1, X.hits % 3); return; } S.page(g, SK && SK.sky || 'noon'); if (SK && SK.back) SK.back(TT, g, y, X.hits); return f; }
+    // in a fight the page says who has won: it is light when you hit, dark red when he does
+    function page(g, h, y) { var f = TT.f; K.now = X.sync(g, h, y); if (quick && by === 'r') { box(g, DARK, -80, -80, 360, h + 160); for (var i = 0, a; i < 14; i++) { a = i / 14 * PI * 2 + noise(i + X.hits) * 0.3; poly(g, INK, [90 + M.cos(a) * 340, h * 0.42 + M.sin(a) * 340, 90 + M.cos(a + 0.1) * 96, h * 0.42 + M.sin(a + 0.1) * 96, 90 + M.cos(a + 0.2) * 340, h * 0.42 + M.sin(a + 0.2) * 340]); } return f; } if (quick) { S.page(g, 'noon'); return f; } if (TT.f > 0 && TT.big) { S.burst(g, 100, h * 0.42, 1, X.hits % 3); return; } S.page(g, SK && SK.sky || 'noon'); if (SK && SK.back) SK.back(TT, g, y, X.hits); return f; }
     function flip(g, fn) { g.save(); if (by === 'r') { g.translate(180, 0); g.scale(-1, 1); } fn(); g.restore(); }
     function brk() { return X.hits < 4 ? 0 : X.hits < 10 ? 1 : X.hits < 20 ? 2 : 3; }
     function pic(s, b) { return A.own(s, b).get(0); }
@@ -120,25 +121,56 @@
     }
     // BLADE. One line, and the picture itself comes apart along it
     function blade(g, h) {
-      var y = M.round(h * 0.42), s = last, a = s * 0.62, c = M.cos(a), d = M.sin(a), i, n = K.v3(), L = 260, w = 15 * (1 - cutK) + 3;
-      function body(dx) { g.save(); g.translate(c * dx, d * dx); if (split > 0) { S.page(g, X.hits % 2 ? 'pit' : 'noon'); if (X.hits % 2) { g.fillStyle = hex[RED]; g.fillRect(-60, -60, 320, h + 120); } } else page(g, h, M.round(h * 0.86)); flip(g, function () { victim(g, h, 104, y - 8, snap, 1.5); }); g.restore(); }
+      var y = M.round(h * 0.42), s = last, a = quick ? PI / 2 - s * 0.24 : s * 0.62, c = M.cos(a), d = M.sin(a), i, n = K.v3(), L = 260, w = 15 * (1 - cutK) + 3;
+      function body(dx) { g.save(); g.translate(c * dx, d * dx); if (split > 0 && !quick) { S.page(g, X.hits % 2 ? 'pit' : 'noon'); if (X.hits % 2) { g.fillStyle = hex[RED]; g.fillRect(-60, -60, 320, h + 120); } } else page(g, h, M.round(h * 0.86)); flip(g, function () { victim(g, h, 104, y - 8, snap, 1.5); }); g.restore(); }
       if (split <= 0) { body(0); flip(g, function () { striker(g, h, -14 + 20 * arm, y - 40, 0.1); }); U.fx(g); return; }
       for (i = 0; i < 2; i++) { g.save(); g.beginPath(); g.moveTo(90 - c * L, y - d * L); g.lineTo(90 + c * L, y + d * L); g.lineTo(90 + c * L - d * (i ? -500 : 500), y + d * L + c * (i ? -500 : 500)); g.lineTo(90 - c * L - d * (i ? -500 : 500), y - d * L + c * (i ? -500 : 500)); g.clip(); body((i ? -1 : 1) * split * 15); g.restore(); }
       i = L * M.min(1, half); poly(g, INK, [90 - c * L, y - d * L, 90 - d * (w + 4), y + c * (w + 4), 90 - c * L + c * 2 * i, y - d * L + d * 2 * i, 90 + d * (w + 4), y - c * (w + 4)]); poly(g, WHITE, [90 - c * L, y - d * L, 90 - d * w, y + c * w, 90 - c * L + c * 2 * i, y - d * L + d * 2 * i, 90 + d * w, y - c * w]);
-      if (cutK > 0) for (i = 0; i < 26; i++) { n = (noise(i + X.hits * 7) - 0.5) * 2; L = 16 + 70 * noise(i * 3) * out(cutK); poly(g, i % 3 ? RED : DARK, [90 + c * n * 80 - d * 2, y + d * n * 80 + c * 2, 90 + c * n * 80 + d * L * (i % 2 ? 1 : -0.6) + c * 16, y + d * n * 80 - c * L * (i % 2 ? 1 : -0.6) + 26 * cutK * cutK, 90 + c * (n * 80 + 6), y + d * (n * 80 + 6)]); } U.fx(g);
+      if (cutK > 0) for (i = 0; i < 26; i++) { n = (noise(i + X.hits * 7) - 0.5) * 2; L = 16 + 70 * noise(i * 3) * out(cutK); poly(g, soil === RED ? i % 3 ? RED : DARK : i % 3 ? INK : G3, [90 + c * n * 80 - d * 2, y + d * n * 80 + c * 2, 90 + c * n * 80 + d * L * (i % 2 ? 1 : -0.6) + c * 16, y + d * n * 80 - c * L * (i % 2 ? 1 : -0.6) + 26 * cutK * cutK, 90 + c * (n * 80 + 6), y + d * (n * 80 + 6)]); } U.fx(g);
+    }
+    // What makes a guard a guard: his blade comes down, and yours is there. It bounces off
+    function sabre(g, x0, y0, x1, y1, w) { var a = M.atan2(y1 - y0, x1 - x0), c = M.cos(a) * w, d = M.sin(a) * w; solid(g, WHITE, [x0 + d, y0 - c, x1 + d * 0.8, y1 - c * 0.8, x1 + c * 2.4, y1 + d * 2.4, x1 - d * 0.8, y1 + c * 0.8, x0 - d, y0 + c]); poly(g, G3, [x0, y0, x1, y1, x1 - d * 0.8, y1 + c * 0.8, x0 - d, y0 + c]); }
+    function steel(g, h) {
+      var y = M.round(h * 0.44), u = meet, d = clamp(u * 2.6, 0, 1), b = clamp((u - 0.42) / 0.58, 0, 1), i, a, q; page(g, h, h * 0.86); d *= d;
+      flip(g, function () { victim(g, h, 138 + 16 * b, y - 30, 0.1 + 0.4 * b, 1.3); a = mix(-2.5, 2.35, d) - 1.5 * out(b); if (d < 1) a = mix(-0.9, 2.35, d); sabre(g, 172, y - 34, 172 + M.cos(a) * 118, y - 34 + M.sin(a) * 118, 8); striker(g, h, 4 + 6 * d, y - 26, 0.2); two(g, mine, rim, -22, y + 70, 24, 6, y + 84, 18, 34, y + 74, 12); sabre(g, 26, y + 78, 176, y + 34 - 6 * d + 6 * b, 9);
+        if (d >= 1) for (i = 0; i < 22; i++) { a = i / 22 * PI * 2; q = 18 + 70 * out(b + 0.2) * (0.4 + 0.6 * noise(i)); U.bar(g, i % 3 ? GOLD : WHITE, 96 + M.cos(a) * q * 0.5, y + 52 + M.sin(a) * q * 0.5, 96 + M.cos(a) * q, y + 52 + M.sin(a) * q, 3.4 * (1 - b * 0.7)); } U.fx(g); });
+    }
+    // What makes a feint a feint: his blade goes through where you were. You are lower, and already round him
+    function miss(g, h) {
+      var y = M.round(h * 0.42), u = meet, d = clamp(u * 2, 0, 1), i, a = mix(-2.0, 2.5, d * d); page(g, h, h * 0.86);
+      flip(g, function () { victim(g, h, 146 - 22 * d, y - 34 + 10 * d, -0.2 * d, 1.26);
+        g.save(); g.beginPath(); for (i = 0; i < h; i += 7) g.rect(-60, i, 300, 3); g.clip(); striker(g, h, 40, y - 40, 0); g.restore();      // what he hits
+        if (d > 0.3) { g.strokeStyle = hex[INK]; g.lineWidth = 15; g.beginPath(); g.arc(150, y - 26, 104, -2.9 * 1, -3.5 + a - 0.2, true); g.stroke(); g.strokeStyle = hex[WHITE]; g.lineWidth = 9; g.stroke(); } sabre(g, 158, y - 10, 158 + M.cos(PI - 0.9 * (1 - d) * 1.4 + 0.5 * d * -1) * 122, y - 10 - M.sin(PI - 0.9 * (1 - d) * 1.4 - 0.5 * d) * 122 * (d < 0.5 ? 1 : -0.4), 7);
+        i = out(clamp(u * 1.4, 0, 1)); striker(g, h, mix(30, 96, i), y + mix(30, 118, i), 0.5 * i); for (a = 0; a < 5; a++) U.bar(g, a % 2 ? INK : G3, 10 + a * 6, y + 10 + a * 16, mix(20, 76, i) + a * 4, y + mix(30, 112, i) + a * 12, 3); U.fx(g); });
+    }
+    // HONORABLE. The same guard and the same feint, but he only needs a finger's breadth: the hilt against the chest, a foot behind the heel. The other hand stays on the back
+    function whole(g, h, fn) { var K2 = B.breakKit, y = M.round(h * 0.72); K2.still(X.t); page(g, h, y); box(g, INK, -20, y, 230, h); box(g, PAPER, -20, y + 2, 230, 3); fn(K2, y, clamp(arm, -1, 1), M.max(0, snap)); U.fx(g); }
+    function touch(g, h) {
+      whole(g, h, function (K2, y, u, v) { var p = M.max(0, u), x = 44 + 20 * p, a = 118 + 26 * v, i;
+        K2.man(g, on, a, y - 75 + 4 * v, 1.58, { d: -1, r: 0.34 * v, lean: -6 - 16 * v, nod: 18 * v, A: [a - 38 + 50 * v, y - 147 + 25 * v], B: [a - 33 + 66 * v, y - 112], L: [a + 26, y - 2], F: [a - 30 - 12 * v, y - 2 - 26 * v], coat: -8 * v, wind: 0.8 });
+        K2.man(g, by, x, y - 77, 1.62, { d: 1, lean: 4 + 5 * p, A: [mix(x + 18, a - 13, p), mix(y - 87, y - 110, p)], B: [x - 17, y - 82], sword: mix(-60, -118, p), L: [x - 24, y - 2], F: [x + 26 + 10 * p, y - 2], coat: 6 + 8 * p }); if (TT.f > 0) for (i = 0; i < 12; i++) U.bar(g, i % 2 ? INK : WHITE, a - 12 + 14 * M.cos(i * 0.524), y - 112 + 14 * M.sin(i * 0.524), a - 12 + 44 * M.cos(i * 0.524), y - 112 + 44 * M.sin(i * 0.524), 3); });
+    }
+    function sweep(g, h) {
+      whole(g, h, function (K2, y, u, v) { var p = M.max(0, u), x = 42, a = 124 + 8 * v, i, z = out(v);
+        if (p > 0.1) for (i = 0; i < 3; i++) { g.strokeStyle = hex[i ? G3 : INK]; g.lineWidth = i ? 3 : 6; g.beginPath(); g.ellipse(x + 10, y - 4 - i * 5, 74 + i * 6, 16 + i * 4, 0, 2.6, 2.6 - 2.5 * p, true); g.stroke(); }
+        K2.man(g, on, a, y - 75 + 40 * z - 46 * M.sin(PI * clamp(v, 0, 1)), 1.58, { d: -1, r: 1.35 * z, lean: -8, nod: -10, A: [a - 36, y - 158 + 60 * z], B: [a + 40, y - 146 + 60 * z], L: z > 0.05 ? [a - 66 * z + 20, y - 4 - 96 * z] : [a + 22, y - 2], F: z > 0.05 ? [a - 80 * z - 14, y - 4 - 70 * z] : [a - 24, y - 2], coat: -8 * z, wind: 0.9 });
+        K2.man(g, by, x, y - 38, 1.62, { d: 1, lean: -10 + 8 * p, A: [x + 26, y - 78], B: [x - 20, y - 50], sword: 196, L: [x - 26, y - 2], F: [mix(x + 6, x + 74, p), y - 5], coat: 16 }); });
     }
     // the eye goes closer with every blow, and is thrown aside by it
     function eye(fn, ex, ey) { return function (g, h) { var q = by === 'r' ? 180 - ex : ex, z = 1.04 + 0.05 * M.min(5, near) + 0.1 * jolt; g.translate(q, h * ey); g.rotate((near % 2 ? -1 : 1) * (0.02 * M.min(3, near) + 0.05 * jolt)); g.scale(z, z); g.translate(-q, -h * ey); fn(g, h); }; }
-    X.pic.fist = eye(fist, 92, 0.42); X.pic.boot = eye(boot, 62, 0.62); X.pic.over = eye(down, 62, 0.62); X.pic.knee = eye(knee, 90, 0.46); X.pic.brow = eye(brow, 92, 0.42); X.pic.blade = blade; X.pic.ram = eye(ram, 140, 0.4);
+    X.pic.fist = eye(fist, 92, 0.42); X.pic.boot = eye(boot, 62, 0.62); X.pic.over = eye(down, 62, 0.62); X.pic.knee = eye(knee, 90, 0.46); X.pic.brow = eye(brow, 92, 0.42); X.pic.blade = blade; X.pic.steel = steel; X.pic.miss = miss; X.pic.touch = touch; X.pic.sweep = sweep; X.pic.ram = eye(ram, 140, 0.4);
 
+    // what comes before the blow, so that you see which of the three it was. k: 'G' | 'F'
+    X.before = function* (k, sec) { X.dark(); snap = 0; arm = -0.6; meet = 0; X.show(k === 'G' ? 'steel' : 'miss'); K0.sfx('whoosh_s', 0.8, 0.8); var c = 0; yield* U.run(sec, function (u) { if (!c && u > (k === 'G' ? 0.38 : 0.5)) { c = 1; if (k === 'G') { K0.sfx('clang', 1, 0.9); U.quake(6); } else K0.sfx('whoosh_f', 1.2, 0.8); } meet = u; }); };
+    X.clean = function (v) { soil = v ? WHITE : RED; };
     // ONE of them. sec from one to the next, w how heavy
     X.strike = function* (kind, sec, w) {
-      var b = w > 0.8, up = near || !quick ? sec * 0.42 : 0, dn = near || !quick ? M.min(0.05, sec * 0.3) : 0.034, rest = M.max(0.02, sec - up - dn), a0 = arm, s0 = snap, x, y, low = kind === 'boot' || kind === 'over', big = low ? -1 : 1; last = 0; slide = 0; X.dark();
+      var b = w > 0.8, up = near || !quick ? sec * 0.42 : 0, dn = near || !quick ? M.min(0.05, sec * 0.3) : 0.034, rest = M.max(0.02, sec - up - dn), a0 = arm, s0 = snap, x, y, low = kind === 'boot' || kind === 'over', fine = kind === 'touch' || kind === 'sweep', big = low ? -1 : 1; last = 0; slide = 0; X.dark();
       X.show(kind);
       if (kind === 'blade') { split = 0; half = 0; cutK = 0; last = X.hits % 2 ? -1 : 1; if (sec > 0.3 && !quick) yield* U.run(0.07, function (u, dt) { arm = u; snap = -0.15 * u; X.calm(dt); }); K0.sfx('whoosh_s', 0.7, 1); split = 0.15; yield* U.run(0.034, function (u) { half = u; }); half = 1; X.land(w, b, 'fist'); K0.sfx('cut_big', 0.8 + 0.2 * noise(X.hits), 1); st.kit.hold(b ? 0.12 : 0.06); yield* U.run(0.017); X.dark(); yield* U.run(M.max(0.1, sec - 0.12), function (u) { split = 0.15 + 0.85 * out(u); cutK = 0.02 + 0.98 * u; snap = 0.5 * out(M.min(1, u * 2)); }); return; }
       if (up > 0.12) { X.growl(b ? 0.9 : 0.5, 0.9, up - 0.04); } yield* U.run(up, function (u, dt) { X.calm(dt); arm = mix(a0, -1, out(u)); snap = mix(s0, low ? 0.3 : -0.08, u); white = 0; X.angry(sec > 0.3 ? u * 0.8 : 0.2); });
-      X.angry(0); last = 1; K0.sfx('whoosh_f', 0.65, 0.7); yield* U.run(dn, function (u) { arm = u * u; }); arm = 1; snap = low ? 0 : 0.35; white = 1; X.land(w, b, kind === 'over' ? 'boot' : kind); near++; jolt = 0.4 + 0.6 * w; if (thing && (kind === 'fist' || kind === 'over')) K0.sfx(o.thing === 'bone' ? 'h_crack' : o.thing === 'gavel' || o.thing === 'stick' ? 'slam' : 'clank', 0.55, 0.9);
-      x = low ? 58 : kind === 'ram' ? 36 : 92; y = low ? X.H * 0.66 - 8 : X.H * 0.42; U.pop(x, y, 40 + 50 * w, RED); U.spill(x + 6, y, b ? 22 : 9, RED, big < 0 ? -PI / 2 : -0.3, 230 + 150 * w); U.spill(x + 6, y - 14, b ? 14 : 6, on === 'r' ? WHITE : INK, big < 0 ? -PI * 0.6 : -0.7, 280 + 130 * w); if (low) U.spill(x, y, b ? 16 : 7, INK, -PI / 2, 260);
+      X.angry(0); last = 1; K0.sfx('whoosh_f', 0.65, 0.7); yield* U.run(dn, function (u) { arm = u * u; }); arm = 1; snap = low ? 0 : 0.35; white = 1; X.land(fine ? 0.4 : w, b && !fine, kind === 'over' ? 'boot' : fine ? 'fist' : kind); near++; jolt = fine ? 0 : 0.4 + 0.6 * w; if (thing && (kind === 'fist' || kind === 'over')) K0.sfx(o.thing === 'bone' ? 'h_crack' : o.thing === 'gavel' || o.thing === 'stick' ? 'slam' : 'clank', 0.55, 0.9);
+      x = low ? 58 : kind === 'ram' ? 36 : 92; y = low ? X.H * 0.66 - 8 : X.H * 0.42; if (fine) y = X.H * (kind === 'touch' ? 0.42 : 0.68); U.pop(x, y, fine ? 16 : 26 + 26 * w, soil); U.spill(x + 6, y, soil === RED ? b ? 22 : 9 : 3, soil, big < 0 ? -PI / 2 : -0.3, 230 + 150 * w); U.spill(x + 6, y - 14, b ? 14 : 6, on === 'r' ? WHITE : INK, big < 0 ? -PI * 0.6 : -0.7, 280 + 130 * w); if (low) U.spill(x, y, b ? 16 : 7, INK, -PI / 2, 260);
       yield* U.run(0.017); st.kit.hold(b ? 0.15 : sec > 0.25 ? 0.08 : 0.03); yield* U.run(0.017); X.dark(); if (sec > 0.16) yield* U.run(0.017);
       yield* U.run(rest, function (u, dt) { X.calm(dt); jolt *= 0.86; back = out(u); snap = low ? 0.1 * M.sin(PI * u) : 0.35 + 0.65 * out(M.min(1, u * 2)); white = 1 - u; if (low) arm = 1 - 0.1 * u; }); back = 0;
     };
@@ -164,20 +196,25 @@
 
   // ---------------------------------------------------------------- in every fight
   B.fury = function (sc) { var p = B.past(), F = sc && sc.F; if (F && (!F.room || F.room === 'hunt')) return 1; return clamp((p.break + 0.8 * p.betray - 0.8 * p.letup) / 4, 0, 1); };
-  var WAYS = { S: ['blade'], G: ['fist', 'brow', 'fist', 'knee'], F: ['knee', 'boot', 'brow'] }, seen = 0, soft = 0;
+  //   B.honor(sc)      0..1  the other way round: how often you have let him go. Then it is one blow, and it is placed
+  B.honor = function (sc) { var p = B.past(), F = sc && sc.F; if (F && (!F.room || F.room === 'hunt')) return 0; return clamp((p.letup - 0.8 * p.break - 0.8 * p.betray) / 2, 0, 1); };
+  // Every kind keeps to its own blows, so that nobody has to guess: a strike is the blade from above and nothing else, a guard is steel on steel and then something short from the front, a feint is air and then something from below
+  var WAYS = { S: ['blade'], G: ['fist', 'brow'], F: ['knee', 'boot'] }, seen = 0;
   // where there are more than two: what goes over into what. The last one is the heaviest
-  var MORE = { blade: [['blade', 'blade', 'boot'], ['blade', 'fist', 'fist', 'brow'], ['blade', 'knee', 'boot']], over: [['over', 'over', 'over']], ram: [['ram', 'ram', 'knee']], fist: [['fist', 'fist', 'fist', 'fist', 'brow'], ['fist', 'fist', 'knee'], ['brow', 'fist', 'fist']], brow: [['brow', 'brow', 'fist'], ['fist', 'fist', 'brow']], knee: [['knee', 'knee', 'fist', 'boot'], ['knee', 'fist', 'knee']], boot: [['knee', 'boot', 'boot'], ['fist', 'boot', 'boot', 'boot']] };
+  var MORE = { blade: [['blade', 'blade', 'blade']], fist: [['fist', 'fist', 'fist', 'fist', 'brow'], ['brow', 'fist', 'fist']], brow: [['brow', 'brow', 'fist'], ['fist', 'fist', 'brow']], knee: [['knee', 'knee', 'boot'], ['knee', 'boot', 'knee']], boot: [['knee', 'boot', 'boot']] };
   // which picture, how many blows, how far apart: [[kind, sec, w], ...]
   B.score = function (o, f, n) {
-    var l = [], w = WAYS[o.k] || WAYS.G, a = w[n % w.length], h = o.heavy > 0.7, c = !o.full ? f > 0.4 ? 2 : 1 : 1 + M.floor(f * (h ? 3.6 : 2.6) + 0.001), i, q;
-    if (c > 2) { q = MORE[a] || MORE.fist; q = q[n % q.length]; }
+    var l = [], w = WAYS[o.k] || WAYS.G, a = w[n % w.length], h = o.heavy > 0.7, c = o.fine ? 1 : !o.full ? f > 0.4 ? 2 : 1 : 1 + M.floor(f * (h ? 3.6 : 2.6) + 0.001), i, q; if (!o.fine && o.by === 'p' && f > 0.5) c++;      // your hate, not his
+    if (o.fine) a = { G: 'touch', F: 'sweep' }[o.k] || 'blade'; if (c > 2) { q = MORE[a] || MORE.fist; q = q[n % q.length]; }
     for (i = 0; i < c - 1; i++) l.push([q ? q[i % q.length] : a, i ? 0.2 - 0.015 * i : 0.26, 0.45 + 0.1 * i]); l.push([q ? q[q.length - 1] : a, c > 1 ? 0.38 : 0.36, h || c > 1 ? 0.95 : 0.7]); return l;
   };
   B.cut = function* (S, sc, o) {
-    var st = S.st, f, l, X, i, q, own, was; if (!st || !st.beat || !st.beat.pen || st.wild || !R.HuntSheets || S.name === 'f_cruel') return; f = B.fury(sc); if (!f && (o.heavy || 0) < 0.7 && soft++ % 2) return;      // a quiet night: not every one of them
-    own = OF[id(S)]; q = sc.closeUps || (sc.closeUps = {}); o.full = !q[o.by] || !!(sc.F && sc.F.over); q[o.by] = 1; l = B.score(o, f, seen++); X = B.make(st, { by: o.by, skin: B.rooms && B.rooms[id(S)] ? B.rooms[id(S)]() : null, thing: o.by === 'r' && id(S) === 'kiln' ? 'hammer' : null }); X.step = 0.55 / l.length; was = st.still; st.still = true; X.at(true);
-    try { for (i = 0; i < l.length; i++) yield* X.strike(l[i][0], l[i][1], l[i][2]); } finally { st.still = was; st.beat.pen.gone(); }
+    var st = S.st, f, l, X, i, q, own, was; if (!st || !st.beat || !st.beat.pen || st.wild || !R.HuntSheets || S.name === 'f_cruel') return; f = B.fury(sc); o.fine = o.by === 'p' && B.honor(sc) > 0.4; if (f < 0.4 && (o.heavy || 0) < 0.7) return;      // a quiet night: only the heavy ones
+    own = OF[id(S)]; q = sc.closeUps || (sc.closeUps = {}); o.full = !q[o.by] || !!(sc.F && sc.F.over); q[o.by] = 1; l = B.score(o, f, seen++); X = B.make(st, { by: o.by, skin: B.rooms && B.rooms[id(S)] ? B.rooms[id(S)]() : null, thing: o.by === 'r' && id(S) === 'kiln' ? 'hammer' : null }); X.step = 0.55 / l.length; was = st.still; st.still = true; X.at(true); X.clean(o.fine);
+    try { if (o.k === 'G' || o.k === 'F') yield* X.before(o.k, o.fine ? 0.42 : 0.3); for (i = 0; i < l.length; i++) yield* X.strike(l[i][0], l[i][1], l[i][2]); } finally { st.still = was; st.beat.pen.gone(); }
   };
   // Runs a choreography, and puts a close picture into it in the moment in which its blow has landed. sc.near: what to show, set by whoever knows that it landed
-  B.weave = function* (S, sc, it) { var r, q; sc.near = null; try { for (;;) { r = it.next(); q = sc.near; sc.near = null; if (q) yield* B.cut(S, sc, q); if (r.done) return r.value; yield r.value; } } finally { sc.near = null; if (it.return) it.return(); } };
+  // First you see it as it is, for a quarter of a second: SEE
+  var SEE = 0.25;
+  B.weave = function* (S, sc, it) { var r, q = null, w = 0, v; sc.near = null; try { for (;;) { r = it.next(); if (sc.near) { if (q) yield* B.cut(S, sc, q); q = sc.near; w = SEE; } sc.near = null; v = r.done ? 0 : +r.value > 0 ? +r.value : 1 / 60; if (q && (r.done || v >= w)) { if (w > 0) yield w; v -= w; yield* B.cut(S, sc, q); q = null; if (!r.done && v > 0.001) yield v; } else { if (q) w -= v; if (!r.done) yield r.value; } if (r.done) return r.value; } } finally { sc.near = null; if (it.return) it.return(); } };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
