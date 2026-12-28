@@ -45,7 +45,7 @@
       swords: o.swords || 0, open: clone(o.open || []), took: null, hands: 0, heavy: 0, log: [], paid: {}, seen: clone(o.seen || {}) };
     if (o.room === 'nave') { F.p.steps = o.steps ? o.steps.p : 4; F.r.steps = o.steps ? o.steps.r : 3; F.p.max = F.p.steps; F.r.max = F.r.steps; F.line = o.line !== false; }
     if (o.mean) F.mean = o.mean; if (o.rage) F.rage = o.rage;                // danger (path.rule.js): his hits take more, always or under half his health
-    F.p.has = [].concat(o.mine || []); F.r.has = [].concat(o.his || []); F.free = !!o.read; if (o.hard) F.hard = o.hard; if (!F.free) { F.p.hand = hand(F.p); F.r.hand = hand(F.r); }
+    F.p.has = [].concat(o.mine || []); F.r.has = [].concat(o.his || []); F.free = !!(o.read || o.watch); if (o.hard) F.hard = o.hard; if (!F.free) { F.p.hand = hand(F.p); F.r.hand = hand(F.r); }
     ['p', 'r'].forEach(function (s) { var n = got(F, s, 'bread'); if (!n) return; if (F.room === 'nave') { F[s].steps += n; F[s].max = F[s].steps; } else { F[s].hp += BREAD * n; F[s].max += BREAD * n; } });
     var d = RM.of(F); if (d && d.start) d.start(F, o);
     return F;
@@ -76,10 +76,11 @@
   function use(F, side, t) { var i = F[side].has.indexOf(t); if (i < 0) return false; F[side].has.splice(i, 1); return true; }
   function extra(F, side, k) { return (side === 'r' ? (F.mean || 0) + (F.rage && F.r.hp * 2 <= F.r.max ? F.rage : 0) : 0) + (got(F, side, 'coal') ? 4 : 0) + (side === 'p' && F.coalOn ? 4 : 0); }      // what a thing adds to a hit
   function weight(F, side, k) {                                      // what a hit does now (nave: steps are in push)
+    if (F.watch) return R.NightWatch.weight(F, side, k, (F.room === 'nave' ? 0 : extra(F, side, k)) + (k && F.room !== 'nave' ? F[side].has.filter(function (t) { return EDGE[t] === k; }).length : 0));      // he is read from his body (night_watch.rule.js)
     var w = (F.free ? WF : W)[Math.min(F.t, 5)] + (F.free && side === 'r' ? F.hard || 1 : 0) + (F.free && k && F.room !== 'nave' ? F[side].has.filter(function (t) { return EDGE[t] === k; }).length : 0) + (F.room === 'nave' ? 0 : extra(F, side, k)); var d = RM.of(F); if (d && d.weight) w = d.weight(F, side, w, k); if (F.mind) w += R.Profile.hit(F, side, w, k); return F.braced && side === 'r' && w > 0 ? R.NightRead.braced(w, F) : w;      // and what his morality and his wounds make of it (profile.rule.js)
   }
-  function push(F, side, k, bet, same) { if (F.braced && side === 'r') return 1; var n = (k === 'S' && !same ? 2 : 1) + (F.heavy || 0) + (bet ? 1 : 0) + (side === 'p' && F.coalOn ? 1 : 0) + (got(F, side, 'coal') ? 1 : 0); return F.mind ? n + R.Profile.hit(F, side, n, k) : n; }
-  function tie(F, k) { var d = RM.of(F), c = F.read || d && d.coin && !d.coin(F) ? 0 : got(F, 'p', 'coin') - got(F, 'r', 'coin'); return c ? (c > 0 ? 'p' : 'r') : F.read ? 'r' : plainTie(F, k); }      // who takes it if both throw k: 'p' or 'r'. Where he shows his blow first it is his (night_read.rule.js)
+  function push(F, side, k, bet, same) { if ((F.braced || F.graze) && side === 'r') return 1; var n = (F.watch && R.NightWatch.deep(F, side) ? 1 : 0) + (k === 'S' && !same ? 2 : 1) + (F.heavy || 0) + (bet ? 1 : 0) + (side === 'p' && F.coalOn ? 1 : 0) + (got(F, side, 'coal') ? 1 : 0); return F.mind ? n + R.Profile.hit(F, side, n, k) : n; }
+  function tie(F, k) { var d = RM.of(F), c = F.read || F.watch || d && d.coin && !d.coin(F) ? 0 : got(F, 'p', 'coin') - got(F, 'r', 'coin'); return c ? (c > 0 ? 'p' : 'r') : F.read || F.watch ? 'r' : plainTie(F, k); }      // who takes it if both throw k: 'p' or 'r'. Where he shows his blow first it is his (night_read.rule.js)
   function plainTie(F, k) {
     var d = RM.of(F); if (d && d.tie) return d.tie(F, k);
     if (F.room === 'hunt') return F.open.indexOf(k) >= 0 ? 'p' : 'r';      // nobody can be behind him: what has hit you is yours, the rest is his
@@ -116,6 +117,7 @@
     if (!k) {
       q = RM.of(F); if (q && q.score && R.NightMind) { e = R.NightMind.his(F, hs); if (F.mind) e = e.map(function (x, i) { return x * R.Profile.lean(F, hs[i]); }); for (i = 0; i < e.length; i++) sum += e[i]; }
       else for (i = 0; i < hs.length; i++) { v = 0; for (j = 0; j < ps.length; j++) v += -value(F, ps[j], hs[i], false) * (1 + 0.5 * worth(F, 'p', ps[j], false)) / ps.length; e.push(Math.exp(1.1 * v) * (F.mind ? R.Profile.lean(F, hs[i]) : 1)); sum += e[i]; }
+      if (F.watch) { e = R.NightWatch.lean(F, hs, e); for (i = sum = 0; i < e.length; i++) sum += e[i]; }
       x = rnd(g) * sum; k = hs[hs.length - 1]; for (i = 0; i < hs.length; i++) { x -= e[i]; if (x <= 0) { k = hs[i]; break; } }
     }
     if (mayBet(F, 'r')) {
@@ -142,9 +144,14 @@
   function eat(F) { if (!F.bread) return false; F.bread = false; F.p.hp = Math.min(F.p.max, F.p.hp + 5); return true; }
   function burn(F) { if (!F.coal) return false; F.coal = false; F.coalOn = true; return true; }
 
+  // Is the hand (where nobody runs out, the round) over? Then both step back
+  function round(F, res) {
+    if (!F.over && (F.free ? F.t >= ROUND : kinds(F.p.hand).length < 2 || kinds(F.r.hand).length < 2)) { if (!F.free) { F.p.hand = hand(F.p); F.r.hand = hand(F.r); } F.t = 0; F.hands++; if (F.room === 'nave' && F.hands % GIVE === 0) { F.heavy++; res.ev.push('heavy'); } F.p.bet = F.r.bet = true; F.fresh = true; res.ev.push('hand'); }
+  }
+
   // One exchange. a: the player's kind, bet: he bet and was not refused (or the Rival's bet stands). Returns what happened, changes F.
   function resolve(F, a, bet, g) {
-    var b = F.now.k, w = winner(F, a, b), pt = a === b ? F.read ? 'r' : plainTie(F, a) : null, res = { turn: ++F.turn, p: a, r: b, won: w, why: a === b ? 'same' : 'beats', even: !!w && a === b && sits(F, w).indexOf('low') < 0, dmg: 0, push: 0, bet: !!bet, ev: [], over: null, last: false, w: weight(F, w || 'p', w === 'r' ? b : a) }, d = RM.of(F), l, sw = F.swords, q, h = F.now.habit, lied = F.turned;
+    var b = F.now.k, w = winner(F, a, b), pt = a === b ? F.read || F.watch ? 'r' : plainTie(F, a) : null, res = { turn: ++F.turn, p: a, r: b, won: w, why: a === b ? 'same' : 'beats', even: !!w && a === b && sits(F, w).indexOf('low') < 0, dmg: 0, push: 0, bet: !!bet, ev: [], over: null, last: false, w: weight(F, w || 'p', w === 'r' ? b : a) }, d = RM.of(F), l, sw = F.swords, q, h = F.now.habit, lied = F.turned;
     F.log.push([sits(F, 'p'), a, kinds(F.p.hand)]); if (F.fresh) F.opens = F.opens.concat(a).slice(-3); if (F.mind && w === 'r' && !F.sim) res.mind = R.Profile.why(F, b);
     if (h && !F.turned && !h[3] && h[0] !== 'row' && h[0] !== 'trap') { q = F.seen[h[0] + h[2]] || (F.seen[h[0] + h[2]] = [0, 0]); q[1]++; if (b === h[2]) q[0]++; }
     if (w) {
@@ -160,7 +167,7 @@
           if (F.room === 'kiln' && F[w].glow.indexOf(q) >= 0) { F[l].hp = 0; res.ev.push('white'); F.over = { winner: w, by: 'glow' }; }
           else {
             res.was = F[l].hp; F[l].hp = Math.max(0, F[l].hp - res.dmg);
-            if (F.room === 'kiln' && res.dmg >= HOT) { F[w].glow.push(q); res.ev.push('glow'); }
+            if (F.room === 'kiln' && (F.watch ? F.when === 'hips' : res.dmg >= HOT)) { F[w].glow.push(q); res.ev.push('glow'); }
             if (F[l].hp <= 0) F.over = { winner: w, by: 'hp' }; if (d && d.landed) d.landed(F, w, q, res);
           }
         }
@@ -171,7 +178,7 @@
     }
     if (bet) { if (F.now.bet) F.r.bet = false; else F.p.bet = false; }
     if (!F.free) { F.p.hand[a]--; F.r.hand[b]--; } F.t++; F.fresh = false; F.res = F.took = w; F.now = null;
-    if (!F.over && (F.free ? F.t >= ROUND : kinds(F.p.hand).length < 2 || kinds(F.r.hand).length < 2)) { if (!F.free) { F.p.hand = hand(F.p); F.r.hand = hand(F.r); } F.t = 0; F.hands++; if (F.room === 'nave' && F.hands % GIVE === 0) { F.heavy++; res.ev.push('heavy'); } F.p.bet = F.r.bet = true; F.fresh = true; res.ev.push('hand'); }
+    round(F, res);
     if (d && d.after) d.after(F, res);
     if (F.over) { F.over.k = w === 'p' ? a : b; F.over.turn = F.turn; res.over = F.over; res.last = true; }
     if (F.mind) { if (h && h[0] === 'trap') { F.trap = null; res.ev.push('trap'); } else if (h && h[3] !== 'bluff' && w === 'p' && b === h[1] && a !== b && !F.over && !F.sim) { res.drop = R.Profile.beaten(F, h, function () { return rnd(g || R.Game && R.Game.rng); }); if (res.drop) F.drops = (F.drops || 0) + 1; } }
@@ -205,5 +212,5 @@
     return out;
   }
 
-  R.Night = { KS: KS, BEATS: BEATS, ANS: ANS, W: W, extra: extra, SITS: SITS, HOT: HOT, start: start, clone: clone, sits: sits, habitNow: habitNow, left: left, weight: weight, push: push, tie: tie, plainTie: plainTie, winner: winner, ends: ends, worth: worth, value: value, seal: seal, mayBet: mayBet, mayYield: mayYield, heYields: heYields, yieldStep: yieldStep, eat: eat, burn: burn, resolve: resolve, known: known, counts: counts, habitsOf: habitsOf, learn: learn, draw: draw, kinds: kinds, count: count };
+  R.Night = { KS: KS, BEATS: BEATS, ANS: ANS, W: W, extra: extra, SITS: SITS, HOT: HOT, start: start, clone: clone, sits: sits, habitNow: habitNow, left: left, weight: weight, push: push, tie: tie, plainTie: plainTie, winner: winner, ends: ends, worth: worth, value: value, seal: seal, mayBet: mayBet, mayYield: mayYield, heYields: heYields, yieldStep: yieldStep, eat: eat, burn: burn, resolve: resolve, round: round, known: known, counts: counts, habitsOf: habitsOf, learn: learn, draw: draw, kinds: kinds, count: count };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

@@ -24,5 +24,14 @@
     { h: [-1, 16], n: [-1.2, 27.8], b: 0.3, f: [5.4, 0], g: [-3.4, 0], a: [8, 16], s: -70, o: [6, 29], of: 1, r: 4 },
     { h: [-1, 16], n: [-1.6, 28], b: 0.5, f: [5.4, 0], g: [-3.4, 0], a: [8, 16], s: -70, o: [4.6, 32], of: 1, fg: 1, r: 12 },
     { h: [-1, 16], n: [-1.4, 27.8], b: 0.3, f: [5.4, 0], g: [-3.4, 0], a: [8, 18], s: -80, o: [6, 24], of: 1, r: 2 }]);
+  // how each manner stands before he moves. Poses only: hungry leans in, crooked hides the blade behind him, relentless carries it on his shoulder, proud holds it out at your throat
+  var WAY = {
+    hungry: { h: [1.6, 13], n: [6.6, 22.4], b: 1.6, f: [9.6, 0], g: [-9, 0], a: [13, 13], s: 6, o: [12, 9], oe: -1, of: 1, r: -8 },
+    crooked: { h: [-1.6, 15], n: [-2.4, 26], b: -0.8, f: [6, 0], g: [-6.4, 0], a: [-9, 14], s: 200, o: [5, 17], oe: -1, of: 1, r: 14 },
+    relentless: { h: [0, 15.6], n: [0.6, 27], b: 0.4, f: [8, 0], g: [-6, 0], a: [4, 21], s: 150, o: [-4, 14], oe: -1, r: -4 },
+    proud: { h: [-0.6, 16.4], n: [-1.4, 28.4], b: 0.6, f: [3.4, 0], g: [-3.4, 0], a: [13, 25], s: 2, o: [-8, 17], oe: -1, r: 5 }
+  };
+  Object.keys(WAY).forEach(function (m) { var p = WAY[m]; clip('rk_way_' + m, [260, 420, 420], { loop: true, loopFrom: 1, fast: 0.2 }, [p, breath(p, 0.6), breath(p, -0.3)]); });
+  R.Read.way = function (m) { return WAY[m] ? 'rk_way_' + m : 'idle'; };
   R.Read.clip = function (k, marks) { return 'rk_' + k + (marks.indexOf('look') >= 0 ? 'l' : '') + (marks.indexOf('foot') >= 0 ? 'f' : '') + (marks.indexOf('hand') >= 0 ? 'h' : ''); };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
