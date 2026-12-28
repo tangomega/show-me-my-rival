@@ -8,17 +8,18 @@
   function other(s) { return s === 'p' ? 'r' : 'p'; }
   function lost(r) { return (r.won === 'p' ? 'HE LOSES ' : 'YOU LOSE ') + r.dmg; }
   var COST = 2;
-  function vow(F) { F.seed = (Math.imul(F.seed, 1664525) + 1013904223) >>> 0; var u = F.seed / 4294967296; return u < 0.34 ? 1 : u < 0.78 ? 2 : 3; }
+  function vow(F) { F.seed = (Math.imul(F.seed, 1664525) + 1013904223) >>> 0; var u = F.seed / 4294967296; if (F.watch) return u < 0.3 ? 1 : u < 0.75 ? 2 : 3; return u < 0.34 ? 1 : u < 0.78 ? 2 : 3; }
   function swear(F, n) { F.oath.p = n; F.oath.r = F.vow; }
   R.NightRooms.add('oath', {
     COST: COST, swear: swear, fight: { hp: 12, hpMax: 12, hpR: 12, hpRMax: 12 },
     start: function (F) { var g = R.Game && R.Game.rng; F.seed = Math.floor((g && g.next ? g.next() : Math.random()) * 4294967296) >>> 0; F.oath = { p: 0, r: 0 }; F.count = { p: 0, r: 0 }; F.vow = vow(F); },
     weight: function (F, s, w) { return MI.extra(F, w); },
     after: function (F, res) {
-      F.count[res.won]++; res.ev.push('count'); if (F.over || res.ev.indexOf('hand') < 0) return; var l = { p: 0, r: 0 };
-      ['p', 'r'].forEach(function (s) { if (F.count[s] === F.oath[s]) { l[other(s)] += COST * F.oath[s]; res.ev.push('kept:' + s); } else { l[s] += COST; res.ev.push('broke:' + s); } });
+      if (res.won) { F.count[res.won]++; res.ev.push('count'); } if (F.over || res.ev.indexOf('hand') < 0) return; var l = { p: 0, r: 0 };
+      // F.watch, read from his body: he need not hold back, he keeps his word with as many blows or more
+      ['p', 'r'].forEach(function (s) { if (F.count[s] === F.oath[s] || F.watch && s === 'r' && F.count.r > F.oath.r) { l[other(s)] += COST * F.oath[s]; res.ev.push('kept:' + s); } else { l[s] += COST; res.ev.push('broke:' + s); } });
       res.word = l; res.was2 = { oath: F.oath, count: F.count }; F.p.hp = Math.max(0, F.p.hp - l.p); F.r.hp = Math.max(0, F.r.hp - l.r);
-      if (F.p.hp <= 0 || F.r.hp <= 0) F.over = { winner: F.r.hp > 0 ? 'r' : F.p.hp > 0 ? 'p' : res.won, by: 'word' };
+      if (F.p.hp <= 0 || F.r.hp <= 0) F.over = { winner: F.r.hp > 0 ? 'r' : F.p.hp > 0 ? 'p' : res.won || 'r', by: 'word' };
       F.oath = { p: 0, r: 0 }; F.count = { p: 0, r: 0 }; if (F.sim) F.oath = { p: 2, r: 2 }; else F.vow = vow(F);
     },
     score: function (F) { function g(s) { var n = F.oath[s], c = F.count[s], w = COST * n / F[other(s)].max; if (!F.fresh && c > n) return -COST / F[s].max * 0.9; return w * (c === n ? 0.55 : c === n - 1 ? 0.45 : 0.25); } return 0.95 * MI.health(F) + g('p') - g('r'); }, depth: 3,

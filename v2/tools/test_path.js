@@ -1,6 +1,6 @@
 // The walk through the fortress (v2/src/night/path.rule.js) on many seeds: what must hold for every one of them. node v2/tools/test_path.js [seeds]
 'use strict';
-const fs = require('fs'), path = require('path'), src = path.join(__dirname, '../src'); require(src + '/night/path.rule.js');
+const fs = require('fs'), path = require('path'), src = path.join(__dirname, '../src'); require(src + '/night/first.rule.js'); require(src + '/night/path.rule.js');
 fs.readdirSync(src + '/rooms').filter(f => f.endsWith('_door.js')).forEach(f => require(path.join(src, 'rooms', f)));
 const R = globalThis.RIVAL, A = R.Path, n = +process.argv[2] || 3000; let bad = 0, all = 0; const ok = (c, s) => { all++; if (!c && bad++ < 20) console.log('WRONG: ' + s); };
 const real = Object.keys(A.ROOMS).length;
