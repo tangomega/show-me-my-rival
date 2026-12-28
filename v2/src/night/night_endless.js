@@ -19,7 +19,7 @@
   // the picture of tones, read once
   function load(n) {
     if (tones[n]) return tones[n]; var q = R.PLATES[n], t = tones[n] = { h: q.h, a: null, img: new Image() };
-    t.img.onload = function () { var c = document.createElement('canvas'), d, i; c.width = W; c.height = q.h; c.getContext('2d').drawImage(t.img, 0, 0); d = c.getContext('2d').getImageData(0, 0, W, q.h).data; t.a = new Float32Array(W * q.h); for (i = 0; i < t.a.length; i++) t.a[i] = d[i * 4] / 9 * 0.25 - 0.6; if (q.low) { t.b = new Uint8Array(W * q.h); for (i = 0; i < t.b.length; i++) t.b[i] = M.round(d[i * 4 + 1] / 80); } };
+    t.img.onload = function () { var c = document.createElement('canvas'), d, i, v, b; c.width = W; c.height = q.h; c.getContext('2d').drawImage(t.img, 0, 0); d = c.getContext('2d').getImageData(0, 0, W, q.h).data; t.a = new Float32Array(W * q.h); b = n.charAt(1) === '_'; if (b) t.b = new Uint8Array(W * q.h); for (i = 0; i < t.a.length; i++) { v = d[i * 4]; if (b) { t.b[i] = v >> 4; v &= 15; } else v /= 17; t.a[i] = v / 15 * 7 - 0.6; } };
     t.img.src = 'data:image/png;base64,' + q.src; return t;
   }
   En.load = function (l) { (l || Object.keys(R.PLATES)).forEach(load); };
@@ -49,6 +49,17 @@
     for (i = 0; i < L.length; i++) { /* the lit rooms of the well */ e = L[i]; for (j = M.max(0, M.floor(e[1] - e[2])); j < M.min(h, e[1] + e[2]); j++) for (u = M.max(0, M.floor(e[0] - e[2])); u < M.min(W, e[0] + e[2]); u++) { l = 1 - M.sqrt((u - e[0]) * (u - e[0]) + (j - e[1]) * (j - e[1])) / e[2]; if (l > 0 && l * 1.5 + nz[(j & 127) * 128 + (u & 127)] > 0.55) { a = s.p[j * W + u]; y = LUT.indexOf(a); if (y >= 0 && y < 3) s.p[j * W + u] = LUT[y + 1 + (l > 0.72 ? 1 : 0)]; } } }
     s.g.putImageData(s.d, 0, 0); return s.c;
   }
+  // One or two plates laid over each other, each at its own size: for the way in. l: [{ n: plate, z: how much larger than baked, a: [x, y] the point in the plate, s: [x, y] where it stands on the screen }], the first one only where it reaches. mix: how much of the second. k: tones lighter. shut: nothing in it is lit any more
+  En.film = function (g, l, mix, h, k, mir, shut) {
+    var s = sheet('film', h), A = l[0], B = l[1] || A, Ta = load(A.n), Tb = load(B.n), nz, i, j, x, y, a, I, q; if (!N) noise(); if (!LUT) lut(); if (!Ta.a || !Tb.a) { s.p.fill(LUT[0]); s.g.putImageData(s.d, 0, 0); g.drawImage(s.c, 0, 0); return; } nz = N[S.beat()];
+    for (j = 0; j < h; j++) for (i = 0; i < W; i++) {
+      q = nz[(j & 127) * 128 + (i & 127)]; I = mir ? W - 1 - i : i; a = -9;
+      if (mix < 1 && q + 0.45 > mix * 0.9) { x = M.floor(A.a[0] + (I - A.s[0]) / A.z); y = M.floor(A.a[1] + (j - A.s[1]) / A.z); if (x >= 0 && x < W && y >= 0 && y < Ta.h || B === A) a = Ta.a[M.max(0, M.min(Ta.h - 1, y)) * W + M.max(0, M.min(W - 1, x))]; }
+      if (a === -9) { x = M.max(0, M.min(W - 1, M.floor(B.a[0] + (I - B.s[0]) / B.z))); y = M.max(0, M.min(Tb.h - 1, M.floor(B.a[1] + (j - B.s[1]) / B.z))); a = Tb.a[y * W + x]; }
+      if (shut && a > 3.4) a = 0.7; a += q + k; s.p[j * W + i] = LUT[a < 0 ? 0 : a > 6 ? 6 : (a + 0.5) | 0];
+    }
+    s.g.putImageData(s.d, 0, 0); g.drawImage(s.c, 0, 0);
+  };
   En.draw = function (g, n, top, h, t, o) { g.drawImage(paint('view', n, h, t, o || {}), 0, top); };
 
   // ------------------------------------------------------------------ a window in the wall: the room's own picture, looked at from far away

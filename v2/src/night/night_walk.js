@@ -5,7 +5,7 @@
   var DEED = [['break', 'BREAK HIM', 1], ['letup', 'LET HIM UP', 2], ['betray', 'BETRAY HIM', 3]], WHERE = { top: 'THE TOP. DANGER 1.', high: 'UP HERE IT OPENS.', mid: 'THE MIDDLE.', low: 'DOWN HERE IT CLOSES IN.', deep: 'THE BOTTOM. DANGER 5.' };
   function ground(k, id) { return { crack: 'THE FLOOR CRACKS. ONCE MORE, AND YOU SINK.', sink: 'THE FLOOR GIVES WAY. YOU SINK.', light: 'A LIGHT ABOVE. ONCE MORE, AND YOU RISE.', rise: 'YOU RISE A FLOOR.', even: 'ONE TAKES BACK THE OTHER. NOTHING MOVES.' }[A.leans(P, k, id)] || 'NOTHING MOVES.'; }
   function sfx(n, p, v) { try { R.Audio.sfx(n, { pitch: p || 1, vol: v === undefined ? 1 : v }); } catch (e) { /* silent */ } }
-  W.start = function () { E = R.Engine; A = R.Path; NM = R.NightMap; T = R.NightUI.T; W.night(); };
+  W.start = function () { E = R.Engine; A = R.Path; NM = R.NightMap; T = R.NightUI.T; E.go('nenter', { first: true, skip: true, done: function () { W.night(); } }, 0.1); };
   W.night = function (seed) { P = A.build(seed === undefined ? (night++ ? M.floor(M.random() * 4294967296) : 12) : seed); D = {}; moved = null; W.doors(true); };
   W.state = function () { return { P: P, D: D, moved: moved }; };
   W.doors = function (first) {
@@ -14,7 +14,7 @@
       moved = null; if (k.seven) { W.end(WHO[w]); return; } if (k.slip) { A.slip(P, k.slip); W.doors(); return; } E.go('nwalk', { id: k }, 0.35);
     } }, 0.35);
   };
-  W.end = function (w) { E.go('npath', { P: P, deeds: D, end: true, button: 'WALK ANOTHER NIGHT', line: w + ' WOULD WAIT HERE. THIS LINE IS THE WAY YOU WENT. THE NEXT NIGHT THE STRUCTURE STANDS DIFFERENTLY.', done: function () { W.night(); } }, 0.35); };
+  W.end = function (w) { E.go('npath', { P: P, deeds: D, end: true, button: 'WALK ANOTHER NIGHT', line: w + ' WOULD WAIT HERE. THIS LINE IS THE WAY YOU WENT. THE NEXT NIGHT THE STRUCTURE STANDS DIFFERENTLY.', done: function () { E.go('nenter', { seed: night, done: function () { W.night(); } }, 0.35); } }, 0.35); };
   // the room itself: its window, near. The fight is left out, the deed is not
   var sc = {
     enter: function (o) { sc.o = o; sc.t = 0; sc.did = null; sc.pressed = null; sc.room = P.nodes[o.id].room; sc.stage = null; var b = E.H - M.min(8, E.safe.bottom || 0); sc.b = DEED.map(function (d, i) { return { id: d[0], s: d[1], x: 3, y: b - 26 * (3 - i), w: 174, h: 24 }; }); sc.floors = [sc.b[0].y - 40, sc.b[0].y - 40]; try { var k, st = R.NightSets.make(sc, { nave: 'n_nave', kiln: 'kiln' }[sc.room] || 'f_' + sc.room); R.NightSets.place(st, st.mid, 16); k = st.kit; st.V.free = st.P.free = true; k.play(st.V, 'kneel'); st.st.breathe(false); sc.stage = st; } catch (e) { sc.stage = null; if (window.WALKLOG) console.log(sc.room + ' ' + e.stack); } try { R.Audio.music('bonfire', 1); } catch (e) { /* silent */ } },

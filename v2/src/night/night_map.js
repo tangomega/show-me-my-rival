@@ -162,20 +162,20 @@
     }
   };
 
-  // ------------------------------------------------------------------ the title. It begins close to him, on the highest stone; then the eye steps back until the whole fortress stands there, and the name is painted over it
-  var BACK = [[1.5, 6], [1.9, 5], [2.2, 4], [2.5, 3], [2.9, 2]], NAME = 3.1, DONE = 4.3;
+  // ------------------------------------------------------------------ the title: the wall without an end, seen from where a night begins. It comes out of the dark, you stand before it, and the name is painted on it
+  var NAME = 1.5, DONE = 2.7;
   var ti = {
-    enter: function (o) { E = R.Engine; T = R.NightUI.T; ti.t = 0; ti.pressed = null; ti.o = o; ti.gone = 0; ti.ask = false; if (ti.seen) ti.t = DONE; ti.seen = true; music('title'); ti.make(); ti.top = M.max((E.safe.top || 0) + 40, ti.bs[0].y - 226); NM.bake(ti.top); ti.s = { rooms: o.rooms, open: [], at: null, names: false, him: true }; },
+    enter: function (o) { E = R.Engine; T = R.NightUI.T; ti.t = 0; ti.pressed = null; ti.o = o; ti.gone = 0; ti.ask = false; if (ti.seen) ti.t = DONE; ti.seen = true; music('title'); ti.make(); R.Endless.load(['e1']); },
     make: function () { var y = E.H - 24 - M.min(8, E.safe.bottom || 0), m = R.Save.data.settings.muted; var row = [{ id: 'list', s: 'PICK A FIGHT' }, { id: 'mute', s: m ? 'SOUND: OFF' : 'SOUND: ON' }], w; if (ti.ask) { row = [{ id: 'erase', s: 'START OVER' }, { id: 'keep', s: 'KEEP IT' }]; if (R.NightGame.knows()) row.unshift({ id: 'skip', s: 'ALL AT ONCE' }); } else if (ti.o.goon) row.unshift({ id: 'new', s: 'NEW GAME' }); w = M.floor((174 - (row.length - 1) * 3) / row.length); row.forEach(function (b, i) { b.x = 3 + i * (w + 3); b.y = y; b.w = w; b.h = 18; b.soft = true; }); if (ti.o.goon && !ti.ask) row[1].s = 'ANY FIGHT'; ti.bs = ti.ask ? row : [{ id: 'go', s: ti.o.goon ? 'GO ON' : 'GO IN', x: 3, y: y - 24, w: 174, h: 21 }].concat(row); },
-    update: function (dt) { var a = ti.t; ti.t += dt; BACK.forEach(function (q, i) { if (a < q[0] && ti.t >= q[0]) sfx(i === 4 ? 'big_bell' : 'gust', i === 4 ? 0.5 : 0.6 + i * 0.1, i === 4 ? 0.7 : 0.4); }); if (ti.gone) { ti.gone += dt; if (ti.gone > 0.3 && !ti.left) { ti.left = true; ti.o.done('go'); } } },
+    update: function (dt) { var a = ti.t; ti.t += dt; if (a < 0.3 && ti.t >= 0.3) sfx('gust', 0.5, 0.6); if (a < NAME && ti.t >= NAME) sfx('big_bell', 0.5, 0.7); if (ti.gone) { ti.gone += dt; if (ti.gone > 0.3 && !ti.left) { ti.left = true; ti.o.done('go'); } } },
     draw: function (g) {
-      var i, p, st = E.safe.top || 0, up = M.max(ti.top - 26, st + 50), room = up - st - 4, h = S.fit('MY RIVAL', 32, 166), y; h = M.min(h, M.floor((room + 2) / 2.5)); y = st + M.max(5, M.round((room - h * 2.3) * 0.42)); p = R.Headland.title(g, up, ti.t, ti.bs[0].y - 2); him(g, p[0], p[1], ti.t);
+      var i, st = E.safe.top || 0, floor = ti.bs[0].y, q = R.PLATES.e1, foot = floor - 9, h = S.fit('MY RIVAL', 40, 166), y = st + 30; R.Endless.film(g, [{ n: 'e1', z: 1, a: [0, q.me[1]], s: [0, foot] }], 0, E.H, ti.t < 1.4 ? -4.5 * (1 - ti.t / 1.4) : 0.35 * M.sin(ti.t * 0.5) - 0.1);
+      R.Endless.you(g, q.me[0], foot, 0); S.slab(g, floor - 5, E.H - floor + 20, true);
       for (i = 0; i < 2; i++) {                                        // bone with a black hem, so that it can be read over sky and stone alike
         var w = [ 'SHOW ME', 'MY RIVAL' ][i], u = (ti.t - NAME - i * 0.5) / 0.6, Y = y + M.round(h * 1.26) * i; if (u <= 0) continue;
         g.save(); if (u < 1) { g.beginPath(); g.rect(0, 0, 180 * u, E.H); g.clip(); } [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (q) { S.big(g, w, 7 + q[0], Y + q[1], h, S.INK); }); S.big(g, w, 7, Y, h, S.WHITE); g.restore();
       }
-      for (i = 0; i < BACK.length; i++) if (ti.t < BACK[i][0]) { closer(g, BACK[i][1], p[0], p[1] - 8); return; }
-      if (ti.gone) { closer(g, [1, 2, 3, 4, 6, 8][M.min(5, M.floor(ti.gone * 20))], 18, M.round(ti.top + (ti.bs[0].y - ti.top) * 0.5)); return; }
+      if (ti.gone) return;
       if (ti.t < DONE) return;
       if (ti.ask) { S.slab(g, ti.bs[0].y - 25, 60, true); T(g, 'YOUR NIGHT IN THE FORTRESS WILL', 90, ti.bs[0].y - 21, S.WHITE, 'center'); T(g, 'BE GONE. START OVER?', 90, ti.bs[0].y - 11, S.WHITE, 'center'); }
       for (i = 0; i < ti.bs.length; i++) button(g, ti.bs[i], ti.pressed === ti.bs[i].id);
