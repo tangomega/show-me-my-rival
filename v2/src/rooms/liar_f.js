@@ -170,7 +170,7 @@
       ribbon(g, function (u) { return [196 + (m[2] - 196) * u + M.sin(u * 11) * 16 * (1 - u), h - 60 + (m[3] - h + 60) * u + M.cos(u * 9) * 10 * (1 - u)]; }, M.max(0, q.u * 1.5 - 0.62), q.u, 10, S.st.clock); if (up) scarf(g, m[2], m[3], 3 * up + 0.5, S.st.clock);
     }); yield 0.5; sfx('lock', 1.6, 0.5); yield 0.22; live(S);
     // he holds out his hand
-    k.play(V, 'lf_offer'); V.x = V.px = P.x + 72; sfx('silence', 1, 0.5); yield 0.22; k.play(P, 'lf_offer', 0.4, 0, 2); yield 0.3;
+    k.play(V, 'lf_offer'); V.x = V.px = P.x + 72; sfx('silence', 1, 0.5); yield 0.22; k.play(P, 'lf_offer', 0.4, 0, 2); yield 0.3; if (o.ask) yield* o.ask();      // where he is read from his body you answer the hand yourself
     // and the arm of the shadow comes across the ground, to your face
     picture(S, aimed(S, T, q)); E.tween(q, 'k', 1, 0.62, 'io'); sfx('gust', 1.1, 0.6); yield 0.66; sfx('tick', 1.9, 0.9); yield 0.34;
     o.aim = 1; q.neg = true; q.t0 = S.st.clock; k.play(P, 'sway', 0.2, 0, 1); crack(S, null, P.x + 14, -20, P.x, -20, true); yield 0.13; live(S);

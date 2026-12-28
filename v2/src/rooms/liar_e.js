@@ -385,6 +385,7 @@
       sfx({ S: 'cut_big', G: 'seal', F: 'whoosh_f' }[rec[i]], 0.6 + i * 0.09, 0.8); k.shake(rec[i] === 'S' ? 3 : 1); yield* hold(0.85);
     }
     T.a = T.b = null; yield 0.25; sfx('glass_clink', 0.6); tw(a, 'x', F.x - 5, 0.5); tw(a, 'y', -87, 0.5, 'out'); tw(a, 'r', 0.5, 0.5); tw(a, 's', 2, 0.5); tw(W, 'ink', 1, 0.7, 'out'); yield 0.55; k.shake(3); sfx('mask_off', 1.3); k.play(P, 'guard', 0.3, 0, 1); yield 0.9;      // it has a face now, and it is your hood
+    if (o.ask) { T.b = null; blow = yield* o.ask(); }
     if (blow === 'S') {                                                  // red: you cut the drawing, and it was a drawing of you
       k.play(P, 'tell_S', 0.35, 0, 3); yield 0.45; k.cut(P, 'strike', 0.11); k.go(P, 58, 0.1, k.eIn); yield 0.11; sfx('final_blow', 0.7); sfx('screen_cut', 0.6); k.line(-20, -20, 200, -84, 4, 0.25, 23, 23); k.shake(6); k.hold(0.18); yield 0.35;
       tw(W, 'ink', 0, 0.6, 'in'); tw(F, 'fall', 1, 0.7, 'in'); tw(a, 'r', 1.3, 0.6); tw(a, 's', 1, 0.6); tw(a, 'x', 150, 0.7); tw(a, 'y', -4, 0.7, 'in'); sfx('curtain', 0.6, 0.7); yield 0.8; sfx('glass_clink', 0.8); k.play(P, 'stand', 0.4); yield 0.9;

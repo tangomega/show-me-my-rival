@@ -1,27 +1,27 @@
-# The Liar, read from his body (concept, not decided)
+# The Liar, read from his body
 
 **What makes it great.** The other fights try to beat your hands. This one attacks what you have learned: you win by finding out which part of a man to believe, while he keeps changing it.
 
-**How it plays.** In every blow his hips, his foot and his sword each announce a different attack. Only one tells the truth, and the truth is always red: his scarf, now a thread, is tied to it. You answer the red one. Later he hides the thread, moves it, and hands it on in the middle of a blow. A right answer soon after the true part has spoken cuts deeper. After every blow it is shown which part was true.
+**How it plays.** In every blow his hips, his foot and his sword each announce a different attack. Only one tells the truth, and the truth is always red: his scarf is tied to it. You answer the red one. A right answer soon after the true part has spoken cuts deeper. His blows come in runs of two to four, then he stands off.
 
-**The gun.** The fight opens with his cheat: whatever you press, he shoots you. Later, when the red falls to the ground, nothing he says is true and his left hand is in his coat. Whatever you press, he shoots. The only answer is to press nothing.
+| | room | what the red does | what is new for you |
+|---|---|---|---|
+| I | Morning | he begins as he always was, and his hips are true. Then the red slides off them while you watch, and his hips lie. A shell game: it slides once, twice, three times before a blow, and at last he hides it when he begins | everything you learned in six rooms is wrong |
+| II | The cloth | hidden. It stays until you have cut him twice, then it moves, and you may glimpse where to | remember |
+| III | The windows | hidden. One step with every blow: hips, foot, sword. Half-way he turns the way round | keep count |
+| IV | The strings | any part, any order, red only when that part speaks | be quick |
+| V | The theatre | in the middle of the blow he hands it to another part | do not press too soon |
+| VI | Your button | his body is honest, your hands lie: he turns your three buttons face down and swaps them while he strikes. From half-way his body lies again as well | follow two things |
+| VII | Nothing | only the thread is left of him, and now you lie: show one blow, see in his hips what he believes, throw another | be the better liar |
 
-| | room | what the red does |
-|---|---|---|
-| I | Morning | tied to the true part for all to see |
-| II | The cloth | hidden. It stays until you have cut him twice, then it moves, and you may glimpse where to |
-| III | The windows | hidden. It takes one step with every blow: hips, foot, sword. You keep count |
-| IV | The strings | any part, any order, and it turns red only when that part speaks |
-| V | The theatre | in the middle of the blow he hands it to another part |
-| VI | Your button | he has taken the words off your buttons. On each a word and a sign disagree, and the red one is true |
-| VII | Nothing | only the thread is left of him, and now you lie: show one blow, watch whether he believes it, throw another |
+**The gun.** He offers you his hand, you press anything at all, and he shoots you. Later, when the red falls to the ground, nothing he says is true. Whatever you press, he shoots. Press nothing.
 
-**Biggest moments.** The shot at the start. The first time you beat the gun by not touching the screen. The last room, when he falls for your lie; then the mask comes off and the red thread draws you.
+**The foot** has three shapes of its own: in the air (STRIKE), wide and flat with dust (GUARD), slid far forward with a furrow (FEINT).
 
-**What it says about the player.** You got here by betraying him six times. He fights the way you did, and the only way to finish him is to be the better liar.
+**The end.** The mask comes off, the red draws you with one stroke for each of your six endings, and you choose what happens to the drawing: CUT IT DOWN, PUT IT ON, TURN YOUR BACK.
 
-**Tested.** `src/liarwatch/liar_watch.rule.js` with simulated players (`tools/liar/bots.js`): ordinary hands win 73 to 100 of 100 tries, by room; always trusting one part wins none. `tools/liar/body_test*.js` puts three stories on his real body. A fresh Claude read all 12 still pictures right (hips, foot, sword, which is red), but was unsure of the foot in 5. Not tested: at speed, or by a person.
+**The next run.** `R.LiarGame.join(rng, after, { of: { deed, word } })` carries who he once was into the scene (`sc.of`); `after` gets `{ falls, end }`. Nothing reads `of` yet.
 
-**Weak points.** While the red is in plain sight, it is only "find the red thing"; the fight begins in the second room. The foot is the weakest sign: pulled back, it looks like the sash at the hips. Hips down is weak, too. The sixth room could feel like a word puzzle. And there is a lot to take in within two seconds.
+**Files.** `src/liarwatch/liar_watch.rule.js` rule, `_body.js` his body and the red, `_ui.js` screen, `_fight.js` what comes after what (its head lists what can be replaced), `liar_watch_z_*.js` scenes, `_z_main.js` the run through the rooms. The rooms and most phrases are those of `src/rooms/liar_*.js`. Only in the `--watch` build.
 
-**Mixed players.** Lies and mercy: he shows you the true part of his own accord, for as long as you do not take the deep cut; greed makes him lie. Lies and ruthlessness: a lie is no longer harmless; once you have answered the true part, one of the two false ones becomes true as well and comes at once.
+**See it.** `node v2/tools/build_night.js --watch --out /tmp/w.html`, then `/tmp/w.html?liar=1..7`, or `node v2/tools/liar/film.js page=/tmp/w.html out=/tmp/l room=3 secs=30 skill=0.8`. `node v2/tools/liar/bots.js` plays the rule.
