@@ -36,6 +36,7 @@ const files = [].concat(
   ls(path.join(src, 'fights'), f => !f.endsWith('.rule.js') && f !== 'hunt.beat.js' && f !== 'seven.js' && (SEVENTH.test(f) || f === '_fights.js' || f === 'seven.chain.js' || f === '_unmask.js')), lst(src, ['scenes/fight.js', 'scenes/unmask.js']),
   watch ? ls(path.join(src, 'duelwatch')) : [], duel ? [path.join(src, 'duelpage.js')] : [],                            // the Duel read from his body
   ls(path.join(src, 'night'), f => !f.endsWith('.rule.js') && f !== 'night_main.js' && f !== 'a_soot.js'),
+  watch ? lst(src, ['liarwatch/liar_watch.rule.js', 'liarwatch/liar_watch_body.js', 'liarwatch/liar_watch_ui.js', 'liarwatch/liar_watch_fight.js']).concat(ls(path.join(src, 'liarwatch'), f => f.startsWith('liar_watch_z_'))) : [],      // the Liar read from his body
   lst(src, ['thehunt/hunt.rule.js', 'thehunt/hunt_stages.js', 'thehunt/hunt_ui.js', 'thehunt/hunt_moves.js']), ls(path.join(src, 'thehunt'), f => !/^hunt(\.rule|_stages|_ui|_moves|_fight|_main)\.js$/.test(f)), lst(src, ['thehunt/hunt_fight.js', 'thehunt/hunt_main.js']), lst(src, ['night/night_main.js']));
 
 const parts = [];

@@ -23,7 +23,7 @@ const [out, deeds = 'letup,break,betray', nights = '2', view = '390x844', seed =
         if (n === 'npath') { if (sc.gone || sc.from) continue; if (sc.o.far) { run(130); } if (sc.card) return re('new', () => sc.key('x'), sc.card.join(' / ')); if (sc.sheet) return re('sheet', () => sc.take(sc.b2[0].id)); if (sc.o.end) return re('way', () => sc.key('1'), sc.o.line); if (sc.last) return re('last door', () => sc.go(sc.b[0].id), JSON.stringify(sc.o.last)); return re('doors', () => sc.take(sc.d[D.i++ % 2]), sc.o.line); }
         if (n === 'njournal') { if (sc.t < 1.8) run(75); const m = R.Journal.leaves && R.NightWatch.on ? 3 : 1, f = i => { sc.o.leaf = i; run(2); return re('file' + (i ? ' leaf ' + (i + 1) : ''), i + 1 < m ? () => { D.wait = null; D.act = null; D.leaf = i + 1; } : () => sc.key()); }; const i = D.leaf || 0; D.leaf = 0; return f(i); } if (n === 'npage') return re('page', () => sc.key(), sc.o.lines.join(' / '));
         if (n === 'nfile') { run(220); return re('his file on you', () => sc.key()); } if (n === 'nmask') { if (!sc.ask) continue; return re('mask', () => sc.key()); }
-        if (n === 'fight' || n === 'hfight' || n === 'dwatch') { L.push(at + ' SEVENTH ' + st.face + ' ' + (st.apex && st.apex.form)); st.step = 'close'; st.nights++; R.NightGame.step(); D.wait = null; st.step = 'way'; R.NightGame.step(); }
+        if (n === 'fight' || n === 'hfight' || n === 'dwatch' || n === 'lwatch') { L.push(at + ' SEVENTH ' + st.face + ' ' + (st.apex && st.apex.form)); st.step = 'close'; st.nights++; R.NightGame.step(); D.wait = null; st.step = 'way'; R.NightGame.step(); }
       } return null;
     };
   }, [deeds.split(','), !!process.env.FALL]);

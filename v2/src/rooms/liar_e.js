@@ -1,11 +1,13 @@
 // SHOW ME MY RIVAL 2.0 - the Liar in soot and bone, room VII NOTHING, and how he ends. The frame is liar_a.js, the look v2/LOOK.md.
 // Everything that was drawn before has been rubbed out. What is left is a page, you, and one red line: he turns, and he is as thin as the paper. The line is the scarf, and the scarf is him.
 //   In this room his body is not shown by the stage (V.alpha 0): him() below shows him, whole, turned by E.w, or as the line E.p (a list of points in the world).
+//   In the fight that is read from his body (S.o.thread, src/liarwatch) he is never turned to us: man() draws him, one living line in the pose he stands in, as long as the thread that is left in him (E.f 0..1).
+//   There E.p is a shape on its way from or to man() (E.m 0..1 how far he is himself again). L.seven is what the scenes of that fight borrow from here.
 //   S.o.E = { w: how much of him is turned to us -1..1, p: null | [[x, y] ..], off: a scene draws him itself, back: behind you, vib: how hard the line shakes, mask: { x, y, w, s } | null }
 (function (R) {
   'use strict';
   if (!R.Liar7) return;
-  var M = Math, PI = M.PI, G = R.Grit, K = G.kit, H = R.Fort.H, L = R.Liar7, ST = G.stain, P7 = R.Pal.R7, INK = P7.night[0], RED = P7.cloth, BONE = P7.bone, h = G.h, cl = H.cl, sfx = H.sfx, N = 34, OC = {};
+  var M = Math, PI = M.PI, G = R.Grit, K = G.kit, H = R.Fort.H, L = R.Liar7, ST = G.stain, P7 = R.Pal.R7, INK = P7.night[0], RED = P7.cloth, BONE = P7.bone, h = G.h, cl = H.cl, sfx = H.sfx, N = 64, OC = {}, SS = null;
   function tw(o, k, v, s, e) { return R.Engine.tween(o, k, v, s, e || 'io'); }
   function q2(v) { return M.round(v * 2) / 2; }
   function box(g, c, x, y, w, q) { g.fillStyle = R.Pal.hex[c]; g.fillRect(q2(x), q2(y), M.max(0.5, q2(w)), M.max(0.5, q2(q))); }
@@ -27,6 +29,7 @@
   function line(S, g, ox, fy, p, th, ramp, vib, part) {      // part: 1 only what goes left, -1 only what goes right (a turn before you, a turn behind you)
 
     var t = S.st.clock, b = M.floor(t * 6) % 3, i, j, n, m = 0, a, z, u, x, y, d, k, nx, ny, w; ramp = ramp || RED; th = th || 2.5;
+    if (S.o.thread && ramp === RED && th < 4.5) { thread(g, p, ox, fy, th * 0.66, t, vib, part); return; }
     for (k = 0; k < 2; k++) for (i = 0, m = 0; i + 1 < p.length; i++) {
       a = p[i]; z = p[i + 1]; d = M.hypot(z[0] - a[0], z[1] - a[1]); if (d > 400) continue; if (part && (z[0] - a[0]) * part > 0) { m += 9; continue; } n = M.max(1, M.ceil(d / 1.5)); nx = -(z[1] - a[1]) / (d || 1); ny = (z[0] - a[0]) / (d || 1);
       for (j = 0; j < n; j++, m++) {
@@ -34,6 +37,47 @@
         if (!k) { box(g, INK, x - w / 2 - 0.5, y - w / 2 - 0.5, w + 1, w + 1); if (h(m, b, 32) < 0.05) box(g, INK, x + (h(m, b, 33) - 0.5) * 8, y + (h(m, b, 34) - 0.5) * 8, 1.5, 1); } else if (h(m, b, 35) > 0.07) box(g, ramp[h(m >> 1, b, 36) > 0.3 ? 3 : 4], x - w / 2, y - w / 2, w, w);
       }
     }
+  }
+  // The thread itself: thin, thick where it bends, dry at its ends, and it throws the narrowest of shadows on the page. No edge: nothing else here is red
+  function thread(g, p, ox, fy, th, t, vib, part, ink) {
+    var n = p.length, b = M.floor(t * 6) % 3, i, j, k, c, m = 0, a, q, r, e, u, v, x, y, w, l, f; if (n < 2) return; ink = ink || RED;
+    for (k = 0; k < 2; k++) for (i = 0, m = 0; i + 1 < n; i++) {
+      q = p[i]; r = p[i + 1]; if (part && (r[0] - q[0]) * part > 0) { m += 5; continue; } a = p[i ? i - 1 : 0]; e = p[i + 2 < n ? i + 2 : n - 1]; l = M.hypot(r[0] - q[0], r[1] - q[1]); if (l > 400) continue; c = M.max(1, M.ceil(l / 0.7)); g.fillStyle = R.Pal.hex[k ? ink[4] : BONE[3]];
+      for (j = 0; j < c; j++, m++) {
+        v = j / c; u = (i + v) / (n - 1); w = th * (0.5 + 0.5 * M.min(1, u * 9, (1 - u) * 9)) * (0.8 + 0.4 * h(m >> 3, b, 31)); f = vib ? M.sin(u * PI * 3) * M.sin(t * 95) * vib * M.sin(u * PI) : 0;
+        x = 0.5 * (2 * q[0] + (r[0] - a[0]) * v + (2 * a[0] - 5 * q[0] + 4 * r[0] - e[0]) * v * v + (3 * q[0] - a[0] - 3 * r[0] + e[0]) * v * v * v) - ox + (l ? (q[1] - r[1]) / l * f : 0);
+        y = 0.5 * (2 * q[1] + (r[1] - a[1]) * v + (2 * a[1] - 5 * q[1] + 4 * r[1] - e[1]) * v * v + (3 * q[1] - a[1] - 3 * r[1] + e[1]) * v * v * v) + fy + (l ? (r[0] - q[0]) / l * f : 0);
+        if (!k) { if (h(m >> 2, b, 37) > 0.3) g.fillRect(q2(x - w / 2 + 1), q2(y - w / 2 + 1), q2(w) || 0.5, q2(w) || 0.5); }
+        else if (h(m >> 1, b, 35) > 0.03) g.fillRect(q2(x - w / 2), q2(y - w / 2), M.max(0.5, q2(w)), M.max(0.5, q2(w)));
+      }
+    }
+  }
+  // He himself, whole, with one stroke that is never lifted: from the point of his blade over the hand and the neck down his back, round his hips, down and up the one leg, down the other and away behind him along the ground.
+  // What is cut off is gone: first the end that trails, then the blade, then the hand and the leg he can spare. His back, his hips and his front foot stay to the last. -> { p: N points, m: where his mask hangs, h: his hips, f: his front foot }
+  function P7X(t) { return M.sin(t * 1.3) * 0.8; }
+  function man(S) {
+    var a = S.V, q = R.Rig7.stateOf(a).P, d = a.flip ? -1 : 1, t = S.st.clock, f = S.o.E && S.o.E.f !== undefined ? S.o.E.f : 1, read = a.clip === 'rk_watch', l = [], c = [0], i, j, s, o = [], x0, x1, A, B, u, k, z = a.watch && read ? a.watch.hip : null, two = S.o.E && S.o.E.two && z ? S.o.E.two : null, cu;
+    function at(n) { return [a.x + d * q[n] * 1.12, a.y - q[n + 1] * 1.24]; } function go(x, y) { l.push([x, y]); }      // a line is taller than a man
+    var H0 = at(0), nk = at(2), F1 = at(5), F2 = at(7), hd = at(11), ang = q[14] * PI / 180, by, kn, bl = 34, arm;
+    if (z) {                                                             // while you read him: the three weights of src/watch/watch_body.js, plainer than a body could show them. Back, down, forward
+      H0 = [a.x + d * (z.F * 13 - z.S * 12) + P7X(t), -24 + z.G * 12 + z.F * 3 + z.S * 2]; nk = [a.x + d * (1 + z.F * 21 - z.S * 14) + P7X(t) * 1.6, -44 + z.G * 11.5 + z.F * 6 + z.S * 2 + M.sin(t * 2.1) * 0.7]; F1 = [a.x + d * (7 + z.S * 7 + z.G * 14 + z.F * 19), -z.S * 5]; F2 = [a.x - d * (7 + z.S * 6 + z.G * 14 + z.F * 13), 0];
+      hd = [nk[0] + d * (15 - z.F * 3), nk[1] + 11 - z.S * 3]; ang += (z.S * 24 - z.F * 14 + 14) * PI / 180;
+    }
+    if (two) {                                                         // he lies back: his foot and his sword have stories of their own, the shapes that they have in all the rooms
+      u = two.u; k = two.say.foot; j = { S: [13, -17], G: [17, 0], F: [34, 0] }[k]; F1 = [mix(F1[0], a.x + d * j[0], u), mix(F1[1], j[1], u)]; k = two.say.sword; j = { S: [-4, 13, 152], G: [15, -1, 90], F: [-11, -8, 206] }[k];
+      hd = [mix(hd[0], nk[0] + d * j[0], u), mix(hd[1], nk[1] - j[1], u)]; ang = mix(ang, j[2] * PI / 180, u);
+    }
+    k = M.sin(t * 2.1) * 0.8; by = (H0[0] - (nk[0] + F1[0]) / 2) * 0.35;
+    go(hd[0] + M.cos(ang) * d * bl, hd[1] - M.sin(ang) * bl); go(hd[0] + M.cos(ang) * d * 17, hd[1] - M.sin(ang) * 17 + M.sin(t * 3) * 0.7); go(hd[0], hd[1]); arm = [(hd[0] + nk[0]) / 2 - d * 1.5, (hd[1] + nk[1]) / 2 + 6]; go(arm[0], arm[1]);
+    go(nk[0], nk[1] + 3); go(nk[0] - d * 2 + by, nk[1] * 0.62 + H0[1] * 0.38 + k); go(H0[0] - d * 2 + by * 0.7, nk[1] * 0.22 + H0[1] * 0.78);
+    go(H0[0] - d * 4.5, H0[1]); go(H0[0], H0[1] + 3.6); go(H0[0] + d * 4.5, H0[1]); go(H0[0], H0[1] - 3.6); go(H0[0] - d * 4, H0[1] + 0.6); go(H0[0] + d * 1.5, H0[1] + 3.4);      // once round his hips
+    u = z ? z.G : 0; cu = l.length; kn = [mix(H0[0], F1[0], 0.55 + u * 0.15) + d * (5 + (z ? z.F * 4 : 0)), mix(H0[1], F1[1], 0.42) - 1 - u * 9]; go(kn[0], kn[1]); go(F1[0] + d * 1.5, F1[1] - 6); go(F1[0] + d * 2, F1[1] - 2); go(F1[0] + d * 9, F1[1] - 0.8); go(F1[0] - d * 2, F1[1] - 1.4); go(F1[0] - d * 2, F1[1] - 6); go(kn[0] - d * 4.5, kn[1] + 4); cu = l.slice(cu); go(H0[0] - d * 1, H0[1] + 4.5);
+    kn = [mix(H0[0], F2[0], 0.5 + u * 0.2) + d * (1.5 - u * 3), mix(H0[1], F2[1], 0.5) - u * 9]; go(kn[0], kn[1]); go(F2[0] + d, F2[1] - 3); u = 78 * cl((f - 0.3) / 0.7, 0, 1);
+    for (i = 0; i <= 8; i++) go(F2[0] - d * (4 + i * u / 8), M.min(-0.5, F2[1] - 1 - M.abs(M.sin(i * 1.1 - t * 2.4)) * (0.6 + i * 1.1) * (u / 78)));
+    for (i = 1; i < l.length; i++) c.push(c[i - 1] + M.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]));
+    A = f > 0.55 ? 0 : f > 0.2 ? c[2] * (0.55 - f) / 0.35 : c[2] + (c[4] - c[2]) * (0.2 - f) / 0.2; k = l.length - 10; B = f < 0.3 ? c[k] - (c[k] - c[k - 2]) * 0.55 * (0.3 - f) / 0.3 : c[c.length - 1];
+    for (i = 0, j = 0; i < N; i++) { s = mix(A, B, i / (N - 1)); while (j < l.length - 2 && c[j + 1] < s) j++; x0 = l[j]; x1 = l[j + 1]; u = c[j + 1] > c[j] ? (s - c[j]) / (c[j + 1] - c[j]) : 0; o.push([mix(x0[0], x1[0], u) + M.sin(t * 5 - i * 0.45) * 0.35, mix(x0[1], x1[1], u)]); }
+    return { p: o, m: [nk[0] + d * 1.5, nk[1] - 7 + M.sin(t * 2.1) * 0.5], h: H0, f: F1, d: d, foot: cu, sword: l.slice(0, 3) };
   }
   // The same face from very near, cut and inked by hand: a torn edge, a dry shadow, three drawings. y0, x0: the middle; A, H: half as wide, half as high
   function rows(g, x, y, x0, x1, y0, y1, f) {                          // f(i, j) -> a colour or -1; what lies side by side in one colour is drawn at once
@@ -84,13 +128,28 @@
   function zig(x0, y0, x1, y1, amp, n) { return shape(function (u) { var t = u * n, k = M.abs((t % 1) * 2 - 1) * 2 - 1, a = M.atan2(y1 - y0, x1 - x0); return [mix(x0, x1, u) - M.sin(a) * k * amp, mix(y0, y1, u) + M.cos(a) * k * amp]; }); }
   function coil(x, y, r, n, up, a0) { return shape(function (u) { var a = (a0 || 0) + u * n * 2 * PI; return [x + M.cos(a) * r, y - up * u + M.sin(a) * r * 0.28]; }); }      // round something, from its feet up
   function roll(x, y, r, n, a0) { return shape(function (u) { var a = (a0 || 0) + u * n * 2 * PI; return [x + M.cos(a) * r * (1 - u * 0.85), y + M.sin(a) * r * (1 - u * 0.85)]; }); }      // a scroll seen from its end
-  function to(E, p, sec, e) { E.a = E.p || stand(E.x || 0); E.b = p; E.u = 0; E.p = E.a; tw(E, 'u', 1, sec, e); }
+  function self(x) { return SS && SS.o.thread ? man(SS).p : stand(x); }      // how he stands before he becomes something else
+  function to(E, p, sec, e) { E.a = E.p || self(E.x || 0); E.m = 0; E.b = p; E.u = 0; E.p = E.a; tw(E, 'u', 1, sec, e); }
   function flow(E) { if (!E.b) return; var u = E.u, a = E.a, b = E.b; E.p = a.map(function (q, i) { return [mix(q[0], b[i][0], u), mix(q[1], b[i][1], u)]; }); if (u >= 1) { E.p = b; E.a = E.b = null; } }
 
   // ---------------------------------------------------------------- the room
-  function state(S) { return S.o.E || (S.o.E = { hp: L.state(S.o).hp.r, w: 0, p: null, off: false, back: false, vib: 0, mask: null, hang: 1 }); }
+  function home(S, E, sec, e) { if (!S.o.thread) { to(E, stand(S.V.x), sec, e); return; } if (!E.p) return; E.fn = E.a = E.b = null; E.m = 0.001; tw(E, 'm', 1, sec, e || 'io'); }      // he is himself again
+  function state(S) { SS = S; N = S.o.thread ? 64 : 34; return S.o.E || (S.o.E = { hp: L.state(S.o).hp.r, w: 0, p: null, off: false, back: false, vib: 0, mask: null, hang: 1 }); }
+  // He lies back: the red runs out of him, and he is a black line. It is all in the one part that tells the truth, thick, and it flies from there. two: { say, true: foot | sword | sign, u: 0..1 }
+  var BLACK = [INK, INK, INK, INK, INK];
+  function drained(S, g, ox, fy, two, z, q, t) {
+    var n = M.ceil(two.u * N), up = two.true !== 'foot', l = up ? q.slice(N - n) : q.slice(0, n), r, i, x, y; if (l.length > 1) thread(g, l, ox, fy, 2.7, t, 0, 0, BLACK); if (two.u > 0.35) thread(g, ringOf(z.h[0], z.h[1], 4), ox, fy, 2.7, t, 0, 0, BLACK); if (two.true === 'sign' || two.u < 0.3) return;
+    r = z[two.true]; thread(g, r, ox, fy, 5.4, t, 0); thread(g, r, ox, fy, 4, t, 0); x = up ? r[1][0] : z.f[0] - z.d * 3; y = up ? r[1][1] : z.f[1] - 6; l = []; for (i = 0; i < 9; i++) l.push([x + z.d * i * 2.6, y + i * (up ? 0.6 : -0.5) + M.sin(t * 10 - i * 0.9) * i * 0.45]); thread(g, l, ox, fy, 3, t, 0);
+    if (!up && two.say.foot === 'G') for (i = -1; i < 2; i += 2) thread(g, [[z.f[0] + i * 11, -1], [z.f[0] + i * 16, -4], [z.f[0] + i * 19, -8]], ox, fy, 1.8, t, 0, 0, BLACK); if (two.say.foot === 'F') thread(g, [[z.f[0] - z.d * 10, 2], [z.f[0] - z.d * 24, 3]], ox, fy, 1.6, t, 0, 0, BLACK);
+  }
   function him(S, g, ox, fy, part) {
-    var E = state(S), V = S.V, t = S.o.S.t, w = E.w, x = V.x, y = V.y, q, d = V.flip ? -1 : 1, mx, my; if (E.off) return;
+    var E = state(S), V = S.V, t = S.o.thread ? S.st.clock : S.o.S.t, w = E.w, x = V.x, y = V.y, u, q, d = V.flip ? -1 : 1, mx, my, z; if (E.off) return;
+    if (S.o.thread) {
+      z = !E.p || E.m > 0 ? man(S) : null; q = E.p ? E.m > 0 ? E.p.map(function (p, i) { return [mix(p[0], z.p[i][0], E.m), mix(p[1], z.p[i][1], E.m)]; }) : E.p : z.p; thread(g, q, ox, fy, (E.th || 3) * (0.5 + 0.12 * (E.f === undefined ? 1 : E.f)), t, E.vib, part); if (part < 0) return;
+      if (z && !(E.m < 0.8 && E.p)) thread(g, ringOf(z.h[0], z.h[1], 4), ox, fy, 1.8, t, 0); if (E.two && z) drained(S, g, ox, fy, E.two, z, q, t);      // his hips: the one place where it goes round twice
+      mx = q[N - 1][0]; my = q[N - 1][1] - 2; x = E.mask ? E.mask.x : E.p ? mx : 0; y = E.mask ? E.mask.y : E.p ? my : 0; u = E.p ? E.m || 0 : 1; if (z) { x = mix(x, z.m[0], u); y = mix(y, z.m[1], u); }
+      face(g, x - ox, fy + y, E.mask ? mix(E.mask.w, d * 0.95 * (E.nod === undefined ? 1 : E.nod), u) : d * 0.95 * (E.nod === undefined ? 1 : E.nod), E.mask ? mix(E.mask.s || 1, 0.95, u) : 0.95); return;
+    }
     if (E.p) { line(S, g, ox, fy, E.p, E.th || 3, RED, E.vib, part); if (part < 0) return; q = E.p[N - 1]; mx = q[0]; my = q[1] - 2; }
     else if (M.abs(w) < 0.13) { q = shape(function (u) { return [x + M.sin(t * 1.9 - u * 2.6) * 2.4 * u + M.sin(t * 4.7 + u * 7) * 0.7, y - 55 * u]; }); line(S, g, ox, fy, q, 3, RED, E.vib); }
     else paper(g, sheet(S, V, E.hang > 0.3), x - ox, fy + y, w);
@@ -116,6 +175,22 @@
   // They go out one after the other as his health goes, and the white takes a little more of the black. o.slide: how far the tear is pushed aside; o.jolt: until then (o.S.t) the page lies the other way round, a hit
   var PW = 420, PH = 330, AT = [[-4, 62], [44, -14], [-98, 22], [-34, 10], [0, 84], [-44, 26]];      // AT: where in the black each trace is
   function torn(x) { return 52 + M.max(0, x - 24) * 1.18 + (K.big(x + 90, 3, 15) - 0.5) * 11 + (h((x + 300) / 5 | 0, 8, 6) - 0.5) * 9; }      // x of the world -> how high the paper is there
+  // Pieces of the earlier rooms, torn into the empty page by your cuts, the last one on top. o.pieces: [{ c: [drawings of it], k: 0..1 how far it is open, x, y: where it was cut open, r: how large, w: S a cut from edge to edge, G burst open, F a ring, s: seed }]
+  // Behind him it stays paper: he is only a line, and nothing may make it hard to read. o.sheetAt: x of that paper
+  function hole7(g, q, cx, fy, e) {
+    var x = q.x - cx, y = fy + q.y, i, a, w, r = q.r * q.k + (e || 0), n; g.beginPath();
+    if (q.w === 'S') { for (n = -1; n < 2; n += 2) for (i = -13; i < 14; i++) { a = i * n * 24; w = (r * 0.8 * (0.8 + 0.4 * h(i, n + q.s, 61)) + 5 * h(i, n, 62)) * n; g.lineTo(q2(x + w - a * 0.55), q2(y + a)); } }
+    else { n = q.w === 'G' ? 26 : 34; for (i = 0; i < n; i++) { a = i / n * 2 * PI; w = r * (q.w === 'G' ? (i & 1 ? 0.78 : 1.25) * (0.8 + 0.4 * h(i, q.s, 63)) : 1 + 0.12 * (h(i, q.s, 64) - 0.5)); g.lineTo(q2(x + M.cos(a) * w), q2(y + M.sin(a) * w * 0.95)); } } g.closePath();
+  }
+  function pieces(p) {
+    var g = p.g, V = p.o.sheetAt, i, l = p.o.pieces; for (i = 0; i < l.length; i++) if (l[i].k > 0.01) {
+      var q = l[i], c = q.c[p.v % q.c.length]; g.save(); hole7(g, q, p.cx, p.fy, 3); g.fillStyle = R.Pal.hex[INK]; g.fill(); hole7(g, q, p.cx, p.fy, 1.5); g.fillStyle = R.Pal.hex[BONE[5]]; g.fill(); hole7(g, q, p.cx, p.fy, 0); g.clip(); g.imageSmoothingEnabled = false;
+      box(g, INK, 0, 0, 180, 700); g.drawImage(c, -p.cx, p.fy - 330); g.drawImage(c, 0, 0, 26, 390, -26 - p.cx, p.fy - 330, 26, 390); g.drawImage(c, 154, 0, 26, 390, 180 - p.cx, p.fy - 330, 26, 390); g.restore();
+    }
+    if (V === undefined || V === null || !l.length || l[l.length - 1].k < 0.3) return; g.save(); g.beginPath(); for (i = 0; i < 46; i++) { var a = i / 46 * 2 * PI, w = 0.86 + 0.16 * h(i, 1, 65) + 0.12 * h(i >> 2, 2, 66) + 0.03 * h(i, p.v, 67); g.lineTo(q2(V - p.cx + M.cos(a) * 47 * w), q2(M.min(p.fy + 1, p.fy - 36 + M.sin(a) * 50 * w))); } g.closePath(); g.lineWidth = 3; g.strokeStyle = R.Pal.hex[INK]; g.stroke(); g.fillStyle = R.Pal.hex[BONE[5]]; g.fill(); g.clip(); g.drawImage(p.q.page[p.v].get(p.hue), V - 150 - p.cx, p.fy + 12 - PH); g.restore();
+  }
+  // the page may hold a piece of any of them, so its palette holds the inks of all
+  if (G.color) G.color('liar', { by: function (o) { var n = o.room || 1; return n === 7 ? ['liar7', 'liar1', 'liar2', 'liar3', 'liar4', 'liar5', 'liar6'] : ['liar' + n].concat(o.rip ? ['liar' + o.rip.to] : []); } });
   L.room(7, {
     near: 60, far: 70,
     build: function (K) {
@@ -137,7 +212,7 @@
       for (i = 0; i < 6; i++) if (k < (i + 1) / 7 && !(p.o.bare > i)) g.drawImage(p.q.left[i].get(p.hue), x + (j === i % 3 ? 1 : 0), p.fy - 250 + (j === 2 ? 1 : 0));      // one trace after the other goes, as his health does
       g.drawImage(p.q.page[j].get(p.hue), M.round(x - s), p.fy + 12 - PH); if (m) g.restore();
     },
-    floor: function (p) { var c = p.o.cut || 0, x = -60 - p.cx; if (!p.o.noline) p.g.drawImage(p.q.ground[p.v].get(p.hue), x, p.fy - 10 + c); },
+    floor: function (p) { var c = p.o.cut || 0, x = -60 - p.cx; if (!p.o.noline) p.g.drawImage(p.q.ground[p.v].get(p.hue), x, p.fy - 10 + c); if (p.o.pieces) pieces(p); },
     tick: function (S, dt) {
       var E = state(S), s = S.o.S, V = S.V, a, w; if (S.o.deed) return; keep(S); V.alpha = 0; if (E.fn) E.p = E.fn(); else flow(E); E.vib = M.max(0, E.vib - dt * E.vib * 3.2 - dt); if (S.busy) return;
       E.off = E.back = false; E.mask = null; if (E.p) E.p = null;
@@ -150,8 +225,9 @@
   function add(cell, id, who, fl, fn) {
     L.add([7], cell, id, who, fl, function* (c, A, Z, d, S) { var E = state(S); clean(E); S.V.alpha = 0; tw(E, 'hang', 0, 0.1); try { yield* fn(c, S, E, S.kit, A, Z, d); } finally { clean(E); S.P.alpha = 1; } });
   }
-  function clean(E) { E.off = E.back = E.ring = false; E.p = E.a = E.b = E.fn = E.mask = null; E.th = 3; E.u = 0; }
-  function whole(E, sec) { clean(E); E.w = 0.05; tw(E, 'w', 1, sec || 0.2, 'out'); }
+  function clean(E) { E.off = E.back = E.ring = false; E.two = null; E.m = 0; E.nod = 1; E.p = E.a = E.b = E.fn = E.mask = null; E.th = 3; E.u = 0; }
+  function own(V) { var q; if (!(SS && SS.o.thread)) return { x: V.x, y: -50, w: 0.9, s: 1 }; q = man(SS); return { x: q.m[0], y: q.m[1], w: q.d * 0.95, s: 1 }; }      // where his mask is now
+  function whole(E, sec) { if (SS && SS.o.thread) { home(SS, E, sec || 0.2); return; } clean(E); E.w = 0.05; tw(E, 'w', 1, sec || 0.2, 'out'); }
   function thin(E, sec) { tw(E, 'w', 0, sec || 0.12, 'in'); }
   function draw(S, f, back) { S.fx[back ? 'back' : 'front'].push(f); }
   function wipe(S, own) { var q = S.fx; q.own = q.own || own; q.back.length = q.front.length = 0; if (q.own) q.front.push(function (g, ox, fy) { him(S, g, ox, fy); }); }      // own: a scene outside of a blow, where the room's own hand is still
@@ -172,12 +248,12 @@
   // He lies down and is the ground, the whole page long. You stand on a string, and he plucks it.
   add('S', 'pluck', 'r', '', function* (c, S, E, k, V, P, d) {
     var x0 = V.x - d * 60, x1 = P.x + d * 110, m; H.near(S, 1); thin(E); k.play(P, 'dash', 0.2); k.go(P, P.x - d * 16, 0.2, k.eOut); sfx('whoosh_f', 1.2, 0.5); yield 0.16; k.play(P, 'thrust', 0.2, 0, 1);
-    E.p = stand(V.x); E.mask = { x: V.x, y: -50, w: 0.9, s: 1 }; to(E, rod(x0, -1.5, x1, -1.5), 0.24, 'in'); tw(E.mask, 'x', P.x + d * 44, 0.24, 'in'); tw(E.mask, 'y', -7, 0.24, 'in'); yield 0.24;      // your thrust meets nobody
+    E.p = self(V.x); E.mask = own(V); to(E, rod(x0, -1.5, x1, -1.5), 0.24, 'in'); tw(E.mask, 'x', P.x + d * 44, 0.24, 'in'); tw(E.mask, 'y', -7, 0.24, 'in'); yield 0.24;      // your thrust meets nobody
     sfx('string', 0.5, 0.8); k.shake(3); E.vib = 4; k.puff(P.x + d * 60, 60, false); yield 0.2; k.play(P, 'land', 0.3, 0, 1); yield 0.22; sfx('string', 0.7, 0.4); m = P.x; shot(S, 1.7, m + d * 10);
     function bow(y, w) { return shape(function (u) { var x = mix(x0, x1, u), a = (x - m) / w; return [x, -1.5 + y * M.exp(-a * a)]; }); }
     to(E, bow(17, 34), 0.3, 'out'); P.sink = true; k.lift(P, 14, 0.3, k.eOut); sfx('yank', 0.6, 0.8); yield 0.36; P.sink = false;
     to(E, bow(-58, 30), 0.05, 'in'); sfx('string', 1.4); sfx('cut_big', 1.1, 0.7); k.lift(P, -30, 0.05); yield 0.05; land(c, S, d, 1.35); E.vib = 15; yield 0.03; out(S); k.play(P, 'flung'); P.airborne = true; P.trail = 0.4; k.go(P, m + d * 20, 0.95, k.eLin); k.lift(P, -128, 0.4, k.eOut); k.puff(m - 9, -80, true); k.puff(m + 9, 80, true); tw(E.mask, 'y', -30, 0.12); yield 0.09;
-    to(E, bow(0, 30), 0.1); E.vib = 13; tw(E.mask, 'y', -7, 0.25, 'in'); yield 0.32; to(E, stand(V.x), 0.3, 'in'); tw(E.mask, 'x', V.x, 0.3); tw(E.mask, 'y', -50, 0.3); k.lift(P, 0, 0.36, k.eIn); yield 0.24; k.play(P, 'slam', 0.4, 0, 3); yield 0.12; P.airborne = false; P.y = 0; k.shake(4); sfx('land', 0.6); k.puff(P.x, 70, true); whole(E, 0.25); k.play(V, 'bow'); yield 0.75; k.play(P, 'getup7', 0.8, 2, 6); yield 0.6;
+    to(E, bow(0, 30), 0.1); E.vib = 13; tw(E.mask, 'y', -7, 0.25, 'in'); yield 0.32; home(S, E, 0.3, 'in'); tw(E.mask, 'x', V.x, 0.3); tw(E.mask, 'y', -50, 0.3); k.lift(P, 0, 0.36, k.eIn); yield 0.24; k.play(P, 'slam', 0.4, 0, 3); yield 0.12; P.airborne = false; P.y = 0; k.shake(4); sfx('land', 0.6); k.puff(P.x, 70, true); whole(E, 0.25); k.play(V, 'bow'); yield 0.75; k.play(P, 'getup7', 0.8, 2, 6); yield 0.6;
   });
 
   // Your cut goes through him, and now there are two of him. Two lines and a face for a screw: he is a pair of scissors, and you stand between the blades.
@@ -193,7 +269,7 @@
     k.play(P, 'lowguard', 0.2); yield 0.24; tw(a, 'r', 1, 0.22, 'in'); k.play(P, 'idle', 0.2); yield 0.23; sfx('draw', 1.2, 0.8); shot(S, 1.35, P.x - d * 14); tw(a, 'o', 0.62, 0.24, 'out'); tw(a, 'x', P.x - d * 34, 0.3, 'out'); k.play(P, 'guard', 0.14, 0, 1); yield 0.36;      // it opens, and it is wide
     tw(a, 'o', 0.05, 0.07, 'in'); tw(a, 'x', P.x - d * 30, 0.07, 'in'); yield 0.065; shot(S, 1.6, P.x - d * 12); sfx('clash_s', 0.7); land(c, S, d, 1.1); k.line(P.x - d * 30, -30, P.x + d * 60, -24, 5, 0.22, 23, 23); k.play(P, 'swept', 0.2); sfx('draw', 1.8, 0.7); yield 0.07; out(S); k.go(P, P.x + d * 44, 0.5, k.eOut); k.hop(P, P.x + d * 44, 20, 0.46); k.play(P, 'whirl', 0.46); P.land = 'crouchland'; yield 0.16;
     tw(a, 'o', 0.4, 0.12); yield 0.14; tw(a, 'o', 0.05, 0.08); sfx('clash_s', 1.3, 0.6); yield 0.14; tw(a, 'o', 0.4, 0.12); yield 0.14; tw(a, 'o', 0.05, 0.08); sfx('clash_s', 1.5, 0.4); yield 0.2;      // twice more, at nothing, pleased with himself
-    V.x = V.px = a.x; E.off = false; wipe(S); E.p = rod(a.x - d * 24, -a.y, a.x + d * 60, -a.y); to(E, stand(a.x), 0.22, 'in'); yield 0.24; whole(E); k.play(V, 'idle'); yield 0.3;
+    V.x = V.px = a.x; E.off = false; wipe(S); E.p = rod(a.x - d * 24, -a.y, a.x + d * 60, -a.y); home(S, E, 0.22, 'in'); yield 0.24; whole(E); k.play(V, 'idle'); yield 0.3;
   });
   function ringOf(x, y, r) { var a = [], i; for (i = 0; i < 9; i++) a.push([x + M.cos(i * PI / 4) * r, y + M.sin(i * PI / 4) * r * 0.8]); return a; }
 
@@ -210,36 +286,40 @@
 
   // He winds himself round you to make you dizzy, nearer and nearer, his face goes round with him. One cut goes through every turn of him.
   add('S', 'unwound', 'p', '', function* (c, S, E, k, P, V, d) {
-    var a = { r: 40, a: d > 0 ? 0 : PI, up: 40, n: 0.6 }, x = P.x, bits = [], t = 0, i; H.near(S, 1.35, x + d * 8); thin(E, 0.1); yield 0.1; shot(S, 1.3, x + d * 14); E.p = stand(V.x); E.a = null; to(E, coil(x, -3, 40, a.n, 40, a.a), 0.16, 'in'); sfx('whoosh_f', 0.8, 0.6); k.play(P, 'guard', 0.14, 0, 1); yield 0.17;
+    var a = { r: 40, a: d > 0 ? 0 : PI, up: 40, n: 0.6 }, x = P.x, bits = [], t = 0, i; H.near(S, 1.35, x + d * 8); thin(E, 0.1); yield 0.1; shot(S, 1.3, x + d * 14); E.p = self(V.x); E.a = null; to(E, coil(x, -3, 40, a.n, 40, a.a), 0.16, 'in'); sfx('whoosh_f', 0.8, 0.6); k.play(P, 'guard', 0.14, 0, 1); yield 0.17;
     E.fn = function () { var q = coil(x, -3, a.r, a.n, a.up, a.a); E.mask = { x: q[N - 1][0], y: q[N - 1][1] - 3, w: M.cos(a.a + a.n * 6.28) * 0.9, s: 0.9 }; return q; }; E.ring = true; tw(a, 'a', a.a + d * 15, 0.85, 'lin'); tw(a, 'n', 4, 0.6); tw(a, 'r', 17, 0.85, 'in');
     for (i = 0; i < 4; i++) { P.flip = !P.flip; sfx('whoosh_f', 0.9 + i * 0.15, 0.4); yield 0.17; } P.flip = d < 0; k.play(P, 'spincut', 0.2, 0, 2); shot(S, 1.7, x + d * 6); yield 0.17;
-    E.fn = null; E.ring = false; E.off = true; bits = shape(function (u, i) { return i; }).slice(0, N - 3).filter(function (i) { return i % 3 === 0; }).map(function (i) { var q = E.p.slice(i, i + 4), s = q[1][0] < x ? -1 : 1; return { q: q, vx: s * (50 + 90 * h(i, 1, 61)), vy: -60 - 120 * h(i, 2, 61), x: s * 13, y: -4, f: 0 }; });
+    E.fn = null; E.ring = false; E.off = true; bits = shape(function (u, i) { return i; }).slice(0, N > 40 ? N - 6 : N - 3).filter(function (i) { return i % (N > 40 ? 6 : 3) === 0; }).map(function (i) { var q = E.p.slice(i, i + (N > 40 ? 7 : 4)), s = q[1][0] < x ? -1 : 1; return { q: q, vx: s * (50 + 90 * h(i, 1, 61)), vy: -60 - 120 * h(i, 2, 61), x: s * 13, y: -4, f: 0 }; });
     V.x = V.px = x + d * 24; k.cut(P, 'spin', 0.01); k.arc(P, 0, 34, 1); sfx('screen_cut', 1.1); land(c, S, d, 0.12); k.line(x - 52, -20, x + 52, -26, 4, 0.2, 23, 23);
     draw(S, function (g, ox, fy) { bits.forEach(function (b) { line(S, g, ox, fy, b.q.map(function (p) { return [p[0] + b.x, M.min(-1, mix(p[1] + b.y, -1.5, b.f))]; }), 2.6); }); if (E.mask) face(g, E.mask.x - ox, fy + E.mask.y, E.mask.w, 1); });
     E.mask = { x: x + d * 20, y: -40, w: 0.9, s: 1 }; tw(E.mask, 'x', x + d * 66, 0.6, 'out'); tw(E.mask, 'y', -5, 0.6, 'in'); yield 0.07; out(S);
     S.fx.hook = function (dt) { bits.forEach(function (b) { if (t < 9) { b.vy += 420 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.q[1][1] + b.y > -2) { b.vy = 0; b.vx *= 0.8; b.f = M.min(1, b.f + dt * 8); b.y = -2 - b.q[1][1]; } } }); }; yield 0.7; k.play(P, 'idle', 0.3); yield 0.2;
     V.x = V.px = x + d * 66; t = 9; bits.forEach(function (b, i) { b.f = 1; tw(b, 'x', V.x - b.q[1][0], 0.2 + i * 0.03, 'in'); }); for (i = 0; i < 4; i++) { sfx('string', 0.8 + i * 0.12, 0.35); yield 0.13; }      // the pieces come back to the face like hair to a comb
-    E.off = false; wipe(S); E.p = zig(V.x - 9, -1, V.x + 9, -3, 2, 5); to(E, zig(V.x, 0, V.x, -54, 4, 6), 0.22, 'out'); tw(E.mask, 'y', -52, 0.2, 'out'); yield 0.24; to(E, stand(V.x), 0.2); E.vib = 5; yield 0.3;
+    E.off = false; wipe(S); E.p = zig(V.x - 9, -1, V.x + 9, -3, 2, 5); to(E, zig(V.x, 0, V.x, -54, 4, 6), 0.22, 'out'); tw(E.mask, 'y', -52, 0.2, 'out'); yield 0.24; home(S, E, 0.2); E.vib = 5; yield 0.3;
   });
 
   // He makes himself a lance. It meets your Guard and folds up against it like a rule, all of him, down to the length of a hand: then you let him go.
   add('G', 'rule', 'p', '', function* (c, S, E, k, P, V, d) {
-    var x = P.x + d * 17, y = -21, X; H.near(S, 1.25, (P.x + V.x) / 2 - d * 4); thin(E, 0.1); yield 0.08; E.p = stand(V.x); to(E, rod(V.x + d * 24, y - 3, V.x - d * 12, y), 0.18); k.play(P, 'guard', 0.2, 0, 1); sfx('draw', 1.4, 0.6); yield 0.2; to(E, rod(V.x + d * 34, y - 4, V.x + d * 4, y), 0.2, 'out'); yield 0.24;
+    var x = P.x + d * 17, y = -21, X; H.near(S, 1.25, (P.x + V.x) / 2 - d * 4); thin(E, 0.1); yield 0.08; E.p = self(V.x); to(E, rod(V.x + d * 24, y - 3, V.x - d * 12, y), 0.18); k.play(P, 'guard', 0.2, 0, 1); sfx('draw', 1.4, 0.6); yield 0.2; to(E, rod(V.x + d * 34, y - 4, V.x + d * 4, y), 0.2, 'out'); yield 0.24;
     to(E, rod(x + d * 56, y, x, y), 0.07, 'in'); sfx('whoosh_s', 1.4); yield 0.065; k.play(P, 'parry', 0.2, 0, 1); H.clang(S, x, y, 0.8, H.rad(d, 0.5)); to(E, zig(x + d * 34, y, x, y, 13, 5), 0.11, 'out'); k.go(P, P.x - d * 7, 0.2); k.shake(3); for (X = 0; X < 4; X++) { sfx('tick', 1.6 - X * 0.2, 0.8); yield 0.028; } shot(S, 1.75, x + d * 6); to(E, zig(x + d * 17, y, x, y, 17, 5), 0.3); E.mask = { x: x - d * 1, y: y, w: 0.35, s: 1 }; sfx('string', 1.7, 0.5); yield 0.42;
     k.play(P, 'pushaside', 0.18, 0, 2); yield 0.07; V.x = V.px = x + d * 10; land(c, S, d, 0.7, -10); yield 0.07; out(S); X = x + d * 74; E.mask = null; to(E, rod(X + d * 10, -34, X - d * 40, -26), 0.12, 'out'); sfx('string', 0.6); k.spark(x, y, 12, H.rad(d, 0), 1, 260, 23, 22); yield 0.12; to(E, rod(X, 0, X - d * 16, -55), 0.09, 'in'); yield 0.09;      // he goes into the ground at the far side of the page, and trembles
-    V.x = V.px = X; E.vib = 12; sfx('string', 0.9); sfx('stone', 1.2, 0.5); k.shake(3); k.puff(X, d * 40, true); yield 0.3; k.play(P, 'idle', 0.3); E.vib = 8; yield 0.3; to(E, stand(X), 0.3); yield 0.34;
+    V.x = V.px = X; E.vib = 12; sfx('string', 0.9); sfx('stone', 1.2, 0.5); k.shake(3); k.puff(X, d * 40, true); yield 0.3; k.play(P, 'idle', 0.3); E.vib = 8; yield 0.3; home(S, E, 0.3); yield 0.34;
   });
 
   // He is all Guard, flat and wide. You go round him: from the side there is nothing there. So you take the edge, and roll him up like a carpet.
   add('F', 'carpet', 'p', '', function* (c, S, E, k, P, V, d) {
     var u = { k: 0, r: 0 }, x = V.x, q; H.near(S, 1.3, x - d * 6); tw(E, 'w', 1.1, 0.1); k.play(V, 'guard', 0.16, 0, 1); yield 0.16; S.st.top = 'r'; k.play(P, 'sprint'); k.go(P, x + d * 40, 0.44, k.eLin); sfx('dash', 1.2, 0.6); yield 0.44; S.st.top = 'p'; P.flip = d > 0; k.play(P, 'pushaside', 0.14, 0, 1); sfx('tick', 0.8); yield 0.12; E.off = true;
     draw(S, function (g, ox, fy) {
-      if (u.r) return; var e = mix(38, -30, u.k), l = 130 + (d > 0 ? -45 : -e), i, R0 = 3 + u.k * 5, X = x + d * (e + 34 * u.k); paper(g, sheet(S, V), x + d * 34 * u.k - ox, fy, 1, { clip: d > 0 ? [l, 0, 130 + e, 200] : [l, 0, 175, 200] });
+      if (u.r) return; var e = mix(38, -30, u.k), l = 130 + (d > 0 ? -45 : -e), i, R0 = 3 + u.k * 5, X = x + d * (e + 34 * u.k), z; if (S.o.thread) {      // where he is only the line it is wound up into a spring, with his mask on top
+        z = man(S); if (u.k < 0.96) line(S, g, ox, fy, z.p.map(function (p) { var t = p[0] + d * 34 * u.k; return [d > 0 ? M.min(X, t) : M.max(X, t), p[1]]; }), 3);
+        line(S, g, ox, fy, shape(function (v) { return [X + M.sin(v * PI * 13 + u.k * 9) * R0 * 1.4, -1 - 56 * v]; }), 3); face(g, mix(z.m[0] + d * 34 * u.k, X, cl(u.k * 1.5, 0, 1)) - ox, fy + mix(z.m[1], -63, cl(u.k * 1.5, 0, 1)), z.d * 0.95 * M.cos(u.k * 9), 0.95); return;
+      }
+      paper(g, sheet(S, V), x + d * 34 * u.k - ox, fy, 1, { clip: d > 0 ? [l, 0, 130 + e, 200] : [l, 0, 175, 200] });
       box(g, INK, X - R0 - 0.5 - ox, fy - 61, R0 * 2 + 1, 61); for (i = 0; i < 9; i++) { box(g, RED[i & 1 ? 2 : 3], X - R0 + K.md(i * 7 + u.k * 60, R0 * 2 - 1) - ox, fy - 58 + i * 6.4, 1.5 + h(i, 1, 71) * 2, 6); } box(g, BONE[4], X + (d > 0 ? -R0 : R0 - 1) - ox, fy - 58, 1, 54); line(S, g, ox, fy, roll(X, -61, R0, 2, u.k * 9).map(function (p) { return [p[0], -61 + (p[1] + 61) * 0.4]; }), 1.4);
     });
     k.play(P, 'sprint'); shot(S, 1.5, x - d * 2); P.x = x + d * 60; k.go(P, x + d * 26, 0.42, k.eIn); tw(u, 'k', 1, 0.42, 'in'); P.flip = d > 0; sfx('curtain', 1.2, 0.8); yield 0.42; k.go(P, x - d * 30, 0.3, k.eIO); yield 0.3; P.flip = d < 0; k.play(P, 'bigboot', 0.2, 0, 1); sfx('step', 0.6); yield 0.17; k.cut(P, 'kick', 0.07); yield 0.07;
     V.x = V.px = x + d * 4; land(c, S, d, 0.3); yield 0.07; out(S); u.r = 1; E.w = 0; wipe(S); E.off = false; E.th = 2.6; u.x = x + d * 4; u.a = 0; E.fn = function () { return roll(u.x, -11, 11, 3.4, u.a); }; tw(u, 'x', x + d * 40, 0.6, 'out'); tw(u, 'a', d * 13, 0.6, 'out'); E.mask = { x: x, y: -58, w: 0.8, s: 1 }; tw(E.mask, 'x', x + d * 30, 0.6, 'out'); tw(E.mask, 'y', -6, 0.6, 'in'); sfx('shove', 0.8); sfx('whoosh_s', 0.7); yield 0.62;
-    q = u.x; E.fn = null; to(E, rod(q - d * 14, -1.5, q + d * 46, -1.5), 0.22, 'out'); sfx('curtain', 1.6, 0.7); k.play(P, 'idle', 0.3); yield 0.4; V.x = V.px = q + d * 6; to(E, stand(V.x), 0.26, 'in'); tw(E.mask, 'x', V.x, 0.26); tw(E.mask, 'y', -52, 0.26); yield 0.28; E.vib = 4; yield 0.2;      // rolled out again, and up
+    q = u.x; E.fn = null; to(E, rod(q - d * 14, -1.5, q + d * 46, -1.5), 0.22, 'out'); sfx('curtain', 1.6, 0.7); k.play(P, 'idle', 0.3); yield 0.4; V.x = V.px = q + d * 6; home(S, E, 0.26, 'in'); tw(E.mask, 'x', V.x, 0.26); tw(E.mask, 'y', -52, 0.26); yield 0.28; E.vib = 4; yield 0.2;      // rolled out again, and up
   });
 
   // ---------------------------------------------------------------- how you get here, and the blow in the cloth
@@ -254,6 +334,7 @@
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; box(g, INK, 0, 0, 180, 260); for (i = 0; i < 150; i++) box(g, ST.HUES[0][n === 7 ? 5 : 1 + (i + n) % 5], 12 + h(i, n, 81) * 110, 10 + h(i, n, 82) * 180, 20 + 50 * h(i, n, 83), 2 + h(i, n, 84) * 7); }
     return q;
   }
+  function tall(S, n, v) { var q = document.createElement('canvas'), g; q.width = 180; q.height = 390; g = q.getContext('2d'); g.imageSmoothingEnabled = false; show(S, n, g, 3 + v / 6, 0, 330); return q; }      // the same, as high as the highest picture
   // The sixth picture is a board, and it turns: once, faster, and when it stands edge-on to us it is a red line. That is him; the rest of the world is not there.
   L.room(7, {
     enter: function* (S) {
@@ -263,6 +344,10 @@
         box(g, INK, x - M.abs(W) - 2, 0, M.abs(W) * 2 + 4, fy + 70); g.save(); g.translate(x, fy - 200 * 1.1); g.scale(w * 1.1, 1.1); if (w < 0) { for (i = 0; i < 60; i++) box(g, ST.HUES[0][h(i, 1, 91) > 0.5 ? 1 : 2], -86 + 172 * h(i, 2, 91) * 0.7, 260 * h(i, 3, 91), 20 + 30 * h(i, 4, 91), 2); box(g, ST.HUES[0][3], -90, 90, 180, 7); box(g, ST.HUES[0][3], -4, 0, 8, 260); } else g.drawImage(im[v], -90, 0); g.restore();
         box(g, BONE[4], x + (M.sin(a.r) > 0 ? 1 : -1) * M.abs(W), 0, 1.5, fy + 68);
       }, true);
+      if (S.o.thread) {      // the same, for a fight that does not wait
+        sfx('door_burst', 0.6, 0.5); k.play(P, 'skid', 0.2); tw(a, 'r', 0.35, 0.2, 'out'); yield 0.22; sfx('curtain', 0.6); tw(a, 'r', PI * 2.5, 0.85, 'in'); for (i = 0; i < 3; i++) { yield [0.4, 0.22, 0.15][i]; k.play(P, i & 1 ? 'idle' : 'skid', 0.2); sfx('whoosh_s', 0.7 + i * 0.25, 0.7); }
+        yield 0.09; sfx('silence', 1, 0.8); a.r = PI / 2; yield 0.24; tw(a, 'k', 0, 0.2, 'in'); yield 0.21; wipe(S); E.off = false; E.vib = 12; sfx('string', 0.6); S.o.noline = false; k.shake(3); k.puff(V.x, 0, true); yield 0.22; tw(E, 'hang', 0, 0.2); tw(E, 'w', 0.3, 0.3); k.play(V, 'idle'); k.play(P, 'idle'); yield 0.15; return;
+      }
       sfx('door_burst', 0.6, 0.5); tw(a, 'r', 0.35, 0.4, 'out'); yield 0.5; sfx('curtain', 0.6); tw(a, 'r', PI * 2.5, 1.25, 'in'); for (i = 0; i < 4; i++) { yield [0.52, 0.3, 0.2, 0.16][i]; k.play(P, i & 1 ? 'idle' : 'skid', 0.2); sfx('whoosh_s', 0.7 + i * 0.2, 0.7); }
       yield 0.08; sfx('silence', 1, 0.8); a.r = PI / 2; yield 0.42; tw(a, 'k', 0, 0.3, 'in'); yield 0.31; wipe(S); E.off = false; E.vib = 12; sfx('string', 0.6); S.o.noline = false; k.shake(3); k.puff(90, 0, true); yield 0.5; tw(E, 'w', 1, 0.3); tw(E, 'hang', 0, 0.2); k.play(V, 'bow'); yield 0.7; k.play(V, 'idle'); k.play(P, 'idle'); tw(E, 'w', 0.3, 0.4); yield 0.3;
     },
@@ -290,6 +375,8 @@
       clean(E);
     }
   });
+  // What the scenes of the fight that is read from his body borrow from here (src/liarwatch/liar_watch_z_last.js)
+  L.seven = { N: N, state: state, him: him, man: man, thread: thread, line: line, paper: paper, sheet: sheet, face: face, rows: rows, box: box, h: h, mix: mix, tw: tw, shape: shape, rod: rod, zig: zig, coil: coil, roll: roll, to: to, home: home, own: own, clean: clean, draw: draw, wipe: wipe, shot: shot, out: out, fold: fold, torn: torn, other: other, tall: tall, ring: ringOf, self: self, rig: hand };
 /*ENDS*/
   // ---------------------------------------------------------------- a stage is won. He falls, and he stays down, for as long as it takes to believe it. Then the cut that beat him goes on, through the wall,
   // the light and the ground: it was a picture, and he stands in the next one and bows. o.size: how far the cut goes on
@@ -320,22 +407,29 @@
   }
 
   // The end of him. You go round to the side of it: seven painted cards and a card with a mask on. One finger. Then his face, which was as thin as a plate, and behind it nothing.
+  // once it has been seen a tap makes it run; at the end of the fight that is read from his body it always does
+  function hurry(S, o) { var n = o.taps(), t = 9, r = 0; S.fx.hook = function () { var now = R.Engine.real; if ((o.again || o.end && !o.asking) && o.taps() > n) { r = now + 1.1; S.kit.ts(4); } else if (r && now > r) { r = 0; S.kit.ts(1); } n = o.taps(); }; void t; }
   L.on('unmask', function* (S, o) {
-    var k = S.kit, P = S.P, V = S.V, E, C = [], i, a = { n: 6, k: 0, r: 0, w: 1, o: 0, s: 7, x: 90, y: -58, f: 0, z: 1 }, v = { w: 1, r: 0, b: 1 }; if (S.o.room !== 7) L.go(S, 7); E = state(S); V.alpha = 0; clean(E); wipe(S, 1); E.w = 1; E.hang = 0; P.flip = false; V.flip = true; H.near(S, 1, 90); k.go(P, 58, 0.4); k.go(V, 122, 0.4); k.play(V, 'kneel', 0.5); k.play(P, 'stand', 0.4); sfx('silence', 1, 0.8);
-    for (i = 0; i < 7; i++) { C.push({ q: other(S, i + 1, 1), x: 90, w: 1, h: 1.1, y: 0, r: 0 }); yield 0.1; } E.off = true;
-    draw(S, function (g, ox, fy) { var i, c; for (i = 6; i >= a.n; i--) { c = C[i]; if (c.y > 199) continue; g.save(); g.translate(c.x - ox, fy + c.y); g.rotate(c.r); g.transform(c.w, 0.2 * (1 - c.w), 0, c.h, 0, 0); box(g, INK, -93 , -203, 186, 266); g.drawImage(c.q, -90, -200); g.restore(); g.save(); g.translate(c.x - ox, fy + c.y); g.rotate(c.r); g.transform(1, 0, 0, c.h, 0, 0); if (c.w < 0.9) box(g, BONE[3], -90 * c.w - 2, -203 - 24 * (1 - c.w), 2, 262); g.restore(); } }, true);
-    draw(S, function (g, ox, fy) { if (v.b) paper(g, sheet(S, V), V.x - ox, fy, v.w, { r: v.r }); });
-    S.o.noline = true; S.o.bare = 9; k.play(V, 'stand', 0.5); for (i = 5; i >= 0; i--) { a.n = i; sfx('type', 1.4 - i * 0.12, 0.8); yield 0.1; } yield 0.25; sfx('curtain', 0.5); C.forEach(function (c, i) { tw(c, 'x', 42 + i * 17, 1.1); tw(c, 'w', 0.16, 1.1); tw(c, 'h', 0.5, 1.1); tw(c, 'y', -27, 1.1); }); k.play(P, 'walk'); P.flip = true; k.go(P, 15, 1.1, k.eLin); k.go(V, 166, 1.1); tw(v, 'w', 0.4, 1.1); yield 1.15; P.flip = false; k.play(P, 'stand', 0.2); yield 0.4;
-    k.play(P, 'pushaside', 0.5, 0, 1); yield 0.45; for (i = 0; i < 7; i++) { tw(C[i], 'r', 1.32 - i * 0.03, 0.5, 'in'); tw(C[i], 'x', C[i].x + 14, 0.5, 'in'); tw(C[i], 'y', -8, 0.5, 'in'); sfx('guard_break', 1.3 - i * 0.12, 0.7); k.shake(1 + i * 0.4); yield 0.2; } k.play(P, 'stand', 0.4); yield 0.2;
-    tw(v, 'r', 0.3, 0.25, 'out'); sfx('stone', 0.6); k.shake(4); yield 0.3; tw(v, 'r', -0.16, 0.4); yield 0.4; tw(v, 'r', 0, 0.4); C.forEach(function (c, i) { tw(c, 'y', 200, 0.6 + i * 0.06, 'in'); }); sfx('whoosh_s', 0.4, 0.6); yield 0.7;      // he sways. He stands. He is the last one
+    var k = S.kit, P = S.P, V = S.V, E, C = [], i, H0 = o && o.end, q = H0 ? 0.56 : 1, a = { C: C, n: 6, k: 0, r: 0, w: 1, o: 0, s: 7, x: 90, y: -58, f: 0, z: 1 }, v = { w: 1, r: 0, b: 1, h: H0 ? 0 : 1, u: 0 }; if (S.o.room !== 7) L.go(S, 7); E = state(S); V.alpha = 0; clean(E); wipe(S, 1); E.w = 1; E.hang = 0; E.off = !!H0; V.flip = true; if (o.taps) hurry(S, o);
+    draw(S, function (g, ox, fy) { if (E.off && v.b && v.h > 0) paper(g, sheet(S, V), V.x - ox, fy, v.w, { r: v.r, clip: [0, 0, 260, v.h < 1 ? 108 + 64 * v.h : 200] }); });
+    if (H0) {                                                          // the mask hangs in the air, and one last end of him hangs on it. Nobody is there: so it lets down a last picture, of himself, like a blind, and the red is his scarf again
+      V.x = V.px = H0.h; k.play(V, 'stand'); P.free = V.free = true; H.near(S, 1.3, H0.h - 6); i = V.eyeY || 50; tw(H0, 'x', V.x - 4, 0.5); tw(H0, 'y', -49, 0.5); H0.w = -0.95; tw(H0, 'w', 0.8, 0.5);
+      draw(S, function (g, ox, fy) { if (v.u < 1) line(S, g, ox, fy, shape(function (u) { var z = cl(v.u * 2 - u, 0, 1), t = S.st.clock; return [mix(H0.x + M.sin(t * 2 - u * 4) * 3 * u, V.x + 8 * M.cos(u * 14), z), mix(H0.y + 7 + 26 * u * cl(v.u * 5 + H0.t, 0, 1), -39 + 3 * M.sin(u * 14), z)]; }), 3); if (v.h < 1) face(g, H0.x - ox, fy + H0.y, H0.w, 0.95); });
+      H0.t = 0; tw(H0, 't', 1, 0.3, 'out'); k.play(P, 'walk'); P.flip = P.x > 58; k.go(P, 58, 0.62, k.eLin); yield 0.22; tw(v, 'u', 1, 0.45, 'io'); sfx('string', 0.5, 0.5); yield 0.2; tw(v, 'h', 1, 0.28, 'in'); sfx('curtain', 0.8, 0.9); yield 0.3; k.shake(2); sfx('land', 1.4, 0.4); P.flip = false; k.play(P, 'stand', 0.2); H.near(S, 1, 90); yield 0.2; k.go(V, 122, 0.3);
+    } else { P.flip = false; H.near(S, 1, 90); k.go(P, 58, 0.4); k.go(V, 122, 0.4); k.play(V, 'kneel', 0.5); k.play(P, 'stand', 0.4); } sfx('silence', 1, 0.8);
+    for (i = 0; i < 7; i++) { C.push({ q: H0 ? tall(S, i + 1, 1) : other(S, i + 1, 1), x: 90, w: 1, h: 1.1, y: 0, r: 0 }); yield 0.1 * q; } E.off = true;
+    draw(S, function (g, ox, fy) { var i, c, m; for (i = 6; i >= a.n; i--) { c = C[i]; if (c.y > 199) continue; g.save(); g.translate(c.x - ox, fy + c.y); g.rotate(c.r); g.transform(c.w, 0.2 * (1 - c.w), 0, c.h, 0, 0); if (H0) { m = M.round(200 + 130 * cl((c.h - 0.5) / 0.6, 0, 1)); box(g, INK, -93, -m - 3, 186, m + 63); g.drawImage(c.q, 0, 330 - m, 180, m + 60, -90, -m, 180, m + 60); } else { box(g, INK, -93, -203, 186, 266); g.drawImage(c.q, -90, -200); } g.restore(); g.save(); g.translate(c.x - ox, fy + c.y); g.rotate(c.r); g.transform(1, 0, 0, c.h, 0, 0); if (c.w < 0.9) box(g, BONE[3], -90 * c.w - 2, -203 - 24 * (1 - c.w), 2, 262); g.restore(); } }, true);
+    S.o.noline = true; S.o.bare = 9; k.play(V, 'stand', 0.5); for (i = 5; i >= 0; i--) { a.n = i; sfx('type', 1.4 - i * 0.12, 0.8); yield 0.1 * q; } yield 0.25 * q; sfx('curtain', 0.5); C.forEach(function (c, i) { tw(c, 'x', 42 + i * 17, 1.1 * q); tw(c, 'w', 0.16, 1.1 * q); tw(c, 'h', 0.5, 1.1 * q); tw(c, 'y', -27, 1.1 * q); }); k.play(P, 'walk'); P.flip = true; k.go(P, 15, 1.1 * q, k.eLin); k.go(V, 166, 1.1 * q); tw(v, 'w', 0.4, 1.1 * q); yield 1.15 * q; P.flip = false; k.play(P, 'stand', 0.2); yield 0.4 * q;
+    k.play(P, 'pushaside', 0.5 * q, 0, 1); yield 0.45 * q; for (i = 0; i < 7; i++) { tw(C[i], 'r', 1.32 - i * 0.03, 0.5, 'in'); tw(C[i], 'x', C[i].x + 14, 0.5, 'in'); tw(C[i], 'y', -8, 0.5, 'in'); sfx('guard_break', 1.3 - i * 0.12, 0.7); k.shake(1 + i * 0.4); yield 0.2 * q; } k.play(P, 'stand', 0.4); yield 0.2 * q;
+    tw(v, 'r', 0.3, 0.25, 'out'); sfx('stone', 0.6); k.shake(4); yield 0.3 * q; tw(v, 'r', -0.16, 0.4 * q); yield 0.4 * q; tw(v, 'r', 0, 0.4 * q); C.forEach(function (c, i) { tw(c, 'y', 200, 0.6 + i * 0.06, 'in'); }); sfx('whoosh_s', 0.4, 0.6); yield 0.7 * q;      // he sways. He stands. He is the last one
     draw(S, function (g, ox, fy) {
       var X = mix(V.x, a.x, a.k) - ox, Y = fy + mix(-49, a.y, a.k), s = mix(1, a.s, a.k), i, r = 95 * a.k * (1 - a.o), p; if (a.k <= 0) return; if (r > 3) hood(g, X, Y, r, 130 * a.k * (1 - a.o), S.st.clock);
       p = shape(function (u) { var c = u * 7.4 + 0.4, w = 1 - a.f, z = u > 0.8 ? (u - 0.8) * 5 : 0; return [X + ox + (M.cos(c) * 34 + z * 16) * w * a.k + a.f * (M.sin(u * 23) * 20 * a.z * (1 - u * 0.5)), (Y - fy + 56 + M.sin(c) * 11 + z * 54 + M.sin(S.st.clock * 2 + u * 5) * 1.5) * w - a.f * (2 + 7 * M.abs(M.sin(u * 9)))]; }); if (a.k > 0.9 && a.z > 0.02) line(S, g, ox, fy, p, mix(11, 5, a.f));
       if (a.w > 0.015 && M.abs(M.cos(a.r)) > 0.03) face(g, X, Y, M.cos(a.r) * a.w, s, M.cos(a.r) < 0, S.st.clock); else { for (i = -7 * s; i < 7 * s; i++) { r = h(i >> 2, M.floor(S.st.clock * 6) % 3, 15); box(g, INK, X - 2 - (r > 0.7 ? 1 : 0), Y + i, 4 + (r < 0.3 ? 1 : 0), 1); if (r > 0.12 && M.abs(i) < 6.6 * s) box(g, r > 0.8 ? BONE[3] : BONE[5], X - 1, Y + i, r > 0.55 ? 2 : 1, 1); } }
     });
-    tw(a, 'k', 1, 0.7); sfx('whoosh_f', 0.4, 0.6); yield 0.4; v.b = 0; P.alpha = 0; yield 0.9; sfx('mask_off', 0.7); tw(a, 'r', PI / 2, 1.7); yield 1.7; sfx('silence', 1, 1); yield 0.8;      // edge-on. That was all his face ever was
-    tw(a, 'o', 1, 0.35, 'in'); sfx('candle_out', 0.6); tw(a, 'r', PI * 0.86, 0.9); yield 1.3;
-    k.play(P, 'stand'); P.x = P.px = 52; tw(a, 'f', 1, 0.6, 'in'); sfx('curtain', 0.7, 0.7); yield 0.15; tw(a, 's', 1, 0.6); tw(a, 'x', 124, 0.6); tw(a, 'y', -4, 0.6, 'in'); tw(a, 'r', PI * 0.58, 0.6); yield 0.22; P.alpha = 1; yield 0.38; sfx('glass_clink', 0.7); S.o.noline = false; k.puff(90, 10, false); yield 0.5; k.play(P, 'walk'); k.go(P, 68, 0.4, k.eLin); yield 0.4; k.play(P, 'lookhands7', 1.4, 0, 2); yield 0.9;
+    tw(a, 'k', 1, 0.7 * q); sfx('whoosh_f', 0.4, 0.6); yield 0.4 * q; v.b = 0; P.alpha = 0; yield 0.9 * q; sfx('mask_off', 0.7); tw(a, 'r', PI / 2, 1.7 * q); yield 1.7 * q; sfx('silence', 1, 1); yield H0 ? 0.7 : 0.8;      // edge-on. That was all his face ever was
+    tw(a, 'o', 1, 0.35, 'in'); sfx('candle_out', 0.6); tw(a, 'r', PI * 0.86, 0.9 * q); yield 1.3 * q;
+    k.play(P, 'stand'); P.x = P.px = 52; tw(a, 'f', 1, 0.6, 'in'); sfx('curtain', 0.7, 0.7); yield 0.15; tw(a, 's', 1, 0.6); tw(a, 'x', 124, 0.6); tw(a, 'y', -4, 0.6, 'in'); tw(a, 'r', PI * 0.58, 0.6); yield 0.22; P.alpha = 1; yield 0.38; sfx('glass_clink', 0.7); S.o.noline = false; k.puff(90, 10, false); if (H0) yield 0.25; else { yield 0.5; k.play(P, 'walk'); k.go(P, 68, 0.4, k.eLin); yield 0.4; k.play(P, 'lookhands7', 1.4, 0, 2); yield 0.9; }
     if (o && o.record && o.record.length) yield* made(S, a, o);
   });
 
@@ -345,8 +439,8 @@
   var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'], DID = { S: 'YOU KILLED HIM', G: 'YOU SPARED HIM', F: 'YOU BETRAYED HIM' }, LAST = { S: 'YOU CUT WHAT YOU WERE', G: 'YOU WEAR WHAT YOU DID', F: 'WHAT YOU DID WALKS BEHIND YOU' };
   function along(p, u) { var i, d = [], sum = 0, q; for (i = 0; i + 1 < p.length; i++) { q = M.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); d.push(q); sum += q; } u *= sum; for (i = 0; i < d.length - 1 && u > d[i]; i++) u -= d[i]; q = d[i] ? cl(u / d[i], 0, 1) : 0; return [mix(p[i][0], p[i + 1][0], q), mix(p[i][1], p[i + 1][1], q)]; }
   function* made(S, a, o) {
-    var k = S.kit, P = S.P, F = { x: 120, s: 2, sy: 1, fall: 0, nod: 0, to: 0 }, B = STROKES.map(function () { return { u: 0 }; }), T = o.text || { a: null, b: null }, W = { sl: 0, cut: 0, ink: 0 }, i, w, blow = o.blow || 'S', rec = o.record;
-    function pt(i, u) { var q = along(STROKES[i], u); return [F.x + q[0] * F.s + M.sin(S.st.clock * 1.7 + q[1] * 0.05) * q[1] * 0.03, -q[1] * F.s * F.sy]; }
+    var k = S.kit, P = S.P, F = { x: 120, s: 2, sy: 1, fall: 0, nod: 0, to: 0, arm: 0 }, PEN = { on: 0, i: 0 }, B = STROKES.map(function () { return { u: 0 }; }), T = o.text || { a: null, b: null }, W = { sl: 0, cut: 0, ink: 0 }, i, w, blow = o.blow || 'S', rec = o.record;
+    function pt(i, u) { var q = along(STROKES[i], u), c, z; if (i === 5 && F.arm) { c = q[0] + 13; z = q[1] - 21; q = [-13 + c * M.cos(F.arm) - z * M.sin(F.arm), M.max(1, 21 + c * M.sin(F.arm) + z * M.cos(F.arm))]; } return [F.x + q[0] * F.s + M.sin(S.st.clock * 1.7 + q[1] * 0.05) * q[1] * 0.03, -q[1] * F.s * F.sy]; }
     function stroke(i) {                                                 // -> lists of points; a mercy is one, a betrayal two, a kill three
       var out = [], n = 16, c = rec[i] === 'S' ? 3 : rec[i] === 'F' ? 2 : 1, j, m, u, q, l, g0, z = F.fall * F.fall, e = B[i].u; if (e <= 0) return out;
       for (j = 0; j < c; j++) {
@@ -373,30 +467,86 @@
     S.fx.front.unshift(body);                                            // under the mask, which was here before it
     draw(S, function (g, ox, fy) {
       var i, m, l, q; for (i = 0; i < 6; i++) stroke(i).forEach(function (l, j) { if (F.to > 0) l = l.map(function (q, m) { var n = neck((i + m / l.length) / 6); return [mix(q[0], n[0], F.to), mix(q[1], n[1], F.to)]; }); line(S, g, ox, fy, l, F.to > 0 ? mix(4, 5, F.to) : rec[i] === 'G' ? 5 : rec[i] === 'F' ? 2.5 : 4); });
+      if (PEN.on) { q = hand(P, 11); m = pt(PEN.i, B[PEN.i].u); thread(g, shape(function (u) { return [mix(q[0], m[0], u), mix(q[1], m[1], u) + 14 * M.sin(u * PI)]; }), ox, fy, 1.2, S.st.clock, 1); }      // it hangs on your hand: you are drawing this
       if (W.cut) { q = sheet(S, P); paper(g, q, P.x - ox, fy, 1, { clip: [0, 155, 260, 200] }); paper(g, q, P.x + W.sl - ox, fy - W.sl * 0.2, 1, { clip: [0, 0, 260, 154] }); }      // you, too
       if (o.text) return;                                                // the scene writes them below the picture
       function say(t, y, c) { if (t) R.Font.draw(g, t, 90, fy + y, c, { align: 'center' }); }
       if (T.a) say(T.a, 26, P7.stone[4] || BONE[3]); if (T.b) say(T.b, 40, BONE[5]);
     });
     function* hold(sec) { var t0 = S.st.clock, n = o.taps ? o.taps() : 0; while (S.st.clock - t0 < sec) { if (o.taps && o.taps() > n && S.st.clock - t0 > 0.15) return; yield 0.001; } }
-    P.free = S.V.free = true; k.play(P, 'stand', 0.2); P.flip = true; k.play(P, 'walk'); k.go(P, 32, 0.6, k.eLin); sfx('whoosh_f', 0.4, 0.5); yield 0.6; P.flip = false; k.play(P, 'stand', 0.2); yield 0.25;
-    for (i = 0; i < 6; i++) {
-      tw(a, 'z', 1 - (i + 1) / 6, 0.3); tw(B[i], 'u', 1, rec[i] === 'S' ? 0.14 : rec[i] === 'G' ? 0.5 : 0.32, rec[i] === 'S' ? 'lin' : 'io'); T.a = ROMAN[i] + (o.names && o.names[i] ? '  ' + o.names[i] : ''); T.b = DID[rec[i]];
-      sfx({ S: 'cut_big', G: 'seal', F: 'whoosh_f' }[rec[i]], 0.6 + i * 0.09, 0.8); k.shake(rec[i] === 'S' ? 3 : 1); yield* hold(0.85);
+    P.free = S.V.free = true; k.play(P, 'stand', 0.2); if (!o.end) { P.flip = true; k.play(P, 'walk'); k.go(P, 32, 0.6, k.eLin); sfx('whoosh_f', 0.4, 0.5); yield 0.6; P.flip = false; k.play(P, 'stand', 0.2); yield 0.25; }
+    if (!o.end) {
+      for (i = 0; i < 6; i++) {
+        tw(a, 'z', 1 - (i + 1) / 6, 0.3); tw(B[i], 'u', 1, rec[i] === 'S' ? 0.14 : rec[i] === 'G' ? 0.5 : 0.32, rec[i] === 'S' ? 'lin' : 'io'); T.a = ROMAN[i] + (o.names && o.names[i] ? '  ' + o.names[i] : ''); T.b = DID[rec[i]];
+        sfx({ S: 'cut_big', G: 'seal', F: 'whoosh_f' }[rec[i]], 0.6 + i * 0.09, 0.8); k.shake(rec[i] === 'S' ? 3 : 1); yield* hold(0.85);
+      }
+      T.a = T.b = null; yield 0.25; sfx('glass_clink', 0.6); tw(a, 'x', F.x - 5, 0.5); tw(a, 'y', -87, 0.5, 'out'); tw(a, 'r', 0.5, 0.5); tw(a, 's', 2, 0.5); tw(W, 'ink', 1, 0.7, 'out'); yield 0.55; k.shake(3); sfx('mask_off', 1.3); k.play(P, 'guard', 0.3, 0, 1); yield 0.9;      // it has a face now, and it is your hood
+    } else {      // the fight that is read from his body
+    // Six pictures of what you did, as large as the page and in its colour, each quicker than the one before; and in each of them there is the red. Then the page again, and the six pieces of red have become somebody
+    yield* deeds(S, rec, o.names || []); P.x = P.px = 32; P.flip = false; k.play(P, 'stand', 0.01); tw(a, 'z', 0, 0.2); for (i = 0; i < 6; i++) tw(B[i], 'u', 1, 0.2 + i * 0.03, 'out'); sfx('silence', 1, 1); yield 0.4;
+    // It has your outline. Then it has a face, and then it does what you do: you lift your sword, and it lifts its own, a little later
+    sfx('glass_clink', 0.6); tw(a, 'x', F.x - 5, 0.4); tw(a, 'y', -87, 0.4, 'out'); tw(a, 'r', 0.5, 0.4); tw(a, 's', 2, 0.4); tw(W, 'ink', 1, 0.6, 'out'); yield 0.42; k.shake(3); sfx('mask_off', 1.3); tw(F, 'arm', 1.95, 0.25, 'in'); yield 0.4;
+    H.near(S, 1.12, 84); k.play(P, 'tell_S', 0.4, 0, 3); sfx('draw', 1, 0.6); yield 0.26; tw(F, 'arm', -0.12, 0.36); sfx('draw', 0.5, 0.8); yield 0.6; k.play(P, 'stand', 0.36); yield 0.2; tw(F, 'arm', 1.95, 0.36); tw(F, 'x', F.x - 9, 0.4, 'lin'); tw(a, 'x', a.x - 9, 0.4, 'lin'); sfx('step', 0.5, 0.7); yield 0.45;
+    H.near(S, 1, 90); tw(F, 'arm', 0, 0.4);
     }
-    T.a = T.b = null; yield 0.25; sfx('glass_clink', 0.6); tw(a, 'x', F.x - 5, 0.5); tw(a, 'y', -87, 0.5, 'out'); tw(a, 'r', 0.5, 0.5); tw(a, 's', 2, 0.5); tw(W, 'ink', 1, 0.7, 'out'); yield 0.55; k.shake(3); sfx('mask_off', 1.3); k.play(P, 'guard', 0.3, 0, 1); yield 0.9;      // it has a face now, and it is your hood
+    if (o.ask) { T.b = null; o.asking = true; blow = yield* o.ask(); yield 0.05; o.asking = false; }
+    var z = o.end ? 0.6 : 1;
     if (blow === 'S') {                                                  // red: you cut the drawing, and it was a drawing of you
-      k.play(P, 'tell_S', 0.35, 0, 3); yield 0.45; k.cut(P, 'strike', 0.11); k.go(P, 58, 0.1, k.eIn); yield 0.11; sfx('final_blow', 0.7); sfx('screen_cut', 0.6); k.line(-20, -20, 200, -84, 4, 0.25, 23, 23); k.shake(6); k.hold(0.18); yield 0.35;
-      tw(W, 'ink', 0, 0.6, 'in'); tw(F, 'fall', 1, 0.7, 'in'); tw(a, 'r', 1.3, 0.6); tw(a, 's', 1, 0.6); tw(a, 'x', 150, 0.7); tw(a, 'y', -4, 0.7, 'in'); sfx('curtain', 0.6, 0.7); yield 0.8; sfx('glass_clink', 0.8); k.play(P, 'stand', 0.4); yield 0.9;
-      sfx('silence', 1, 1); W.cut = 1; P.alpha = 0; shot(S, 2, P.x + 12); yield 0.5; sfx('cut_big', 1.5, 0.5); k.line(P.x - 30, -14, P.x + 34, -18, 1.5, 0.2, 23, 23); tw(W, 'sl', 11, 1.1, 'io'); yield 1.5; shot(S, 1, 90); yield 0.2;
+      k.play(P, 'tell_S', 0.35, 0, 3); yield 0.45 * z; k.cut(P, 'strike', 0.11); k.go(P, 58, 0.1, k.eIn); yield 0.11; sfx('final_blow', 0.7); sfx('screen_cut', 0.6); k.line(-20, -20, 200, -84, 4, 0.25, 23, 23); k.shake(6); k.hold(0.18); yield 0.35;
+      tw(W, 'ink', 0, 0.6, 'in'); tw(F, 'fall', 1, 0.7, 'in'); tw(a, 'r', 1.3, 0.6); tw(a, 's', 1, 0.6); tw(a, 'x', 150, 0.7); tw(a, 'y', -4, 0.7, 'in'); sfx('curtain', 0.6, 0.7); yield 0.8 * z; sfx('glass_clink', 0.8); k.play(P, 'stand', 0.4); yield 0.9 * z;
+      sfx('silence', 1, 1); W.cut = 1; P.alpha = 0; shot(S, 2, P.x + 12); yield 0.5 * z; sfx('cut_big', 1.5, 0.5); k.line(P.x - 30, -14, P.x + 34, -18, 1.5, 0.2, 23, 23); tw(W, 'sl', 11, 1.1 * z, 'io'); yield 1.5 * z; shot(S, 1, 90); yield 0.2;
     } else if (blow === 'G') {                                           // gold: you give it your hand, and it goes round your neck. He is always where the red is
-      k.play(P, 'sheathe7', 0.7); yield 0.7; k.walk(P, 48); yield 0.3; k.halt(P); k.play(P, 'offhand', 0.5, 0, 2); yield 0.7; tw(W, 'ink', 0, 0.6, 'in'); tw(F, 'to', 1, 0.9, 'io'); sfx('curtain', 0.9, 0.7); sfx('heal', 0.7); tw(a, 'y', -4, 0.5, 'in'); tw(a, 'r', PI * 0.58, 0.5); tw(a, 's', 1, 0.5); yield 0.5; sfx('glass_clink', 0.7); yield 0.6; k.play(P, 'lookhands7', 0.8, 0, 2); yield 0.9;
-      k.play(P, 'walk'); k.go(P, 92, 1.3, k.eLin); for (i = 0; i < 4; i++) { sfx('step', 0.8, 0.5); yield 0.33; } k.play(P, 'stand', 0.3); yield 0.3;
+      k.play(P, 'sheathe7', 0.7 * z); yield 0.7 * z; k.walk(P, 48); yield 0.3; k.halt(P); k.play(P, 'offhand', 0.5, 0, 2); yield 0.7 * z; tw(W, 'ink', 0, 0.6, 'in'); tw(F, 'to', 1, 0.9, 'io'); sfx('curtain', 0.9, 0.7); sfx('heal', 0.7); if (o.end) H.near(S, 1.45, 72); tw(a, 'y', -4, 0.5, 'in'); tw(a, 'r', PI * 0.58, 0.5); tw(a, 's', 1, 0.5); yield 0.5; sfx('glass_clink', 0.7); yield 0.6 * z; k.play(P, 'lookhands7', 0.8, 0, 2); yield 0.9 * z;
+      k.play(P, 'walk'); k.go(P, 92, 1.3 * z, k.eLin); for (i = 0; i < 4; i++) { sfx('step', 0.8, 0.5); yield 0.33 * z; } k.play(P, 'stand', 0.3); yield 0.3 * z;
     } else {                                                             // violet: you turn your back on it, and it lies down at your feet like a shadow. And then it gets up
-      P.flip = true; k.play(P, 'stand', 0.3); yield 0.5; tw(F, 'sy', -0.24, 0.5, 'in'); tw(a, 'y', 21, 0.5, 'in'); sfx('curtain', 0.5, 0.6); yield 0.6; k.play(P, 'walk'); k.go(P, 22, 1.3, k.eLin); tw(F, 'x', 100, 1.3, 'lin'); tw(a, 'x', 95, 1.3, 'lin'); for (i = 0; i < 4; i++) { sfx('step', 0.8, 0.5); yield 0.33; }
-      k.play(P, 'stand', 0.3); sfx('silence', 1, 1); yield 0.6; tw(F, 'sy', 1.12, 1.5); tw(a, 'y', -98, 1.5); tw(a, 'r', 0.35, 1.5); sfx('whoosh_f', 0.35, 0.6); yield 1.6; tw(F, 'x', 84, 0.5); tw(a, 'x', 79, 0.5); sfx('tick', 0.6); yield 0.6;
+      P.flip = true; k.play(P, 'stand', 0.3); yield 0.5 * z; tw(F, 'sy', -0.24, 0.5 * z, 'in'); tw(a, 'y', 21, 0.5 * z, 'in'); sfx('curtain', 0.5, 0.6); yield 0.6 * z; k.play(P, 'walk'); k.go(P, 22, 1.3 * z, k.eLin); tw(F, 'x', 100, 1.3 * z, 'lin'); tw(a, 'x', 95, 1.3 * z, 'lin'); for (i = 0; i < 4; i++) { sfx('step', 0.8, 0.5); yield 0.33 * z; }
+      k.play(P, 'stand', 0.3); sfx('silence', 1, 1); yield 0.6 * z; tw(F, 'sy', 1.12, 1.5 * z); tw(a, 'y', -98, 1.5 * z); tw(a, 'r', 0.35, 1.5 * z); sfx('whoosh_f', 0.35, 0.6); yield 1.6 * z; tw(F, 'x', 84, 0.5); tw(a, 'x', 79, 0.5); sfx('tick', 0.6); yield 0.6;
     }
-    T.b = LAST[blow]; yield* hold(3); yield 0.3;
+    T.b = LAST[blow]; if (!o.end) { yield* hold(3); yield 0.3; return; } yield* hold(1.1); T.b = null; yield* throne(S, a.C, blow, T, hold, o);
+  }
+  // What you did, six times. Nobody writes it: S he comes apart along the red, G the red goes from your hand to his, F he looks the other way, and the red comes out of him in front
+  function* deeds(S, rec, names) {
+    var k = S.kit, A = k.actor(S.P.who, 0, false), B = k.actor(S.V.who, 0, true), q = { i: -1, u: 0, sl: 0, l: 0 }, D = [0.8, 0.68, 0.57, 0.47, 0.39, 0.5], i, c;
+    S.fx.front.push(function (g, ox, fy) {
+      if (q.i < 0) return; var c = rec[q.i], m = ST.HUES[c === 'S' ? 1 : c === 'G' ? 2 : 3], d = q.i & 1 ? -1 : 1, n = q.i, e = rec.slice(0, n).filter(function (x) { return x === c; }).length, z = [1, 1.9, 0.62, 1.4, 2.3, 0.85][e], s = 2.6 * z * (1 + 0.05 * q.u), y = fy - 38 + 31 * s, X = function (x) { return 90 + d * (x - 90) * (0.45 + 0.55 * z); }, l, w = d, j, Y, v = M.floor(S.st.clock * 12) % 3, him = e & 1 ? m[5] : INK, on = e & 1 ? INK : m[4];      // e: how often you have done this before. The same deed is never the same picture
+      box(g, on, -10, 0, 200, fy + 200); for (j = 0; j < 46; j++) { Y = h(j, n, 91) * (fy + 150); box(g, m[on === INK ? j % 3 ? 1 : 2 : j % 3 ? 3 : 5], h(j, n, 92) * 200 - 20, Y, 30 + 60 * h(j, n, 93), 1 + 2 * h(j, v, 94)); } rows(g, 90, y - 6, -100, 100, 0, 240, function (x, z) { return z > (K.big(x + 200, n * 7 + 3, 12) - 0.5) * 9 + 4 ? on === INK ? m[4] : INK : -1; });
+      if (c === 'S') { l = sheet(S, B, 0, 1, him); paper(g, l, X(122), y, w, { s: s, clip: [0, 143, 260, 200] }); paper(g, l, X(122 + q.sl), y - q.sl * 0.5, w, { s: s, r: d * q.sl * 0.012, clip: [0, 0, 260, 143] }); paper(g, sheet(S, A), X(46), y + 10, w, { s: s }); l = [[X(90 - 70 / z), -38 - 58 * z], [X(90 + 86 / z), -38 + 34 * z]]; }
+      else if (c === 'G') { s *= 0.86; y -= 8; paper(g, sheet(S, B, 0, 1, him), X(150), y, w, { s: s }); paper(g, sheet(S, A), X(24), y + 6, w, { s: s }); l = shape(function (u) { return [mix(X(24) + d * 13 * s, X(150) - d * 9 * s, u), y - fy - mix(24, 20, u) * s + 16 * z * M.sin(u * PI)]; }); }
+      else { paper(g, sheet(S, A), X(38), y + 10, w, { s: s * 1.12 }); paper(g, sheet(S, B, 0, 1, him), X(106), y, w, { s: s }); l = [[X(60), y - fy - 24 * s], [X(126), y - fy - 25 * s], [X(90 + 90 / z), y - fy - 15 * s]]; }
+      if (l.length === 2) l = rod(l[0][0], l[0][1], l[1][0], l[1][1]); if (l.length === 3) { j = l; l = shape(function (u) { return u < 0.5 ? [mix(j[0][0], j[1][0], u * 2), mix(j[0][1], j[1][1], u * 2)] : [mix(j[1][0], j[2][0], u * 2 - 1), mix(j[1][1], j[2][1], (u * 2 - 1) * (u * 2 - 1))]; }); }
+      line(S, g, 0, fy, l.slice(0, M.max(2, q.l * N | 0)), c === 'G' ? 5 : 8); if (names[n]) { box(g, INK, 0, 22, 180, 17); R.Font.draw(g, ROMAN[n] + '  ' + names[n], 90, 27, BONE[5], { align: 'center' }); }
+    });
+    S.fx.hook = (function (f) { return function (dt) { if (f) f(dt); k.step(A, dt); k.step(B, dt); }; })(S.fx.hook); H.near(S, 1, 90); S.P.alpha = 0;
+    for (i = 0; i < 6; i++) {
+      c = rec[i]; q.i = i; q.u = q.sl = q.l = 0; tw(q, 'u', 1, D[i], 'lin'); B.flip = c !== 'F'; k.play(A, { S: 'strike', G: 'offhand', F: 'thrust' }[c], 0.12, 0, c === 'G' ? 2 : 3); k.play(B, { S: 'stand', G: 'kneel', F: 'stand' }[c], 0.01); tw(q, 'l', 1, c === 'G' ? 0.22 : 0.09, c === 'G' ? 'io' : 'in');
+      sfx({ S: 'cut_big', G: 'seal', F: 'whoosh_f' }[c], 0.6 + i * 0.09, 0.8); sfx('string', 0.5 * M.pow(1.122, [0, 2, 3, 5, 7, 12][i]), 0.6); yield 0.09; if (c !== 'G') { k.shake(4); k.play(B, 'gutted', 0.16, 0, 1); if (c === 'S') tw(q, 'sl', 16, D[i], 'out'); } yield D[i] - 0.09;
+    }
+    q.i = -1; S.P.alpha = 1;
+  }
+  // The first picture of the next one who comes here: you, on what you have become. The chair is made of the seven pictures, the steps of what was rubbed out, and he who sits on it has been waiting for a while. Steps are heard, and he lifts his head
+  function* throne(S, C, blow, T, hold, o) {
+    var k = S.kit, P = S.P, t = { k: 0, sl: 9, g: 0, up: 0, x: 0 }, Y = 40, i, F0 = S.fx, q0, cv; k.black(1); sfx('candle_out', 0.6); yield 0.1; F0.front.length = F0.back.length = 0; P.alpha = 0; P.free = true; k.halt(P); P.x = P.px = 90; P.y = 0; P.flip = true; k.play(P, 'le_throne', 0.01, 0, 0); S.o.bare = 9; S.o.slide = -34; S.o.noline = true; shot(S, 1, 90); yield 0.05;
+    F0.back.push(function (g, ox, fy) {
+      var i, j, c, z, v = M.floor(S.st.clock * 6) % 3; for (j = 0; j < 7; j++) { i = [0, 6, 1, 5, 2, 4, 3][j]; c = C[i]; z = cl(t.k * 9 - j, 0, 1); if (z <= 0) continue; g.save(); g.translate(q2(90 + (i - 3) * 9 - ox), q2(fy - Y - 6 + (1 - z) * 20)); g.rotate((i - 3) * 0.27 * z); g.imageSmoothingEnabled = false; box(g, BONE[2], -21, -108 + M.abs(i - 3) * 9, 42, 110); box(g, INK, -20, -107 + M.abs(i - 3) * 9, 40, 110); g.drawImage(c.q, 36, 170, 108, 160, -18, -105 + M.abs(i - 3) * 9, 36, 104); g.restore(); }      // the back of it
+      rows(g, 90 - ox, fy, -36, 36, -Y - 84, -Y, function (x, y) { var n = y + Y + 84, r = 23 + n * 0.09 - 9 * M.max(0, 1 - n / 7), e = r - M.abs(x) + (K.big(y + 300 + v * 3, x > 0 ? 17 : 41, 8) - 0.5) * 5, s = K.st(x + 300 + v * 17, y + 400 + v * 31); return e < 0 || t.k < 0.95 ? -1 : e < 1.6 ? BONE[4] : s > 0.97 ? P7.stone[1] : INK; });      // and the black in the middle, where he sits
+      rows(g, 90 - ox, fy, -90, 90, -Y - 4, 34, function (x, y) { var e = (y < -Y + 6 ? 30 : y < -24 ? 26 : y < -14 ? 42 : y < -4 ? 58 : 78) - M.abs(x) + (K.big(y + 200 + v * 3, x > 0 ? 7 : 31, 7) - 0.5) * 4, s = K.st(x + 300 + v * 17, y + 300 + v * 31), n = y === -Y - 4 || y === -24 || y === -14 || y === -4; if (e < 0) return -1; if (e < 1.5) return BONE[2]; return n && s > 0.25 ? BONE[4] : s > 0.95 ? P7.stone[2] : INK; });
+    });
+    function body(g, ox, fy) { var q = sheet(S, P), y = fy - Y + 5; if (blow === 'S') { paper(g, q, 90 - ox, y, 1, { s: 1.9, clip: [0, 156, 260, 200] }); paper(g, q, 90 - t.sl - ox, y - t.sl * 0.25, 1, { s: 1.9, clip: [0, 0, 260, 155] }); } else paper(g, q, 90 - ox, y, 1, { s: 1.9 }); }
+    if (blow === 'F') F0.back.push(function (g, ox, fy) {                  // it stands behind the chair, and its hand is on your shoulder
+      var y = -Y - 96 - 3 * t.up, x = 108; if (t.g < 0.02) return; rows(g, x - ox, fy, -34, 34, y - 22, -Y, function (i, j) { var n = j - y, r = n < 0 ? 19 * M.sqrt(M.max(0, 1 - n * n / 440)) : n < 20 ? 19 - n * 0.12 : M.min(32, 16 + (n - 20) * 0.8), s = K.st(i + 300, j + 300 + M.floor(S.st.clock * 6) % 3 * 31), e = r - M.abs(i) + (K.big(j + 200, i > 0 ? 3 : 9, 9) - 0.5) * 4; return e < 0 || -j < (1 - t.g) * 160 ? -1 : e < 1.5 ? BONE[2] : s > 0.97 ? P7.stone[2] : INK; });
+      line(S, g, ox, fy, shape(function (u) { var a = PI * (1.05 + 0.95 * u * 1.05); return [x + 21 * M.cos(a), y + 6 + 27 * M.sin(a)]; }).slice(0, M.max(2, N * t.g | 0)), 3.4); if (t.g > 0.9) face(g, x - 4 - ox, fy + y + 4, -0.8, 2, false, S.st.clock);
+    });
+    F0.front.push(function (g, ox, fy) {
+      var h0, q, i, y; body(g, ox, fy); q = RG.stateOf(P).P; h0 = [90 - q[2] * 1.9, -Y + 5 - q[3] * 1.9];
+      if (blow === 'S') for (i = 0; i < 4; i++) { y = -Y + 5 - 13 * 1.9 + (i & 1 ? 1 : -1); if (t.g * 4 > i) line(S, g, ox, fy, [[104 - i * 9, y + 6], [101 - i * 9 - t.sl * 0.5, y], [99 - i * 9 - t.sl, y - 6]], 2.2); }      // sewn together again with red
+      if (blow === 'G') { line(S, g, ox, fy, shape(function (u) { var c = u * 9; return u < 0.35 ? [h0[0] + 9 * M.cos(u * 36), h0[1] + 3 * M.sin(u * 36) - 3] : [h0[0] + mix(8, 74, (u - 0.35) / 0.65), mix(h0[1], 2, M.min(1, (u - 0.35) * 1.9)) + 3 * M.sin(c * 2 - S.st.clock * 2) * u]; }).slice(0, M.max(2, N * t.g | 0)), 4.4); face(g, 90 - (P.eyeX || 5) * 1.9 + 3 - ox, fy - Y + 5 - (P.eyeY || 28) * 1.9, t.eye > 0.5 ? 0.97 : -0.85, 1.55, false, S.st.clock); }
+      if (blow === 'F' && t.g > 0.95) { for (i = 0; i < 3; i++) line(S, g, ox, fy, [[109, h0[1] + 1], [103 - i, h0[1] - 2 + i * 3], [96 - i, h0[1] + 1 + i * 3.4]], 2.4); }
+    });
+    F0.front.push(function (g, ox, fy) {                                 // and it is you it looks at: whoever holds this page
+      var e = t.eye, x = 90 - (P.eyeX || 5) * 1.9, y = fy - Y + 5 - (P.eyeY || 28) * 1.9, i; if (e < 0.05 || blow === 'G') return; rows(g, x + 2 - ox, y, -9, 9, -7, 8, function (i, j) { return i * i / 64 + j * j / 49 > 1 ? -1 : INK; }); for (i = 0; i < 2; i++) box(g, BONE[5], x - 2.5 + i * 6 - ox, y - 1.5 * e, 2.5, 3 * e);
+    });
+    k.black(0); sfx('stone', 0.4, 0.7); t.eye = 0; tw(t, 'k', 1, 0.5, 'lin'); H.near(S, 1.14, 90); for (i = 0; i < 7; i++) { sfx('type', 0.7 + i * 0.07, 0.6); yield 0.065; } tw(t, 'g', 1, 0.5); if (blow === 'S') for (i = 0; i < 4; i++) { tw(t, 'sl', 6 - i * 2 + 1.5, 0.1, 'back'); sfx('string', 0.7 + i * 0.14, 0.6); k.shake(1); yield 0.13; } else { sfx(blow === 'G' ? 'curtain' : 'whoosh_f', 0.5, 0.7); yield 0.52; }
+    sfx('step', 1.15, 0.4); yield 0.3; k.play(P, 'le_throne', 0.4, 0, 2); tw(t, 'up', 1, 0.4); sfx('draw', 0.5, 0.5); yield 0.4; shot(S, 1.5, 90); tw(t, 'eye', 1, 0.12, 'out'); sfx('tick', 0.5, 0.9); T.b = null; yield* hold(0.9); if (o.leave) { o.leave(blow); yield function () { return false; }; }      // somebody is coming in. The picture stays until the next one takes its place (o.leave)
   }
 
   // ================================================================ the fortress. He kneels: and his shadow stands up behind him, twice his height, and takes the red with it.
@@ -404,6 +554,7 @@
   function pose(n, dur, o, l) { RG.clip(n, dur, o); RG.POSE.player[n] = l.map(function (q) { var r = {}, k; for (k in OVER) r[k] = OVER[k]; for (k in q) r[k] = q[k]; return r; }); RG.POSE.rival[n] = RG.POSE.rival.stand.slice(0, 1); }
   pose('le_away', [300, 120, 700], { quiet: true, fast: 0.1 }, [{ of: 1 }, { o: [-6, 22], of: 1, r: -4 }, { o: [-13.4, 21.4], of: 1, r: -6 }]);
   pose('le_empty', [500, 900, 900], { quiet: true, fast: 0.2 }, [{ in: 1, o: [13, 16], of: 1 }, { in: 1, a: [7.6, 14], o: [9.6, 13.8], fg: 1, r: -28 }, { in: 1, a: [7, 12], o: [9.6, 14.6], fg: 1, r: -34 }]);
+  pose('le_throne', [700, 300, 900], { quiet: true, fast: 0.1 }, [{ h: [-3, 5.6], n: [0.6, 14.6], b: -1.4, f: [8.4, -5], g: [5, -5], a: [8, 10], s: -88, o: [7, 11.6], in: 1, of: 1, r: -30 }, { h: [-3, 5.6], n: [-0.6, 15.4], b: -0.6, f: [8.4, -5], g: [5, -5], a: [8, 10.4], s: -88, o: [7, 12], in: 1, of: 1, r: -12 }, { h: [-3.4, 5.6], n: [-2.4, 16], f: [8.4, -5], g: [5, -5], a: [7.8, 10.8], s: -88, o: [6.8, 12.4], in: 1, of: 1, r: 4 }]);
   function gun(g, x, y, d) { box(g, INK, x - (d < 0 ? 8 : 0), y - 1.5, 8, 2.5); box(g, INK, x - 1, y, 2.5, 4); box(g, BONE[4], x + d * 4 - 1, y - 1.5, 2, 0.5); }
   function hand(a, i) { var q = RG.stateOf(a).P; return [a.x + (a.flip ? -1 : 1) * q[i], a.y - q[i + 1]]; }
   function hang(S) {                                                    // this scene's own drawings, as long as this fight is on the stage

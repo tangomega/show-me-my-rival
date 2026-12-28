@@ -71,8 +71,9 @@
     oath: ['THE OATH HALL', 'SWEAR HOW MANY OF 5 BLOWS YOU WILL LAND. KEEP YOUR WORD, AND HE BLEEDS.', 'ENOUGH? ANSWER LATE, AS HIS SWORD FALLS. THEN NOBODY LANDS.']
   };
   A.card = function (id) { return R.NightWatch && R.NightWatch.on && A.WATCH[id] || A.ROOM[id] || null; };
-  // Read from his body only the Hunt and the Duel are built: the peak leads to the Duel, and whoever broke him most meets the Hunt
-  A.news = function (v) { var c = A.NEW[v]; return !c ? null : v === L.FLOOR && R.NightWatch && R.NightWatch.on ? c.slice(0, 2).concat('COME OUT AT THE PEAK, AND THE DUEL WAITS. BREAK HIM MOST, AND THE HUNT DOES.') : c; };
+  // Who waits at the end, where he is read from his body (the Cruel is not built that way yet)
+  A.ENDS = 'THE PEAK LEADS TO THE DUEL. BELOW IT: THE HUNT IF YOU BREAK HIM, ELSE THE LIAR.';
+  A.news = function (v) { var c = A.NEW[v]; return !c ? null : v === L.FLOOR && R.NightWatch && R.NightWatch.on ? c.slice(0, 2).concat(A.ENDS) : c; };
   // The cards told so far, for the menu
   A.told = function (P) { var v = A.of(P), l = [], k; for (k in A.NEW) if (+k <= v) l.push(A.news(+k)); return l; };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

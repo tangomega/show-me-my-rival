@@ -38,7 +38,7 @@
   // ================ a body that is not a body: a shadow, a painting. Built like the others, laid down at D pixels a unit
   function Ghost(who,D,skin) {return {who: who,D: D,d: D,skin: skin,a: null,S: null,cv: null,g: null,hand: [0,0],head: [0,40],neck: [0,30],n: 0};}
   function wake(S,b,from) {words(S.kit); if (b.S!==S||!b.a) {b.S=S; b.a=S.kit.actor(b.who,from.x,from.flip); play(b.a, 'idle');} return b.a;}
-  function copy(a,b) {a.def=b.def; a.clip=b.clip; a.anim=b.anim; a.t=b.t; a.f0=b.f0; a.f1=b.f1; a.seg=b.seg; a.pre=b.pre; a.rate=b.rate; a.flip=b.flip; a.haste=b.haste; a.next = '';}
+  function copy(a,b) {a.def=b.def; a.clip=b.clip; a.anim=b.anim; a.t=b.t; a.f0=b.f0; a.f1=b.f1; a.seg=b.seg; a.pre=b.pre; a.rate=b.rate; a.flip=b.flip; a.haste=b.haste; a.next = ''; if (b.watch&&b.clip==='rk_watch') {var w=a.watch||(a.watch={}),q=b.watch; w.hip=q.hip; w.sword=q.sword; w.amp=q.amp; w.stir=0; w.t=q.t; w.way=q.way; a.lie=b.lie;}}      // read from his body: the copy is under the same hand
   function step(S,a,dt) {
     a.t+=dt*1000*(a.pre>0&&a.t<a.pre?a.rate:a.haste); if (a.next&&(a.nextT-=dt)<=.001) play(a,a.next);
     if (a.md>0&&a.mt<a.md) {a.mt=min(a.md,a.mt+dt); a.x=a.mx0+(a.mx1-a.mx0)*a.me(a.mt/a.md);}
@@ -65,26 +65,32 @@
   function plain() {return {own: false,k: 1,dx: 0,dy: 0,sun: 0,sunx: 0,you: 0,youOwn: false,lean: .3,ylean: -.4,off: 1,tie: 1,fl: null,ink: []};}
   function far(S) {return min(40,abs(S.V.x-S.P.x)*.47);}      // how far from him his shadow stands: a body's width between them
   function red(o) {return o.shade===undefined||o.shade===null?1:cl(o.shade,0,1);}
+  function whole(s,K,c) {paint(s,K,function (w,l,f,t,X,Y,e) {return e?INK:w==='steel'?Q.bone[4]:w==='bone'&&l>.3||f<14?INK:c;});}
   var FLAT=Q.steel[1],SH=Ghost('r1',1.12,function (s,B,K,b) {      // his: flat, no line inside it, thinner and paler than he is. The red is all it owns
-    var k=red(b.o),h=(b.o.aim===undefined||b.o.aim>.03||!b.S.busy),x=K.hand[0],y=K.hand[1],up=A&&A.own?0:1;
-    paint(s,K,function (w,l,f,t,X,Y,e) {if (e&&f<46||t<12) return 0; return FLAT;});
+    if (b.mine) {whole(s,K,b.solid); return;} var k=red(b.o),h=(b.o.aim===undefined||b.o.aim>.03||!b.S.busy),x=K.hand[0],y=K.hand[1],up=A&&A.own?0:1;
+    paint(s,K,function (w,l,f,t,X,Y,e) {if (e&&f<46||t<12) return 0; return b.dark?INK:FLAT;});
     if (h&&up) {dot(s,x-1.4,y+3.4,11,2.6,INK); dot(s,x-1.2,y+1.4,2.6,5,INK); dot(s,x+2.2,y+1,1,1.8,INK); dot(s,x+7.4,y+4.4,1.2,1.2,INK);}
   });
-  var YO=Ghost('ash7',1.05,function (s,B,K,b) {var c=b.lit||A&&A.you>.4?Q.wood[2]:FLAT; paint(s,K,function (w,l,f,t,X,Y,e) {return e&&f<60||t<14?0:c;});});      // yours: flat, too, in the brown of your hood as soon as it stands
+  var YO=Ghost('ash7',1.05,function (s,B,K,b) {if (b.mine) {whole(s,K,b.solid); return;} var c=b.lit||A&&A.you>.4?Q.wood[2]:FLAT; paint(s,K,function (w,l,f,t,X,Y,e) {return e&&f<60||t<14?0:c;});});      // yours: flat, too, in the brown of your hood as soon as it stands
   L.shadow={w: null,a: null,gun: function () {return spot(SH,SH.hand[0]+7,SH.hand[1]+1.6);}};
   // how a shadow lies: k 0 as it must (towards us, away from the sun), 1 it stands up on the plain. -> the matrix, from the feet
   function lie(k,x,side,lean) {var away=cl((x-SX-(A?A.sunx:0))/70,-1.2,1.2); k=cl(k,0,1.2); return [lerp(-away*.9,lean*side,k)+sin(cl(k,0,1)*PI)*.8*side,lerp(-.46,1,k)];}
+  // a shadow that stands up as somebody: among the bodies, so that it has its own colour and not the ink of the place
+  function stands(b,S,g,ox,fy,c) {if (!b.a||!b.mine) return; b.solid=c; photo(b,S.st.clock); var z=1/LK.k,x=round((b.a.x-ox)*2)/2,y=fy+b.mine.y+b.a.y; g.imageSmoothingEnabled=false; g.save(); g.translate(x,y); g.scale(z,z*b.mine.k); g.drawImage(b.cv,-152,-216); g.restore();}
   function side(S) {return S&&S.V.x<S.P.x ? -1:1;}
   function spot(b,x,y) {var q=b.m||[0,1,0,0],a=b.a,X=(a&&a.flip ? -1:1)*x*b.D*(q[4]||1),Y = -y*b.D; return [q[2]+X+q[0]*Y,q[3]+q[1]*Y];}      // from its own body into the world
-  function lay(p,b,k,x,y,sd,lean,w) {var m=lie(k,x,sd,lean),g=p.g; w=lerp(1,w||1,cl(k,0,1)); if (abs(m[1])<.03) m[1]=.03; b.m=[m[0],m[1],x,y,w]; g.save(); g.imageSmoothingEnabled=false; g.setTransform(g.getTransform().multiply(new DOMMatrix([w,0,m[0],m[1],round(X_(p,x)),round(Y_(p,y))]))); g.drawImage(b.cv,-152,-216); g.restore();}
+  function lay(p,b,k,x,y,sd,lean,w) {var m=lie(k,x,sd,lean),g=p.g; w=lerp(1,w||1,cl(k,0,1)); if (abs(m[1])<.03) m[1]=.03; b.m=[m[0],m[1],x,y,w]; if (b.mine) return; g.save();      // mine: somebody else draws it, among the bodies
+     g.imageSmoothingEnabled=false; g.setTransform(g.getTransform().multiply(new DOMMatrix([w,0,m[0],m[1],round(X_(p,x)),round(Y_(p,y))]))); g.drawImage(b.cv,-152,-216); g.restore();}
   function mask(g,x,y,s,look,m) {      // a white face, eight by ten, that looks down to one of the three buttons
     var i,w; for (i = -5; i<=5; i++) {w=sqrt(1-i*i/32)*4*s*(i>1?.86:1); rect(g,INK,x-w-1,y+i*s,w*2+2,s);} for (i = -5; i<=5; i++) {w=sqrt(1-i*i/32)*4*s*(i>1?.86:1); rect(g,m[6],x-w,y+i*s,w*2,s);}
     rect(g,INK,x-3*s+look,y-s+1,2*s,1); rect(g,INK,x+1*s+look,y-s+1,2*s,1); rect(g,INK,x-s+look,y+3*s,2*s,1);
   }
   function stroke(g,c,x0,y0,x1,y1,w0,w1,seed) {var n=max(1,M.ceil(max(abs(x1-x0),abs(y1-y0)))),i,u,w,b=G.beat() % 3,st=abs(y1-y0)>abs(x1-x0); for (i=0; i<=n; i++) {u=i/n; w=lerp(w0,w1,u)*(.8+.4*G.h(i >> 2,b,seed||3)); if (w<.5) continue; if (st) rect(g,c,x0+(x1-x0)*u-w/2,y0+(y1-y0)*u,w,1); else rect(g,c,x0+(x1-x0)*u,y0+(y1-y0)*u-w/2,1,w);}}
 
+  // When his body is read (S.o.thread) one thing alone may be red, and it is not this: every scarf of a shadow or of a painting is grey then
+  var SC=[RED[2],RED[3],RED[4]],HOT=SC,COLD=[Q.steel[1],Q.steel[2],Q.steel[3]];
   // the red, streaming from (x, y) along d = [dx, dy]
-  function scarf(g,x,y,d,w,t) {var n=round(sqrt(d[0]*d[0]+d[1]*d[1])*1.1),i,u,f,q,X,Y,j; for (j=0; j<2; j++) for (i=0; i<=n; i++) {u=i/n; f=sin(u*7-t*8); X=x+d[0]*u; Y=y+d[1]*u+sin(u*5.5-t*6.5)*6*u; q=w*(.62+.5*u)*(.86+.14*f); if (u>.86&&!j) continue; if (u>.8&&(i & 1)&&j) {q*=.5;} rect(g,j?(f>.3?RED[4]:f > -.62?RED[3]:RED[2]):INK,X-(j?0:1),Y-q/2-(j?0:1),j?1:2,q+(j?0:2));}}
+  function scarf(g,x,y,d,w,t) {var n=round(sqrt(d[0]*d[0]+d[1]*d[1])*1.1),i,u,f,q,X,Y,j; for (j=0; j<2; j++) for (i=0; i<=n; i++) {u=i/n; f=sin(u*7-t*8); X=x+d[0]*u; Y=y+d[1]*u+sin(u*5.5-t*6.5)*6*u; q=w*(.62+.5*u)*(.86+.14*f); if (u>.86&&!j) continue; if (u>.8&&(i & 1)&&j) {q*=.5;} rect(g,j?(f>.3?SC[2]:f > -.62?SC[1]:SC[0]):INK,X-(j?0:1),Y-q/2-(j?0:1),j?1:2,q+(j?0:2));}}
   var POSTS=[[-38,-58,46],[7,-63,40],[31,-77,19],[170,-73,26],[214,-62,40],[54,-82,10]];
   L.room(1,{
     ink: function (c,l,f,s,e,w,o) {if (w !== 'cloth' || f>=red(o)*256) return null; return l>.7?(s>80?Q.stone[4]:Q.steel[2]):l>.5?(s>130?Q.steel[2]:INK):INK;},
@@ -102,7 +108,7 @@
         })
       };
     },
-    back: function (p) {morning(p,p.q);},
+    back: function (p) {SC=p.o.thread?COLD:HOT; morning(p,p.q);},
     tick: function (S,dt) {
       var o=S.o,s=o.S,V=S.V,P=S.P,late=1-min(s.hp.r,s.hp.p*.4+.6),a,y,k; if (!A||A.S!==S) {A=plain(); A.S=S;} SH.o=o; a=wake(S,SH,V); L.shadow.a=a; L.shadow.w=A; y=wake(S,YO,P);
       if (A.own) step(S,a,dt); else {
@@ -226,9 +232,10 @@
   var B=null,W2=152,TOP = -212,CX=90,DROP=[[-3,19],[2,34],[30,6],[10,54]];
   function hung() {return {own: false,l: -3,r: 19,bulge: 0,wipe: 0,open: 1,x: 90,dx: 0,out: 0,ink: [],tie: 0,up: 32,bare: 0,fl: null};}
   var PG=Ghost('r1',1.75,function (s,Bd,K) {
-    var m=B||hung(),top=130*(1-m.wipe),th=22+26*m.wipe,o=m.out;
+    var m=B||hung(),top=130*(1-m.wipe),th=22+26*m.wipe+118*(m.pale||0),o=m.out;
+    if (m.pale>.5) {paint(s,K,function (w,l,f,t) {return t<84?0:Q.bone[2];}); return;}      // his body is being read: one flat tone on the cloth, nothing in it to look at
     paint(s,K,function (w,l,f,t,X,Y,e) {
-      if (Y>top-f*.12||(e&&f<110*(1-o)&&w !== 'bone')) return 0; if (e&&w === 'bone') return INK; if (w === 'bone' && l>.4) return f<16?INK:Q.bone[5]; if (w === 'cloth' && l>.7) return f>40?RED[4]:RED[3]; if (w === 'cloth' && l>.5) return t>150?RED[2]:INK;
+      if (Y>top-f*.12||(e&&f<110*(1-o)&&w !== 'bone')) return 0; if (e&&w === 'bone') return INK; if (w === 'bone' && l>.4) return f<16?INK:Q.bone[5]; if (w === 'cloth' && l>.7) return f>40?SC[2]:SC[1]; if (w === 'cloth' && l>.5) return t>150?SC[0]:INK;
       if (w === 'steel') return l>.45?Q.bone[5]:INK; if (t<th*(1-o)) return 0; return t>214?Q.steel[2]:t>200?Q.steel[1]:INK;
     });
   });
@@ -254,22 +261,23 @@
       };
     },
     back: function (p) {
-      var m=B||hung(),g=p.g,q=p.q,h=p.hue,v=p.v,S=m.S,sw,i,x,y,a,s=p.o.S,n; look(); m.cx=p.cx;
+      var m=B||hung(),g=p.g,q=p.q,h=p.hue,v=p.v,S=m.S,sw,i,x,y,a,s=p.o.S,n; look(); m.cx=p.cx; SC=p.o.thread?COLD:HOT;
       if (m.open<1) {      // the morning still fills the picture; its edges are coming in
         morning(p,sheetsOf(1)); if (m.open>0) {for (y = -300; y<160; y+=2) {n=G.h(y,v,3)*3; x=CX-W2/2-14*(1-m.open)+n; rect(g,p.m[0],0,p.fy+y,x-p.cx,2); x=CX+W2/2+14*(1-m.open)-n; rect(g,p.m[0],x-p.cx,p.fy+y,200,2);} for (x = -20; x<200; x+=3) {y=lerp(-300,edge(m,x),m.open); rect(g,p.m[0],x-p.cx,0,3,p.fy+y);} g.drawImage(q.floor[v].get(h),-70-p.cx,p.fy+60*(1-m.open)); ropes(p,m,s);} return;
       }
       g.drawImage(q.dark[v].get(h),-70-p.cx,p.fy-270); sw=sway(m,p.t); if (m.fl) bleach(p,m,sw); else strips(p,m,q.cloth[v].get(h),CX-W2/2,W2,TOP,218,sw);
       if (S&&PG.a) {
-        for (i=0; i<m.ink.length; i++) m.ink[i](p,sw); a=PG.a; if (S.busy||!PG.cv||R.Engine.frame & 1) photo(PG,S.st.clock); y=edge(m,m.x)-TOP+wave(m,m.x,p.t); y-=m.up; PG.m=[0,1,m.x+sw,y-9]; if (m.up>12&&m.wipe<.5&&!m.fl) for (i=0; i<3; i++) stroke(g,i?p.m[3]:INK,m.x-30+i*9+sw-p.cx,p.fy-7+y+i*3,m.x+34-i*4+sw-p.cx,p.fy-9+y+i*3,5-i,1.5,i+3);
+        for (i=0; i<m.ink.length; i++) m.ink[i](p,sw); a=PG.a; if (S.busy||!PG.cv||R.Engine.frame & 1) photo(PG,S.st.clock); y=edge(m,m.x)-TOP+wave(m,m.x,p.t); y-=m.up+20*(m.pale||0); PG.m=[0,1,m.x+sw,y-9]; if (m.up>12&&m.wipe<.5&&!m.fl&&!(m.pale>.1)) for (i=0; i<3; i++) stroke(g,i?p.m[3]:INK,m.x-30+i*9+sw-p.cx,p.fy-7+y+i*3,m.x+34-i*4+sw-p.cx,p.fy-9+y+i*3,5-i,1.5,i+3);
         if (m.wipe<.98) for (i=40; i<264; i+=3) {x=m.x-152+i; if (x<CX-W2/2+3&&m.out<.5||x>CX+W2/2-3&&m.out<.5) continue; g.drawImage(PG.cv,i,0,3,240,round(x+sw-p.cx),round(p.fy-9-216+y+wave(m,x,p.t)*.6),3,240);}
-        n=spot(PG,PG.neck[0],PG.neck[1]+1); if (!m.bare) scarf(g,n[0]-p.cx,p.fy+min(n[1],-9),[(a.flip?1 : -1)*52,-18+m.bulge*.5],9,p.t*.8);
+        n=spot(PG,PG.neck[0],PG.neck[1]+1); if (!m.bare&&m.wipe<.4&&!(m.pale>.3)) scarf(g,n[0]-p.cx,p.fy+min(n[1],-9),[(a.flip?1 : -1)*52,-18+m.bulge*.5],9*cl((.4-m.wipe)*4,0,1),p.t*.8);
       }
       ropes(p,m,s); g.drawImage(q.floor[v].get(h),-70-p.cx,p.fy);
     },
     tick: function (S,dt) {
       var s=S.o.S,n=min(3,M.ceil((s.hits.p+s.hits.r)/3)),a,w,x,u; if (!B||B.S!==S) {B=hung(); B.S=S;} a=wake(S,PG,S.V); SH.o=S.o;
       u=s.hit?s.t-s.hit.t:9; if (!B.own) {w=u<1.6?sin(u*8)*7*(1-u/1.6):0; B.l+=(DROP[n][0]+w-B.l)*min(1,dt*7); B.r+=(DROP[n][1]-w-B.r)*min(1,dt*7);}
-      B.tie=n; if (B.own||S.busy) {if (B.own) step(S,a,dt); else copy(a,S.V); a.x=0; B.out*=1-min(1,dt*6); return;}
+      B.tie=n; if (B.own||S.busy) {u=S.o.thread&&!B.own&&S.V.clip==='rk_watch'?1:0; if (B.own) step(S,a,dt); else if (u) {if (a.clip !== 'stand') play(a, 'stand'); a.flip=S.V.flip; step(S,a,dt);} else copy(a,S.V); if (S.o.thread) { B.pale=(B.pale||0)+(u-(B.pale||0))*min(1,dt*9); if (u) B.x+=(46-B.x)*min(1,dt*5);} a.x=0;      // while his body is read the painted one stands still, up and to the left, and most of its paint is gone
+      B.out*=1-min(1,dt*6); return;}
       a.flip=S.V.flip; x=90; u=s.pick?1:0; if (u) {x+={S: -20,G: 0,F: 20}[s.pick]; if (a.clip !== 'lb_lean') play(a, 'lb_lean');} else if (a.clip !== 'stand') play(a, 'stand'); B.x+=(x-B.x)*min(1,dt*7); B.out+=(u-B.out)*min(1,dt*14); step(S,a,dt); a.x=0;
     }
   });
@@ -342,7 +350,12 @@
   // The wrapped blow. Lost: he knocks you into the picture; the painted one pats your head, and it shakes you out. Won: you take the red by its end and pull the whole picture down on him.
   L.room(2,{
     enter: function* (S) {
-      var k=S.kit; wide(S); if (!A||A.S!==S) {L.go(S,1); yield .05;} L.go(S,2); B=hung(); B.S=S; B.own=true; B.open=0; B.wipe=1; B.l=B.r = -8; play(S.P, 'stand'); play(S.V, 'stand'); yield .45; sfx('string',.5); shake(3); play(S.V, 'lb_hand',.4); yield .35; tw(B, 'open',.96,.6, 'io'); sfx('curtain',.6); yield .6;
+      var k=S.kit; wide(S); if (!A||A.S!==S) {L.go(S,1); yield .05;}
+      if (S.o.thread) {      // the fight that is read from his body: he kicks himself up and strikes, and at the first clash the morning creases, at the second its rope gives and it is a cloth
+        var f=R.LiarFlow.flow; yield* f.up(92); yield* f.meet('axe',.15, 'parry',18,function () {L.go(S,2); wide(S); B=hung(); B.S=S; B.own=true; B.open=0; B.wipe=1; B.l=B.r = -8; tw(B, 'open',.96,.42, 'io'); sfx('curtain',.6);}); yield .1;
+        yield* f.meet('spincut',.17, 'guard',0,function () {sfx('string',.8); snap(-3,40,.16); B.open=1; shake(5); sfx('door_burst',.8,.7); tw(B, 'r',19,.5, 'back'); tw(B, 'wipe',0,.6, 'lin');}); play(S.P, 'lock'); play(S.V, 'lock'); sfx('ember',.6); play(PG.a, 'stand'); yield .3; sfx('shove',1); play(S.P, 'skid'); go(S.P,60,.2,eOut); go(S.V,122,.2,eOut); yield .2; calm(S); return;
+      }
+      L.go(S,2); B=hung(); B.S=S; B.own=true; B.open=0; B.wipe=1; B.l=B.r = -8; play(S.P, 'stand'); play(S.V, 'stand'); yield .45; sfx('string',.5); shake(3); play(S.V, 'lb_hand',.4); yield .35; tw(B, 'open',.96,.6, 'io'); sfx('curtain',.6); yield .6;
       sfx('string',.8); snap(-3,40,.16); yield .16; B.open=1; shake(5); sfx('door_burst',.8,.7); play(S.P, 'tell_G',.2); tw(B, 'r',19,.5, 'back'); yield .4; tw(B, 'wipe',0,.7, 'lin'); sfx('ember',.6); play(PG.a, 'stand'); yield .8; play(S.V, 'bow',.5); play(PG.a, 'bow',.5); yield .5; calm(S);
     },
     wrapped: function* (S,res,api) {
@@ -360,4 +373,6 @@
       calm(S); P.hidden=false;
     }
   });
+  // for phrases that are written elsewhere (src/liarwatch): the shadows, the painted one, how they lie and how the room looks in the instant of a blow
+  L.b={photo: photo,stands: stands,wake: wake,SH: SH,YO: YO,PG: PG,A: function () {return A;},B: function () {return B;},plain: function (S) {A=plain(); A.S=S; return A;},wide: wide,take: take,up: up,eye: eye,jump: jump,hitch: hitch,hurt: hurt,crash: crash,spot: spot,copy: copy,side: side,tw: tw,stroke: stroke,X: X_,Y: Y_,calm: calm,snap: snap,edge: edge,far: far,body: toBody,HOR: HOR};
 })(globalThis.RIVAL=globalThis.RIVAL||{});
