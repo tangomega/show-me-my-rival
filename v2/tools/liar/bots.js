@@ -1,0 +1,29 @@
+// Dev-only: simulated players in the Liar that is read from his body (src/liarwatch/liar_watch.rule.js). node v2/tools/liar/bots.js [tries a line, 2000] [new numbers, '{"4":{"pace":1.5}}']
+// Prints wins of 100 tries of each room by itself (a fall repeats only its room), in brackets blows a try. Nobody here knows what the screen does not show; hands and misreadings as in tools/watch/hunt_bots.js.
+'use strict';
+globalThis.RIVAL = {}; const path = require('path'), S = path.resolve(__dirname, '../../src'); require(S + '/watch/watch.rule.js'); require(S + '/liarwatch/liar_watch.rule.js');
+const W = RIVAL.Watch, X = RIVAL.LiarWatch, N = +process.argv[2] || 2000, set = JSON.parse(process.argv[3] || '{}'); for (const i in set) Object.assign(X.STAGES[i], set[i]);
+const P = X.PARTS, gauss = d => Math.sqrt(-2 * Math.log(1 - d())) * Math.cos(6.283 * d()), other = (d, a) => { const l = P.filter(q => q !== a); return l[d() * l.length | 0]; };
+// what a player may think the true part is. glimpse: how often he sees where it slides to; track: how often he keeps the count
+function where(F, b, m, d, q) {
+  const red = b.thread;
+  if (red === 'tied' || red === 'words' || red === 'pulled') return b.true; if (red === 'jumps') return b.jump && d() > q.track ? b.jump.from : b.true;
+  const last = F.seen.filter(z => z.true).pop();
+  if (red === 'hidden') { if (!last) return P[d() * 3 | 0]; if (b.moved) return d() < q.glimpse ? b.true : other(d, last.true); return last.true; }
+  if (!last) return P[d() * 3 | 0]; return d() < q.track ? b.true : P[d() * 3 | 0];
+}
+// q: { react, sd, miss, glimpse, track, still: how often he sees the gun }
+const player = q => (F, b, d) => {
+  if (b.gun) return d() < q.still ? [null, 9] : [W.KS[d() * 3 | 0], b.at[b.order[1]] + 0.6]; const p = where(F, b, 0, d, q), miss = q.miss / (b.s * b.s) * (b.words ? 2 : 1), say = d() < miss ? W.KS[d() * 3 | 0] : b.say[p];
+  let see = b.at[p] + 0.6 * X.T.form * b.s; if (b.jump && p === b.true) see = Math.max(see, b.jump.t + 0.1); return [W.ANSWER[say], see + Math.max(0.3, q.react + q.sd * gauss(d) + (b.words ? 0.35 : 0) + (b.thread === 'pulled' ? 0.08 : 0))];
+};
+const always = p => (F, b, d) => [W.ANSWER[b.say[p]], b.at[p] + 0.18 * b.s + Math.max(0.3, 0.54 + 0.11 * gauss(d))];
+const BOTS = { 'one button': () => ['G', 1], 'random': (F, b, d) => [W.KS[d() * 3 | 0], 1.2], 'always the hips': always('hip'), 'always the foot': always('foot'), 'always the sword': always('sword'),
+  'slow hands': player({ react: 0.64, sd: 0.14, miss: 0.14, glimpse: 0.4, track: 0.7, still: 0.6 }), 'ordinary hands': player({ react: 0.55, sd: 0.11, miss: 0.1, glimpse: 0.6, track: 0.82, still: 0.8 }), 'good hands': player({ react: 0.47, sd: 0.09, miss: 0.06, glimpse: 0.8, track: 0.93, still: 0.93 }) };
+const YOURS = { 'slow hands': [0.62, 0.13, 0.14], 'ordinary hands': [0.53, 0.11, 0.09], 'good hands': [0.45, 0.09, 0.05] };
+for (const name in BOTS) {
+  const out = X.STAGES.map((s, i) => { let won = 0, blows = 0; for (let n = 0; n < N; n++) { const d = W.rnd(n * 7919 + i * 31 + 5), F = X.start(i); while (!F.over && F.turn < 300) { const b = X.begin(F, d);
+    if (b.yours) { const q = X.show(F, name === 'one button' ? 'G' : W.KS[d() * 3 | 0], d), h = YOURS[name]; F.now = null; if (!h) { X.throw(F, q, /random/.test(name) ? W.KS[d() * 3 | 0] : null, 1); continue; } let he = d() < h[2] / q.s / q.s ? W.KS[d() * 3 | 0] : q.he, t = q.at + 0.1 + Math.max(0.3, h[0] + h[1] * gauss(d)), k = W.ANSWER[he]; X.throw(F, q, t >= q.fall || k === q.show ? null : k, t); continue; }
+    const q = BOTS[name](F, b, d); X.answer(F, b, q[1] >= b.hit ? null : q[0], q[1]); } won += F.over && F.over.winner === 'p' ? 1 : 0; blows += F.turn; } return ' ' + (100 * won / N).toFixed(0) + ' (' + (blows / N).toFixed(0) + ')'; });
+  console.log(name.padEnd(18), out.map(q => q.padEnd(10)).join(''));
+}
