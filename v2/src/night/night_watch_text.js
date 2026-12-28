@@ -31,7 +31,7 @@
     intent: { name: 'INTENT', w: ['FIXED', 'WAVERING', 'DIVIDED', 'DISSOLVED'], does: function (x) { return 'HIS HIPS CHANGE: ' + ten(x); } },
     ada: { name: 'ADAPTATION', w: words('ada'), does: own('ada') }, mem: { name: 'MEMORY', w: words('mem'), does: own('mem') },
     com: { name: 'COMPOSURE', w: ['INERT', 'STRAINED', 'SHARPENED'], does: function (x) { return x < 1 ? 'HURT TO HALF: ' + Math.round((1 - x) * 100) + '% QUICKER' : 'HURT TO HALF: NO QUICKER'; } },
-    agg: { name: 'AGGRESSION', w: words('agg'), does: function (x) { return 'AFTER A MISS, NO REST: ' + ten(x); } }, mor: { name: 'MORALITY', w: words('mor'), does: own('mor') }, pain: { name: 'PAIN', w: words('pain'), does: own('pain') }
+    agg: { name: 'AGGRESSION', w: words('agg'), does: function (x) { return 'THREE OR MORE AT ONCE: ' + ten(x); } }, mor: { name: 'MORALITY', w: words('mor'), does: own('mor') }, pain: { name: 'PAIN', w: words('pain'), does: own('pain') }
   };
   // What the numbers of the open lines come to: which of his lies is the biggest in this room
   X.finding = function (l, open) {
