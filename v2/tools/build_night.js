@@ -1,4 +1,4 @@
-// SHOW ME MY RIVAL 2.0 - build of the fortress: writes v2/night.html, one page without network. node v2/tools/build_night.js [--out <path>] [--with <file.js>]...  (a file that is not in the page yet) [--watch]  (writes v2/watch-night.html: the rooms where he is read from his body, src/night/night_watch*.js)
+// SHOW ME MY RIVAL 2.0 - build of the fortress: writes v2/night.html, one page without network. node v2/tools/build_night.js [--out <path>] [--with <file.js>]...  (a file that is not in the page yet) [--watch]  (writes v2/watch-night.html: the rooms where he is read from his body, src/night/night_watch*.js) [--walk]  (writes v2/walk-night.html: the map alone)
 // The rooms, the path through them and the four seventh fights go in (list below); v2/tools/build.js stays the build of the whole 2.0.
 'use strict';
 const fs = require('fs');
@@ -8,9 +8,9 @@ const MARK = '/*__CODE__*/';
 const HEADER = '<!--\n  SHOW ME MY RIVAL 2.0\n  Developed by tangoSHELL \u00b7 2026\n-->\n';
 const SIZE_LIMIT = 9000000;
 
-let outArg = null, watch = false; const extra = [];
+let outArg = null, watch = false, walk = false; const extra = [];
 const argv = process.argv.slice(2);
-for (let i = 0; i < argv.length; i++) { if (argv[i] === '--out' && argv[i + 1]) outArg = argv[++i]; else if (argv[i] === '--watch') watch = true; else if (argv[i] === '--with' && argv[i + 1]) extra.push(path.resolve(argv[++i])); else { console.error('build: unknown argument ' + argv[i]); process.exit(1); } }
+for (let i = 0; i < argv.length; i++) { if (argv[i] === '--out' && argv[i + 1]) outArg = argv[++i]; else if (argv[i] === '--watch') watch = true; else if (argv[i] === '--walk') walk = true; else if (argv[i] === '--with' && argv[i + 1]) extra.push(path.resolve(argv[++i])); else { console.error('build: unknown argument ' + argv[i]); process.exit(1); } }
 
 function ls(dir, test) { return fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js') && (!test || test(f))).sort().map(f => path.join(dir, f)) : []; }
 const oldAudio = ls(path.join(old, 'audio')).sort((a, b) => (path.basename(a) === 'audio.js' ? -1 : path.basename(b) === 'audio.js' ? 1 : a < b ? -1 : 1));
@@ -44,10 +44,11 @@ for (const file of files) {
   parts.push('// ---- ' + path.relative(path.resolve(v2, '..'), file) + ' ----\n' + code.replace(/\s+$/, '') + '\n');
 }
 if (watch) parts.splice(parts.length - 1, 0, "RIVAL.NightWatch.on = true; RIVAL.HuntWatch.use(); RIVAL.Save.KEY = 'rival2.watch.v1';\n");      // the switch, and a save of its own
+if (walk) parts.splice(parts.length - 1, 0, "RIVAL.NightWalk.on = true; RIVAL.Save.KEY = 'rival2.walk.v1';\n");      // only the map: a night without the fights (night_walk.js)
 const shell = fs.readFileSync(path.join(src, 'shell.html'), 'utf8').replace(/\r\n?/g, '\n').replace('SHOW ME MY RIVAL 2.0</title>', 'Show Me My Rival: the fortress</title>');
 if (shell.split(MARK).length !== 2) { console.error('build: v2/src/shell.html must contain exactly one ' + MARK); process.exit(1); }
 const out = HEADER + shell.replace(MARK, () => parts.join(';\n'));
-const outPath = outArg ? path.resolve(process.cwd(), outArg) : path.join(v2, watch ? 'watch-night.html' : 'night.html');
+const outPath = outArg ? path.resolve(process.cwd(), outArg) : path.join(v2, walk ? 'walk-night.html' : watch ? 'watch-night.html' : 'night.html');
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, out, 'utf8');
 const bytes = Buffer.byteLength(out, 'utf8');

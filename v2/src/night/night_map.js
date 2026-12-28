@@ -128,7 +128,7 @@
   // through the window: the picture itself, nearer in whole steps, until the room's light is all there is
   function dive(g, id, k) { var c = CELL[id]; closer(g, [1, 2, 2, 3, 3, 4, 5, 6, 8][M.min(8, M.floor(k * 9))], c.x + 21, sc.top + c.y + 22); }
   function closer(g, z, cx, cy) {
-    var w = 180 / z, h = E.H / z, x = M.max(0, M.min(180 - w, cx - w / 2)), y = M.max(0, M.min(E.H - h, cy - h / 2)), m, q; if (z < 2) return;
+    E = R.Engine; var w = 180 / z, h = E.H / z, x = M.max(0, M.min(180 - w, cx - w / 2)), y = M.max(0, M.min(E.H - h, cy - h / 2)), m, q; if (z < 2) return;
     m = g.getTransform(); if (!NM.cv) NM.cv = document.createElement('canvas'); if (NM.cv.width !== 180 || NM.cv.height !== E.H) { NM.cv.width = 180; NM.cv.height = E.H; }
     q = NM.cv.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(g.canvas, m.e, m.f, 180 * m.a, E.H * m.d, 0, 0, 180, E.H); g.save(); g.imageSmoothingEnabled = false; g.drawImage(NM.cv, M.round(x), M.round(y), M.ceil(w), M.ceil(h), 0, 0, M.ceil(w) * z, M.ceil(h) * z); g.restore();
   }
