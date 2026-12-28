@@ -85,7 +85,7 @@
   X.traits = function (F) {
     var q = F.watch, m = q.m, p = F.mind || { agg: 1, ada: 1, mem: 2, com: 0, mor: 0, pain: 0 }, ru = m.rush * (0.25 + 1.3 * q.wait), li = Math.min(0.85, m.lie * (1.35 - 0.7 * q.eye)) * (1 - ru), ch = m.change * (0.4 + 1.3 * q.eye);
     return [['tell', 3 - over(m.amp, [0.85, 1.02, 1.15]), m.amp], ['tempo', 3 - over(m.pace, [1.12, 1.32, 1.6]), (W.T.swing + W.T.fall) * m.pace], ['impulse', over(ru, [0.05, 0.2, 0.4]), ru], ['deceit', over(li, [0.15, 0.32, 0.5]), li], ['intent', over(ch, [0.05, 0.25, 0.45]), ch],
-      ['ada', p.ada, q.rate], ['mem', p.mem, p.mem / 2], ['com', p.com + 1, q.quick], ['agg', over(m.chain, [0.1, 0.35, 0.6]), m.chain], ['mor', p.mor + 2, p.mor], ['pain', p.pain + 1, p.pain]].map(function (l) { return { id: l[0], v: l[1], x: Math.round(l[2] * 100) / 100 }; });
+      ['ada', p.ada, q.rate], ['mem', p.mem, p.mem / 2], ['com', p.com + 1, q.quick], ['agg', over(m.chain, [0.1, 0.35, 0.6]), 2 + (m.chain + 0.1) * (1.1 + m.chain)], ['mor', p.mor + 2, p.mor], ['pain', p.pain + 1, p.pain]].map(function (l) { return { id: l[0], v: l[1], x: Math.round(l[2] * 100) / 100 }; });
   };
 
   // When to answer, for one who knows the room: the moments at which landing k is wanted ('hips' deep, 'foot'), none: turn it aside. For bots, nothing on the screen
