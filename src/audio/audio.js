@@ -1585,6 +1585,8 @@
     startTimer();
     if (!held) tick();
   }
+  // The music alone goes down to v (1: as ever) and stays there until the next call; blows and steps are heard as before.
+  function still(v, down) { if (ready && duckD) [duckD, duckS].forEach(function (g) { g.gain.cancelScheduledValues(now()); g.gain.setTargetAtTime(clamp(num(v, 1), 0, 1), now(), clamp(num(down, 0.2), 0.004, 5)); }); }
   function heartbeat(bpm) {
     bpm = num(bpm, 0); bpm = bpm > 0 ? clamp(bpm, 20, 240) : 0;
     if (!ready) { hbWant = bpm; return; }
@@ -1651,6 +1653,7 @@
   function safe(f) { return function (a, b) { try { return f(a, b); } catch (e) { oops(e); } }; }
 
   var A = R.Audio = {
+    still: still,
     ready: false,
     muted: false,
     init: safe(init),

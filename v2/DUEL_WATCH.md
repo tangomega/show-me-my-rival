@@ -85,3 +85,13 @@ The place, his body and the ends of the hours are the older `v2/src/rooms/duel_*
 4. He is courteous in every picture. He never hits you on the ground.
 5. No scene twice in a row, and a stroke in the middle of a phrase never longer than 0.24 seconds.
 6. Short: 0.6 to 1.6 seconds for an ordinary cut, 2 to 3.5 for a deep one the first time it is seen, 3 to 5 for the sword on the ground, 6 to 10 for the last crossing.
+
+## After the first two critics (28 December)
+- What you see when you press is what you fight. His stance no longer changes under your blow, and in the last light his own stroke is announced, with 0.42 s between.
+- Two equal blows hurt both alike and kill nobody. Pressing within 0.34 s is a guess: it cuts nothing, and a tie then costs only you.
+- Every miss has its word: TOO EARLY, TOO LATE, SAME BLOW, LATE.
+- Sunrise is a blow for a blow: you attack first, he answers at once.
+- He loses his sword at most once in the night and once at sunrise, never at noon.
+- `R.DuelFlow.breath(n)`: the music goes low while he stands and out when his weight moves, until steel lands (`R.Audio.still`). Noon's phrases stay loud.
+- The sign comes 0.13 s after the steel, smaller, over their heads (`late`, `small` in `R.Sign.hit`).
+- Open: what it costs to cut him while he has no sword; wounds that stay on him; noon's white blades on a white sky; one piece of music for the whole fight.

@@ -59,16 +59,16 @@
       w = picture({ cx: 90, fy: 32, long: 1.9, sun: 104, p: { x: 143, y: -32, z: 1 }, r: { x: 37, y: -32, z: 1 } }); P.x = P.px = 233; V.x = V.px = 127; k.halt(P); k.halt(V); k.play(V, 'du_salute', 0.8, 0, 1); yield 0.16; k.play(P, 'du_salute', 0.7, 0, 1); sfx('draw', 0.8, 0.4); yield 0.62;
       k.play(V, 'du_low', 0.7, 0, 1); k.play(P, 'du_low', 0.7, 0, 1); sfx('heartbeat', 0.7, 0.7); yield 0.5; sfx('heartbeat', 0.62, 0.6); yield 0.52;
       // ONE STEP. Black and bone, a line from edge to edge, and in it two cut-outs that go through one another
-      res.health(); sc.sign = null; sc.note = null; sfx('screen_cut', 0.8); buzz([30]); w.flat = true; w.line = 1; k.play(P, 'du_low', 2, 2, 3); k.play(V, 'du_low', 2, 2, 3); yield* over(0.07, function (u) { w.p.x = mix(143, 90, u); w.r.x = mix(37, 90, u); }); k.hold(0.16); yield 0.02;
-      yield* over(0.07, function (u) { w.p.x = mix(90, 34, u); w.r.x = mix(90, 130, u); w.dx = 11 * u; }); P.x = P.px = 124; V.x = V.px = 238; yield* over(0.12, function (u) { w.line = 1 - u; }); w.line = 0; w.flat = false; w.dx = 11;
+      res.health(); sc.sign = null; sc.note = null; DF.breath(2); sfx('screen_cut', 0.8); buzz([30]); w.flat = true; w.line = 1; w.p.z = w.r.z = 1.7; w.cut = 68; k.play(P, 'du_low', 2, 2, 3); k.play(V, 'du_low', 2, 2, 3); yield* over(0.07, function (u) { w.p.x = mix(143, 90, u); w.r.x = mix(37, 90, u); }); sfx('final_blow', 0.8, 1); sfx('door_burst', 0.5, 1); sfx('guard_break', 0.6, 1); sfx('thunder', 0.6, 1); sfx('cut_big', 0.6, 1); sfx('slam', 0.5, 1); sfx('big_bell', 0.45, 1); k.shake(5); k.hold(0.3); yield 0.02;
+      yield* over(0.07, function (u) { w.p.x = mix(90, 34, u); w.r.x = mix(90, 130, u); w.dx = 11 * u; }); P.x = P.px = 124; V.x = V.px = 238; yield 0.75; yield* over(0.12, function (u) { w.line = 1 - u; }); w.line = 0; w.flat = false; w.dx = 11; w.p.z = w.r.z = 1; w.cut = 0; k.play(P, 'du_low', 0.5, 0, 1);
       // Nothing. The world has been cut and has not noticed yet
       yield 1.15;
-      // which of the two? Your knee gives
-      k.play(P, 'du_down', 0.45, 0, 2); sfx('land', 0.8, 0.45); yield 0.85;
+      // which of the two? You stay as you are, low, your sword out
+      sfx('land', 0.8, 0.45); yield 0.5;
       // and then a hand's breadth of red comes off him. He has not moved
       rag(w); sfx('tick', 0.5, 0.6); yield 0.9;
       // the consequence, without haste: the halves slide home, and in the cut there is light. It goes through the great sword, and through everything
-      sfx('big_bell', 0.3, 0.9); sfx('stone', 0.35, 0.6); k.play(V, 'stand', 0.9); buzz([60]); yield* over(1.5, function (u) { w.dx = 11 * (1 - sm(u * 1.2)); w.r.x = mix(130, 148, sm(u * 1.2)); w.gap = 46 * sm(u); if (u > 0.5 && P.clip === 'du_down') { k.play(P, 'rise', 0.6); } }); k.play(P, 'stand', 0.3); yield 0.2;
+      sfx('big_bell', 0.3, 0.9); sfx('stone', 0.35, 0.6); k.play(V, 'stand', 0.9); buzz([60]); yield* over(1.5, function (u) { w.dx = 11 * (1 - sm(u * 1.2)); w.r.x = mix(130, 148, sm(u * 1.2)); w.gap = 46 * sm(u); if (u > 0.5 && P.clip === 'du_low') { k.play(P, 'rise', 0.6); } }); k.play(P, 'stand', 0.3); yield 0.2;
       yield* over(0.55, function (u) { w.gap = 46 * (1 - sm(u)); }); sfx('bell_far', 0.5, 0.6); w.gap = 0; w.dx = 0; yield 0.12;
       // the stage takes over: the same two places, the same stances
       S.crossed = S.crossedAt = true; thread();
@@ -116,12 +116,12 @@
       body(g, V, 136, F, 0.8); body(g, P, 44, F, 0.8); if (G.lay) G.lay(null); return true;
     }; return w;
   }
-  function pick(n) { var i = M.floor(M.random() * 3); return i === n ? (i + 1) % 3 : i; }
+  var BAG = []; function pick() { if (!BAG.length) { BAG = [0, 1, 2].filter(function (i) { return i !== lastC; }); BAG.sort(function () { return M.random() - 0.5; }); if (lastC >= 0) BAG.push(lastC); } return BAG.shift(); }      // each of the three once, whoever wins, before one comes again
   function* cross(s, sc, res, who, i) {
     var c, NAME = { S: 'strike', G: 'guard', F: 'feint' }; begin(s, sc); live = true; c = { res: res, sc: sc, his: NAME[res.real] || 'strike', mine: NAME[res.k] || 'guard' }; DF.D.still();
     try { yield* WAYS[i](c, who === 'p' ? P : V, who === 'p' ? V : P, who === 'p' ? 1 : -1, who); }
     finally { live = false; st.wild = null; k.ts(1); k.halt(P); k.halt(V); P.trail = V.trail = 0; P.haste = V.haste = 1; P.y = V.y = 0; flips(false, true); if (P.x > V.x - 40) { c = (P.x + V.x) / 2; P.x = P.px = c - 31; V.x = V.px = c + 31; } k.play(P, 'idle'); k.play(V, 'rk_watch'); DF.D.still(); if (!res.done) res.health(); }
   }
-  DF.crossCut = function* (s, sc, res) { var i = pick(lastC); lastC = i; yield* cross(s, sc, res, 'p', i); };
-  DF.crossHit = function* (s, sc, res) { var i = pick(lastH); lastH = i; yield* cross(s, sc, res, 'r', i); };
+  DF.crossCut = function* (s, sc, res) { var i = pick(); lastC = i; yield* cross(s, sc, res, 'p', i); };
+  DF.crossHit = function* (s, sc, res) { var i = pick(); lastC = i; yield* cross(s, sc, res, 'r', i); };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

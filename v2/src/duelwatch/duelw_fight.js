@@ -30,36 +30,38 @@
   // ------------------------------------------------------------------ his stroke, and yours
   function follow(sec) { var m = (P.x + V.x) / 2; if (V.clip !== 'rk_watch') k.play(V, 'rk_watch'); k.go(P, m - GAP / 2, sec, k.eOut); k.go(V, m + GAP / 2, sec, k.eOut); D.look(DF.ZOOM, m + 11); }
   function* stroke(first) {
-    var F = sc.F, b, t0, t, foot = false, up = false, cut = false, z, r, q = null, either = F.pass.kind === 'either'; b = X.blow(F, draw);
-    if (either && first) { q = X.stance(F, draw, b.rest); b.rest = q.end; } if (first) yield* D.stand(0.3); else follow(0.2 * b.s); V.watch.amp = b.amp; sc.b = b; sc.q = q; sc.n = b.n; sc.at = b.i; sc.press = sc.pressed = null; sc.kind = F.pass.kind; if (first) DF.turn(sc, sc.kind, b.n); t0 = E.time + b.rest; sc.t0 = t0;
+    var F = sc.F, b, t0, t, moved = false, foot = false, up = false, cut = false, over = false, z, r, q = null, either = F.pass.kind === 'either'; b = X.blow(F, draw);
+    if (either && first) { q = X.stance(F, draw, b.rest); b.rest = q.end + X.C.handover; } if (first) yield* D.stand(0.3); else follow(0.2 * b.s); V.watch.amp = b.amp; sc.b = b; sc.q = q; sc.n = b.n; sc.at = b.i; sc.press = sc.pressed = null; sc.kind = F.pass.kind; if (first) { DF.turn(sc, sc.kind, b.n); if (sc.kind !== 'song') DF.breath(1); } t0 = E.time + b.rest; sc.t0 = t0;
     while (!sc.press) {
-      t = E.time - t0; sc.t = t; sc.open = t >= 0 || !!q && t + q.end > 0.45; if (t >= b.hit) break;
-      if (t < 0) { if (q) DF.pose(q, t + q.end); DF.hush(sc, t + b.rest); } else if (!cut) D.show(b, t);
-      if (!foot && t >= b.plant) { foot = true; sc.footAt = E.time; DF.foot(sc, b.real, 0.6); } if (!up && t >= b.sword) { up = true; sfx('draw', 1.1, 0.3); }
+      t = E.time - t0; sc.t = t; sc.open = t >= 0 || !!q && t + b.rest > 0.45; if (q && !over && t + b.rest >= q.end) { over = true; DF.turn(sc, 'his', 1); sfx('clang', 0.6, 0.5); DF.breath(1); } if (t >= b.hit) break;
+      if (t < 0) { if (q) DF.pose(q, t + b.rest); DF.hush(sc, t + b.rest); } else if (!cut) D.show(b, t);
+      if (!moved && t >= 0) { moved = true; if (sc.kind !== 'song') DF.breath(2); } if (!foot && t >= b.plant) { foot = true; sc.footAt = E.time; DF.foot(sc, b.real, 0.6); } if (!up && t >= b.sword) { up = true; sfx('draw', 1.1, 0.3); }
       if (!cut && t >= b.swing) { cut = true; k.cut(V, HIS[b.real], b.hit - b.swing); k.go(V, P.x + 42, b.hit - b.swing, k.eIn); sfx('swing', 0.8, 0.6); } yield 0;
     }
-    z = sc.press; sc.open = false; k.halt(P); k.halt(V); if (z && z.t < 0) r = X.throw(F, q, z.k, z.t + q.end); else r = X.answer(F, b, z ? z.k : null, z ? z.t : b.hit); return told(r);
+    z = sc.press; sc.open = false; k.halt(P); k.halt(V); if (z && q && z.t < X.C.grace) r = X.throw(F, q, z.k, M.min(q.end, z.t + b.rest)); else r = X.answer(F, b, z ? z.k : null, z ? z.t : b.hit); return told(r);
   }
   DF.pose = function (q, t) { var a = X.at(q, t), s = X.stands(q, t); V.watch.hip = a.hip; V.watch.sword = a.sword; V.watch.amp = q.amp; if (s !== sc.stood) { sc.stood = s; if (s) DF.foot(sc, s, 0.22); } };
   function* mine() {
-    var F = sc.F, q = X.stance(F, draw), t0, t, z; yield* D.stand(0.3); sc.q = q; sc.b = null; sc.n = 1; sc.at = 0; sc.kind = 'yours'; sc.press = sc.pressed = null; sc.stood = null; DF.turn(sc, 'yours', 1); t0 = E.time;
+    var F = sc.F, q = X.stance(F, draw), t0, t, z; yield* D.stand(0.3); sc.q = q; sc.b = null; sc.n = 1; sc.at = 0; sc.kind = 'yours'; sc.press = sc.pressed = null; sc.stood = null; DF.turn(sc, 'yours', 1); D.look(DF.ZOOM * 0.94, S.mid + 17); DF.breath(1); t0 = E.time;
     while (!sc.press) { t = E.time - t0; sc.t = t; sc.left = 1 - t / q.end; sc.open = t > 0.35; if (t >= q.end) break; DF.pose(q, t); yield 0; }
     z = sc.press; sc.open = false; if (!z) { D.still(); return null; } return told(X.throw(F, q, z.k, z.t));
   }
   function told(r) { if (sc.o.log) sc.o.log(r); if (sc.o.keep) sc.o.keep(sc.F); r.health = function () { landed(r); }; return r; }
+  // How loud the world is while he stands: 0 as ever, 1 low, 2 nothing at all, from the moment his weight moves until steel lands
+  DF.breath = function (n) { try { R.Audio.still([1, 0.3, 0][n], n === 2 ? 0.02 : n ? 0.35 : 0.3); } catch (e) { /* silent */ } };
   function landed(r) {
-    if (r.done) return; r.done = true; sc.view = X.clone(sc.F); R.Sign.hit(sc, { by: r.won === 'r' || r.clash ? r.won === 'r' ? 'r' : null : r.won === 'x' ? null : 'p', k: r.k, real: r.real, big: r.left ? 0.6 : 1 });
-    sc.note = r.habit ? 'HE KNEW YOU WOULD ' + NAME[r.k] : r.blind && r.won === 'x' ? 'A GUESS CUTS NOTHING. LOOK FIRST' : r.unread && r.won === 'p' ? 'HE DID NOT EXPECT THAT' : r.free ? 'YOU CUT HIM WHEN HE HAD NO SWORD' : null; sc.noteAt = E.real;
+    if (r.done) return; r.done = true; if (!sc.F.over) DF.breath(0); sc.view = X.clone(sc.F); R.Sign.hit(sc, { by: r.won === 'r' || r.clash ? r.won === 'r' ? 'r' : null : r.won === 'x' ? null : 'p', k: r.k, real: r.real, big: r.left ? 0.6 : 1, late: r.left ? 0.03 : 0.13, small: r.left ? 0.6 : 0.62 });
+    sc.note = r.clash && !r.blind ? 'SAME BLOW' : !r.k ? 'TOO LATE' : r.habit ? 'HE KNEW YOU WOULD ' + NAME[r.k] : r.blind && r.won !== 'p' ? 'TOO EARLY' : r.aside ? 'LATE. ONLY TURNED ASIDE' : r.unread && r.won === 'p' ? 'HE DID NOT EXPECT THAT' : r.free ? 'YOU CUT HIM WHEN HE HAD NO SWORD' : null; sc.noteAt = E.real;
   }
   function has(r, q) { return r.ev.indexOf(q) >= 0; }
   DF.landed = landed;
 
   // ------------------------------------------------------------------ the fight
   function* main() {
-    var F = sc.F, i = sc.o.i, r, first, p; music('duel'); sc.hud = false; sc.wide = 1; S.busy = true; S.st.breathe(false); if (sc.o.again) yield 0.4; else if (i === 0) yield* safe(S.fort.enter(S)); else yield 0.5; sc.wide = 0; sc.hud = true; tidy(); on(); yield* D.stand(0.3); yield* card('truth');
+    var F = sc.F, i = sc.o.i, r, first, p; music('duel'); DF.breath(0); sc.hud = false; sc.wide = 1; S.busy = true; S.st.breathe(false); if (sc.o.again) yield 0.4; else if (i === 0) yield* safe(S.fort.enter(S)); else yield 0.5; sc.wide = 0; sc.hud = true; tidy(); on(); yield* D.stand(0.3); yield* card('truth');
     while (!F.over) {
-      p = X.pass(F, draw); sc.read = F.read; if (F.read.k) yield* card('habit'); if (p.kind === 'yours') yield* card('yours'); if (p.kind === 'song') yield* card('song'); if (p.kind === 'either') yield* card('either');
-      if (p.kind === 'yours') { r = yield* safe(mine()); if (!r) { yield* safe(DF.passes(S, sc)); continue; } yield* one(r); if (!F.over) yield* rest(r); sc.pressed = null; continue; }
+      p = X.pass(F, draw); sc.read = F.read; if (F.read.k) yield* card('habit'); if (p.kind === 'yours') { yield* card('yours'); if (i === 1) yield* card('trade'); } if (p.kind === 'song') yield* card('song'); if (p.kind === 'either') yield* card('either');
+      if (p.kind === 'yours') { r = yield* safe(mine()); if (!r) { DF.breath(0); yield* safe(DF.passes(S, sc)); continue; } yield* one(r); if (!F.over) yield* rest(r); sc.pressed = null; continue; }
       first = true; do { r = yield* safe(stroke(first)); if (!r) break; first = false; yield* one(r); } while (r.left && r.won === 'p' && !F.over); if (r && !F.over) yield* rest(r); sc.pressed = null;
     }
     yield* finish(r);
@@ -79,7 +81,7 @@
     }
   }
   function* finish(r) {
-    var F = sc.F, won = F.over.winner === 'p'; off(); sc.line = null; sc.hud = false; sc.wide = 1; music(null, 0.6); sc.note = null;
+    var F = sc.F, won = F.over.winner === 'p'; off(); sc.line = null; sc.hud = false; sc.wide = 1; music(null, 0.6); DF.breath(0); sc.note = null;
     if (!won) { yield 0.5; yield* safe(S.st.quick ? S.st.quick(MO.lost(S)) : MO.lost(S)); sc.o.done({ won: false, F: F }); return; }
     if (sc.o.i < 3) { yield 0.35; tidy(); yield* safe(MO.won(S)); sc.o.done({ won: true, F: F }); return; }
     yield* safe(MO.won(S)); yield* safe(S.fort.kneel(S)); sc.wide = 0; sc.picked = null; sc.choosing = 'deed'; yield function () { return sc.picked !== null; }; sc.choosing = null; sc.wide = 1; sfx('seal'); yield* safe(S.fort[sc.picked](S)); yield 0.6; sc.o.done({ won: true, F: F, end: sc.picked });
@@ -125,7 +127,7 @@
     update: function (dt) { var w = sc.wide, u, F = sc.view; if (sc.eyes) { S.busy = true; D.tick(dt); } S.update(dt); if (!F.over) { u = 1 - F.r / F.rMax; S.o.dawn += (u - S.o.dawn) * M.min(1, dt * 1.5); } sc.wideK = w > sc.wideK ? M.min(1, sc.wideK + dt * 5) : M.max(w, sc.wideK - dt * 4); u = sc.wideK; sc.slide = M.round(u * u * (3 - 2 * u) * 100); },
     draw: function (g) {
       var L = W.ui.layout(); R.D.rect(g, 0, 0, E.W, E.H, 1); try { S.draw(g); } catch (e) { console.error('the duel, a picture: ' + (e && e.stack || e)); S.st.wild = null; } if (sc.over) sc.over(g, sc); R.Sign.draw(g, sc);
-      if (sc.hud) { DF.top(g, sc); g.save(); g.translate(0, sc.slide); DF.hand2(g, sc); g.restore(); if (sc.note && E.real - sc.noteAt < 1.7 && E.real - sc.noteAt > 0.3 && !sc.cardId) W.ui.line(g, sc.note, L.top + 36, R.Soot.BONE); }
+      if (sc.hud) { DF.top(g, sc); g.save(); g.translate(0, sc.slide); DF.hand2(g, sc); g.restore(); if (sc.note && E.real - sc.noteAt < 1.7 && E.real - sc.noteAt > 0.3 && !sc.cardId) (DF.word || W.ui.line)(g, sc.note, L.top + 40, R.Soot.BONE); }
       if (sc.choosing) DF.choice(g, sc); if (sc.line) W.ui.line(g, sc.line, L.top + 36, R.Soot.BONE); if (sc.cardId) DF.card(g, sc);
     },
     down: function (x, y) { var q; if (sc.choosing) { q = two().filter(function (b) { return x >= b.x && x < b.x + b.w && y >= b.y - 6; })[0]; sc.held2 = q ? q.id : null; return; } q = sc.eyes && !sc.cardId ? W.ui.hit(x, y) : null; if (q) { if (sc.open) press(q); } else sc.taps++; },

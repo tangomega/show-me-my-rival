@@ -25,15 +25,15 @@
     if (DF.still) DF.still(g, sc); if (sc.eyes) arrow(g, sc); K.slab(g, 0, y + 17, false); T(g, 'YOU', 3, y + 6, WHITE); T(g, 'HIM', 177, y + 6, RED, 'right');
     if (h.even) for (i = 0; i < 5; i++) { mark(g, 24 + i * 11, y + 3, 12, i < F.p ? WHITE : DEEP); mark(g, 149 - i * 11, y + 3, 12, i < F.r ? RED : DEEP); }
     else { bar(g, 23, y + 5, 60, F.p, LAG.p, F.pMax, WHITE); bar(g, 97, y + 5, 60, F.r, LAG.r, F.rMax, RED, true); }
-    if (!sc.cardId) { scrap(g, sc, y + 27); if (sc.kind === 'song') row(g, sc, y + 32); turn(g, sc, y + 76); }
+    if (!sc.cardId) { scrap(g, sc, y + 27); if (sc.kind === 'song') row(g, sc, y + 32); turn(g, sc, y + 88); }
   };
   // his strokes as a row of marks: turned ones are filled, the one that comes now is framed
-  function row(g, sc, y) { var i, n = sc.n, d = 13, x = 70 - n * d / 2, b = K.beat(), full = sc.at + (LAST && LAST.r.done && LAST.r.won === 'p' && LAST.r.i === sc.at ? 1 : 0); K.stroke(g, x - 9, y - 5, n * d + 18, 21, 0, 0, 7, false, true); for (i = 0; i < n; i++) { if (i === full) { mark(g, x + i * d + 1, y - 1, 13, RED); if (b) mark(g, x + i * d + 2, y + 1, 9, INK); } else mark(g, x + i * d + 2, y + 1, 9, i < full ? WHITE : DEEP); } }
+  function row(g, sc, y) { var i, n = sc.n, d = M.min(13, 88 / n | 0), x = 55 - n * d / 2, b = K.beat(), full = sc.at + (LAST && LAST.r.done && LAST.r.won === 'p' && LAST.r.i === sc.at ? 1 : 0); K.stroke(g, x - 9, y - 5, n * d + 18, 21, 0, 0, 7, false, true); for (i = 0; i < n; i++) { if (i === full) { mark(g, x + i * d + 1, y - 1, 13, RED); if (b) mark(g, x + i * d + 2, y + 1, 9, INK); } else mark(g, x + i * d + 2, y + 1, 9, i < full ? WHITE : DEEP); } }
 
   // ------------------------------------------------------------------ what comes next: large, for a moment. HIS comes in from his side in red, YOURS from yours on white paper
-  DF.turn = function (sc, kind, n) { TURN = { k: kind, n: n, at: E().real }; if (E().real - sc.noteAt > 0.8) sc.note = null; if (kind === 'yours') { sfx('bell', 1.5, 0.4); sfx('page', 1, 0.5); } else sfx(kind === 'song' ? 'drum' : 'tick_low', 0.8, 0.5); };
+  DF.turn = function (sc, kind, n) { TURN = { k: kind, n: n, at: E().real }; sc.note = null; if (kind === 'yours') { sfx('bell', 1.5, 0.4); sfx('page', 1, 0.5); } else sfx(kind === 'song' ? 'drum' : 'tick_low', 0.8, 0.5); };
   function turn(g, sc, y) {
-    if (!TURN) return; var t = E().real - TURN.at, q = TURN.k, mine = q === 'yours', long = mine ? 1.15 : q === 'song' ? 1.2 : 0.85, u, e, s = { his: 'HIS STROKE', yours: 'YOUR STROKE', song: TURN.n + ' STROKES', either: 'EITHER OF YOU' }[q], z, w, x, d = q === 'his' || q === 'song' ? 1 : q === 'yours' ? -1 : 0; if (!TURN.end && !mine && sc.b && sc.eyes && sc.t >= 0 && t > 0.3 && t < long) TURN.end = t; long = TURN.end || long; u = ease(t / 0.13); e = ease((t - long) / 0.14); if (e >= 1 || !s) return;
+    if (!TURN) return; var t = E().real - TURN.at, q = TURN.k, mine = q === 'yours', long = mine ? 1.15 : q === 'song' ? 1.2 : 0.85, u, e, s = { his: 'HIS STROKE', yours: 'YOUR STROKE', song: TURN.n + ' STROKES', either: 'EITHER OF YOU', back: 'AND HIS' }[q], z, w, x, d = q === 'his' || q === 'back' || q === 'song' ? 1 : q === 'yours' ? -1 : 0; if (!TURN.end && !mine && sc.b && sc.eyes && sc.t >= 0 && t > 0.3 && t < long) TURN.end = t; long = TURN.end || long; u = ease(t / 0.13); e = ease((t - long) / 0.14); if (e >= 1 || !s) return;
     z = K.fit(s, mine ? 20 : 17, 146, 10); w = K.wide(s, z) + 22; x = 90 + d * (1 - u + e) * 170; g.save(); if (!d) { g.beginPath(); g.rect(90 - 90 * (u - e), 0, 180 * (u - e), 400); g.clip(); }
     if (mine) K.paper(g, x - w / 2, y - 7, w, z + 16, 35, { deep: 3 }); else { K.stroke(g, x - w / 2, y - 6, w, z + 14, 0, 0, 8, false, true); rect(g, x - w / 2 + 8, y + z + 5, w - 18, 2, d ? RED : WHITE); if (!d) rect(g, x, y + z + 5, w / 2 - 10, 2, RED); } K.big(g, s, x, y + 1, z, mine ? INK : WHITE, { align: 'center' }); g.restore();
   }
@@ -43,16 +43,16 @@
   function leaf(g, k, x, y, o) { o = o || {}; K.paper(g, x, y, 30, 41, 37, { kind: 0 }); rect(g, x + 14, y - 5, 1, 7, INK); rect(g, x + 13, y + 1, 3, 3, RED); eye(g, x + 14, y + 10, INK); sign(g, k, x + 15, y + 28, 18, o.c || INK); }
   function half(g, x, y, up, f) { var i, l = up ? [x - 4, y - 9, x + 36, y - 9] : [x - 4, y + 52, x + 36, y + 52]; g.save(); g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); for (i = 8; i >= 0; i--) g.lineTo(x - 4 + i * 5, y + 26 - i * 2 + (i & 1 ? 3 : -1)); g.closePath(); g.clip(); f(); g.restore(); }
   function scrap(g, sc, y) {
-    var x = 133, k = sc.read && sc.read.k, l = LAST, t, now = E().real, r = l && l.r, u; if (r && r.done && !l.at) l.at = now;
-    if (r && l.at && l.e && (r.habit || r.unread)) {
+    var x = 113, k = sc.read && sc.read.k, l = LAST, t, now = E().real, r = l && l.r, u; if (r && r.done && !l.at) l.at = now;
+    if (r && l.at && l.e && !turning() && (r.habit || r.unread)) {
       t = now - l.at; if (t < 1.25) {
         sc.note = null; if (r.habit) { x -= t < 0.1 ? 3 : 0; y += M.sin(t * 60) * 2 * cl(1 - t * 4); leaf(g, l.e, x, y, { c: RED }); u = cl(t / 0.08); if (u >= 1) { D.line(g, x - 3, y + 17, x + 32, y + 39, RED, 4); D.line(g, x + 32, y + 17, x - 3, y + 39, RED, 4); } word(g, 'HE KNEW', y + 46, RED); }
         else { u = t * t * 34; half(g, x - t * 14, y, true, function () { leaf(g, l.e, x - t * 14, y - M.sin(cl(t * 2) * 3) * 4); }); if (y + u < 190) half(g, x + t * 5, y + u, false, function () { leaf(g, l.e, x + t * 5, y + u); }); word(g, 'SURPRISED', y + 46, WHITE); }
         return;
       } }
-    if (!k) { CARD = null; return; } if (!CARD || CARD.k !== k) CARD = { k: k, at: now }; t = now - CARD.at; u = 1 - ease(t / 0.2); leaf(g, k, x + u * 40, y); if (t < 2.6 && !turning()) word(g, 'EXPECTS', y + 46, BONE);
+    if (!k) { CARD = null; return; } if (!CARD || CARD.k !== k) CARD = { k: k, at: now }; t = now - CARD.at; u = 1 - ease(t / 0.2); leaf(g, k, x, y - u * 70); if (t < 2.6 && !turning()) word(g, 'EXPECTS', y + 46, BONE);
   }
-  function word(g, s, y, c) { var w = R.Font.width(s) + 10; K.stroke(g, 148 - w / 2, y - 3, w, 13, 0, 0, 5, false, true); if (c === RED) rect(g, 150 - w / 2, y - 2, w - 6, 11, RED); T(g, s, 148, y, c === RED ? WHITE : c, 'center'); }
+  function word(g, s, y, c) { var w = R.Font.width(s) + 10; K.stroke(g, 128 - w / 2, y - 3, w, 13, 0, 0, 5, false, true); if (c === RED) rect(g, 130 - w / 2, y - 2, w - 6, 11, RED); T(g, s, 128, y, c === RED ? WHITE : c, 'center'); }
   function turning() { return TURN && E().real - TURN.at < 1.3; }
 
   // ------------------------------------------------------------------ you may strike
@@ -103,7 +103,7 @@
       ground(g, 72, 80); man(g, 128, 60, end ? 'N' : ks[M.min(2, n)], end ? 0 : ease(q[1] * 2.5), { sword: end ? 'N' : ks[M.min(2, n)], fall: end && !bad ? ease(q[1] * 3) : 0 }); man(g, 92, 60, 'N', 0, { me: true, fall: end && bad ? ease(q[1] * 3) : 0 }); if (end) flash(g, bad ? 92 : 126, 40, q[1] * 2.4);
     },
     either: function (g, t) {      // you first while he stands, or he first and you answer
-      var q = part(t, [0.7, 1, 0.7, 1]), his = q[0] > 1, go = q[0] & 1; ground(g, 22, 112); man(g, go && !his ? 72 : 48, 60, go && !his ? 'F' : 'N', 0.6, { me: true, sword: go && !his ? 'F' : 'N' }); man(g, go && his ? 92 : 108, 60, his ? 'S' : 'N', go && his ? 1 : his ? ease(q[1]) : 0, { sword: his ? 'S' : 'N' }); if (go) flash(g, his ? 62 : 98, 38, q[1] * 2);
+      var q = part(t, [0.7, 1, 0.7, 1]), his = q[0] > 1, go = q[0] & 1; ground(g, 22, 112); man(g, go && !his ? 72 : 48, 60, go && !his ? 'F' : 'N', 0.6, { me: true, sword: go && !his ? 'F' : 'N' }); man(g, go && his ? 92 : 108, 60, his ? 'S' : 'N', go && his ? 1 : his ? ease(q[1]) : 0, { z: 0.82, sword: his ? 'S' : 'N' }); if (go) flash(g, his ? 62 : 98, 38, q[1] * 2);
       for (var i = 0; i < 5; i++) { mark(g, 5 + i * 9, 2, 11, INK); mark(g, 143 - i * 9, 2, 11, !his && go && i === 4 ? SOFT : RED); } T(g, his ? 'HE STARTS' : 'YOU START', 78, 4, his ? RED : INK, 'center');
     },
     terms: function (g, t) {      // his sword lay there and you stood still. Yours will lie there and he will stand still
@@ -114,8 +114,8 @@
     }
   };
   var TEXT = DF.RULES = {
-    truth: ['HE NEVER LIES', 'HIS BODY ALWAYS SHOWS THE REAL BLOW, BUT HE IS FAST.'], habit: ['HE WATCHES YOU', 'THIS PAPER SHOWS THE BLOW HE EXPECTS FROM YOU.'], yours: ['YOUR STROKE', 'STRIKE RIGHT AFTER HE CHANGES HOW HE STANDS.'],
-    song: ['MANY STROKES', 'ANSWER EVERY ONE, BECAUSE ONE MISS ENDS IT.'], either: ['FIVE CUTS EACH', 'STRIKE WHILE HE STANDS, OR WAIT FOR HIS STROKE.'], terms: ['HE DOES AS YOU DO', 'IF YOU LOSE YOUR SWORD, HE WILL WAIT FOR YOU TOO.'], guess: ['TOO SOON', 'A PRESS BEFORE YOU CAN SEE HIM MOVE CUTS NOTHING.'] };
+    truth: ['HE NEVER LIES', 'HIS BODY ALWAYS SHOWS THE REAL BLOW, BUT HE IS FAST.'], habit: ['HE WATCHES YOU', 'THIS PAPER SHOWS THE BLOW HE EXPECTS FROM YOU.'], yours: ['YOUR STROKE', 'ATTACK RIGHT AFTER HE CHANGES HOW HE STANDS.'],
+    song: ['MANY STROKES', 'ANSWER EVERY ONE, BECAUSE ONE MISS ENDS IT.'], either: ['FIVE CUTS EACH', 'ATTACK WHILE HE STANDS STILL, OR WAIT FOR HIS ATTACK.'], trade: ['BLOW FOR BLOW', 'YOU ATTACK FIRST. THEN HE ATTACKS AT ONCE.'], terms: ['HE DOES AS YOU DO', 'IF YOU LOSE YOUR SWORD, HE WILL WAIT FOR YOU TOO.'], guess: ['TOO SOON', 'A PRESS BEFORE YOU CAN SEE HIM MOVE CUTS NOTHING.'] };
   DF.card = function (g, sc) {
     var id = sc.cardId, l = TEXT[id], w, z, h, y, i, t = E().time - sc.cardAt; if (!l) return; w = R.Font.wrap(l[1], 146); z = K.fit(l[0], 15, 150, 9); h = z + 96 + w.length * 10; y = M.round((U.layout().y - 18 - h) / 2) + 8; y += M.round((1 - ease(t / 0.16)) * 14);
     K.stroke(g, -4, y - 6, 190, h + 16, 0, 0, 33, true); K.paper(g, 5, y, 170, h, 32, { deep: 4 }); K.big(g, l[0], 90, y + 9, z, INK, { align: 'center' }); g.save(); g.translate(12, y + z + 17); g.beginPath(); g.rect(-4, -2, 164, 68); g.clip(); SHOW[id](g, t); g.restore();
@@ -127,12 +127,14 @@
     wait: function (g, x, y, z) { man(g, x - 20, y, 'N', 0, { me: true, z: z }); man(g, x + 20, y, 'G', 0.7, { bare: true, z: z }); blade(g, x + 1, y); }, cut: function (g, x, y, z) { man(g, x - 20, y, 'F', 0.8, { me: true, sword: 'F', z: z }); man(g, x + 18, y, 'S', 0.7, { bare: true, z: z }); D.line(g, x + 2, y - 28 * z, x + 16, y - 7, INK, 3); }
   };
   DF.choice = function (g, sc) {
-    var L = U.layout(), deed = sc.choosing === 'deed', l = DF.choices(), s = deed ? 'WHAT DO YOU DO?' : 'HE HAS NO SWORD'; K.slab(g, L.y - 6, E().H - L.y + 6, true); K.stroke(g, 90 - K.wide(s, 12) / 2 - 10, L.y - 31, K.wide(s, 12) + 20, 21, 0, 0, 6, false, true); K.big(g, s, 90, L.y - 27, 12, WHITE, { align: 'center' });
+    var L = U.layout(), deed = sc.choosing === 'deed', l = DF.choices(), l0, s = deed ? 'WHAT DO YOU DO?' : 'HE HAS NO SWORD'; K.slab(g, L.y - 6, E().H - L.y + 6, true); l0 = deed ? L.y - 31 : L.top + 34; K.stroke(g, 90 - K.wide(s, 12) / 2 - 10, l0, K.wide(s, 12) + 20, 21, 0, 0, 6, false, true); K.big(g, s, 90, l0 + 4, 12, WHITE, { align: 'center' });
     l.forEach(function (b) {
       var p = sc.held2 === b.id, c = p ? WHITE : INK, x = b.x + b.w / 2, w = b.s.split(' '), z, i, hue = K.HUE[b.id], e; K.paper(g, b.x, b.y, M.floor(b.w), b.h, 41, { kind: p ? 2 : 0 });
       if (!deed) { z = K.fit(b.s, 13, b.w - 14, 8); K.big(g, b.s, x, b.y + b.h - z - 7, z, c, { align: 'center' }); if (!p) DOES[b.id](g, x, b.y + b.h - z - 12, M.min(1, (b.h - z - 16) / 46)); return; }
       e = K.HUES[hue]; rect(g, b.x + 3, b.y + 3, b.w - 6, 3, e[4]); rect(g, b.x + 3, b.y + b.h - 6, b.w - 6, 3, e[4]); rect(g, b.x + 3, b.y + 3, 3, b.h - 6, e[4]); rect(g, b.x + b.w - 6, b.y + 3, 3, b.h - 6, e[4]); w = b.id === 'letup' ? ['LET', 'HIM', 'UP'] : w; z = 11; for (i = 0; i < w.length; i++) { z = K.fit(w[i], 11, b.w - 14, 7); K.big(g, w[i], x, b.y + b.h / 2 - w.length * 8 + i * 16 + 2, z, c, { align: 'center' }); }
     });
   };
+  SHOW.trade = SHOW.trade || function (g, t) { var q = part(t, [0.5, 0.7, 0.35, 0.9]), a = q[0]; ground(g, 22, 112); man(g, a === 1 ? 74 : 48, 60, a === 1 ? 'F' : 'N', 0.6, { me: true, sword: a === 1 ? 'F' : 'N' }); man(g, a === 3 ? 90 : 108, 60, a > 1 ? 'S' : 'N', a === 3 ? 1 : a === 2 ? ease(q[1]) : 0, { sword: a > 1 ? 'S' : 'N' }); if (a & 1) flash(g, a === 1 ? 100 : 60, 40, q[1] * 2); T(g, a < 2 ? 'YOU' : 'HE', 78, 4, a < 2 ? INK : RED, 'center'); };
+  DF.word = function (g, s, y) { var w = R.Font.width(s) + 12, x = 58; if (w > 104) return U.line(g, s, y + 40, BONE); K.stroke(g, x - w / 2, y - 4, w, 15, 0, 0, 5, false, true); T(g, s, x, y, WHITE, 'center'); };      // one word on what went wrong, left of the paper
   DF.LEAF = leaf; DF.SHOWS = SHOW;
 })(globalThis.RIVAL = globalThis.RIVAL || {});

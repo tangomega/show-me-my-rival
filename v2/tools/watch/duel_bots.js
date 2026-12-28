@@ -14,7 +14,7 @@ function fight(i, B, d) {
     do {
       const seen = B.foot ? null : 0.2;                                       // his hips have to be a little on the way before anybody can see them
       let q = null, t; if (P.kind === 'yours' || P.kind === 'either') { q = X.stance(F, d, P.kind === 'either' ? X.HOURS[i].rest[0] + 3.6 * d() : 0); }
-      const can = q ? q.l.filter((s, j) => s.d + X.C.move > B.react + X.C.reach + 0.12 || B.fix || B.any || B.card) : [];
+      const can = q ? q.l.filter((s, j) => s.d + X.C.move > B.react + 0.36 || B.fix || B.any || B.card) : [];
       if (q && can.length && (P.kind === 'yours' || d() < 0.5)) { const s = can[Math.floor(d() * Math.min(2, can.length))]; t = s.t + 0.12 + Math.max(0.17, B.react + B.sd * gauss(d)); r = X.throw(F, q, choose(B, s.k, F, d), t); sec += t + 4; }
       else if (P.kind === 'yours') { sec += q.end; break; }
       else { const b = X.blow(F, d); t = (B.foot ? b.plant : seen * b.s) + Math.max(0.12, B.react + B.sd * gauss(d)); r = X.answer(F, b, t < b.hit ? choose(B, b.real, F, d) : null, t); log[r.when]++; sec += b.rest + Math.min(t, b.hit) + (r.left ? 0.5 : 4.5); }
