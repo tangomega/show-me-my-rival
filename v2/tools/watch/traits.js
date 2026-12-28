@@ -10,4 +10,10 @@ for (let level = 1; level <= 6; level++) for (const eye of [0, 0.35, 1]) for (co
   for (const [k, id, tol] of [['show', 'deceit', 0.04], ['change', 'intent', 0.04], ['rush', 'impulse', 0.04]]) { n++; if (Math.abs(c[k] / N - t[id]) > tol) { bad++; console.log('night', level, 'eye', eye, 'wait', wait, id, 'says', t[id], 'does', (c[k] / N).toFixed(2)); } }
   if (c.plain) { n++; if (Math.abs(c.hit / c.plain - t.tempo) > 0.03) { bad++; console.log('night', level, 'tempo says', t.tempo, 'does', (c.hit / c.plain).toFixed(2)); } }
 }
+// how many blows he throws in a row (the tide), as long as nothing cuts it short and he is not hurt to half
+for (let level = 1; level <= 6; level++) for (const agg of [0, 1, 3]) {
+  const g = W.rnd(level * 31 + agg), F = R.Night.start(X.options('nave', { room: 'nave', hp: 13, hpMax: 13, hpR: 30, hpRMax: 30, steps: { p: 5, r: 10 }, habits: [], bet: false, mind: { agg, ada: 1, mem: 1, com: 0, mor: 0, pain: 0, hurt: {}, lie: 0 }, watch: { level } })), x = X.traits(F).find(l => l.id === 'agg').x; let rows = 0, blows = 0;
+  for (let i = 0; i < 6000; i++) { F.p.steps = 5; F.r.steps = 10; F.over = null; R.Night.seal(F, g); const b = F.now.w; if (b.tide === 'surge') { blows++; if (b.first) rows++; } X.answer(F, W.ANSWER[b.real], b.swing - 0.01, g); }
+  n++; if (Math.abs(blows / rows - x) > 0.1) { bad++; console.log('night', level, 'agg', agg, 'rows say', x, 'are', (blows / rows).toFixed(2)); }
+}
 console.log(n + ' numbers held against his blows, ' + bad + ' wrong'); process.exit(bad ? 1 : 0);

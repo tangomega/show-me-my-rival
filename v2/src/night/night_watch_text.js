@@ -25,13 +25,13 @@
   function words(k) { return R.Profile.WORDS[k].map(function (w) { return w[0]; }); }
   X.TRAITS = {
     tell: { name: 'TELL', w: ['PRONOUNCED', 'LEGIBLE', 'FAINT', 'VESTIGIAL'], does: function (x) { return x >= 1.2 ? 'LEANS AS FAR AS HE CAN' : 'LEANS ' + Math.round((1 - x / 1.2) * 100) + '% LESS THAN AT FIRST'; } },
-    tempo: { name: 'TEMPO', w: ['DELIBERATE', 'MEASURED', 'BRISK', 'ABRUPT'], does: function (x) { return 'LEAN TO HIT: ' + x.toFixed(1) + ' SECONDS'; } },
+    tempo: { name: 'TEMPO', w: ['DELIBERATE', 'MEASURED', 'BRISK', 'ABRUPT'], does: function (x) { return 'LEAN TO HIT: ABOUT ' + x.toFixed(1) + ' SECONDS'; } },
     impulse: { name: 'IMPULSE', w: ['INHIBITED', 'LATENT', 'COMPULSIVE', 'UNCHECKED'], does: function (x) { return 'HITS AS HIS FOOT LANDS: ' + ten(x); } },
     deceit: { name: 'DECEPTION', w: ['LITERAL', 'INSINUATING', 'MISLEADING', 'FABRICATED'], does: function (x) { return 'HIS SWORD LIES: ' + ten(x); } },
     intent: { name: 'INTENT', w: ['FIXED', 'WAVERING', 'DIVIDED', 'DISSOLVED'], does: function (x) { return 'HIS HIPS CHANGE: ' + ten(x); } },
     ada: { name: 'ADAPTATION', w: words('ada'), does: own('ada') }, mem: { name: 'MEMORY', w: words('mem'), does: own('mem') },
     com: { name: 'COMPOSURE', w: ['INERT', 'STRAINED', 'SHARPENED'], does: function (x) { return x < 1 ? 'HURT TO HALF: ' + Math.round((1 - x) * 100) + '% QUICKER' : 'HURT TO HALF: NO QUICKER'; } },
-    agg: { name: 'AGGRESSION', w: words('agg'), does: function (x) { return 'AFTER A MISS, NO REST: ' + ten(x); } }, mor: { name: 'MORALITY', w: words('mor'), does: own('mor') }, pain: { name: 'PAIN', w: words('pain'), does: own('pain') }
+    agg: { name: 'AGGRESSION', w: words('agg'), does: function (x) { return 'BLOWS IN A ROW: ' + x.toFixed(1) + ' ON AVERAGE'; } }, mor: { name: 'MORALITY', w: words('mor'), does: own('mor') }, pain: { name: 'PAIN', w: words('pain'), does: own('pain') }
   };
   // What the numbers of the open lines come to: which of his lies is the biggest in this room
   X.finding = function (l, open) {
@@ -60,7 +60,7 @@
     Object.assign(H.coin, { name: 'HOURGLASS', says: ['+TIME', '++TIME'], his: ['QUICKENS', 'QUICKENS'], does: ['HE MOVES SLOWER', 'HE MOVES MUCH SLOWER'], bad: ['HE MOVES QUICKER', 'HE MOVES MUCH QUICKER'] });
     [['whet', 'STRIKE', 'edgeS'], ['stud', 'GUARD', 'edgeG'], ['veil', 'FEINT', 'edgeF']].forEach(function (q) { var w = q[1] + 'S HIT '; Object.assign(H[q[0]], { says: ['+1 ' + q[1], '+2 ' + q[1]], does: [w + '1 HARDER', w + '2 HARDER'] }); Object.assign(T[q[2]], { short: ['HIS ' + w + '+1'], says: 'HIS ' + w + '1 HARDER' }); Object.keys(A.ROOMS).forEach(function (r) { var d = A.ROOMS[r]; if (/^(nave|oath)$/.test(r)) { d.gifts = Object.assign({}, d.gifts); d.gifts[q[0]] = 0; } else if (d.gifts && d.gifts[q[0]]) delete d.gifts[q[0]]; }); });
     Object.keys(A.ROOMS).forEach(function (r) { var d = A.ROOMS[r].gifts; if (d) delete d.coin; }); T.bare.short = ['YOUR GUARDS HIT +1']; T.bare.says = 'YOUR GUARDS HIT 1 HARDER';
-    [['agg', ['BLOWS RARELY FOLLOW AT ONCE', 'SOME BLOWS FOLLOW AT ONCE', 'MORE BLOWS FOLLOW AT ONCE', 'BLOW AFTER BLOW']], ['ada', ['SLOWLY LEARNS WHEN YOU ANSWER', 'LEARNS WHEN YOU ANSWER', 'SOON KNOWS WHEN YOU ANSWER']],
+    [['agg', ['SHORT ROWS OF BLOWS', 'ROWS OF BLOWS', 'LONGER ROWS OF BLOWS', 'LONG ROWS OF BLOWS']], ['ada', ['SLOWLY LEARNS WHEN YOU ANSWER', 'LEARNS WHEN YOU ANSWER', 'SOON KNOWS WHEN YOU ANSWER']],
       ['mem', ['FORGETS THAT BY THE NEXT ROOM', 'KEEPS HALF FOR THE NEXT ROOM', 'KEEPS IT ALL FOR THE NEXT ROOM']], ['com', ['HURT TO HALF: NO QUICKER', 'HURT TO HALF: QUICKER', 'HURT TO HALF: MUCH QUICKER']]].forEach(function (q) { W[q[0]] = W[q[0]].map(function (w, i) { return [w[0], q[1][i]]; }); });
     W.lie = [['EXTENDED', 'HIS HIPS CHANGE AS EVER'], ['REVOKED', 'HIS HIPS CHANGE MORE OFTEN']]; R.Profile.SAYS.deceptive = 'HIS SWORD SHOWS ONE BLOW, HIS HIPS ANOTHER'; R.Profile.SAYS.aberrant = 'INJURED TWICE, AND RESTS LESS THAN BEFORE'; R.Profile.LIES = true;
   };
