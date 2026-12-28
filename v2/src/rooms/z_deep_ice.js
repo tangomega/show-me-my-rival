@@ -20,15 +20,13 @@
     k = M.sqrt(M.pow((x + 1) / 10.4, 2) + M.pow((y - 85) / 13, 2)); if (k < 1 + f * 0.1) return 0; w = y < 74 ? 6 + (74 - y) * 0.14 + M.sin(y * 0.3 + id) * 1.2 : 0; if (y < 74 && y > 4 + M.abs(x) * 0.6 + f * 4 && M.abs(x) < w) return s > 0.93 ? 2 : id === 2 && M.abs(x - y * 0.2 + 8) < 1 ? 4 : 0;
     if (y > 40 && y < 74 && M.abs(x - 8 - (74 - y) * 0.42) < 3 && id !== 1) return 0; if (id === 1 && y > 56 && y < 112 && M.abs(x - 13 - M.sin(y * 0.1) * 1.5) < 2.4) return y > 104 ? 1 : 0; k = 70 + M.sin(x * 0.12 + id) * 5 - x * -0.1; if (x < -5 && x > -28 && M.abs(y - k) < 2.6 + x * 0.03) return 1; return -1;
   }; }
-  function below(f) { return function (X, Y, v) { var t = f(Y, X, v), s = st(X * 0.7 + Y * 0.9 + v * 31, Y * 2 - X * 0.35 + v * 13); return t < 0 || s > 0.8 ? -1 : t === 6 ? 6 : t === 0 ? (s > 0.4 ? 3 : 2) : t === 2 ? 3 : 4; }; }      // the same ones, lying under the ice you stand on
   function ice2(X, Y, v) { var s = st((X >> 1) + v * 5, Y * 3 + v * 3), b = K.big(md(X, 256) * 0.5, Y * 2, 17), e = M.min(1, M.min(X, 255 - X) / 14); if (Y < 60 && s * e > 0.5 + Y * 0.004) return Y < 20 ? 4 : 3; return b * e < 0.55 ? 0 : s > 0.72 ? 2 : s > 0.45 ? 1 : 0; }
   var tunnel = {
-    make: function () { return { cave: D.sheets(W, HH, cave), under: [0, 1].map(function (i) { return D.sheets(104, 60, below(frozen(i))); }), men: [frozen(0), frozen(1), frozen(2)].map(function (f) { return D.sheets(60, 104, f); }), sea: D.sheets(256, 220, ice2) }; },
+    make: function () { return { cave: D.sheets(W, HH, cave), men: [frozen(0), frozen(1), frozen(2)].map(function (f) { return D.sheets(60, 104, f); }), sea: D.sheets(256, 220, ice2) }; },
     paint: function (p) {
       var hz = line(p), y = p.fy - hz, go = p.t * 7 + run(p) + p.sx * 0.4, x = -M.round(md(go, W)), i, X, n; K.fill(p.g, p.m[1], 0, 0, 180, hz + 2); p.put(p.q.cave, x, y, 0); p.put(p.q.cave, x + W, y, 0); n = M.floor(go / 100);
       for (i = 0; i < 3; i++) { X = M.round((n + i) * 100 - go + 28); p.put(p.q.men[md((n + i) * 2 + (n + i > 0 ? M.floor((n + i) / 3) : 0), 3)], X, y - (near() ? 60 : 4) + M.round(8 * h(n + i, 1, 472)), 0); K.fill(p.g, p.m[6], X + 4, hz - 96, 1, 60); K.fill(p.g, p.m[5], X + 7, hz - 90, 1, 34); }
     },
-    over: function (p) { var A = R.IceRoom.state(), z = 180 / (near() ? R.Lens7.state().sw : 180), x = 90 - p.sx - A.u * 0, i, q, y; for (i = 0; i < 2; i++) { q = p.q.under[i][p.v].get(p.hue); y = p.fy + (i ? 27 : 20) * z + A.bob; p.g.save(); p.g.beginPath(); p.g.rect(0, p.fy + 9 * z, 180, 200); p.g.clip(); p.g.drawImage(q, M.round(90 + ((i ? 44 : -26) - p.sx) * z - 52), M.round(y - 14)); p.g.restore(); } },
     front: function (p) {                                             // icicles pass, quite near
       var i, x, y, l, w, top = p.fy - 138; for (i = 0; i < 7; i++) { x = md(h(i, 1, 473) * 260 - p.t * 21 - p.sx * 1.4, 260) - 30; l = 14 + 26 * h(i, 2, 473); for (y = 0; y < l; y++) { w = 5 * (1 - y / l) + 0.6; K.fill(p.g, p.m[2], x - w, top + y, w * 2, 1); K.fill(p.g, p.m[6], x - w, top + y, 1, 1); } K.fill(p.g, p.m[2], x - 5, top - 90, 10, 90); K.fill(p.g, p.m[5], x - 5, top - 90, 1, 90); }
     }

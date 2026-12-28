@@ -49,7 +49,7 @@
   };
 
   D.room('oath', {
-    sheet: 'crowd', none: ['pillar'], at: [2, 5], inks: [null, { back: 'patina/butter', floor: 'patina' }, { back: 'slate', floor: 'patina' }], grounds: [null, crowd, storm],
+    sheet: 'crowd', none: ['pillar'], at: [3, 9], inks: [null, { back: 'patina/butter', floor: 'patina' }, { back: 'slate', floor: 'patina' }], grounds: [null, crowd, storm],
     go: [null, { way: 'break', stay: true, sec: 0.8, see: 1, cause: function (S, k) { var i; for (i = 0; i < 4; i++) R.Fort.H.sfx('step', 0.4 + i * 0.05, 0.9); R.Fort.H.sfx('big_bell', 0.4, 0.6); S.o.dim = 0; } }, { way: 'break', stay: true, sec: 0.7, see: 1.1, cause: function (S, k) { R.Fort.H.sfx('thunder', 0.7, 1); S.o.dust = 1; k.shake(8); }, arrive: function (S, k) { S.o.dust = 0; R.Fort.H.sfx('thunder', 0.5, 1); } }]
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
