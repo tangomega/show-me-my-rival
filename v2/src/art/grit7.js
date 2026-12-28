@@ -45,7 +45,7 @@
       if (w === 'steel') return l > 0.5 ? WHITE : l > 0.3 && s > 90 ? P.bone[3] : him && s > 200 ? P.steel[2] : INK;
       if (w === 'gold') return P.gold[4];
       if (w === 'cloth') return l > 0.7 ? (f > 26 ? P.cloth[4] : P.cloth[2]) : l > 0.5 ? (s > 96 ? P.cloth[3] : P.cloth[1]) : l > 0.3 && s > 150 ? P.cloth[2] : INK;
-      if (e && f > 34) return m && G.stain.hue ? m[4] : him ? P.bone[2] : P.bone[4];
+      if (e && f > 34) return m && G.stain.hue ? m[4] : G.rim ? G.rim[him ? 3 : 4] : him ? P.bone[2] : P.bone[4];      // the light of the room on their edges
       if (him) return l > 0.5 && s > 200 ? P.steel[2] : INK;
       return l > 0.62 && f > 44 ? P.wood[5] : l > 0.44 && s > 100 ? P.wood[4] : l > 0.3 && s > 170 ? P.wood[3] : INK;
     },
@@ -109,12 +109,13 @@
   G.over = function () { var o = R.Lens7.over, p = o.paint; if (!p || p.grit) return; o.paint = function (V, q) { p(V, q); if (!q.cover) chew(q); }; o.paint.grit = true; };
 
   // The whole picture as one drawing for the instant of a blow (v2/show/art/hit7.js): its cut edges are torn, its flat pages brushed on, and in the Nave they lose their colour
-  var CP = null, TO = null;
+  var CP = null, TO = null, TI = null, TR = null;                    // TI: the same table in the ink of the room (place7_grit_color.js)
+  function tone(i) { var q = R.Pal.rgb[i]; return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }
   function dull() { var m = {}, a = function (r, i) { var q = R.Pal.rgb[P[r][i]]; return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }; [[['night', 2], ['bone', 1]], [['night', 3], ['bone', 1]], [['night', 4], ['bone', 4]], [['violet', 1], ['steel', 0]], [['violet', 3], ['steel', 3]], [['cloth', 1], ['cloth', 0]], [['cloth', 2], ['cloth', 1]], [['cloth', 3], ['cloth', 4]], [['wood', 3], ['bone', 3]]].forEach(function (q) { m[a(q[0][0], q[0][1])] = a(q[1][0], q[1][1]); }); m.ink = a('night', 0); return m; }
   function tornPlate(o) {
-    var X = o.px, W = 180, H = o.h, n = W * H, j, x, y, q, c, b = beat() % 4 * 41; TO = TO || dull(); if (!CP || CP.length < n) CP = new Uint32Array(n); CP.set(X.subarray(0, n));
+    var X = o.px, W = 180, H = o.h, n = W * H, j, x, y, q, c, b = beat() % 4 * 41; TO = TO || dull(); if (!CP || CP.length < n) CP = new Uint32Array(n); CP.set(X.subarray(0, n)); if (PLAIN[G.style] && G.rim) { if (G.rim !== TR) { TR = G.rim; TI = {}; for (c in TO) TI[c] = TO[c]; [['bone', 4, 5], ['bone', 3, 4], ['steel', 0, 1], ['steel', 3, 3]].forEach(function (q) { var from = tone(P[q[0]][q[1]]), k; for (k in TI) if (k !== 'ink' && TI[k] === from) TI[k] = tone(TR[q[2]]); TI[from] = tone(TR[q[2]]); }); } } else TI = TO;
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-      j = y * W + x; q = FINE[((y + b) & 127) * N + ((x + b) & 127)]; c = CP[j + (q < 56 && x > 2 ? -2 : q > 200 && x < W - 2 ? 2 : 0)]; if (PLAIN[G.style] && TO[c]) c = TO[c];
+      j = y * W + x; q = FINE[((y + b) & 127) * N + ((x + b) & 127)]; c = CP[j + (q < 56 && x > 2 ? -2 : q > 200 && x < W - 2 ? 2 : 0)]; if (PLAIN[G.style] && TI[c]) c = TI[c];
       if (c !== TO.ink && STROKE[((y * 2 + b) & 127) * N + ((x * 2) & 127)] < 26) c = TO.ink; X[j] = c;
     }
   }

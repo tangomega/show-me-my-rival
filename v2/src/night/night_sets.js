@@ -30,7 +30,7 @@
     if (R.Grit && R.Grit.stain) R.Grit.stain.set('', 0);
     if (R.Grit) R.Grit.use(name === 'n_road' ? '' : name === 'kiln' ? 'soot' : R.Fort && R.Fort.of(name) && R.Fort.of(name).ink || 'ash');                 // the hand each place is painted in (src/art/grit7.js); the road keeps the hunt's own
     var S = R.Classic.stage(sc, name), set = R.Classic.sets[name], o = set.o, k = S.kit, q, z;
-    S.name = name; S.church = !!o && !(R.Fort && R.Fort.of(name)); S.o = o || {}; if (o && !S.church) return R.Fort.make(S, name);
+    S.name = name; S.church = !!o && !(R.Fort && R.Fort.of(name)); S.o = o || {}; if (S.st) S.st.fort = false; if (o && !S.church) return R.Fort.make(S, name);
     if (o) {
       z = options(); for (q in z) o[q] = z[q];
       if (!rooms[name]) {

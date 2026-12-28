@@ -9,6 +9,7 @@
 //   steps: [4, 3]                       your steps, his steps
 //   lab: true                           hands are refilled before every blow, so any script is legal
 //   blows: ['S>F his_id', 'G>S', ...]   your kind > his kind, then the id of a move (optional), then 'bet' (you bet) or 'hebets'; 'act:same' presses a room's own button first
+//   low: 2                              before the third blow his health is 1, so that it ends the fight
 //   bets: true                          the bet is allowed (in the game it comes with the second night); your own bets are never refused here
 //   title: 200                          begins on the title and goes in after so many frames
 //   only: 'break'|'letup'|'betray'      only the scene that shows what the deed changed (R.NaveDeeds.after)      say: a line under it
@@ -18,6 +19,8 @@
 //   cap: 0|1|N                          1 every frame (jpg), N every Nth frame, 0 none      sheet: [t0, t1, cols, rows]  a contact sheet of this span (seconds)
 //   sheets: true                        one contact sheet for each blow, 24 pictures evenly spread from its start to its end
 //   capFrom: 4000                       pictures only from this frame on
+//   probe: file                         a script put into the page once it has loaded; what it leaves in K.probe comes out in log.json (v2/tools/night/placed.js)
+//   form: 1..5                          the Cruel: the form it has, whatever its health
 //   ms: 7, seed: 5, view: '390x844', scale: 1 }
 'use strict';
 const pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'), fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -29,10 +32,11 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
   await p.goto('file://' + path.resolve(J.page || path.resolve(__dirname, '../../night.html')) + '?seed=' + (J.seed || 5)); await p.waitForTimeout(300); fs.mkdirSync(J.out, { recursive: true });
   await p.evaluate(J => {
     const R = RIVAL, E = R.Engine, K = window.K = { k: 0, last: 0, i: 0, log: [], au: [], done: 0, left: null };
-    for (const f of ['sfx', 'music', 'place', 'sour', 'pummel', 'beat', 'heat', 'duck']) if (typeof R.Audio[f] === 'function') { const o = R.Audio[f]; R.Audio[f] = function (...a) { K.au.push([K.k, f, ...a.map(x => x === undefined ? null : x)]); return o.apply(this, a); }; }
+    for (const f of ['sfx', 'music', 'place', 'sour', 'pummel', 'beat', 'heat', 'duck']) if (typeof R.Audio[f] === 'function') { const o = R.Audio[f]; R.Audio[f] = function (...a) { K.au.push([K.k, f, ...a.map(x => x === undefined ? null : x && typeof x === "object" ? Object.assign({}, x) : x)]); return o.apply(this, a); }; }
     if (!J.intro) R.Save.data.seen = new Proxy({}, { get: () => true, set: () => true, has: () => true });
     R.NightGame.fresh(Object.assign(J.intro ? {} : { again: true }, J.from || {})); if (J.room) R.NightGame.room(J.room, { intro: J.intro ? 'long' : 'none' }); else if (J.title) { K.title = J.title; R.NightGame.title(); } else R.NightGame.step();
     R.Night.heYields = (h => function (F, g) { return J.bets ? false : h(F, g); })(R.Night.heYields);
+    if (J.form) R.Pale.of = () => J.form;
     if (J.scene) { K.left = (J.after || 6) * 60; E.go(J.scene[0], Object.assign({ done: () => {} }, J.scene[1])); }
     K.only = () => { K.left = (J.after || 8) * 60; const sc = R.Scenes.nfight; K.log.push([K.k, 'only']); E.co(function* () { sc.hud = false; sc.hudOff = true; sc.picking = false; sc.strip = null; sc.more = []; if (J.say) sc.line = J.say; sc.lineC = J.sayC || 0; yield* (sc.stage.fort ? sc.stage.fort.after : R.NaveDeeds.after)(sc.stage, J.only); }); };
     window.stepTo = (n, cap) => {
@@ -54,7 +58,7 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
           else if (sc.picking && !sc.cardLines && sc.choice === null && wait) {
             if (K.open) { K.open.push(K.k, sc.stage.last); K.open = null; }
             const q = J.blows[K.i]; if (!q) { if (K.left === null) K.left = (J.after || 1) * 60; }
-            else { K.i++; K.last = K.k; const w = q.split(' '), a = w[0][0], c = w[0][2], F = sc.F, id = w.slice(1).find(x => x !== 'bet' && x !== 'hebets' && x.indexOf(':') < 0) || null; if (J.lab) { F.p.hand = { S: 2, G: 2, F: 2 }; F.r.hand = { S: 2, G: 2, F: 2 }; F.t = 1; }
+            else { K.i++; K.last = K.k; if (J.low === K.i - 1) sc.F.r.hp = 1; const w = q.split(' '), a = w[0][0], c = w[0][2], F = sc.F, id = w.slice(1).find(x => x !== 'bet' && x !== 'hebets' && x.indexOf(':') < 0) || null; if (J.lab) { F.p.hand = { S: 2, G: 2, F: 2 }; F.r.hand = { S: 2, G: 2, F: 2 }; F.t = 1; }
               if (!(F.r.hand[c] > 0) || !(F.p.hand[a] > 0)) { K.log.push([K.k, 'ILLEGAL ' + q + ' you ' + JSON.stringify(F.p.hand) + ' he ' + JSON.stringify(F.r.hand)]); K.done = 1; break; }
               F.now.k = c; F.now.bet = w.includes('hebets'); sc.stage.want = id; if (w.includes('bet')) sc.key('b'); w.forEach(x => { if (x.indexOf('act:') === 0) R.NightRooms.of(F).act(F, x.slice(4), sc); }); K.log.push([K.k, q, F.p.steps + ':' + F.r.steps]); sc.key({ S: 's', G: 'g', F: 'f' }[a]); K.open = K.log[K.log.length - 1]; }
           }
@@ -67,9 +71,10 @@ const arg = process.argv[2], J = JSON.parse(arg.trim()[0] === '{' ? arg : fs.rea
       return { fr, done: K.done, k: K.k };
     };
   }, J);
+  if (J.probe) await p.evaluate(fs.readFileSync(J.probe, 'utf8'));
   const cap = J.cap === undefined ? (J.sheet || J.sheets ? 2 : 0) : J.cap; let r = { k: 0 };
   while (r.k < 60 * 400) { r = await p.evaluate(c => stepTo(40, c), cap); r.fr.forEach(q => fs.writeFileSync(path.join(J.out, 'f' + String(q[0]).padStart(5, '0') + '.jpg'), Buffer.from(q[1].split(',')[1], 'base64'))); if (r.done || err) break; }
-  const log = await p.evaluate(() => ({ log: K.log, au: K.au, k: K.k })); fs.writeFileSync(path.join(J.out, 'log.json'), JSON.stringify(log));
+  const log = await p.evaluate(() => ({ log: K.log, au: K.au, k: K.k, probe: K.probe })); fs.writeFileSync(path.join(J.out, 'log.json'), JSON.stringify(log));
   function sheet(a, z, cols, rows, name) { const n = cols * rows, fs1 = []; for (let i = 0; i < n; i++) { let k = Math.round(a + (z - a) * i / Math.max(1, n - 1)); k -= k % cap; const f = path.join(J.out, 'f' + String(k).padStart(5, '0') + '.jpg'); if (fs.existsSync(f)) fs1.push("file '" + f + "'"); } fs.writeFileSync(J.out + '/l.txt', fs1.join('\n')); cp.execSync(`ffmpeg -v error -y -f concat -safe 0 -i ${J.out}/l.txt -vf "scale=200:-1:flags=area,tile=${cols}x${rows}:padding=2" -frames:v 1 ${J.out}/${name}`); }
   if (J.sheet) sheet(J.sheet[0] * 60, Math.min(log.k, J.sheet[1] * 60), J.sheet[2] || 8, J.sheet[3] || 3, 'sheet.png');
   if (J.sheets) log.log.forEach((q, i) => { if (q.length > 3 && q[4]) sheet(q[0], q[3], 8, 3, 'blow' + i + '_' + q[4].replace(/\W/g, '-') + '.png'); });

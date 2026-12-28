@@ -244,7 +244,7 @@
 
   // ---------------------------------------------------------------- how you get here, and the blow in the cloth
   function show(S, n, g, t, cx, fy, now) {                              // the picture of a room, without colour; now: as it is, else as it was half-way through its fight
-    var d = L.rooms[n], s = S.o.S, o = {}, i; if (!d || !d.back) throw 0; d.q = d.q || (d.build ? d.build(K) || {} : {}); for (i in S.o) o[i] = S.o[i]; o.rip = null; o.room = n;
+    var d = L.rooms[n], s = S.o.S, o = {}, i; if (!d || !d.back) throw 0; L.sheets(d); if (G.lay) G.lay('liar' + n, 'back'); for (i in S.o) o[i] = S.o[i]; o.rip = null; o.room = n;
     if (!now) { o.E = null; o.bare = 0; o.S = {}; for (i in s) o.S[i] = s[i]; o.S.hp = { p: 1, r: n === 7 ? 1 : 0.6 }; o.S.pick = o.S.hit = null; o.S.room = n; }
     i = { g: g, t: t, cx: cx, cy: 0, fy: fy, o: o, hue: 0, m: ST.HUES[0], v: M.floor(t * 6) % 3, q: d.q, K: K, wind: 0 }; g.save(); box(g, INK, 0, 0, 180, 700); d.back(i); if (d.floor) d.floor(i); if (d.front) d.front(i); g.restore();
   }

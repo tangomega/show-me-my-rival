@@ -15,11 +15,11 @@
   function add(cell, id, who, flags, fn) {
     R.Classic.add('n_nave', cell, id, who, flags, function* (c, A, L, d, S) {
       var st = S.st, k = S.kit, P = S.P, V = S.V, q = S.nave = { back: [], front: [], hook: null }, b0 = st.behind, f0 = st.front, e0 = st.each, ok = false;
-      c.W = A; c.L = L; c.d = d; c.pow = Math.min(c.pow, 1.18); c.nopeak = true; k.col(c.won === 'r' ? 19 : BONE); st.top = A === P ? 'p' : 'r';
+      c.W = A; c.L = L; c.d = d; st.reach = { far: 7, was: [] }; c.pow = Math.min(c.pow, 1.18); c.nopeak = true; k.col(c.won === 'r' ? 19 : BONE); st.top = A === P ? 'p' : 'r';
       st.behind = function (g, ox, fy) { for (var i = 0; i < q.back.length; i++) q.back[i](g, ox, fy, st.clock); }; st.front = function (g, ox, fy) { for (var i = 0; i < q.front.length; i++) q.front[i](g, ox, fy, st.clock); };
       st.each = function (dt) { if (q.hook) q.hook(dt); };
       try { yield* fn(c, A, L, d, S); ok = true; } finally {
-        st.behind = b0 || null; st.front = f0 || null; st.each = e0 || null; q.back.length = q.front.length = 0; q.hook = null; P.free = V.free = false; P.hidden = V.hidden = false; P.sink = V.sink = false; P.trail = V.trail = 0; P.tint = V.tint = 0; k.ts(1); k.dark(0); k.black(0); if (P.y > 0) P.y = 0; if (V.y > 0) V.y = 0;
+        st.reach = null; st.behind = b0 || null; st.front = f0 || null; st.each = e0 || null; q.back.length = q.front.length = 0; q.hook = null; P.free = V.free = false; P.hidden = V.hidden = false; P.sink = V.sink = false; P.trail = V.trail = 0; P.tint = V.tint = 0; k.ts(1); k.dark(0); k.black(0); if (P.y > 0) P.y = 0; if (V.y > 0) V.y = 0;
         if (!S.finish || !ok) { k.cam.hold = null; k.cam.zf = 0; k.cam.fast = 6; }
       }
     });
