@@ -45,7 +45,7 @@
   // THE BELL TOWER. Its Ringer hangs by one ankle. You have hung him where the clapper was, and now you ring it
   A.bell = function (K, s) { return { at: [90, 0.44], pace: [0.6, 0.2], open: 0.6, end: 1, first: 'yank', still: true, back: 0,
     ends: [[0.04, 'stg_rope', 0.6, 1], [0.05, 'crack', 0.4, 1], [0.32, 'big_bell', 0.34, 1.4], [0.32, 'land', 0.4, 1], [0.32, '!', 17]],
-    spot: function (s, h) { return [90 + s.side * 58, h * 0.47]; }, hit: function (s, w) { sfx(w > 0.8 ? 'big_bell' : 'bell', 0.5 + (s.side > 0 ? 0.06 : 0), 0.7 + 0.4 * w); },
+    last: [90, 0.8], spot: function (s, h) { return [90 + s.side * 14, h * 0.12 + 142]; }, hit: function (s, w) { sfx(w > 0.8 ? 'big_bell' : 'bell', 0.5 + (s.side > 0 ? 0.06 : 0), 0.7 + 0.4 * w); },
     draw: function (g, h, s) {
       var a = s.a < 0 ? 0.5 * s.a : s.a, sw = s.side * 0.34 * a, ph = -s.side * 0.5 * a, i, d = s.e > 0.06 ? M.min(1, (s.e - 0.06) * 3.8) : 0, y = h * 0.12 + d * d * h * 0.34, x = 96; seen(g, h, 'high', 90 + s.side * 50, h * 0.45);
       for (i = 0; i < 5; i++) { box(g, INK, -12 + i * 48, -20, 12, h); box(g, G2, -9 + i * 48, -20, 2, h); } box(g, INK, -20, h * 0.2, 230, 14); box(g, INK, -20, h * 0.9, 230, 80); boards(g, -20, M.round(h * 0.9), 230, 60, 16, false, 2);
@@ -57,7 +57,7 @@
         else { box(g, G2, -60, 150, 120, 4); box(g, G3, -46, 60, 4, 80); box(g, G2, -76, 172, 152, 5); }
         run(g, G3, [-16, 4, -32, 18, -42, 60, -50, 120, -68, 168], 3); cracks(g, s.side * 54, 132, s.k * 0.8, WHITE, 1.5, 0.6);
       });
-      if (s.f) flash(g, 90 + s.side * 58, h * 0.47, 90); if (d >= 1 && s.e < 0.5) { smoke(g, G3, 90, h * 0.95, 80 * M.sin(PI * clamp((s.e - 0.3) * 5, 0, 1)), 16, 5); }
+      if (s.f) flash(g, 90 + s.side * 14, h * 0.12 + 142, 90); if (d >= 1 && s.e < 0.5) { smoke(g, G3, 90, h * 0.95, 80 * M.sin(PI * clamp((s.e - 0.3) * 5, 0, 1)), 16, 5); }
       i = up(); if (d < 0.05) rope(g, [150, h * 0.1, 152, h * 0.62 - 40 * i], 4); man(g, 'p', 150, h * 0.9 - 60 + (1 - i) * 14, 1.3, { d: -1, lean: mix(34, -14, i), nod: -14, A: [152, mix(h * 0.72, h * 0.56, i)], B: [152, mix(h * 0.72, h * 0.56, i) - 13], L: [168, h * 0.9 - 2], F: [134, h * 0.9 - 2 - 14 * i], coat: 5 * (1 - i) }); if (d < 0.05) rope(g, [152, mix(h * 0.72, h * 0.56, i) + 8, 158, h * 0.84, 146, h * 0.9], 4); x = 0;
     } }; };
 
