@@ -8,7 +8,7 @@
 (function (R) {
   'use strict';
   var S = R.Soot, M = Math, P7 = R.Pal.R7, NM = R.NightMap, A = R.Path, E, T, H1 = R.Grit.h;
-  var F = R.Fort, HUE = { break: 1, letup: 2, betray: 3 }, CW = F.CW, RH = F.RH, X0 = F.X0, Y0 = F.Y0, WW = F.WW, WH = F.WH, W = F.W, H = F.H, TS = F.TS, LX = F.LX, W1 = null, wx = F.wx, wy = F.wy, ly = F.ly, foot = F.foot, out = F.out, into = F.into, tile = F.tile;      // the place itself is night_fort.js
+  var F = R.Headland, HUE = { break: 1, letup: 2, betray: 3 }, CW = F.CW, RH = F.RH, X0 = F.X0, Y0 = F.Y0, WW = F.WW, WH = F.WH, W = F.W, H = F.H, TS = F.TS, LX = F.LX, W1 = null, wx = F.wx, wy = F.wy, ly = F.ly, foot = F.foot, out = F.out, into = F.into, tile = F.tile;      // the place itself is night_headland.js
   function make(P) { W1 = F.make(P); }
 
   // ------------------------------------------------------------------ a window. how: 'door' full light, 'near' a room behind a door, 'shut' further on, 'gone' no way leads there any more, or a hue 1..3 for what you did in it
@@ -86,10 +86,11 @@
       for (q = 1; q < 3 && !made; q++) for (i = i0; i <= i1 && !made; i++) for (j = j0; j <= j1 && !made; j++) if (!tile(q, i, j)) { tile(q, i, j, true); made = 1; }      // the other two layings, one tile a picture
       if (c.y + sc.floor > H) R.D.rect(g, 0, H - c.y, 180, 400, S.INK);
       q = Object.keys(P.nodes).filter(function (k) { n = P.nodes[k]; x = wx(n) - c.x; y = wy(n) - c.y; return x > -70 && x < 206 && y > sc.top - 70 && y < sc.floor + 106 && !(sc.state(k) === 'gone' && F.band(wy(n)) < 2); }).sort(function (a, b) { return P.nodes[b].r - P.nodes[a].r; });      // a house stands before the one above it, but never before its window
-      q.forEach(function (k) { var how = sc.state(k); n = P.nodes[k]; x = wx(n) - c.x; y = wy(n) - c.y; g.drawImage(F.house(k, n, how, v), x - F.FX, y - F.FY); if (how === 'door' || typeof how === 'number') F.live(g, n.room, x, y, E.real, typeof how === 'number' ? how : 0, F.band(wy(n))); });
+      q.forEach(function (k) { var how = sc.state(k); n = P.nodes[k]; x = wx(n) - c.x; y = wy(n) - c.y; g.drawImage(F.house(k, n, how, v, typeof how === 'number'), x - F.FX, y - F.FY); if (how === 'door' || typeof how === 'number') F.live(g, n.room, x, y, E.real, typeof how === 'number' ? how : 0, F.band(wy(n))); });
       sc.stairs(g, c, v); lastDoor(g, c, v, t);
       q.forEach(function (k) { n = P.nodes[k]; sc.window(g, k, n, wx(n) - c.x, wy(n) - c.y, v, t); }); weather(g, c, t, 1); F.fore(g, c, sc.top, sc.floor);
       if (sc.him) S.him(g, sc.him[0] - c.x, sc.him[1] - c.y + 1, false); else if (!sc.last && !sc.o.end) watcher(g, c, t);
+      if (!sc.walk && !sc.from && P.way.length < 2) { x = M.max(12, sc.at[0] - c.x); y = sc.at[1] - c.y - 27; R.D.rect(g, x - 11, y, 21, 9, S.INK); T(g, 'YOU', x, y + 1, S.WHITE, 'center'); }
       S.you(g, sc.at[0] - c.x, sc.at[1] - c.y + 1, sc.walk ? M.floor(t * 9) : 0, false);
       if (sc.him && o1 && o1.his) { thing(g, o1.his, sc.him[0] - c.x - 5, sc.him[1] - c.y - 36, P7.cloth[5], S.INK); thing(g, o1.mine, sc.at[0] - c.x - 5, sc.at[1] - c.y - 36, S.WHITE, S.INK); }
       if (sc.o.line && !sc.gone || sc.him && o1 && o1.his) { q = R.NightUI.rows(sc.him && o1 && o1.his ? 'HE TAKES THE OTHER DOOR. WHAT LIES THERE IS HIS' : sc.o.line, 154); for (i = 0; i < q.length; i++) { S.stroke(g, 0, sc.top + 1 + i * 11, 180, 13, 0, 0, 3 + i, false, true); } for (i = 0; i < q.length; i++) T(g, q[i], 80, sc.top + 4 + i * 11, S.BONE, 'center'); }      // the menu stands to the right of it
@@ -101,7 +102,7 @@
         col = on && !hi ? S.BONE : hi ? S.WHITE : (e.b === 'seven' ? sc.ahead[e.a] || sc.P.at === e.a : sc.ahead[e.b] && (e.a === null ? !W2.length : sc.ahead[e.a] || sc.P.at === e.a)) ? S.DUST : null;
         for (j = 0; j < e.st.length; j++) {
           s = e.st[j]; x = s[0] - c.x; y = s[1] - c.y; if (x < -4 || x > 183 || y < sc.top - 4 || y > sc.floor) continue; if (!col) continue; if (col === S.DUST) { R.D.rect(g, x - 2, y, 5, 2, S.INK); R.D.rect(g, x - 2, y, 4, 1, S.DEEP); continue; }
-          R.D.rect(g, x - 3, y, 7, 5, S.INK); R.D.rect(g, x - 2, y, 5, 1, hi ? S.BONE : S.ASH); if (hi && (j + 30 - t % 30) % 7 === 0) { R.D.rect(g, x - 2, y - 1, 5, 2, S.WHITE); }
+          if (!hi) { R.D.rect(g, x - 3, y, 7, 4, S.INK); R.D.rect(g, x - 2, y, 5, 1, S.GREY); continue; } R.D.rect(g, x - 5, y - 1, 11, 7, S.INK); R.D.rect(g, x - 4, y, 9, 2, (j + 30 - t % 30) % 7 === 0 ? S.WHITE : S.BONE); R.D.rect(g, x - 4, y + 2, 9, 2, S.DUST); if (j === 0 || j === e.st.length - 1) { R.D.rect(g, x - 7, y - 1, 15, 5, S.INK); R.D.rect(g, x - 6, y, 13, 2, S.WHITE); }
         }
       }
       fell(function (a, b) {      // where the ground gave way the wall is torn from top to bottom; where you rose a rope still hangs
@@ -114,24 +115,27 @@
       if (hue) g.drawImage(running(id, v, hue), x - 2, y + 41); if (how === 'door' || hue) NM.alive(g, n.room, x, y, E.real, S.HUES[hue]); if (how === 'door' && A.ROOMS[n.room].alive) A.ROOMS[n.room].alive(g, x, y, E.real, S.HUES[hue]);
       if (how === 'door') { u = M.floor(t * 3) & 1; w = M.max(WW + 4, R.Font.width(s) + 10); S.stroke(g, cx - (w >> 1), y + 42, w, 11, 0, u ? 6 : 5, 3, false, true); T(g, s, cx, y + 44, S.INK, 'center'); if (sc.P.way.indexOf(id) < 0) { w = !sc.o.end && A.offer(sc.P, id).n > 1 ? 13 : 0; if (got('DANGER')) grade(g, x - 4, y - 6, n.d, true); if (got('THING')) S.paper(g, x + 28 - w, y - 7, 18 + w, 14, 81, { deep: 1 }); if (got('THING')) thing(g, n.thing, x + 31, y - 5, S.INK, S.WHITE); if (w) thing(g, n.thing, x + 18, y - 5, S.INK, S.WHITE); } }
       else if (how === 'shut') { if (!got('DANGER')) return; R.D.rect(g, x + 13, y + 20, 16, 13, S.INK); thing(g, n.thing, x + 15, y + 21, S.GREY, S.INK); }
-      else if (how === 'near' || hue) { if (hue || got('DANGER') && (sc.near[id] || sc.o.end)) { R.D.rect(g, cx - tw - 1, y + 43, tw * 2 + 3, 8, S.INK); T(g, s, cx, y + 44, hue ? S.WHITE : S.ASH, 'center'); } if (how === 'near' && sc.near[id] && got('DANGER')) { R.D.rect(g, x + 30, y - 6, 16, 12, S.INK); thing(g, n.thing, x + 31, y - 5, S.ASH, S.INK); grade(g, x - 2, y - 6, n.d); } }
+      else if (how === 'near' || hue) { if ((cx - tw < 0 || cx + tw > 180) && !hue) tw = -99; if (tw > 0 && (hue || got('DANGER') && (sc.near[id] || sc.o.end))) { R.D.rect(g, cx - tw - 1, y + 43, tw * 2 + 3, 8, S.INK); T(g, s, cx, y + 44, hue ? S.WHITE : S.ASH, 'center'); } if (how === 'near' && sc.near[id] && got('DANGER')) { R.D.rect(g, x + 30, y - 6, 16, 12, S.INK); thing(g, n.thing, x + 31, y - 5, S.ASH, S.INK); grade(g, x - 2, y - 6, n.d); } }
     },
     // The whole of it on one screen, from far out at sea: every house where it stands, and the way you went
     whole: function (g) {
-      var P = sc.P, leg = !sc.o.end && !sc.o.far, fl = sc.o.end ? sc.floor : E.H - (leg ? 56 : 0), top = sc.top, hh = fl - top, u = (hh - 92) / 8.5, k = u < 21 ? 4 : 3, L = { top: top, h: hh + 4, base: hh - 13, k: k, x: function (s) { return 38 + (s - 1) * 21.5; }, y: function (r) { return (hh > 230 ? 66 : 54) + (r + 4) * u; } }, i, n, x, y, how, e, a, on, c, s, t = sc.t, W2 = P.way, ks = Object.keys(P.nodes).sort(function (a, b) { return P.nodes[b].r - P.nodes[a].r; });
+      var P = sc.P, leg = !sc.o.end && !sc.o.far, fl = sc.o.end ? sc.floor : E.H - (leg ? 56 : 0), top = sc.top, hh = fl - top, u = (hh - 92) / 8.5, k = u < 21 ? 4 : 3, L = { top: top, h: hh + 4, base: hh - 13, k: k, x: function (s) { return 38 + (s - 1) * 21.5; }, y: function (r) { return (hh > 230 ? 66 : 54) + (r + 4) * u; } }, i, n, x, y, how, e, a, l, on, c, s, t = sc.t, W2 = P.way, ks = Object.keys(P.nodes).sort(function (a, b) { return P.nodes[b].r - P.nodes[a].r; });
       function at(id) { var n = id === null ? null : P.nodes[id]; return n ? [M.round(L.x(n.s)), M.round(top + L.y(n.r)) + 7] : [18, M.round(top + L.y(0)) + 6]; } function end(z) { return [165, M.round(top + L.y((z - 1) * 4)) + 7]; }
       F.sky(g, { x: 0, y: 26 }, top, t); g.drawImage(F.far(P, L, S.beat()), 0, top); if (leg) R.D.rect(g, 0, fl, 180, 60, S.INK);
       for (i = 0; i < W1.edges.length; i++) { e = W1.edges[i]; a = W2.indexOf(e.b); on = (e.a === null ? a === 0 : a > 0 && P.stood[a - 1] === e.a) || e.b === 'seven' && sc.last && sc.now.r === P9(e.a).r; c = on ? S.WHITE : e.b !== 'seven' && sc.ahead[e.b] && (e.a === null ? !W2.length : sc.ahead[e.a] || P.at === e.a) || e.b === 'seven' && (sc.ahead[e.a] || P.at === e.a) ? S.GREY : null; if (c) trail(g, at(e.a), e.b === 'seven' ? end(A.zone(P9(e.a).r)) : at(e.b), c, on, t); }
       ks.forEach(function (id) {
-        n = P.nodes[id]; how = sc.state(id); a = at(id); x = a[0] - M.round((F.FX + 21) / k); y = a[1] - M.round((F.FY + 40) / k); if (how === 'gone' && F.band(wy(n)) < 2) return; g.drawImage(F.mini(id, n, how, S.beat(), k), x, y);
+        n = P.nodes[id]; how = sc.state(id); if (sc.o.end && how === 'near') how = 'past'; a = at(id); x = a[0] - M.round((F.FX + 21) / k); y = a[1] - M.round((F.FY + 40) / k); if (how === 'gone' && F.band(wy(n)) < 2) return; g.drawImage(F.mini(id, n, how, S.beat(), k), x, y);
         if (how === 'door' && W2.indexOf(id) < 0 && M.floor(t * 3) & 1) R.D.rect(g, a[0] - 7, a[1] + 1, 15, 1, S.WHITE);
       });
       if (leg && got('DANGER')) ks.forEach(function (id) { n = P.nodes[id]; how = sc.state(id); a = at(id); if (W2.indexOf(id) >= 0 || how === 'gone') return; R.D.rect(g, a[0] - 7, a[1] + 2, 15, 12, S.INK); thing(g, n.thing, a[0] - 5, a[1] + 2, how === 'door' ? S.WHITE : how === 'near' ? S.BONE : S.GREY, S.INK); });
       fell(function (a, b, id, to) { a = at(id); b = at(to); trail(g, a, b, S.WHITE, true, t); });
+      if (sc.o.end) { W2.forEach(function (id, i) { trail(g, at(i ? P.stood[i - 1] : null), at(id), S.WHITE, true, t); }); if (P.end !== null && P.end !== undefined) trail(g, at(P.at), end(A.zone(P.end)), S.WHITE, true, t); W2.forEach(function (id, i) { a = at(id); R.D.rect(g, a[0] - 4, a[1] - 3, 9, 9, S.INK); T(g, String(i + 1), a[0] + 1, a[1] - 2, S.WHITE, 'center'); }); }
       for (i = 0; i < 3; i++) { a = end(i); on = !sc.last || A.zone(P.end) === i; R.D.rect(g, a[0] - 4, a[1] - 13, 8, 13, on ? M.floor(t * 2 + i) & 1 ? P7.cloth[4] : P7.cloth[3] : S.DEEP); R.D.rect(g, a[0] - 3, a[1] - 14, 6, 1, on ? P7.cloth[3] : S.DEEP); if (on) { R.D.rect(g, a[0] - 1, a[1] - 9, 3, 9, S.INK); R.D.rect(g, a[0], a[1] - 10, 1, 1, S.WHITE); } if (got('FLOOR') && on) [['DUEL'], ['HUNT', 'LIAR'], ['CRUEL']][i].forEach(function (s, j) { x = R.Font.width(s); R.D.rect(g, 178 - x, a[1] + 1 + j * 8, 180, 9, S.INK); T(g, s, 179, a[1] + 2 + j * 8, S.BONE, 'right'); }); }
       if (got('DANGER')) for (i = 0; i < 5; i++) grade(g, 1, M.round(top + L.y([-3.5, -1.5, 0.4, 2, 3.5][i])) - 9, i + 1, true);
       if (!sc.o.end) { a = at(P.at || null); S.duel(g, a[0] - 1, -40, a[1] + 1, 0); }
       if (leg) { Object.keys(A.THINGS).slice(0, 8).forEach(function (q, j) { var lx = 14 + (j % 2) * 86, ly = fl + 2 + (j >> 1) * 11; thing(g, q, lx, ly, S.BONE, S.INK); T(g, A.THINGS[q].says[0], lx + 16, ly + 2, S.BONE); }); T(g, 'TOUCH TO GO BACK', 90, E.H - M.min(8, E.safe.bottom || 0) - 9, S.WHITE, 'center'); }
+      // which color is which deed, where one of them is there to be seen
+      l = [['BROKEN', 'break'], ['LET UP', 'letup'], ['BETRAYED', 'betray']].filter(function (q) { return W2.some(function (id) { return (sc.o.deeds || {})[id] === q[1]; }); }); if (sc.o.end && l.length) { x = 90 - l.reduce(function (z, q) { return z + R.Font.width(q[0]) + 17; }, -8) / 2; R.D.rect(g, 0, fl - 20, 180, 20, S.INK); l.forEach(function (q) { R.D.rect(g, x, fl - 17, 6, 6, S.HUES[HUE[q[1]]][4]); T(g, q[0], x + 9, fl - 17, S.WHITE); x += R.Font.width(q[0]) + 17; }); }
       S.stroke(g, 0, top + 2, 180, 19, 0, 0, 34, false, true); S.big(g, sc.o.end ? 'THE WAY YOU WENT' : sc.o.far ? ks.length + ' ROOMS, 64 WAYS' : 'THE WHOLE OF IT', sc.o.end ? 90 : 82, top + 6, 11, S.WHITE, { align: 'center' });
     },
     doors: function (g) {
@@ -149,10 +153,10 @@
     ticket: function (g, b, i) {
       var o = A.offer(sc.P, b.id), q = A.ROOMS[o.room], dn = sc.pressed === b.id || sc.gone === b.id, off = sc.gone && !dn, y = b.y + (dn && !sc.gone ? 1 : 0), x = b.x, k = off ? S.DUST : dn ? S.BONE : S.INK, z = i ? -1 : 1, h = y + 10, n = M.floor((b.h - 43) / 10), l = [], s = short(o.room), w, j;
       S.paper(g, x, y, b.w, b.h, 60 + i, { kind: off ? 1 : dn ? 2 : 0, deep: 2.4 }); R.D.poly(g, [x + 5, h + z * 4, x + 10, h - z * 5, x + 15, h + z * 4], k); S.big(g, s, x + 19, y + 5, S.fit(s, 11, 64), k);
-      if (got('DANGER')) for (j = 0; j < 5; j++) R.D.rect(g, x + 6 + j * 6, y + 19, 5, 5, j < o.d ? (o.d > 3 && !off ? P7.cloth[4] : k) : dn ? S.DEEP : S.ASH); if (got('DANGER') && (o.trophy || o.night)) T(g, o.trophy ? 'TROPHY' : 'KEPT', x + 83, y + 19, off ? k : P7.gold[dn ? 4 : 2], 'right');
+      if (got('DANGER')) for (j = 0; j < 5; j++) R.D.rect(g, x + 6 + j * 6, y + 19, 5, 5, j < o.d ? (o.d > 3 && !off ? P7.cloth[4] : k) : dn ? S.DEEP : S.ASH); if (got('DANGER') && n < 4 && (o.trophy || o.night)) T(g, o.trophy ? 'TROPHY' : 'KEPT', x + 83, y + 19, off ? k : P7.gold[dn ? 4 : 2], 'right');
       // first how it is won; what is special in there takes turns below it, or with it where the ticket is small
       w = [[k, R.Font.wrap(q.want, 78)]].concat(sc.brief(o).map(function (t) { return [off ? k : /^(TROPHY:|KEEP) /.test(t) ? P7.gold[dn ? 4 : 2] : hurts(o, t) ? P7.cloth[dn ? 5 : 3] : dn ? S.ASH : S.DEEP, R.Font.wrap(t, 78)]; })); j = M.floor(sc.t / 2.6);
-      if (w.length > 1 && w[0][1].length < n) l = [w[0], w[1 + j % (w.length - 1)]]; else l = [w[j % w.length]]; h = y + 28; l.forEach(function (r) { r[1].forEach(function (t) { if (h < y + b.h - 22) T(g, t, x + 6, h, r[0]); h += 9; }); h += 2; });
+      if (w.length > 1 && w[0][1].length < n) l = [w[0], w[1 + j % (w.length - 1)]]; else l = [w[j % w.length]]; h = y + (got('DANGER') ? 28 : 22); l.forEach(function (r) { r[1].forEach(function (t) { if (h < y + b.h - 22) T(g, t, x + 6, h, r[0]); h += 9; }); h += 2; });
       if (!o.mine || !got('THING')) return; z = y + b.h - 15; S.stroke(g, x + 1, z, b.w - 2, 13, 0, off ? 1 : 0, 20 + i, false, true); s = A.says(o.room, o.mine, o.n)[0]; w = R.Font.width(s); h = x + 44 - ((w + 14) >> 1); thing(g, o.mine, h, z + 1, off ? S.DUST : S.WHITE, S.INK); T(g, s, h + 14, z + 3, off ? S.DUST : S.WHITE);
     },
     // The rows on the door besides how it is won: what it pays and what is special in there. Those that find no room take turns
@@ -200,8 +204,8 @@
     }
   };
   // He is there before you are. He stands on the roof of the lower of your two doors and looks at you, until you choose
-  function spot() { var a = sc.d.map(function (k) { return sc.P.nodes[k]; }), n = a[1]; return n ? [wx(n) + (sc.P.way.length % 2 ? 40 : 4), wy(n) - 22] : null; }
-  function watcher(g, c, t) { var q = spot(), i, x, y; if (!q) return; x = M.round(q[0] - c.x); y = M.round(q[1] - c.y); R.D.rect(g, x - 9, y, 19, 3, S.INK); R.D.rect(g, x - 9, y, 19, 1, S.DUST); S.him(g, x, y, true); for (i = 0; i < 9; i++) R.D.rect(g, x + 4 + i, y - 9 + M.round(M.sin(t * 6 - i * 0.7) * i * 0.18), 1, i < 6 ? 2 : 1, P7.cloth[i % 4 === 3 ? 2 : 4]); }
+  function spot() { var a = sc.d.map(function (k) { return sc.P.nodes[k]; }), n = a[1]; return n ? [wx(n) + (sc.P.way.length % 2 ? 36 : 6), M.min(wy(n) - 9, M.max(wy(n) - 13, wy(a[0]) + 87))] : null; }
+  function watcher(g, c, t) { var q = spot(), i, x, y; if (!q) return; x = M.round(q[0] - c.x); y = M.round(q[1] - c.y); g.drawImage(S.keep('pbalc' + S.beat(), function () { var p = S.plate(27, 40); p.rect(3, 6, 21, 34, 1).rect(3, 6, 1, 26, 4).poly([1, 7, 13, 0, 26, 7], 2).line(1, 7, 13, 0, 4, 1); p.arch(13, 32, 8, 13, 0, 10).arch(13, 32, 7, 12, 6, 9); p.rect(0, 32, 27, 3, 4).rect(0, 34, 27, 1, 0).poly([4, 35, 23, 35, 18, 40, 9, 40], 1); return p.ink(S.beat(), { warp: 0.3, dry: false }).inked('linen'); }).get(0), x - 13, y - 32); S.him(g, x, y, true); for (i = 0; i < 9; i++) R.D.rect(g, x + 4 + i, y - 9 + M.round(M.sin(t * 6 - i * 0.7) * i * 0.18), 1, i < 6 ? 2 : 1, P7.cloth[i % 4 === 3 ? 2 : 4]); }
   // Snow at the top, dust in the halls, embers in the cellars, drops in the rock
   function weather(g, c, t, near) {
     var i, u, x, y, wyy, b, w = sc.floor - sc.top; for (i = 0; i < (near ? 16 : 26); i++) {

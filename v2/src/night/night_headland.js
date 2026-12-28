@@ -1,4 +1,4 @@
-// SHOW ME MY RIVAL 2.0 - the fortress as a place (R.Fort): everything that stands behind, on and before its wall. night_path.js walks through it.
+// SHOW ME MY RIVAL 2.0 - the fortress as a place (R.Headland): everything that stands behind, on and before its wall. night_path.js walks through it.
 // A headland over the sea: the road comes in at the left halfway up, the last tower is at the right end and can be seen from nearly everywhere.
 // Five bands by height, each with its own ink, torn into each other: snowy roofs, battlements, the halls at the gate, the cellars, rock and black water.
 //   F.make(P)                    the wall for this seed (kept until another seed comes)
@@ -9,12 +9,14 @@
 // Moonlight falls from the upper left: left edges are light, right ones black. One pixel size, no soft edge anywhere.
 (function (R) {
   'use strict';
-  var S = R.Soot, M = Math, G = R.Grit, A = R.Path, H1 = G.h, F = R.Fort = {};
+  var S = R.Soot, M = Math, G = R.Grit, A = R.Path, H1 = G.h, F = R.Headland = {};
   var CW = F.CW = 76, RH = F.RH = 48, X0 = F.X0 = 118, Y0 = F.Y0 = 372, WW = F.WW = 42, WH = F.WH = 40, W = F.W = 716, H = F.H = 710, TS = F.TS = 96, LX = F.LX = X0 + 6 * CW + 22, SEA = H - 54;
   var FW = F.FW = 92, FH = F.FH = 160, FX = F.FX = 25, FY = F.FY = 104, BAND = ['ice', 'slate', 'linen', 'rust', 'deep'], EDGE = [Y0 - 128, Y0 - 34, Y0 + 88, Y0 + 176], W1 = { key: null, tiles: {} };
   F.wx = function (n) { return X0 + (n.s - 1) * CW + M.round((H1(n.s, n.r + 9, 71) - 0.5) * 9); }; F.wy = function (n) { return Y0 + n.r * RH + M.round((H1(n.s, n.r + 9, 72) - 0.5) * 15); };      // nobody built this with a ruler
   F.ly = function (z) { return Y0 - 14 + (z - 1) * 4 * RH; };      // the last tower has three doors: 0 at the peak, 1 between, 2 at the bottom
   F.gate = [74, Y0 + WH];
+  // Places no path leads to yet, where a hidden way can begin or end; x, y on the wall. Whoever builds one draws it there
+  F.SPOTS = { crown: [LX + 26, F.ly(0) - 62], falls: [56, Y0 + 190], channel: [330, Y0 + 72], sea: [380, SEA], arches: [16, Y0 + 90] };
   function rgb(c) { var q = R.Pal.rgb[c]; return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }
   function band(x, y) { var i, d = (S.big1(x, y, 17, 31) - 0.5) * 46 + (S.st(x, y) - 0.5) * 26; for (i = 0; i < 4; i++) if (y + d < EDGE[i]) return i; return 4; }
   F.band = function (y) { for (var i = 0; i < 4; i++) if (y < EDGE[i]) return i; return 4; };
@@ -116,11 +118,11 @@
     } else if (k === 2) { for (i = 0; i < 9; i++) { x = -14 + i * 8.6; if (x > -4 && x < 44) y = 45; else y = 18 + (i * 7) % 12; K.r(x, y - 2, 3, 5, 0).r(x + 1, y - 1, 1, 3, 6); } K.l(-16, -8, 21, 0, 4, 1).l(21, 0, 58, -8, 4, 1); [-10, 0, 10, 21, 32, 42, 52].forEach(function (x, j) { K.r(x, -7 + 7 * (1 - M.abs(x - 21) / 37), 2, 3, 6); }); }
     else { [[-12, -26, 30, -34], [6, -44, 50, -36], [-16, 6, 0, -2], [44, 2, 60, 10], [-14, 28, 4, 24], [42, 26, 60, 30]].forEach(function (q) { K.l(q[0], q[1] + 1, q[2], q[3] + 1, 0, 7).l(q[0], q[1], q[2], q[3], 3, 4).l(q[0], q[1] - 2, q[2], q[3] - 2, 5, 1); }); K.q([50, -14, 57, -14, 58, 12, 54, 6, 50, 14], 4).q([-16, -12, -10, -12, -9, 8, -13, 3, -16, 10], 3); }
   }
-  var DIM = { near: [0, 0, 1, 2, 2, 3, 4], shut: [0, 1, 1, 2, 2, 3, 4], gone: [0, 0, 1, 1, 2, 2, 3] };
-  F.house = function (id, n, how, v) {
+  var DIM = { near: [0, 0, 1, 2, 2, 3, 4], shut: [0, 1, 1, 2, 2, 3, 4], gone: [0, 0, 1, 1, 2, 2, 3], past: [0, 0, 1, 1, 2, 3, 3] };
+  F.house = function (id, n, how, v, dim) {
     var hue = typeof how === 'number' ? how : 0, known = how === 'door' || how === 'near' || hue, y = F.wy(n), b = F.band(y), z = n.s * 9 + n.r + 5;
-    return S.keep('fh' + how + v + (known ? n.room + b : id), function () {
-      var p = drawn(n, how, hue, known, b, z), s = lay(p, v, { warp: 0.4, seed: z * 3 }); if (hue) return s; s.inked(known ? G.doorInk(n.room) : BAND[b]); return s;
+    return S.keep('fh' + how + v + (dim ? 'd' : '') + (known ? n.room + b : id), function () {
+      var p = drawn(n, dim ? 'near' : how, hue, known, b, z), s = lay(p, v, { warp: 0.4, seed: z * 3 }); if (hue) return s; s.inked(known ? G.doorInk(n.room) : BAND[b]); return s;
     }).get(hue);
   };
   function drawn(n, how, hue, known, b, z) {
@@ -129,10 +131,10 @@
   }
   // The same house from far away, k times smaller, its window lit; the corner of the window is at FX / k, FY / k
   F.mini = function (id, n, how, v, k) {
-    var hue = typeof how === 'number' ? how : 0, known = how === 'door' || how === 'near' || hue, b = F.band(F.wy(n)), z = n.s * 9 + n.r + 5;
+    var hue = typeof how === 'number' ? how : 0, known = how === 'door' || how === 'near' || how === 'past' || hue, b = F.band(F.wy(n)), z = n.s * 9 + n.r + 5;
     return S.keep('fm' + how + v + k + (known ? n.room + b : id), function () {
       var p = drawn(n, how, hue, known, b, z), q, f = A.ROOMS[n.room].window || R.NightMap.IN[n.room], i, j, x, y, w = M.floor(FW / k), h = M.floor(FH / k), o = S.plate(w, h), c, t, a, s; q = S.plate(WW, WH);
-      if (known) f(q, how === 'near' ? 4 : 6, 3); else q.arch(21, 40, 17, 15, how === 'shut' ? 1 : 0, 20); for (y = 0; y < WH; y++) for (x = 0; x < WW; x++) if (q.a[y * WW + x] >= 0) p.a[(y + FY) * FW + x + FX] = q.a[y * WW + x];
+      if (known) f(q, how === 'past' ? 2 : how === 'near' ? 4 : 6, how === 'past' ? 1 : 3); else q.arch(21, 40, 17, 15, how === 'shut' ? 1 : 0, 20); for (y = 0; y < WH; y++) for (x = 0; x < WW; x++) if (q.a[y * WW + x] >= 0) p.a[(y + FY) * FW + x + FX] = q.a[y * WW + x];
       for (y = 0; y < h; y++) for (x = 0; x < w; x++) { c = [0, 0, 0, 0, 0, 0, 0]; t = 0; for (j = 0; j < k; j++) for (i = 0; i < k; i++) { a = p.a[(y * k + j) * FW + x * k + i]; if (a >= 0) { c[a] += a === 0 || a > 4 ? 1.35 : 1; t++; } } if (t * 2 < k * k) continue; for (a = 0, i = 1; i < 7; i++) if (c[i] >= c[a]) a = i; o.a[y * w + x] = a; }
       s = o.ink(v, { warp: 0, dry: false }); if (!hue) s.inked(known ? G.doorInk(n.room) : BAND[b]); return s;
     }).get(hue);
@@ -147,6 +149,8 @@
         if (r() < 0.5) p.poly([x + 2, t + 1, x + w / 2, t - 12 - r() * 6, x + w - 2, t + 1], 2); else for (i = 3; i < w - 5; i += 4) p.rect(x + i, t - 3, 2, 4, 1); for (i = 0; i < 5; i++) p.rect(x + 3 + r() * 16, t + 8 + r() * (low - t), 1, 2, r() < 0.5 ? 6 : 4); if (s > 1) { p.arch(x + 6, low + u + 2, 4, 5, 3, 5); p.arch(x + 6, low + u + 2, 3, 5, 0, 4); p.arch(x + 16, low + u + 2, 4, 5, 3, 5); p.arch(x + 16, low + u + 2, 3, 5, 0, 4); }
         for (y = t + 14; y < g - 14; y += 17 + r() * 14) { p.rect(x - 7, y, 14, 2, 1); p.rect(x - 7, y, 14, 1, 4); }
       }
+      // the aqueduct through all of it, and its water
+      y = M.round(L.y(1.45)); p.rect(16, y, 140, 3, 1); p.rect(16, y, 140, 1, 5); for (x = 19; x < 154; x += 7) { p.rect(x, y + 3, 2, 9, 1); p.rect(x, y + 3, 1, 9, 3); p.arch(x + 4, y + 12, 2, 7, 0, 3); } for (x = 13; x < 18; x++) for (i = y + 1; i < sea; i++) if (S.st(x * 9, i) > 0.25) p.rect(x, i, 1, 1, S.st(x * 9, i) > 0.6 ? 6 : 4);
       // the road over the sea, the gate
       y = g + 6; p.rect(0, y, 26, 3, 1); p.rect(0, y, 26, 1, 4); for (i = 0; i < 3; i++) { p.rect(i * 9 + 1, y, 3, sea - y, 1); p.rect(i * 9 + 1, y, 1, sea - y, 3); p.arch(i * 9 + 7, y + 7, 4, 4, -1, 4); } p.rect(13, y - 15, 5, 15, 1); p.rect(13, y - 15, 1, 15, 4); p.rect(20, y - 21, 6, 21, 1); p.rect(20, y - 21, 1, 21, 4); p.poly([19, y - 20, 23, y - 30, 27, y - 20], 2); p.arch(18, y, 2, 4, 5, 3);
       // the last tower
@@ -183,6 +187,9 @@
       if (c > 1) for (i = 0; i < 2; i++) { y = Y0 - 60 - g() * 100; p.rect(x - 9, y, 18, 4, 1); p.rect(x - 9, y, 18, 1, 4); p.arch(x, y + 14, 8, 2, 1, 8); p.arch(x, y + 15, 6, 2, -1, 7); }
       if (g() < 0.8) { q = x + 8 + g() * 50; y = b + 20; for (j = 0; j < SEA - y - 20; j += 4) { p.rect(q + (j >> 2 & 1), y + j, 2, 3, 3); } }
     }
+    // the aqueduct: it ran through all of it before there were rooms; at the cliff its water still falls into the sea
+    y = Y0 + 70; p.rect(60, y, LX - 60, 9, 1); p.rect(60, y, LX - 60, 2, 4); p.rect(60, y + 8, LX - 60, 1, 0); for (x = 66; x < LX; x += 19) { p.rect(x, y + 9, 5, 46, 1); p.rect(x, y + 9, 1, 46, 4); p.arch(x + 12, y + 56, 7, 38, 0, 9); }
+    for (x = 50; x < 64; x++) for (j = y + 3 + M.abs(x - 58) * 0.7; j < SEA; j += 1) if (S.st(x * 9, j * 0.35) > 0.3) p.rect(x - (j - y) * 0.03, j, 1, 1, S.st(x * 9, j * 0.35) > 0.62 ? 6 : 4);
     road(p, K); tower(p, K);
     // the sea at its foot, and what the light leaves on it
     p.rect(0, SEA, W, H - SEA, 1); for (i = 0; i < 260; i++) { y = SEA + 1 + g() * g() * (H - SEA); x = g() * W; t = (y - SEA) / (H - SEA); p.rect(x, y, 4 + g() * 22 * (0.4 + t), 1, g() < 0.25 ? 4 : g() < 0.5 ? 0 : 2); } for (x = 20; x < W; x += 9 + g() * 9) p.rect(x, SEA - 1 + g() * 2, 6 + g() * 8, 1, 4);
@@ -199,6 +206,9 @@
   function tower(p, K) {
     var x = LX - 18, y = F.ly(0) - 58, i, q; p.poly([x + 4, y, x + 84, y, x + 96, H, x - 12, H], 0); p.poly([x + 4, y, x + 8, y, x - 6, H, x - 12, H], 3); for (i = 0; i < 5; i++) { q = x + 6 + i * 16; p.poly([q, y + 2, q + 13, y + 2, q + 11, y - 18 - (i % 2) * 22, q + 7, y - 34 - (i % 2) * 34, q + 2, y - 18 - (i % 2) * 22], 0); p.line(q, y + 2, q + 7, y - 34 - (i % 2) * 34, 4, 1); } p.poly([x - 4, y + 2, x + 92, y + 2, x + 86, y + 12, x + 4, y + 12], 1); p.rect(x - 4, y + 1, 96, 1, 4);
     for (i = 0; i < 12; i++) { q = y + 22 + i * 34; p.rect(x - 4 - i * 0.6, q, 100, 2, i % 3 ? 1 : 2); } for (i = 0; i < 3; i++) { q = F.ly(i); p.poly([x + 8, q + 56, x + 18, q - 14, x + 44, q - 34, x + 70, q - 14, x + 80, q + 56], 1); p.line(x + 8, q + 56, x + 18, q - 14, 4, 2); p.line(x + 18, q - 14, x + 44, q - 34, 4, 2); p.poly([x + 8, q + 56, x + 80, q + 56, x + 88, q + 62, x, q + 62], 2); p.rect(x, q + 62, 88, 1, 4); }
+    // two of stone beside every door, who have looked down on everybody
+    for (i = 0; i < 3; i++) [x + 1, x + 71].forEach(function (z) { q = F.ly(i) + 56; p.poly([z, q, z + 1, q - 26, z + 4, q - 34, z + 4, q - 40, z + 8, q - 45, z + 12, q - 40, z + 12, q - 34, z + 15, q - 26, z + 17, q], 1); p.line(z, q, z + 1, q - 26, 4, 1); p.line(z + 1, q - 26, z + 4, q - 34, 5, 1); p.line(z + 4, q - 40, z + 8, q - 45, 5, 1); p.rect(z + 6, q - 41, 4, 4, 0); p.rect(z + 7, q - 34, 2, 34, 3); p.line(z + 4, q - 26, z + 12, q - 26, 3, 1); });
+    for (i = 0; i < 14; i++) { q = y + 26 + i * 31; p.rect(x + 14 + (i * 23) % 60, q, 2, 6, i % 3 ? 3 : 6); }
     p.poly([W - 26, 300, W, 280, W, H, W - 26, H], 0);
   }
   // Stairs, bridges, ladders: how you get from a sill to the next one. Built into the wall, they are there also when nobody may use them
