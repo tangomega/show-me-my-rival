@@ -146,9 +146,23 @@
     }
   });
 
+  // The same where he is read from his body: he is up before the blind is down, in the dark there are only the sparks of three blows, and when the windows go on he strikes out of the hole he was
+  function* night(Q) {
+    use(Q); var P = S.P, V = S.V, f = R.LiarFlow.flow, bl = 0, w, cv, u = 0, i, on = false, hit = 0, hx = 90; near(1);
+    front(function (g, ox, fy) {
+      if (bl > 0) { ink(g, 0, 0, 180, bl); fill(g, T[4], 0, bl, 180, 2); ink(g, 0, bl + 2, 180, 4); }
+      if (hit > 0) for (var j = 0, a; j < 9; j++) { a = j * 2.4 + hx; for (var l = 4; l < 34 * hit; l += 2) fill(g, l < 14 ? LIT : T[5], hx - ox + cos(a) * l, fy - 34 + M.sin(a) * l * 0.8, l < 12 ? 3 : 2, 2); }
+      if (on && cv) { var c = cos(u * PI / 2); if (c > 0.03) put(g, cv, V.x - ox, fy + (1 - c) * 9, 1 + u * 0.25, c); }
+    });
+    yield* f.up(92); for (i = 1; i < 3; i++) { yield* tw(0.05, function (v) { bl = (i - 1 + v) * 82; }); sfx('step', 0.4 + i * 0.05, 0.8); shake(1); } yield* f.meet('strike', 0.15, 'parry', 12); for (i = 3; i < 6; i++) { yield* tw(0.05, function (v) { bl = (i - 1 + v) * 82; }); sfx('step', 0.4 + i * 0.05, 0.8); shake(1); }
+    L.go(S, 3); w = w3(S.o); w.lit = 0; w.blink = 1; w.gone = 1; V.hidden = true; for (i = 0; i < 3; i++) { hx = [98, 66, 116][i]; sfx('clash', 0.8 + i * 0.25); shake(3); yield* tw(0.1, function (v) { hit = 1 - v * v; }); hit = 0; yield 0.05; }
+    pl(V, 'stand'); P.y = V.y = 0; set(P, 58); set(V, 122); P.flip = false; V.flip = true; pl(P, 'stalk'); bl = 0; for (i = 0; i < 8; i++) { w.lit = i + 1; sfx('candle_out', 1.7 + i * 0.07, 0.35); yield 0.03; } w.lit = 99;
+    V.hidden = false; V.tint = INK; yield 0.02; cv = snap(V, null, INK); on = true; V.tint = 0; w.gone = 0; w.open = 0; sfx('cut_big', 1.5, 0.6); near(1.2); yield* tw(0.12, function (v) { w.blink = 1 - v; }); yield* tw(0.24, function (v) { u = v * v * v; w.open = cl(u * 1.2); }); on = false; sfx('stone', 1.4, 0.7); yield* f.meet('thrust', 0.15, 'parry', 22); S.o.c3 = null;
+  }
+
   // Night comes down like a blind. Windows go on, with you in them. Then a piece of the night falls over, and he is the hole.
   L3.enter = function* (Q) {
-    use(Q); var P = S.P, V = S.V, bl = 0, w, cv, u = 0, i, on = false; near(1);
+    if (Q.o.thread) return yield* night(Q); use(Q); var P = S.P, V = S.V, bl = 0, w, cv, u = 0, i, on = false; near(1);
     front(function (g, ox, fy) { if (bl > 0) { ink(g, 0, 0, 180, bl); fill(g, T[4], 0, bl, 180, 2); ink(g, 0, bl + 2, 180, 4); fill(g, T[3], 86, bl + 6, 1, 9); fill(g, T[5], 85, bl + 15, 3, 3); } if (on && cv) { var c = cos(u * PI / 2); if (c > 0.03) { put(g, cv, V.x - ox, fy + (1 - c) * 9, 1 + u * 0.25, c); } else fill(g, T[1], V.x - ox - 24, fy + 7, 48, 3); } });
     pl(V, 'bow', 0.5); for (i = 1; i <= 5; i++) { yield* tw(0.07, function (v) { bl = (i - 1 + v) * 66; }); sfx('step', 0.4 + i * 0.05, 0.8); shake(1); yield i === 3 ? 0.16 : 0.05; }
     L.go(S, 3); w = w3(S.o); w.lit = 0; w.blink = 1; w.gone = 1; V.hidden = true; pl(V, 'stand'); set(P, 90 - S.set.near / 2); set(V, 90 + S.set.near / 2); P.flip = false; V.flip = true; pl(P, 'stalk'); yield 0.15; bl = 0;
@@ -349,9 +363,16 @@ var q = R.Rig7, f = q.posesOf(a.who, a.clip), s = a.flip ? -1 : 1, D = q.K; q.so
     var V = S.V, w = w4(S.o); w.slack = 14; w.none = 0; V.hidden = true; set(V, SX[slot]); V.y = RAIL + 52; V.airborne = true; pl(V, 'undone', 0.6, 0, 1); Z.on = null; yield 0.02; Z.J = [0, 1, 2, 3, 4].map(function (i) { return [Z.x + (i - 2) * 9, Z.y + 26]; }); Z.on = V; twang(0.7); yield* tw(sec, function (v) { w.slack = 14 * (1 - v); w.cy = -78 - 74 * v; }); w.look = 1; sfx('lock', 1.2, 0.6); w.gone = slot; V.hidden = false; w.slack = 0; yield 0.12; if (drop) { w.cy = undefined; go(V, x, 0.34, eIO); lift(V, 0, 0.34, eIn); yield 0.34; ground(V); pl(V, 'crouchland', 0.3, 1, 3); sfx('land', 1); yield 0.2; }
   }
 
+  // Where he is read from his body the strings have him before he can stand: he comes down on you out of the air, twice, and the street behind him goes up on its ropes, sticks half-way, and is let go by the next blow that lands
+  function* hoist(Q) {
+    use(Q); var P = S.P, V = S.V, f = R.LiarFlow.flow, w, E = R.Engine; near(1); S.o.c3 = null; L.go(S, 4); w = w4(S.o); w.up3 = 0; w.none = 0; w.slack = 12; w.cy = -190; Z.y = -190; Z.x = V.x; sfx('yank', 0.7); shake(2); P.flip = false; V.flip = true; go(P, 58, 0.3); pl(P, 'stalk'); yield 0.02; w.cy = undefined; yield* tw(0.16, function (v) { w.up3 = 9 * v; w.slack = 12 * (1 - v); });
+    sfx('lock', 1.4, 0.7); E.tween(w, 'up3', 128, 1.5, 'io'); sfx('whoosh_s', 0.45); pl(V, 'dangle'); lift(V, -20, 0.16); go(V, 126, 0.16); twang(1); yield 0.18; yield* f.meet('aerial', 0.17, 'parry', 0); pl(V, 'sway', 0.3); go(V, 130, 0.22, eOut); lift(V, -34, 0.22, eOut); go(P, P.x - 8, 0.2, eOut); twang(1.4); yield 0.24;
+    yield* f.meet('axe', 0.17, 'guard', 30); ground(V); V.y = 0; twang(1.7); yield 0.1; sfx('lock', 0.6); shake(2.5); near(0); w.look = 0; S.o.jam = function () { if (w.up3 === undefined) return; sfx('yank', 0.6); E.tween(w, 'up3', 345, 0.9, 'in'); E.co(function* () { yield 0.92; w.up3 = undefined; }); };
+  }
+
   // The street goes up on two ropes: it was a flat. He is dropped, and picked up again, the head last.
   L4.enter = function* (Q) {
-    use(Q); var P = S.P, V = S.V, w, u; near(1); pl(P, 'idle'); pl(V, 'stand'); yield 0.25; S.o.c3 = null; L.go(S, 4); w = w4(S.o); w.up3 = 0; w.none = 1; sfx('yank', 0.7); shake(2);
+    if (Q.o.thread) return yield* hoist(Q); use(Q); var P = S.P, V = S.V, w, u; near(1); pl(P, 'idle'); pl(V, 'stand'); yield 0.25; S.o.c3 = null; L.go(S, 4); w = w4(S.o); w.up3 = 0; w.none = 1; sfx('yank', 0.7); shake(2);
     yield* tw(0.16, function (v) { w.up3 = 9 * v; }); twang(0.6); yield 0.3; sfx('whoosh_s', 0.45); pl(P, 'sway', 0.4); yield* tw(0.75, function (v) { u = v * v * (3 - 2 * v); w.up3 = 9 + 330 * u; }); w.up3 = undefined; w.jolt = 1; shake(2.5); sfx('land', 0.6, 0.6); yield 0.08; w.jolt = 0;
     pl(V, 'sink', 0.2, 0, 2); thud(V.x, 0.4); yield 0.35; w.none = 0; w.slack = 12; w.cy = -190; Z.y = -190; Z.x = V.x; yield 0.02; w.cy = undefined; yield* tw(0.3, function (v) { w.slack = 12 * (1 - v); }); sfx('lock', 1.4, 0.7);
     pl(V, 'dangle'); lift(V, -10, 0.1); twang(1); yield 0.2; lift(V, -4, 0.1); twang(1.3); yield 0.16; lift(V, 0, 0.12, eIn); pl(V, 'undone', 0.2, 0, 0); yield 0.14; ground(V); pl(V, 'stand'); w.look = 1; twang(1.7); shake(1); yield 0.3; pl(V, 'bow', 0.5); w.look = 0; yield 0.5; pl(V, 'idle', 0.2); S.o.c4 = null; near(0);

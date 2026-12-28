@@ -113,8 +113,31 @@
   // a crack in the glass of the screen itself, at its left edge
   function glass(y) { var t0 = real(); U.fx.push(function (g) { var t = real() - t0, i, j, a, x, z, X1, Z; if (t > 1.5) return true; if (t > 1.2 && M.floor(t * 30) & 1) return; for (i = 0; i < 8; i++) { a = (i - 3.5) * 0.34; x = 0; z = y; for (j = 0; j < 4; j++) { X1 = x + M.cos(a) * (5 + 8 * G.h(i, j, 134)); Z = z + M.sin(a) * (5 + 9 * G.h(i, j, 135)); B.seg(g, INK, x + 1, z + 1, X1 + 1, Z + 1, 1); B.seg(g, WHITE, x, z, X1, Z, 1); x = X1; z = Z; a += (G.h(i, j, 136) - 0.5) * 0.9; if (t < 0.03 * j) break; } } RC(g, WHITE, 0, y - 3, 3, 7); RC(g, INK, 0, y - 1, 2, 3); }); }
   var stills = 0;
+  // After the first time it is short, and what his bullet finds is a thing of the room: the cloth (II), a window with you in it (III), one of his own strings (IV), a head in the stalls (V), your button (VI)
+  var FINDS = [null, function (S) {
+    var x = S.mid - 24 + 9 * (stills % 3), y = -104, t0 = S.st.clock, h = { n: 2, f: function (p) { var X = x - p.cx, Y = p.fy + y, i; T.torn(p.g, p.m[0], ring(X, Y, 7), 2.4, 3); T.torn(p.g, WHITE, ring(X, Y, 4.4), 1.6, 4); for (i = 0; i < 4; i++) RC(p.g, p.m[0], X - 7 + i * 4, Y + 6, 1, 4 + i * 3 % 7); } }; (S.o.holes = S.o.holes || []).push(h); if (S.o.holes.length > 4) S.o.holes.shift();
+    S.fx.back.push(function (g, ox, fy, t) { var u = cl((t - t0) / 0.12, 0, 1), i, w; for (i = 0; i < 104 * u; i += 2) { w = 4 + i * 0.32; if (G.h(i, G.beat() % 3, 77) > 0.12) RC(g, WHITE, x + i * 0.62 - w / 2 - ox, fy + y + i, w, 2); } }); sfx('screen_cut', 1.4, 0.8); return [x, y];      // light falls in through it, from a day that is behind the picture
+  }, function (S) {
+    var w = L7.c.w3(S.o), l = L7.c.WIN, i, b = -1; for (i = 0; i < l.length; i++) if (!w.out[i] && w.lit > i && l[i][0] > S.P.x - 62 && l[i][0] < S.P.x + 24 && l[i][1] < -50 && (b < 0 || G.h(i, stills, 78) > 0.5)) b = i; if (b < 0) return [S.P.x - 30, -80];
+    w.hit[b] = S.o.S.t; w.fall[b] = S.o.S.t + 0.06; sfx('glass_clink', 0.8, 1); T.bits(S, l[b][0] + 10, l[b][1] + 14, 9); R.Engine.co(function* () { yield 0.42; w.out[b] = 1; sfx('candle_out', 1.2, 0.6); }); return [l[b][0] + 10, l[b][1] + 14];      // the you in it falls over, and the light goes out
+  }, function (S) {
+    var w = S.o.c4 || {}, c = 1 + stills % 2; w.cut = w.cut || {}; w.cut[c] = 1; S.fx.undo = function () { delete w.cut[c]; }; sfx('string', 0.5, 1); sfx('ropecut', 1, 0.8); return [S.V.x - 7, -58];      // up, against the cross, and the arm that held the gun hangs down
+  }, function (S) {
+    var d = L7.state(S.o).d, t0 = S.st.clock, x = d ? d.x : 100, h = d ? d.held : false; if (d) { d.held = true; R.Engine.tween(d, 'duck', 1, 0.1, 'in'); S.fx.undo = function () { d.held = h; R.Engine.tween(d, 'duck', 0, 0.5); }; }
+    S.fx.back.push(function (g, ox, fy, t) { var u = t - t0, X = x + 26 * u - ox, Y = fy - 98 - 70 * u + 170 * u * u, a = M.cos(u * 17); RC(g, INK, X - 9 * M.abs(a) - 1, Y - 1, 18 * M.abs(a) + 2, 4); RC(g, WHITE, X - 9 * M.abs(a), Y, 18 * M.abs(a), 2); RC(g, INK, X - 5, Y - 7, 10, 7); RC(g, WHITE, X - 4, Y - 2, 8, 1); }); sfx('stone', 1.6, 0.7); return [x, -100];      // somebody has come for the show. His hat stays in the air a little longer than he
+  }, function (S, sc) { var i = stills % 3, h = U.shoot(U.kindAt(sc, i) || W.KS[i], i); U.jolt = real() + 0.2; sfx('door_burst', 1.6, 0.6); return { on: h }; }];
+  var DEEDS = [null, ['dash', 'slash2'], ['leap', 'strike'], ['dash', 'spincut'], ['leap', 'aerial'], ['sprint', 'bigboot']];
+  function* brief(S, sc, res) {
+    calm(sc); stills++; yield* scene(S, sc, undefined, function* () {
+      var k = S.kit, P = S.P, V = S.V, q = { out: 4, off: false, up: true }, d = DEEDS[sc.i], p, f, x, y, at; S.st.top = 'p'; V.flip = true; P.flip = false; T.hand(S, V, q); k.play(P, 'lf_still'); k.play(V, 'lf_gun', 0.9, 1, 2); p = T.pt(V, 16); x = V.x - 26; k.cam.zf = sc.i === 5 ? 1 : sc.i === 3 ? 1.4 : 1.12; k.cam.hold = sc.i === 3 ? V.x - 18 : S.mid; k.cam.fast = 14;
+      f = FINDS[sc.i](S, sc); T.crack(S, { bang: bang }, x, -23, f.on ? P.x : f[0], f.on ? 0 : f[1]); p = T.seen(S, x, -23); at = f.on || T.seen(S, f[0], f[1]); streak(p[0], p[1], at[0], at[1]); sfx('silence', 1, 0.7); yield 0.24; k.play(V, sc.i === 3 ? 'sway' : 'lf_up', 0.2, 0, 1); yield 0.12;      // it was not for you. He looks where it went
+      k.cam.zf = 1.4; k.cam.hold = (P.x + V.x) / 2 + 6; k.play(P, d[0], 0.12); P.trail = 0.3; if (d[0] === 'leap') { k.hop(P, V.x - 34, 26, 0.24); yield 0.17; } else { k.go(P, V.x - 33, 0.14, k.eIn); yield 0.08; } k.cut(P, d[1], 0.07); yield 0.07; k.halt(P); P.y = 0; P.trail = 0;
+      won(sc, res); hushed(false); q.off = true; if (S.fx.undo) S.fx.undo(); p = T.pt(V, 16); x = p.x; y = p.y; V.white = 50; k.hold(0.09); k.shake(4); k.kick(6, 2); k.spark(x, y, 14, -PI / 2, 2.6, 260, 23, 22); k.blood(V.x, -28, 7, -0.35); sfx('cut_big', 0.8); yield 0.05; k.cam.zf = 1.05; k.play(V, sc.i === 3 ? 'swept' : 'launch', 0.3); k.hop(V, cl(V.x + 44, 60, 160), sc.i === 4 ? 30 : 16, 0.36); V.land = 'land'; yield 0.38; T.thud(S, V.x, 0.5); yield 0.06;
+    });
+  }
   LF.still = function* (S, sc, res) {
-    var big = !seen('still'), n = big ? 0 : 1 + stills++ % 3; calm(sc); yield* scene(S, sc, undefined, function* () {
+    if (FINDS[sc.i] && seen('still')) { yield* brief(S, sc, res); return; }
+    var big = !stills++, n = big ? 0 : 1 + stills % 3; calm(sc); yield* scene(S, sc, undefined, function* () {
       var k = S.kit, P = S.P, V = S.V, C = T.against(S), D = T.paper(S), q = { out: 4, off: false, up: true }, z = { u: 0 }, c = { k: 1, x: -99 }, p, x, y, j, t0, gone = { on: 0 }; S.st.top = 'p'; U.lit = true; V.flip = true; P.flip = false; T.hand(S, V, q); k.play(P, 'lf_still'); k.play(V, 'lf_gun', 0.9, 1, 2); p = T.pt(V, 16); x = V.x - 26; y = -23;
       T.crack(S, { bang: bang }, x, y, P.x - 130, y - 1); sfx('silence', 1, 1); t0 = S.st.clock; yield 0.04;
       if (big) { z.at = real(); T.picture(S, passing(S, z, C, D)); hushed(true); yield* go(0.34, function (u) { z.u = 0.44 * out(u); }); sfx('hunt_heart', 0.7, 1); yield* go(0.5, function (u) { z.u = 0.44 + 0.13 * u; }); sfx('gust', 1.7, 0.6); yield* go(0.16, function (u) { z.u = 0.57 + 0.43 * u * u; }); T.live(S); glass(mix(W.ui.layout().top, W.ui.layout().y, 0.62)); sfx('glass_clink', 1.2, 0.8); }

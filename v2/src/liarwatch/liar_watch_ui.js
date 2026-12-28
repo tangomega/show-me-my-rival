@@ -81,7 +81,7 @@
   U.hand = function (g, sc) {
     var L = W.ui.layout(), rs = U.rects(), b = sc.b, k, q, sh = M.max(0, U.jolt - R.Engine.real); if (sc.open && !sc.offer) { U.loose = null; U.lit = false; } K.slab(g, L.y, R.Engine.H - L.y, true); g.save(); if (sh) g.translate(M.round((M.random() - 0.5) * 24 * sh), M.round((M.random() - 0.5) * 24 * sh));
     if (sc.F.i === 5 && b && b.cards && (sc.cardsOn || sc.t < 0 || U.run && U.run.b === b)) monte(g, sc, rs);
-    else rs.forEach(function (r) { var k = kind(sc, r.i), press = sc.pressed === r.i; if (!loose(k)) U.card(g, sc, k, r.x + 29, r.y + r.h / 2, { f: U.fold, plain: true, press: press, show: sc.F.i === 5 && sc.eyes && !press && !sc.open, dim: !U.lit && (!sc.open && !press || sc.only && sc.only !== k) }); });
+    else rs.forEach(function (r) { var k = kind(sc, r.i), press = sc.pressed === r.i && !(sc.landed && (sc.open || R.Engine.real - sc.landed > 0.75)); if (!loose(k)) U.card(g, sc, k, r.x + 29, r.y + r.h / 2, { f: U.fold, plain: true, press: press, show: sc.F.i === 5 && sc.eyes && !press && !sc.open, dim: !sc.open && !press || sc.only && sc.only !== k }); });
     if (U.loose) for (k in U.loose) { q = U.loose[k]; if (q) U.card(g, sc, k, q.x, q.y, { f: q.f === undefined ? 1 : q.f, r: q.r, s: q.s, top: true }); } g.restore();
     if (U.fx.length) U.fx = U.fx.filter(function (f) { return !f(g, sc); });
   };

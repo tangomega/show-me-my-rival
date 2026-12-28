@@ -20,10 +20,19 @@ const player = q => (F, b, d) => {
 const always = p => (F, b, d) => [W.ANSWER[b.say[p]], b.at[p] + 0.18 * b.s + Math.max(0.3, 0.54 + 0.11 * gauss(d))];
 const BOTS = { 'one button': () => ['G', 1], 'random': (F, b, d) => [W.KS[d() * 3 | 0], 1.2], 'always the hips': always('hip'), 'always the foot': always('foot'), 'always the sword': always('sword'),
   'slow hands': player({ react: 0.64, sd: 0.14, miss: 0.14, glimpse: 0.4, track: 0.7, eye: 0.88, still: 0.6 }), 'ordinary hands': player({ react: 0.55, sd: 0.11, miss: 0.1, glimpse: 0.6, track: 0.82, eye: 0.93, still: 0.8 }), 'good hands': player({ react: 0.47, sd: 0.09, miss: 0.06, glimpse: 0.8, track: 0.93, eye: 0.97, still: 0.93 }) };
-const YOURS = { 'slow hands': [0.62, 0.13, 0.14], 'ordinary hands': [0.53, 0.11, 0.09], 'good hands': [0.45, 0.09, 0.05] };
+const YOURS = { 'slow hands': [0.64, 0.14, 0.14], 'ordinary hands': [0.55, 0.11, 0.1], 'good hands': [0.47, 0.09, 0.06] };
+// Room VII, one try. how: 'same' shows one lie for ever and throws what beats the answer to it, without looking; 'random'; 'hips' lies at random and believes his hips; else he lies with what is not known yet and reads what is red, hands [react, sd, miss]
+function liar(F, d, how) {
+  const any = () => W.KS[d() * 3 | 0], free = no => { const l = W.KS.filter(k => k !== no && !(F.lies || {})[k]), m = W.KS.filter(k => k !== no); return l.length ? l[d() * l.length | 0] : m[d() * m.length | 0]; };
+  let k = how === 'same' ? 'S' : typeof how === 'string' ? any() : free(null); if (X.two(F)) { const a = how === 'same' ? 'G' : any(); if (typeof how === 'string') { if (a === k) k = W.ANSWER[k]; } }
+  const q = X.show(F, k, d), h = typeof how === 'string' ? YOURS['ordinary hands'] : how; F.now = null; if (how === 'random') return X.throw(F, q, any(), 1);
+  const see = typeof how === 'string' ? q.hips : q.at, t = see + 0.1 * q.s + Math.max(0.3, h[0] + h[1] * gauss(d)); let he = how === 'same' ? W.ANSWER[k] : how === 'hips' ? q.say.hip : q.he; if (d() < h[2] / q.s / q.s * (q.faith || typeof how === 'string' ? 1 : 1.5)) he = any();
+  const z = W.ANSWER[he]; return X.throw(F, q, t >= q.fall || z === q.show ? null : z, t);
+}
+const HOW = { 'one button': 'same', 'random': 'random', 'always the hips': 'hips', 'always the foot': 'hips', 'always the sword': 'hips' };
 for (const name in BOTS) {
   const out = X.STAGES.map((s, i) => { let won = 0, blows = 0; for (let n = 0; n < N; n++) { const d = W.rnd(n * 7919 + i * 31 + 5), F = X.start(i); while (!F.over && F.turn < 300) { const b = X.begin(F, d);
-    if (b.yours) { const q = X.show(F, name === 'one button' ? 'G' : W.KS[d() * 3 | 0], d), h = YOURS[name]; F.now = null; if (!h) { X.throw(F, q, /random/.test(name) ? W.KS[d() * 3 | 0] : null, 1); continue; } let he = d() < h[2] / q.s / q.s ? W.KS[d() * 3 | 0] : q.he, t = q.at + 0.1 + Math.max(0.3, h[0] + h[1] * gauss(d)), k = W.ANSWER[he]; X.throw(F, q, t >= q.fall || k === q.show ? null : k, t); continue; }
+    if (b.yours) { liar(F, d, HOW[name] || YOURS[name]); continue; }
     const q = BOTS[name](F, b, d); X.answer(F, b, q[1] >= b.hit ? null : q[0], q[1]); } won += F.over && F.over.winner === 'p' ? 1 : 0; blows += F.turn; } return ' ' + (100 * won / N).toFixed(0) + ' (' + (blows / N).toFixed(0) + ')'; });
   console.log(name.padEnd(18), out.map(q => q.padEnd(10)).join(''));
 }

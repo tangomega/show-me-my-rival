@@ -9,7 +9,7 @@
   // What the night gives and takes: less: his thread is shorter, more: health you lack, breath: after your first fall his thread stays as short as it was
   function gear(i) { var o = S.o || {}, s = X.STAGES[i], r = { cuts: Math.max(6, s.cuts - Math.ceil((o.less || 0) / 5)), hp: Math.max(5, s.hp - Math.ceil((o.more || 0) / 3)) }; if (S.left) { r.cuts = Math.min(r.cuts, S.left); S.left = 0; } return r; }
   G.go = function (i, F) {
-    E = R.Engine; S.i = i; if (!F) S.F = null;
+    E = R.Engine; S.i = i; if (!F) S.F = null; if (R.HuntBrush) R.HuntBrush.on = false;      // his rooms have their own colours
     E.go('lwatch', { i: i, F: F || null, again: S.again, gear: gear, record: S.o && S.o.ends, names: S.o && S.o.names, of: S.o && S.o.of, draw: function () { return G.rng.next(); },
       log: function (r) { S.log[S.i].blows++; if (G.log) G.log(r); }, keep: function (F) { S.F = F; save(); },
       room: function (k, F) { if (G.page) G.page(k + 1, F, S.falls); S.again = 0; if (k < 6) { S.i = k + 1; S.F = null; } save(); },

@@ -18,6 +18,14 @@
   function three(w,hh,f){return[0,1,2].map(function(v){return paint(w,hh,function(x,y){return f(x,y,v);});});}
   function put(g,c,x,y,r,sx,sy,ox,oy){g.save();g.translate(rnd(x),rnd(y));if(r)g.rotate(r);if(sx!==undefined)g.scale(sx,sy===undefined?sx:sy);g.drawImage(c,-(ox||0),-(oy||0));g.restore();}
   // a body as it stands now, as a picture that can be turned, folded and cut: in front as it is, behind bare boards
+  // The way in where he is read from his body: he comes at you once more, you cut through him and through the street behind him, and he is cardboard. The lamps go on over a full house, and the stick is already pushing up the next one
+  function* sawnOff(S){
+    var k=KIT=S0=S.kit,f=R.LiarFlow.flow,d,P=S.P,V=S.V,q,z={u:0},x,i;near(S,1.15,90);yield*f.up(112,.22);k.play(V,'sprint');k.go(V,P.x+36,.24,k.eIn);sfx('dash',1,.7);yield .16;k.cut(P,'spincut',.09);yield .09;x=V.x;k.halt(V);
+    k.line(x-26,-70,x+22,-4,5,.2);k.shake(5);k.hold(.09);sfx('cut_big',.8);sfx('guard_break',.7);k.play(V,'slam',0,1,1);L7.go(S,5);d=D(S.o);d.lit=1;d.full=40;d.held=true;d.r=1;d.x=240;d.duck=.35;V.x=V.px=x;k.pose(V,'tell_S',1);x+=8;V.x=V.px=x;eye(S,1.5,x-14);yield .05;q=card(S,V);V.hidden=true;chips(k,x,-30,14,-PI/2,3,2);
+    under(S,function(c,ox,fy){if(z.u<1)[-1,1].forEach(function(s){c.save();c.translate(rnd(x-ox+s*(3+z.u*20)),fy);c.rotate(s*z.u*z.u*1.4);c.beginPath();if(s<0){c.moveTo(-60,-110);c.lineTo(12,-110);c.lineTo(-12,14);c.lineTo(-60,14);}else{c.moveTo(12,-110);c.lineTo(60,-110);c.lineTo(60,14);c.lineTo(-12,14);}c.clip();show(c,q,0,0,0);c.restore();});});hush();yield .1;R.Engine.tween(z,'u',1,.4,'in');yield .14;near(S,1.02,90);for(i=0;i<4;i++){sfx('clank',.9+i*.12,.55);d.lit=i&1?1:.3;k.shake(1);yield .045;}d.lit=1;R.Engine.tween(d,'x',103,.6,'out');yield .16;
+    sfx('stone',.8);k.shake(4);k.puff(x+34,60,true);k.play(P,'stalk');k.go(P,59,.3,k.eIO);S.fx.back.length=0;V.hidden=false;V.sink=true;V.x=V.px=122;V.y=62;V.flip=true;k.play(V,'stand',.1,0,0);sfx('string',.5);for(i=0;i<4;i++){k.lift(V,44-i*15,.06,k.eOut);sfx('clank',.6+i*.1,.6);yield .08;}
+    V.sink=false;V.y=0;k.halt(V);V.airborne=false;k.shake(3);sfx('stone',1.4,.6);d.full=null;d.duck=0;d.held=false;d.tx=103;d.tr=1;d.clap=1.6;yield*f.meet('thrust',.16,'parry',20);
+  }
   function card(S,a){
     var c=document.createElement('canvas'),g,b,i;c.width=c.height=260;g=c.getContext('2d');g.imageSmoothingEnabled=false;g.scale(2,2);R.Art.live7(g,a,65,105,S.st.clock,0,0);
     function tint(f){var q=document.createElement('canvas'),e;q.width=q.height=260;e=q.getContext('2d');e.drawImage(c,0,0);e.globalCompositeOperation='source-atop';e.scale(2,2);f(e);return q;}
@@ -162,6 +170,7 @@
     },
     // The scenery is cut, and behind it is a house. One lamp after the other goes on; somebody in red looks for his seat; a stick pushes the board up through the floor
     enter:function*(S){
+      if(S.o.thread)return yield*sawnOff(S);
       var k=KIT=S0=S.kit,d=D(S.o),P=S.P,V=S.V,i;d.lit=0;d.full=0;d.held=true;d.r=1;d.x=240;d.duck=.35;play(P,'regard',.4,0,1);play(V,'stand');yield .15;yield*L7.tear(S,5,{way:'cut',x:90,sec:.45});V.hidden=true;hush();near(S,1.02,90);play(P,'turnaway',.4,0,3);yield .25;
       for(i=1;i<=6;i++){d.lit=i===6?1:.24+i*.12;sfx('clank',.9+i*.06,.55);k.shake(.8);yield .09;}
       sfx('hunt_step',1.6,.4);yield*go(.75,function(u){d.x=lerp(212,103,u);d.full=u*9|0;});d.duck=0;d.held=false;d.tx=d.x=103;d.tr=1;sfx('tick',.6);
@@ -309,11 +318,12 @@
     },
     // He holds up his phone. On it is your button, and it does not stop growing. Then somebody shoots a hole in it, from the other side
     enter:function*(S){
-      var k=S.kit,d=D(S.o),P=S.P,V=S.V,z={u:0},q=L7.rooms[6].q,x=90;clean(S);d.held=true;d.r=0;d.x=x;d.duck=1;d.gaze=1;d.sign=S.o.S.pick||d.sign;near(S,1,90);play(P,'regard',.4,0,1);yield*go(.25,function(u){d.duck=1-u;});sfx('tick',1.2);yield .2;if(!q)q=L7.rooms[6].q=L7.rooms[6].build(K);sfx('eye_open',.8);
+      var k=S.kit,d=D(S.o),P=S.P,V=S.V,z={u:0},q=L7.rooms[6].q,x=90,h=S.o.thread?.55:1;clean(S);d.held=true;d.r=0;d.x=x;d.duck=1;d.gaze=1;d.sign=S.o.S.pick||d.sign;near(S,1,90);play(P,'regard',.4,0,1);yield*go(.25*h,function(u){d.duck=1-u;});sfx('tick',1.2);yield .2*h;if(!q)q=L7.rooms[6].q=L7.rooms[6].build(K);sfx('eye_open',.8);
       under(S,function(g,ox,fy,t){var u=z.u,s=lerp(.07,1,u*u),X=lerp(x-90*.07,-2,u*u),Y=fy+lerp(-(B[0]+17),0,u*u),m=K.HUES[0],v=fr(t),b=3+10*u;if(u>=1)rect(g,m[0],0,0,180,700);rect(g,m[0],X-ox-b,Y-TOP*s-b,PW*s+2*b,PH*s+2*b);rect(g,m[3],X-ox-b,Y-TOP*s-b,PW*s+2*b,1);button(g,q,m,0,v,X-ox,Y,s,d.sign);});
-      sfx('whoosh_s',.5);yield*go(.62,function(u){z.u=u;});d.hole=0;d.hk=0;L7.go(S,6);S.fx.back.length=0;sfx('land',.6);k.shake(4);k.kick(0,6);V.hidden=false;play(V,'stand');play(P,'land',.3);yield .4;
-      S.o.flash=1;sfx('door_burst',1.5);sfx('final_blow',1.3,.8);yield .04;S.o.flash=0;k.shake(8);k.kick(4,5);play(P,'low',.2,0,1);chips(k,HX,HY,34,PI/2,6,2.4);yield*go(.1,function(u){d.hole=.3+.7*u;});sfx('stone',1.2,.5);yield .4;
-      d.hx=0;d.hy=0;d.tilt=.6;sfx('string',.4);yield*go(.5,function(u){d.hk=u*(2-u);d.tilt=.6-.5*u;});d.held=false;d.gaze=0;play(P,'tell_G',.2,0,2);yield .35;
+      sfx('whoosh_s',.5);yield*go(.62*h,function(u){z.u=u;});d.hole=0;d.hk=0;L7.go(S,6);S.fx.back.length=0;sfx('land',.6);k.shake(4);k.kick(0,6);V.hidden=false;play(V,'stand');play(P,'land',.3);yield .4;
+      S.o.flash=1;sfx('door_burst',1.5);sfx('final_blow',1.3,.8);yield .04;S.o.flash=0;k.shake(8);k.kick(4,5);play(P,'low',.2,0,1);chips(k,HX,HY,34,PI/2,6,2.4);yield*go(.1,function(u){d.hole=.3+.7*u;});sfx('stone',1.2,.5);yield .4*h;
+      d.hx=0;d.hy=0;d.tilt=.6;sfx('string',.4);yield*go(.5*h,function(u){d.hk=u*(2-u);d.tilt=.6-.5*u;});d.held=false;d.gaze=0;if(S.o.thread){V.x=V.px=max(V.x,118);yield*R.LiarFlow.flow.meet('bigboot',.17,'guard',24);return;} // and he who lay there kicks
+      play(P,'tell_G',.2,0,2);yield .35;
     },
     wrapped:function*(S,res,api){
       var k=S.kit,d,P=S.P,V=S.V,g=P.x<V.x?1:-1,z={y:0,x:0,sy:1},q=L7.rooms[6].q,a,x;clean(S);d=D(S.o);d.held=d.loose=true;near(S,1.05,90);

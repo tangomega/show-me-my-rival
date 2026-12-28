@@ -233,9 +233,10 @@
   function hung() {return {own: false,l: -3,r: 19,bulge: 0,wipe: 0,open: 1,x: 90,dx: 0,out: 0,ink: [],tie: 0,up: 32,bare: 0,fl: null};}
   var PG=Ghost('r1',1.75,function (s,Bd,K) {
     var m=B||hung(),top=130*(1-m.wipe),th=22+26*m.wipe+118*(m.pale||0),o=m.out;
+    if (m.pale>.5) {paint(s,K,function (w,l,f,t) {return t<84?0:Q.bone[2];}); return;}      // his body is being read: one flat tone on the cloth, nothing in it to look at
     paint(s,K,function (w,l,f,t,X,Y,e) {
       if (Y>top-f*.12||(e&&f<110*(1-o)&&w !== 'bone')) return 0; if (e&&w === 'bone') return INK; if (w === 'bone' && l>.4) return f<16?INK:Q.bone[5]; if (w === 'cloth' && l>.7) return f>40?SC[2]:SC[1]; if (w === 'cloth' && l>.5) return t>150?SC[0]:INK;
-      if (w === 'steel') return l>.45?Q.bone[5]:INK; if (t<th*(1-o)) return 0; if (m.pale>.5) return t>200?Q.steel[2]:Q.steel[1]; return t>214?Q.steel[2]:t>200?Q.steel[1]:INK;
+      if (w === 'steel') return l>.45?Q.bone[5]:INK; if (t<th*(1-o)) return 0; return t>214?Q.steel[2]:t>200?Q.steel[1]:INK;
     });
   });
   function edge(m,x) {return TOP+lerp(m.l,m.r,cl((x-CX)/W2+.5,0,1));}      // the upper edge of the cloth over x
@@ -266,16 +267,16 @@
       }
       g.drawImage(q.dark[v].get(h),-70-p.cx,p.fy-270); sw=sway(m,p.t); if (m.fl) bleach(p,m,sw); else strips(p,m,q.cloth[v].get(h),CX-W2/2,W2,TOP,218,sw);
       if (S&&PG.a) {
-        for (i=0; i<m.ink.length; i++) m.ink[i](p,sw); a=PG.a; if (S.busy||!PG.cv||R.Engine.frame & 1) photo(PG,S.st.clock); y=edge(m,m.x)-TOP+wave(m,m.x,p.t); y-=m.up; PG.m=[0,1,m.x+sw,y-9]; if (m.up>12&&m.wipe<.5&&!m.fl) for (i=0; i<3; i++) stroke(g,i?p.m[3]:INK,m.x-30+i*9+sw-p.cx,p.fy-7+y+i*3,m.x+34-i*4+sw-p.cx,p.fy-9+y+i*3,5-i,1.5,i+3);
+        for (i=0; i<m.ink.length; i++) m.ink[i](p,sw); a=PG.a; if (S.busy||!PG.cv||R.Engine.frame & 1) photo(PG,S.st.clock); y=edge(m,m.x)-TOP+wave(m,m.x,p.t); y-=m.up+20*(m.pale||0); PG.m=[0,1,m.x+sw,y-9]; if (m.up>12&&m.wipe<.5&&!m.fl&&!(m.pale>.1)) for (i=0; i<3; i++) stroke(g,i?p.m[3]:INK,m.x-30+i*9+sw-p.cx,p.fy-7+y+i*3,m.x+34-i*4+sw-p.cx,p.fy-9+y+i*3,5-i,1.5,i+3);
         if (m.wipe<.98) for (i=40; i<264; i+=3) {x=m.x-152+i; if (x<CX-W2/2+3&&m.out<.5||x>CX+W2/2-3&&m.out<.5) continue; g.drawImage(PG.cv,i,0,3,240,round(x+sw-p.cx),round(p.fy-9-216+y+wave(m,x,p.t)*.6),3,240);}
-        n=spot(PG,PG.neck[0],PG.neck[1]+1); if (!m.bare&&m.wipe<.4) scarf(g,n[0]-p.cx,p.fy+min(n[1],-9),[(a.flip?1 : -1)*52,-18+m.bulge*.5],9*cl((.4-m.wipe)*4,0,1),p.t*.8);
+        n=spot(PG,PG.neck[0],PG.neck[1]+1); if (!m.bare&&m.wipe<.4&&!(m.pale>.3)) scarf(g,n[0]-p.cx,p.fy+min(n[1],-9),[(a.flip?1 : -1)*52,-18+m.bulge*.5],9*cl((.4-m.wipe)*4,0,1),p.t*.8);
       }
       ropes(p,m,s); g.drawImage(q.floor[v].get(h),-70-p.cx,p.fy);
     },
     tick: function (S,dt) {
       var s=S.o.S,n=min(3,M.ceil((s.hits.p+s.hits.r)/3)),a,w,x,u; if (!B||B.S!==S) {B=hung(); B.S=S;} a=wake(S,PG,S.V); SH.o=S.o;
       u=s.hit?s.t-s.hit.t:9; if (!B.own) {w=u<1.6?sin(u*8)*7*(1-u/1.6):0; B.l+=(DROP[n][0]+w-B.l)*min(1,dt*7); B.r+=(DROP[n][1]-w-B.r)*min(1,dt*7);}
-      B.tie=n; if (B.own||S.busy) {if (B.own) step(S,a,dt); else copy(a,S.V); if (S.o.thread) {u=!B.own&&S.V.clip==='rk_watch'?1:0; B.pale=(B.pale||0)+(u-(B.pale||0))*min(1,dt*9); if (u) B.x+=(66-B.x)*min(1,dt*5);} a.x=0;      // while his body is read the painted one steps aside, and most of its paint is gone
+      B.tie=n; if (B.own||S.busy) {u=S.o.thread&&!B.own&&S.V.clip==='rk_watch'?1:0; if (B.own) step(S,a,dt); else if (u) {if (a.clip !== 'stand') play(a, 'stand'); a.flip=S.V.flip; step(S,a,dt);} else copy(a,S.V); if (S.o.thread) { B.pale=(B.pale||0)+(u-(B.pale||0))*min(1,dt*9); if (u) B.x+=(46-B.x)*min(1,dt*5);} a.x=0;      // while his body is read the painted one stands still, up and to the left, and most of its paint is gone
       B.out*=1-min(1,dt*6); return;}
       a.flip=S.V.flip; x=90; u=s.pick?1:0; if (u) {x+={S: -20,G: 0,F: 20}[s.pick]; if (a.clip !== 'lb_lean') play(a, 'lb_lean');} else if (a.clip !== 'stand') play(a, 'stand'); B.x+=(x-B.x)*min(1,dt*7); B.out+=(u-B.out)*min(1,dt*14); step(S,a,dt); a.x=0;
     }
@@ -349,7 +350,12 @@
   // The wrapped blow. Lost: he knocks you into the picture; the painted one pats your head, and it shakes you out. Won: you take the red by its end and pull the whole picture down on him.
   L.room(2,{
     enter: function* (S) {
-      var k=S.kit; wide(S); if (!A||A.S!==S) {L.go(S,1); yield .05;} L.go(S,2); B=hung(); B.S=S; B.own=true; B.open=0; B.wipe=1; B.l=B.r = -8; play(S.P, 'stand'); play(S.V, 'stand'); yield .45; sfx('string',.5); shake(3); play(S.V, 'lb_hand',.4); yield .35; tw(B, 'open',.96,.6, 'io'); sfx('curtain',.6); yield .6;
+      var k=S.kit; wide(S); if (!A||A.S!==S) {L.go(S,1); yield .05;}
+      if (S.o.thread) {      // the fight that is read from his body: he kicks himself up and strikes, and at the first clash the morning creases, at the second its rope gives and it is a cloth
+        var f=R.LiarFlow.flow; yield* f.up(92); yield* f.meet('axe',.15, 'parry',18,function () {L.go(S,2); wide(S); B=hung(); B.S=S; B.own=true; B.open=0; B.wipe=1; B.l=B.r = -8; tw(B, 'open',.96,.42, 'io'); sfx('curtain',.6);}); yield .1;
+        yield* f.meet('spincut',.17, 'guard',0,function () {sfx('string',.8); snap(-3,40,.16); B.open=1; shake(5); sfx('door_burst',.8,.7); tw(B, 'r',19,.5, 'back'); tw(B, 'wipe',0,.6, 'lin');}); play(S.P, 'lock'); play(S.V, 'lock'); sfx('ember',.6); play(PG.a, 'stand'); yield .3; sfx('shove',1); play(S.P, 'skid'); go(S.P,60,.2,eOut); go(S.V,122,.2,eOut); yield .2; calm(S); return;
+      }
+      L.go(S,2); B=hung(); B.S=S; B.own=true; B.open=0; B.wipe=1; B.l=B.r = -8; play(S.P, 'stand'); play(S.V, 'stand'); yield .45; sfx('string',.5); shake(3); play(S.V, 'lb_hand',.4); yield .35; tw(B, 'open',.96,.6, 'io'); sfx('curtain',.6); yield .6;
       sfx('string',.8); snap(-3,40,.16); yield .16; B.open=1; shake(5); sfx('door_burst',.8,.7); play(S.P, 'tell_G',.2); tw(B, 'r',19,.5, 'back'); yield .4; tw(B, 'wipe',0,.7, 'lin'); sfx('ember',.6); play(PG.a, 'stand'); yield .8; play(S.V, 'bow',.5); play(PG.a, 'bow',.5); yield .5; calm(S);
     },
     wrapped: function* (S,res,api) {

@@ -15,14 +15,13 @@
 //   pulled  IV   any of the three, in any order, and it turns red only when it speaks
 //   jumps   V    it is tied for all to see, and in the middle of the blow he hands it to another
 //   cards   VI   his body tells the truth, and your own hands lie: he turns your three buttons face down and changes their places while he strikes (b.cards). They stay where he left them. From the middle on his body lies again as well
-//   yours   VII  now you lie. You show him one blow; he believes it or he does not, and his hips tell you which (they are honest now: he is busy). Then you throw another before yours falls.
-//                What you show and really throw makes him believe you again; what you do not makes him slower to believe
+//   yours   VII  now you lie. You show him one blow, his hips tell you what he throws against it, and you throw another before yours falls. He believes every lie once. After that he lies back (X.show)
 // RHYTHM. His blows come in runs of two to four with hardly a breath between them, then he stands off (b.run: how many are still to come). He guards about once in five.
 (function (R) {
   'use strict';
   var W = R.Watch, KS = W.KS, ANSWER = W.ANSWER, X = R.LiarWatch = { on: false }, PARTS = X.PARTS = ['hip', 'foot', 'sword'];
   // seconds at pace 1. step: from one story to the next; form: until a story can be read; swing: after the last one began; fall: until it lands; deep: how long the best answer is open; slide: the red from one part to the next; swap: two of your buttons change places
-  var T = X.T = { step: 0.46, form: 0.3, swing: 0.62, fall: 0.3, deep: 0.5, jump: 0.2, commit: 0.34, yours: 1.0, slide: 0.3, swap: 0.42 };
+  var T = X.T = { step: 0.46, form: 0.3, swing: 0.62, fall: 0.3, deep: 0.5, jump: 0.2, commit: 0.34, yours: 1.0, slide: 0.3, swap: 0.42, back: 0.36 };
   // hp: your health in this room; cuts: how much thread it holds; pace: how much longer than T; per: how much quicker with every cut (of the whole room); hurt, shot: what his blow and his bullet cost
   X.STAGES = [
     { id: 'morning', red: 'slides', hp: 8, cuts: 12, pace: 1.3, per: 0.2, hurt: 2, shot: 3, gun: 0, twin: 0, mix: 0, breath: [0.9, 1.5] },
@@ -31,7 +30,7 @@
     { id: 'strings', red: 'pulled', hp: 8, cuts: 14, pace: 1.08, per: 0.25, hurt: 2, shot: 3, gun: 0.14, twin: 0.3, mix: 1, breath: [0.7, 1.5] },
     { id: 'house', red: 'jumps', hp: 8, cuts: 14, pace: 1.18, per: 0.25, hurt: 2, shot: 3, gun: 0.14, twin: 0.3, mix: 0.5, breath: [0.7, 1.4] },
     { id: 'button', red: 'cards', hp: 8, cuts: 14, pace: 1.25, per: 0.25, hurt: 2, shot: 3, gun: 0.12, twin: 0.2, mix: 0, breath: [0.7, 1.3] },
-    { id: 'nothing', red: 'yours', hp: 7, cuts: 14, pace: 0.98, per: 0.3, hurt: 2, shot: 3, gun: 0, twin: 0, mix: 0, breath: [0.2, 0.5] }];
+    { id: 'nothing', red: 'yours', hp: 7, cuts: 16, pace: 0.98, per: 0.3, hurt: 2, shot: 3, gun: 0, twin: 0, mix: 0, breath: [0.2, 0.5] }];
   function pick(d, l) { return l[Math.floor(d() * l.length)]; }
   function not(l, a) { return l.filter(function (q) { return q !== a; }); }
   function mixed(d, l) { var r = l.slice(), i, j, t; for (i = r.length - 1; i > 0; i--) { j = Math.floor(d() * (i + 1)); t = r[i]; r[i] = r[j]; r[j] = t; } return r; }
@@ -59,14 +58,14 @@
     if (first) F.run = 2 + Math.floor(d() * 2.6); F.run--;
     if (s.red === 'yours') return (F.now = { yours: true, s: p, rest: s.breath[0] + (s.breath[1] - s.breath[0]) * d(), n: F.turn });
     b = { gun: F.turn > 1 && F.luck > 1 && d() < s.gun * Math.min(3, F.luck / 2), s: p, red: 'open', path: null, jump: null, cards: null, say: {}, at: {}, from: was, n: F.turn, run: F.run, first: first };
-    if (b.gun) F.luck = 0; else F.luck++;
+    if (b.gun) { F.luck = 0; b.clear = !!F.guns; F.guns = (F.guns || 0) + 1; } else F.luck++;      // clear: after the first gun of a fight all he has says the same, as plainly as he can. The red is on the ground
     if (b.gun) { /* it is on the ground */ } else if (s.red === 'slides') {
       if (F.turn < 2) honest = true; else { n = F.turn === 2 ? 1 : done < 0.34 ? 1 : done < 0.7 ? 2 : 3; if (F.turn === 2) { b.path = ['hip', 'sword']; F.at = 'sword'; b.turns = true; } else b.path = slides(F, d, n); b.red = done < 0.34 || F.turn < 5 ? 'open' : 'gone'; }
     } else { X.move(F, d); b.red = { hidden: 'none', walks: 'none', pulled: 'pulled', jumps: 'open', cards: 'open' }[s.red]; if (s.red === 'hidden' && was && was !== F.at) b.path = [was, F.at]; if (s.red === 'walks' && F.round) { b.path = [was, F.at]; b.round = true; } if (s.red === 'cards' && done < 0.5) { honest = true; F.at = 'hip'; } }
     b.moved = !b.gun && was !== F.at; b.true = b.gun ? null : F.at; b.honest = honest;
     k = kind(d, F); l = mixed(d, not(KS, k)); if (d() < s.twin) l[1] = l[0];      // twin: the two liars say the same
     o = b.order = d() < s.mix ? mixed(d, PARTS) : PARTS.slice(); j = 0;
-    PARTS.forEach(function (q) { b.say[q] = q === b.true || honest ? k : l[j++] || k; }); o.forEach(function (q, i) { b.at[q] = i * T.step * p; });
+    PARTS.forEach(function (q) { b.say[q] = q === b.true || honest || b.clear ? k : l[j++] || k; }); o.forEach(function (q, i) { b.at[q] = i * T.step * p; });
     if (s.red === 'jumps' && !b.gun && d() < 0.7) { b.jump = { to: b.true, from: pick(d, not(PARTS, b.true)), t: (T.step * (1 + (d() < 0.5 ? 1 : 0)) + T.jump) * p }; }
     if (s.red === 'cards') b.cards = X.cards(F, d, p, b.gun ? 1 : done < 0.25 ? 1 : done < 0.75 ? 2 : 3);
     b.real = b.gun ? null : k; b.know = b.gun ? T.step * p : b.at[b.true] + T.form * p; if (b.jump) b.know = Math.max(b.know, b.jump.t + 0.12 * p); if (b.cards) b.know = Math.max(b.know, b.cards.end);
@@ -92,14 +91,23 @@
     F.seen.push({ say: b.say, true: b.true, won: r.won }); if (F.seen.length > 4) F.seen.shift(); if (r.won === 'r') F.run = 0; return X.end(F, r);
   };
   X.end = function (F, r) { F.turn++; F.now = null; r.cut = Math.min(F.cuts, r.cut); F.cuts -= r.cut; r.dmg = Math.min(F.hp, r.dmg); F.hp -= r.dmg; if (F.cuts <= 0) F.over = { winner: 'p', k: r.k || 'G' }; else if (F.hp <= 0) F.over = { winner: 'r', k: r.real || 'gun' }; r.over = F.over; return r; };
-  // VII. You show k. -> { show, he: what he throws against it, at: when his hips say so, fall: when your blow falls }. He believes you, or he takes you for the liar you are
+  // VII. You show k, and he believes every lie once: his hips tell you honestly what he throws against it. A lie he has seen before (F.lies[k]) he knows, and now he lies back: his hips play that he believes you, and what he
+  //   really throws is said by the one part of him that is still red, his foot or his sword. Once in the fight (F.stole) the red leaves him altogether and runs into the stroke that you have shown him: that blow is what he throws.
+  //   Catch him at it, and he has forgotten that you lied: the thread is off that lie again. Near the end (X.two) one lie is no longer enough: he breaks the first one, and only the second one, another, is for him to believe or not.
+  // -> { show, he: what he throws against it, faith, hips: when his hips speak, at: when what is true begins to speak, know: when it can be read, fall: when your blow falls, say: { hip, foot, sword }, true: the part, or 'sign' }
+  X.two = function (F) { return F.cuts * 3 <= F.all; };
   X.show = function (F, k, d) {
-    var p = X.pace(F), q = { show: k, s: p, faith: d() < F.believe }, a = ANSWER[k]; q.he = q.faith ? a : pick(d, not(KS, a)); q.at = (T.commit + 0.3 * (1 - F.believe)) * p; q.know = q.at + 0.2 * p; q.fall = q.at + T.yours * p; return q;
+    var p = X.pace(F), a = ANSWER[k], l = F.lies || (F.lies = { S: 0, G: 0, F: 0 }), q = { show: k, s: p, faith: !l[k], he: a, hips: T.commit * p, true: 'hip', say: { hip: a, foot: null, sword: null } }, u; q.at = q.hips; q.know = q.at + 0.2 * p;
+    if (!q.faith) {
+      q.at = q.hips + T.back * p; q.know = q.at + 0.3 * p; q.he = d() < 0.78 ? ANSWER[ANSWER[a]] : ANSWER[a]; q.true = d() < 0.5 ? 'foot' : 'sword'; u = q.true === 'foot' ? 'sword' : 'foot'; q.say[q.true] = q.he; q.say[u] = pick(d, not(KS, q.he));
+      if (F.caught && !F.stole && F.cuts * 5 <= F.all * 4) { F.stole = true; q.true = 'sign'; q.he = k; q.say.foot = pick(d, not(KS, k)); q.say.sword = pick(d, not(KS, k)); q.know += 0.1 * p; }
+    }
+    q.fall = q.know + T.yours * 0.8 * p; return q;
   };
-  // Then you throw k (null: what you showed) at the time t. Too early and he sees it in time
+  // Then you throw k (null: what you showed) at the time t. Before his hips have moved he sees it in time
   X.throw = function (F, q, k, t) {
-    var s = X.STAGES[F.i], real = k || q.show, honest = real === q.show, early = !honest && t < q.at, he = early ? ANSWER[real] : q.he, r = { yours: true, show: q.show, k: real, real: he, when: early ? 'early' : t < q.know + 0.45 * q.s ? 'deep' : 'late', t: t, q: q, won: null, cut: 0, dmg: 0, ev: [], honest: honest, over: null };
-    if (real === ANSWER[he]) { r.won = 'p'; r.cut = r.when === 'deep' && !honest ? 2 : 1; r.ev.push('cut'); } else if (real === he) r.ev.push('aside'); else { r.won = 'r'; r.dmg = s.hurt; r.ev.push('hit'); }
-    F.believe = Math.max(0.35, Math.min(0.95, F.believe + (honest ? 0.3 : -0.12))); return X.end(F, r);
+    var s = X.STAGES[F.i], l = F.lies, real = k || q.show, honest = real === q.show, early = !honest && t < q.hips, he = early ? ANSWER[real] : q.he, r = { yours: true, show: q.show, k: real, real: he, when: early ? 'early' : t < q.at ? 'guess' : t < q.know + 0.45 * q.s ? 'deep' : 'late', t: t, q: q, won: null, cut: 0, dmg: 0, ev: [], honest: honest, over: null };
+    if (real === ANSWER[he]) { r.won = 'p'; r.cut = r.when !== 'deep' || honest ? 1 : q.faith ? 2 : 3; r.ev.push('cut'); } else if (real === he) r.ev.push('aside'); else { r.won = 'r'; r.dmg = s.hurt; r.ev.push('hit'); }
+    if (!q.faith) { F.caught = (F.caught || 0) + 1; if (r.won === 'p') { l[q.show] = 0; r.freed = true; } } else l[q.show] = honest ? 0 : 1; return X.end(F, r);
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
