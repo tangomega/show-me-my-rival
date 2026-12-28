@@ -62,11 +62,15 @@
   }
   function clone(F) { return JSON.parse(JSON.stringify(F)); }
   LF.clone = clone;
-  // VII. You show him one, he believes it or he does not, and you throw another
+  // VII. You show him one, he believes it or he does not, and you throw another. The first time he believes you whatever you show, and time stands still until you have seen it and thrown
   function* yours7(b) {
-    var F = sc.F, z, q, t = 0, r; sc.b = b; sc.press = sc.pressed = sc.shown = null; sc.t = -1; if (sc.o.keep) sc.o.keep(F); yield* stand(0.28); yield b.rest; sc.open = true; if (F.turn < 1) sc.line = 'SHOW HIM ONE BLOW';
-    yield function () { return !!sc.press; }; z = sc.press; sc.press = null; sc.shown = z.i; sc.line = null; q = X.show(F, z.k, sc.draws); sc.q = q; yield* LF.show(S, sc, z.k); if (F.turn < 1) sc.line = 'HIS HIPS SAY WHAT HE BELIEVES. THROW WHAT BEATS IT';
-    dt(); while (!sc.press && t < q.fall) { sc.t = t; if (t > q.at) { V.watch.hip = one(q.he, W.ease((t - q.at) / (0.26 * q.s)) * 1.15); V.lie = one(q.he, W.ease((t - q.at - 0.1) / (0.26 * q.s))); } if (t > q.at && !q.told) { q.told = true; sfx('step', { S: 0.45, G: 0.6, F: 0.8 }[q.he], 0.6); } yield 0; t += dt() * (F.turn < 1 ? 0.5 : 1); }
+    var F = sc.F, z, q, t = 0, r, first = F.turn < 1, words = F.turn < 2; sc.b = b; sc.press = sc.pressed = sc.shown = null; sc.t = -1; if (sc.o.keep) sc.o.keep(F); yield* stand(0.28); yield b.rest; sc.open = true; if (words) sc.line = 'SHOW HIM ONE BLOW';
+    yield function () { return !!sc.press; }; z = sc.press; sc.press = null; sc.shown = z.i; sc.t = 0; sc.line = null; q = X.show(F, z.k, first ? function () { return 0; } : sc.draws); sc.q = q; yield* LF.show(S, sc, z.k); if (words) sc.line = 'LOOK AT HIS HIPS';
+    dt(); while (!sc.press && t < q.fall) {
+      sc.t = t; if (t > q.at) { V.watch.hip = one(q.he, W.ease((t - q.at) / (0.26 * q.s)) * 1.15); V.lie = one(q.he, W.ease((t - q.at - 0.1) / (0.26 * q.s))); }
+      if (t > q.at && !q.told) { q.told = true; sfx('step', { S: 0.45, G: 0.6, F: 0.8 }[q.he], 0.6); if (words) sc.line = (q.faith ? 'HE BELIEVES YOU. ' : 'HE DOUBTS YOU. ') + { S: 'BEAT HIS STRIKE', G: 'BEAT HIS GUARD', F: 'BEAT HIS FEINT' }[q.he]; }
+      yield 0; t += dt() * (words ? 0.6 : 1); if (first) t = M.min(t, q.know + 0.44 * q.s);
+    }
     z = sc.press; sc.open = false; sc.line = null; k.halt(P); k.halt(V); r = X.throw(F, q, z ? z.k : null, z ? z.t : q.fall); r.run = 0; sc.shown = null; r.health = function () { landed(r); }; if (sc.o.log) sc.o.log(r); if (sc.o.keep) sc.o.keep(F); return r;
   }
   function one(k, u) { var r = { S: 0, G: 0, F: 0 }; r[k] = u; return r; }

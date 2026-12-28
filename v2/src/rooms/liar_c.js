@@ -56,6 +56,7 @@
   [[-82, 4], [-54, 7], [0, 0], [29, 3], [58, -1], [158, -7], [187, -4], [216, -8]].forEach(function (q, c) { for (var r = 0; r < 4; r++) if (h(c, r, 91) > 0.17 || r === 0) WIN.push([q[0] + (r & 1), -116 + q[1] - r * 42]); });
   WIN.sort(function (a, b) { return b[1] - a[1] + (abs(a[0] - 70) - abs(b[0] - 70)) * 0.35; });
   var L3 = L.room(3, {}), L4 = L.room(4, {});
+  function scarf3(i) { return S.o.thread ? P7.steel[i - 1] : RED[i]; }      // read from his body: one thing alone is red, and it is not this
   function w3(o) { return o.c3 || (o.c3 = { out: {}, hit: {}, blink: 0, night: 0, lit: 99, fall: {} }); }
   function roof(x) { return x < -12 ? -262 - abs(x + 50) * 0.3 : x < 90 ? -292 + (x < 20 ? 0 : (x - 20) * 0.5) : x < 151 ? -84 - (x > 117 && x < 127 ? 9 : 0) : -270 + (x - 150) * 0.2; }
   function closest(x, top) { var b = 0, i, d, m = 1e9; for (i = 0; i < WIN.length; i++) { d = abs(WIN[i][0] + 10 - x) + abs(WIN[i][1] - (top || -116)) * 0.5; if (d < m) { m = d; b = i; } } return b; }
@@ -170,7 +171,7 @@
       near(1.35); pl(V, 'tell_S', 0.3, 0, 2); pl(P, 'dash', 0.1); go(P, V.x - d * 44, 0.22, eIO); yield 0.26; pl(P, 'catch', 0.3, 0, 3); near(1.5); sfx('whoosh_s', 0.8); x = V.x; u = 0; tail = 1;
       front(function (g, ox, fy) {
         if (!tail) return; var c = x - ox, j, e = 40 * (1 - u), a, b, s; for (s = -1; s < 2; s += 2) { a = c + s * (e * 0.75 + 1); b = c + s * 32; ink(g, min(a, b), fy - 66, abs(b - a), 66); fill(g, T[4], b, fy - 66, 1, 66); for (j = 0; j < 6; j++) fill(g, T[j & 1 ? 1 : 2], a + (b - a) * (j + 0.5) / 6 + sin(j + u * 8), fy - 64 + j % 3 * 3, 1, 58); fill(g, T[4], a, fy - 66, 1, 66); }
-        if (u > 0.75) { fill(g, LIT, c - e * 0.75, fy - 60, max(1, e * 1.5), 60); e = tail > 1 ? abs(P.x + d * 10 - x) : 24; for (j = 0; j < e; j++) fill(g, RED[j % 5 ? 3 : 4], c - d * (2 + j), fy - 34 + j * (tail > 1 ? 0.2 : 0.45) + sin(j * 0.5 - now(9)) * (tail > 1.3 ? 0.3 : 2), 2, 4); }
+        if (u > 0.75) { fill(g, LIT, c - e * 0.75, fy - 60, max(1, e * 1.5), 60); e = tail > 1 ? abs(P.x + d * 10 - x) : 24; for (j = 0; j < e; j++) fill(g, scarf3(j % 5 ? 3 : 4), c - d * (2 + j), fy - 34 + j * (tail > 1 ? 0.2 : 0.45) + sin(j * 0.5 - now(9)) * (tail > 1.3 ? 0.3 : 2), 2, 4); }
       }); pl(P, 'heave', 0.5, 0, 2); yield* tw(0.34, function (v) { u = 0.62 * v; }); twang(0.8); yield 0.14; yield* tw(0.12, function (v) { u = 0.62 + 0.36 * v; }); V.hidden = true; w.open = 0.12; L3.bk = R.Engine.real; shake(3); sfx('door_burst', 1.5, 0.6); yield 0.5;
       pl(P, 'claim', 0.2, 0, 1); tail = 1.2; twang(1.2); yield 0.26; tail = 1.4; pl(P, 'heave', 0.2, 0, 2); go(P, x - d * 50, 0.14); twang(0.7); yield 0.2; tail = 0; w.open = 1; V.hidden = false; set(V, x); pose(V, 'gutted', 1); top('p'); api.hit(); sfx('cut_big', 0.8); sfx('yank', 0.8); bang({ x: x - d * 13, s: -0.3, a: 0.12, l: 60, n: 0.15 }); yield 0.06; pl(P, 'hurl', 0.24); near(1.1); pl(V, 'flung'); hop(V, x + d * 26, 44, 0.5);
       yield 0.5; thud(V.x, 1); pl(V, 'slam', 0.3, 1, 4); near(1.3); go(V, 90 + d * 56, 0.3); pl(P, 'idle', 0.2); yield 0.65; pl(V, 'getup7', 0.7, 1, 5); yield 0.7;
@@ -178,6 +179,9 @@
     S.o.c3 = null;
   };
   
+  // for phrases of this street that are written elsewhere (src/liarwatch)
+  L.c = { use: use, w3: w3, WIN: WIN, closest: closest, bang: bang, tap: tap, thud: thud, near: near, cutin: cutin, blade: blade, tw: tw, snap: snap, put: put, pic: L3, INK: INK, LIT: LIT };
+
   // his shape four times as high, with an edge as fine as everything else
   function giant(cv) {
     var c = document.createElement('canvas'), g, d, i, x, y, a; if (!cv) return null; c.width = 240; c.height = 230; g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = true; g.setTransform(4, 0, 0, 4, 120, 220); R.Art.put7(g, cv, 0, 0); d = g.getImageData(0, 0, 240, 230); a = R.Pal.rgb[LIT];
@@ -213,7 +217,7 @@
   // The moon shuts its eye. Nothing is left but him, as high as a house, and you go into him as through a door; you come out behind his ribs.
   mv(3, 'F', 'c3_door', 'p', '', function* (c, A, B, d, w) {
     var x = B.x, z = 0, cv, i; near(1.35); pl(B, 'guard', 0.2, 0, 1); pl(A, 'tell_F', 0.2, 0, 3); go(A, A.x + d * 8, 0.2); yield 0.22; pl(A, 'feint', 0.16, 0, 2); w.look = B.x; yield 0.1; yield* tw(0.12, function (v) { w.blink = v; }); sfx('candle_out', 0.6); w.night = 1; A.tint = INK; top('p'); pose(B, 'stand', 0); B.flip = d > 0; H.jump(S, 1, x); yield 0.07; cv = giant(snap(B, null, LIT)); B.hidden = true; z = 1;
-    behind(function (g, ox, fy) { if (!z) return; var i; g.imageSmoothingEnabled = false; if (cv) g.drawImage(cv, x - ox - 120 * z / 4, fy - 220 * z / 4, 60 * z, 57.5 * z); for (i = 0; i < 26; i++) fill(g, RED[i % 5 ? 3 : 4], x - ox - 5 * z + i * z * 0.5, fy - 38 * z + sin(i * 0.4 - now(6)) * z + i * i * 0.02, z * 0.5 + 1, z * 2.4); });
+    behind(function (g, ox, fy) { if (!z) return; var i; g.imageSmoothingEnabled = false; if (cv) g.drawImage(cv, x - ox - 120 * z / 4, fy - 220 * z / 4, 60 * z, 57.5 * z); for (i = 0; i < 26; i++) fill(g, scarf3(i % 5 ? 3 : 4), x - ox - 5 * z + i * z * 0.5, fy - 38 * z + sin(i * 0.4 - now(6)) * z + i * i * 0.02, z * 0.5 + 1, z * 2.4); });
     yield* tw(0.4, function (v) { z = 1 + 3 * (1 - (1 - v) * (1 - v)); }); sfx('gust', 0.6, 0.6); A.flip = d < 0; pl(A, 'walk'); go(A, x, 0.7, eLin); for (i = 0; i < 3; i++) { sfx('step', 0.9 - i * 0.1, 0.7); yield 0.23; } pl(A, 'stand'); yield 0.24;
     set(A, x - d * 16); set(B, x + d * 24); B.hidden = false; pose(B, 'sway', 1); B.flip = d > 0; z = 0; w.night = 0; w.blink = 0; loose(1.5); cutin(1.5); cut(A, 'uppercut', 0.03); yield 0.03; land(c, d); halt(B); bang({ x: x + d * 8, s: -0.35, a: -1.1, l: 34, n: 0.13 }); sfx('cut_big', 0.7); yield 0.07; A.tint = 0; near(1.15); pl(B, 'launch', 0.4); hop(B, x + d * 38, 36, 0.42); yield 0.42;
     crash(B, 0.7); pl(B, 'tumble', 0.3, 1, 4); pl(A, 'crouchland', 0.2, 1, 3); near(1.3); yield 0.3; pl(A, 'idle', 0.2); go(A, 90 - d * 24, 0.3, eIO); yield 0.24;
@@ -260,15 +264,31 @@ var q = R.Rig7, f = q.posesOf(a.who, a.clip), s = a.flip ? -1 : 1, D = q.K; q.so
   var S0 = null;
   function strand(g, x0, y0, x1, y1, sl, c) { var n = max(2, M.ceil(abs(y1 - y0) + abs(x1 - x0))), i, u, x; g.fillStyle = hex[c]; for (i = 0; i <= n; i++) { u = i / n; x = x0 + (x1 - x0) * u + sin(u * PI) * sl * sin(u * 7 + now(3)); g.fillRect(rnd(x), rnd(y0 + (y1 - y0) * u + sin(u * PI) * abs(sl) * 0.5), 2, 1); } }
   function cross(g, x, y, a) { var c = cos(a), s = sin(a); ln(g, T[4], x - 17 * c, y - 17 * s - 1, x + 17 * c, y + 17 * s - 1, 3); bar(g, x - 17 * c, y - 17 * s + 1, x + 17 * c, y + 17 * s + 1, 3); bar(g, x - 5 * c - 4, y + 5, x + 4, y - 7, 3); }
+  // S.o.thread (src/liarwatch): his strings are bone, and only the one that tells the truth runs red. o.pull = { at: { string: when it was pulled }, red: { i: string, u: 0..1 how far down it has run } }
+  var GREY = [INK, T[2], T[3], T[4], T[6]], PULL = { sword: 1, foot: 3, hip: 4 };
+  function R4(i) { return S0 && S0.o.thread ? GREY[i] : RED[i]; }
+  function cord(g, x0, y0, x1, y1, sl, c, wd, vib) { var n = max(2, M.ceil(abs(y1 - y0) + abs(x1 - x0))), i, z, u, x, y, t = now(1); for (z = 0; z < 2; z++) { g.fillStyle = hex[z ? c : INK]; for (i = 0; i <= n; i++) { u = i / n; x = x0 + (x1 - x0) * u + sin(u * PI) * sl * sin(u * 7 + t * 3) + sin(u * PI * 3 + t * 70) * sin(u * PI) * vib; y = y0 + (y1 - y0) * u + sin(u * PI) * abs(sl) * 0.5; g.fillRect(rnd(x) - (z ? 0 : 1), rnd(y), wd + (z ? 0 : 2), 1); } } }
+  function threads(g, ox, fy, S) {
+    var o = S.o, w = w4(o), on = w.you > 0 ? S.P : S.V, J = Z.J, x = Z.x - ox, y = fy + Z.y, q = o.pull || {}, r = q.red, i, t, v, OFF = [0, -14, 13, -7, 8], c = cos(Z.a), s = sin(Z.a), u, x0, y0; if (w.none || !J) return;
+    for (i = -4; i < 5; i += 8) { ink(g, x + i - 1, fy - 420, 4, 420 + Z.y); fill(g, T[4], x + i, fy - 420, 2, 420 + Z.y); }
+    if (r) { u = min(1, r.u * 2); fill(g, RED[4], x - 4, fy - 420, 2, (420 + Z.y) * u); }
+    for (i = 0; i < 5; i++) {
+      x0 = x + OFF[i] * c; y0 = y + OFF[i] * s; if (w.cut[i]) { cord(g, x0, y0, x0 + sin(now(4) + i) * 7, y0 + 14 + i * 2, 4, T[4], 1, 0); continue; } if (on.hidden) continue;
+      t = q.at && q.at[i] !== undefined ? S.o.S.t - q.at[i] : 9; v = max(0, 1 - t / 0.5); cord(g, x0, y0, J[i][0] - ox, fy + J[i][1], w.slack ? w.slack * (i & 1 ? 1 : -1) : t < 1.2 ? 0 : (i & 1 ? 3 : -3), v > 0 ? LIT : T[4], v > 0.5 ? 2 : 1, 3 * v * v);
+      if (r && r.i === i && r.u > 0.5) { u = min(1, r.u * 2 - 1); cord(g, x0, y0, x0 + (J[i][0] - ox - x0) * u, y0 + (fy + J[i][1] - y0) * u, 0, RED[4], 2, 3 * v * v); }
+    }
+    cross(g, x, y, Z.a);
+  }
   function strings(g, ox, fy, S) {      // the only red in here
+    if (S.o.thread) { threads(g, ox, fy, S); return; }
     var w = w4(S.o), s = S.o.S, on = w.you > 0 ? S.P : S.V, J = Z.J, x = Z.x - ox, y = fy + Z.y, i, sl, t, OFF = [0, -14, 13, -7, 8]; if (w.none || !J) return;
-    fill(g, RED[2], x - 4, fy - 420, 2, 420 + Z.y); fill(g, RED[2], x + 4, fy - 420, 2, 420 + Z.y);
-    for (i = 0; i < 5; i++) { t = i && (w.cut[i] || !w.you && s.hits.r - S.o.h4 >= i); if (t) { strand(g, x + OFF[i], y, x + OFF[i] + sin(now(2) + i) * 5, y + 16 + i * 3, 3, RED[3]); continue; } if (on.hidden) continue; sl = s.pick && !S.busy ? 0 : (w.slack + (s.thrown * 0.8)) * (i & 1 ? 1 : -1) * (i ? 1 : 0.3); strand(g, x + OFF[i] * cos(Z.a), y + OFF[i] * sin(Z.a), J[i][0] - ox, fy + J[i][1], sl, RED[i % 2 ? 3 : 4]); }
+    fill(g, R4(2), x - 4, fy - 420, 2, 420 + Z.y); fill(g, R4(2), x + 4, fy - 420, 2, 420 + Z.y);
+    for (i = 0; i < 5; i++) { t = i && (w.cut[i] || !w.you && s.hits.r - S.o.h4 >= i); if (t) { strand(g, x + OFF[i], y, x + OFF[i] + sin(now(2) + i) * 5, y + 16 + i * 3, 3, R4(3)); continue; } if (on.hidden) continue; sl = s.pick && !S.busy ? 0 : (w.slack + (s.thrown * 0.8)) * (i & 1 ? 1 : -1) * (i ? 1 : 0.3); strand(g, x + OFF[i] * cos(Z.a), y + OFF[i] * sin(Z.a), J[i][0] - ox, fy + J[i][1], sl, R4(i % 2 ? 3 : 4)); }
     cross(g, x, y, Z.a);
   }
   
   function rack(g, ox, fy, o, t, m) {
-    var i, x, s = o.S, w = w4(o), a, up; for (i = 0; i < SX.length; i++) { x = SX[i] - ox + sin(t * 0.8 + i * 1.7) * 1.4 + (w.jolt ? sin(t * 31 + i) * 3 : 0); if (w.part !== undefined) { a = SX[i] - w.part; if (abs(a) < 34) x += (a < 0 ? -1 : 1) * (34 - abs(a)); } if (x < -20 || x > 200 || w.gone === i) continue; up = s.pick || w.look || i * 7 % 10 < (s.hits.r - o.h4) * 3; a = fy + RAIL; ink(g, x, a, 1, 14); ink(g, x - 9, a + 10, 18, 2); fill(g, m[3], x - 9, a + 9, 18, 1); g.save(); g.translate(rnd(x), a + 7); if (i & 1) g.scale(-1, 1); g.drawImage(L4.q.doll[up ? 1 : 0][(flr(t * 6) + i) % 3].get(0), -15, 0); g.restore(); }
+    if (o.norail) return; var i, x, s = o.S, w = w4(o), a, up; for (i = 0; i < SX.length; i++) { x = SX[i] - ox + sin(t * 0.8 + i * 1.7) * 1.4 + (w.jolt ? sin(t * 31 + i) * 3 : 0); if (w.part !== undefined) { a = SX[i] - w.part; if (abs(a) < 34) x += (a < 0 ? -1 : 1) * (34 - abs(a)); } if (x < -20 || x > 200 || w.gone === i) continue; up = s.pick || w.look || i * 7 % 10 < (s.hits.r - o.h4) * 3; a = fy + RAIL; ink(g, x, a, 1, 14); ink(g, x - 9, a + 10, 18, 2); fill(g, m[3], x - 9, a + 9, 18, 1); g.save(); g.translate(rnd(x), a + 7); if (i & 1) g.scale(-1, 1); g.drawImage(L4.q.doll[up ? 1 : 0][(flr(t * 6) + i) % 3].get(0), -15, 0); g.restore(); }
   }
   function sack(g, x, y) { poly(g, INK, [x - 3, y - 6, x + 3, y - 6, x + 11, y + 5, x + 13, y + 20, x + 8, y + 27, x - 9, y + 27, x - 13, y + 18, x - 10, y + 4]); fill(g, T[3], x - 10, y + 7, 2, 12); fill(g, T[4], x - 3, y + 3, 6, 1); fill(g, T[2], x - 5, y + 20, 8, 1); }
   function build4(K) {
@@ -302,7 +322,7 @@ var q = R.Rig7, f = q.posesOf(a.who, a.clip), s = a.flip ? -1 : 1, D = q.K; q.so
       ink(g, 0, 0, 180, 700); x = q.x - ox; poly(g, LIT, [-9, fy - 158, 60, fy - 166 - h(1, v, 61) * 6, 120, fy - 160 - h(2, v, 61) * 6, 190, fy - 168, 190, fy, -9, fy]);
       for (b = -9; b <= 9; b++) { if (!b) continue; for (y = -168; y < 0; y += 3) { k = (y - q.y) / 30; i = x + b * 15 - (b < 0 ? -5 : 5) + (b < 0 ? -1 : 1) * 24 * M.exp(-k * k) * M.exp(-(abs(b) - 1) / 2.4); if (h(b, y, 62 + v) > 0.12) fill(g, INK, i, fy + y, abs(b) % 3 ? 2 : 3, 3); } }
       for (i = -10; i < 11; i++) { k = i * 0.16 + (h(i, v, 63) - 0.5) * 0.1; poly(g, T[5], [x + i * 5, fy + 3, x + i * 5 + 2 + abs(i) % 3, fy + 3, x + k * 170, fy + 120, x + k * 170 - 3, fy + 120]); }
-      if (J && !w.none) for (i = 0; i < 5; i++) ln(g, RED[i % 2 ? 3 : 4], J[i][0] - ox, fy + J[i][1], J[i][0] - ox + (i - 2) * 30, fy - 300, 2);
+      if (J && !w.none) for (i = 0; i < 5; i++) ln(g, R4(i % 2 ? 3 : 4), J[i][0] - ox, fy + J[i][1], J[i][0] - ox + (i - 2) * 30, fy - 300, 2);
       if (old) old(g, ox, fy); return;
     }
     if (!Q.o.rip || Q.o.rip.k < 0.5) strings(g, ox, fy, Q); if (old) old(g, ox, fy);
@@ -312,14 +332,14 @@ var q = R.Rig7, f = q.posesOf(a.who, a.clip), s = a.flip ? -1 : 1, D = q.K; q.so
     ink: function (c, l, f, s, e, w, o) { if (o.c4 && o.c4.up3 < 70) return L3.ink(c, l, f, s, e, w); return w === 'cloth' ? (l > 0.7 ? T[4] : l > 0.5 ? (s > 96 ? T[3] : T[2]) : l > 0.3 && s > 150 ? T[2] : INK) : null; },
     back: function (p) {
       var g = p.g, o = p.o, w = w4(o), i, x, t = p.t, m = p.m, a = [96, 158, 172, 116, 176, 90]; hitNow(w); if (w.imp) { fill(g, m[0], 0, 0, 180, 700); return; } pic(p, 'wall', 330);
-      if (w.up3 === undefined || w.up3 > 40) { ink(g, 0, p.fy + RAIL - 2, 180, 3); fill(g, m[3], 0, p.fy + RAIL - 3, 180, 1); rack(g, p.cx, p.fy, o, t, m); }
+      if ((w.up3 === undefined || w.up3 > 40) && !o.norail) { ink(g, 0, p.fy + RAIL - 2, 180, 3); fill(g, m[3], 0, p.fy + RAIL - 3, 180, 1); rack(g, p.cx, p.fy, o, t, m); }
       for (i = 0; i < 6; i++) { x = [-58, 4, 20, 172, 183, 246][i] - p.cx; ink(g, x, p.fy - 330, 1, 330 - a[i]); if (i !== 1 && i !== 4) sack(g, x, p.fy - a[i] + sin(t + i) * 1.5); }
       if (w.up3 !== undefined) room3at(p, w.up3);
     },
     floor: function (p) { fill(p.g, p.m[0], 0, p.fy, 180, 320); if (!w4(p.o).imp) pic(p, 'floor'); },
     front: function (p) { var g = p.g, i, x; if (w4(p.o).imp) return; for (i = 0; i < 2; i++) { x = [-34, 206][i] - p.cx; ink(g, x - 9, p.fy - 330, 18, 345); fill(g, T[2], x + (i ? -9 : 8), p.fy - 330, 1, 344); } },
     tick: function (S, dt) {
-      var o = S.o, w = w4(o), s = o.S, a = w.you ? S.P : S.V, J, i, k = min(1, dt * (w.slack > 6 ? 9 : 26)), tx, ty, z = !S.busy && s.pick; dt = min(dt, 0.03); S0 = S; between(S); if (w.calm) G.rush.k = 0; J = a.def && a.def.hd && joints(a); if (o.h4 === undefined) o.h4 = s.hits.r; if (J) { if (!Z.J || Z.on !== a) { Z.J = J; Z.on = a; } else for (i = 0; i < 5; i++) { Z.J[i][0] += (J[i][0] - Z.J[i][0]) * k; Z.J[i][1] += (J[i][1] - Z.J[i][1]) * k; } }
+      var o = S.o, w = w4(o), s = o.S, a = w.you ? S.P : S.V, J, i, k = min(1, dt * (w.slack > 6 ? 9 : 26)), tx, ty, z = !S.busy && s.pick; dt = min(dt, 0.03); S0 = S; between(S); if (w.calm) G.rush.k = 0; J = a.def && a.def.hd && joints(a); if (J && o.thread && a === S.V && a.rig7) { for (i in PULL) { tx = R.LiarWatch.body.at(S, i); J[PULL[i]] = [tx[0], tx[1]]; } } if (o.h4 === undefined) o.h4 = s.hits.r; if (J) { if (!Z.J || Z.on !== a) { Z.J = J; Z.on = a; } else for (i = 0; i < 5; i++) { Z.J[i][0] += (J[i][0] - Z.J[i][0]) * k; Z.J[i][1] += (J[i][1] - Z.J[i][1]) * k; } }
       tx = w.cx === undefined ? a.x - 1 : w.cx; ty = w.cy === undefined ? min(-78, -80 + a.y) - (z ? 5 : 0) + sin(s.t * 1.7) * 1.5 : w.cy; Z.v += ((tx - Z.x) * 90 - Z.v * 11) * dt; Z.x += Z.v * dt; Z.y += (ty - Z.y) * min(1, dt * 12); Z.a = cl(-Z.v * 0.004, -0.6, 0.6) + sin(s.t * 1.3) * 0.05 + ({ S: -0.2, F: 0.2 }[z] || 0);
     }
   });
@@ -354,6 +374,9 @@ var q = R.Rig7, f = q.posesOf(a.who, a.clip), s = a.flip ? -1 : 1, D = q.K; q.so
     S.o.c4 = null;
   };
 
+  // for scenes in other files
+  L4.tools = function (Q) { use(Q); S0 = Q; return { Z: Z, w: w4(Q.o), PULL: PULL, SX: SX, RAIL: RAIL, heap: heap, cord: cord, bang: bang, near: near, cutin: cutin, front: front, blade: blade, thud: thud, tw: tw, twang: twang, INK: INK, T: T, LIT: LIT, ink: ink, fill: fill, bar: bar, poly: poly, q: L4.q }; };
+
   // You do not cut him, you cut the rope beside him. The sack comes down, and he goes up.
   mv(4, 'S', 'c4_weight', 'p', 'h', function* (c, A, B, d, w) {
     var sy = -150, x = B.x - d * 22, home = B.x, rope = 1, y0; near(1.35);
@@ -366,7 +389,7 @@ var q = R.Rig7, f = q.posesOf(a.who, a.clip), s = a.flip ? -1 : 1, D = q.K; q.so
 
   // His arm is on a string. You take the string. Now he may greet you, and then hit himself.
   mv(4, 'G', 'c4_hisarm', 'p', '', function* (c, A, B, d, w) {
-    var q = 0, i, hx, hy; front(function (g, ox, fy) { if (!q || !Z.J) return; hx = A.x + d * 9 - ox; hy = fy - 24 + (q > 1 ? 7 : 0); strand(g, hx, hy, Z.J[1][0] - ox, fy + Z.J[1][1], q > 1 ? 0 : 5, RED[4]); strand(g, hx, hy, hx - d * 5, hy + 15, 2, RED[3]); fill(g, RED[4], hx - 1, hy - 1, 3, 3); });
+    var q = 0, i, hx, hy; front(function (g, ox, fy) { if (!q || !Z.J) return; hx = A.x + d * 9 - ox; hy = fy - 24 + (q > 1 ? 7 : 0); strand(g, hx, hy, Z.J[1][0] - ox, fy + Z.J[1][1], q > 1 ? 0 : 5, R4(4)); strand(g, hx, hy, hx - d * 5, hy + 15, 2, R4(3)); fill(g, R4(4), hx - 1, hy - 1, 3, 3); });
     near(1.35); pl(A, 'guard', 0.18, 0, 1); pl(B, 'tell_S', 0.2); yield 0.22; cut(B, 'strike', 0.12); go(B, A.x + d * 48, 0.12, eIn); yield 0.12; H.clang(S, A.x + d * 18, -30, 0.8); pl(A, 'catch', 0.2, 0, 2); yield 0.12; w.cut[1] = 1; q = 1; twang(1.2); near(1.45); pl(B, 'sway', 0.2, 0, 1); go(B, 90 + d * 26, 0.2); go(A, 90 - d * 34, 0.2); yield 0.34;
     function pull() { q = 2; pl(A, 'heave', 0.16, 0, 1); sfx('yank', 1.2, 0.7); } pull(); pl(B, 'lookhands7', 0.1, 2, 2); w.look = 1; yield 0.42; q = 1; yield 0.08;
     for (i = 0; i < 3; i++) { pull(); cut(B, 'pommel', 0.05); yield 0.05; if (i > 1) { land(c, d); halt(B); pose(B, 'pommel', 2); w.calm = 1; bang({ x: B.x - d * 7, y: -38, n: 0.14 }); yield 0.04; } else tap(B, -38, i & 1 ? -d : d); B.flip = i & 1 ? d < 0 : d > 0; pl(B, 'sway', 0.14, 0, 2); go(B, B.x + d * 5, 0.1); sfx('hit', 1.3 - i * 0.2, 0.8); yield 0.09 + (i === 1 ? 0.14 : 0); q = 1; yield 0.05; }
@@ -375,7 +398,7 @@ var q = R.Rig7, f = q.posesOf(a.who, a.clip), s = a.flip ? -1 : 1, D = q.K; q.so
 
   // You run round him three times with his own strings, and pull: he is a top.
   mv(4, 'F', 'c4_top', 'p', '', function* (c, A, B, d, w) {
-    var n = 0, x = B.x, i, sp = 0; front(function (g, ox, fy) { var j, i, y, a = 13; for (j = 0; j < n * 3; j++) { y = fy + B.y - 11 - j * 3; for (i = -a; i <= a; i++) fill(g, RED[j % 3 ? 3 : 4], B.x + i - ox, y + 2 * sqrt(1 - i * i / a / a) + i * 0.09 * (j & 1 ? 1 : -1), 1, 1); } if (n && sp < 1) strand(g, B.x + d * -10 - ox, fy + B.y - 20, A.x + (A.flip ? -7 : 7) - ox, fy + A.y - 16, 0, RED[4]); });
+    var n = 0, x = B.x, i, sp = 0; front(function (g, ox, fy) { var j, i, y, a = 13; for (j = 0; j < n * 3; j++) { y = fy + B.y - 11 - j * 3; for (i = -a; i <= a; i++) fill(g, R4(j % 3 ? 3 : 4), B.x + i - ox, y + 2 * sqrt(1 - i * i / a / a) + i * 0.09 * (j & 1 ? 1 : -1), 1, 1); } if (n && sp < 1) strand(g, B.x + d * -10 - ox, fy + B.y - 20, A.x + (A.flip ? -7 : 7) - ox, fy + A.y - 16, 0, R4(4)); });
     near(1.35); pl(B, 'guard', 0.2, 0, 1); pl(A, 'tell_F', 0.18, 0, 3); yield 0.2; pl(A, 'sprint'); go(A, x - d * 32, 0.2, eLin); yield 0.2; w.cut[3] = w.cut[4] = w.cut[2] = 1;
     for (i = 0; i < 3; i++) { top('p'); A.flip = d < 0; go(A, x + d * 32, 0.23 - i * 0.03, eLin); sfx('whoosh_f', 1 + i * 0.2, 0.6); yield 0.23 - i * 0.03; n = i + 0.5; top('r'); A.flip = d > 0; go(A, x - d * 32, 0.23 - i * 0.03, eLin); if (i === 1) B.flip = d < 0; pl(B, 'lock', 0.1); yield 0.23 - i * 0.03; n = i + 1; twang(1 + i * 0.2, 0.7); }
     B.flip = d > 0; go(A, x - d * 52, 0.14); A.flip = d < 0; near(1.45); pl(A, 'heave', 0.2, 0, 1); B.hurt = 0.3; sfx('lock', 0.8); yield 0.36; pl(A, 'hurl', 0.3, 0, 3); sfx('yank', 0.8); sfx('gust', 1.6, 0.6); land(c, d); halt(B); pose(B, 'spin', 1); bang({ x: B.x, y: -18, n: 0.14 }); yield 0.04; sp = 1; near(1.2);

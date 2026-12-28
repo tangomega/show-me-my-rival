@@ -61,31 +61,32 @@
     var f=R.Rig7&&R.Rig7.skin,q;CUT=S.o.room===5&&!d.real?d:false;if(!f||f.saw||!CUT)return;q=R.Rig7.skin=function(s,B,K){if(CUT&&B.id!=='ash7'&&G.style==='liar')saw(s,B,K);else f(s,B,K);};q.saw=true;
   }
   // one of you: black hood, no face to speak of, and the light of a little screen on the chin
-  function someone(s,pose){
-    return three(rnd(30*s),rnd(42*s),function(x,y,v){
+  function someone(s,pose){ // 1: the head turned to the side, the phone held out after it
+    var tn=pose===1?4.5:0;return three(rnd(30*s),rnd(42*s),function(x,y,v){
       var u=(x+.5)/s-15,w=(y+.5)/s,f=K.fl(x+v*31+pose*9,y),t=K.st(x+v*17,y*2+pose*40),a=abs(u),q,body,e;
       q=(u*u)/72+(w-13)*(w-13)/118;e=w<6?2.4+w*.9-a:-1;body=w>18&&a<min(13.5,5.5+(w-18)*1.7);
-      if(pose!==2){if(a<4.6&&w>25&&w<38)return a<3.4&&w>26.2&&w<36.8?BONE:INK;if(a<7&&w>32&&w<37)return T2;}
+      if(pose!==2){if(abs(u-tn*2)<4.6&&w>25-tn&&w<38-tn)return abs(u-tn*2)<3.4&&w>26.2-tn&&w<36.8-tn?(tn?WHITE:BONE):INK;if(a<7&&w>32&&w<37)return T2;}
       if(q>1&&!body&&!(e>0&&q<1.5))return 0;
       if(q>.8&&!body)return u<3&&f>.25?S4:INK;
-      if(u*u/27+(w-14.5)*(w-14.5)/44<1)return pose!==2&&w>17&&u*u/12+(w-17)*(w-17)/9<1?S5:INK;
+      if((u-tn)*(u-tn)/27+(w-14.5)*(w-14.5)/44<1)return pose!==2&&w>17-tn/2&&(u-tn)*(u-tn)/12+(w-17)*(w-17)/9<1?S5:INK;
       if(body&&a>min(13.5,5.5+(w-18)*1.7)- 1.3)return u<0&&f>.3?S3:INK;
       return t>.86?T1:INK;
     });
   }
   // he, among them. pose 1: he claps
-  function he(s,pose){
+  function he(s,pose,grey){ // grey: S.o.thread, where red is only the thread itself
     return three(rnd(34*s),rnd(44*s),function(x,y,v){
       var u=(x+.5)/s-17,w=(y+.5)/s,a=abs(u),f=K.fl(x+v*31,y),t=K.st(x+v*13,y),q=u*u/46+(w-11.5)*(w-11.5)/100;
       if(q<1)return abs(a-3)<1.5&&abs(w-11)<1.7?INK:abs(u)<2&&w>16.6&&w<17.6?INK:f<.03?B3:WHITE;
-      if(w>20&&w<27&&a<11-abs(w-23.5)*.7||u>5&&u<11&&w>24&&w<39 -(u-5))return f<.1?RED[2]:t>.4?RED[4]:RED[3];
+      if(w>20&&w<27&&a<11-abs(w-23.5)*.7||u>5&&u<11&&w>24&&w<39 -(u-5))return grey?(f<.1?INK:t>.4?S5:S4):f<.1?RED[2]:t>.4?RED[4]:RED[3];
       if(pose&&a<(pose>1?6:2.6)&&a>(pose>1?2:-1)&&w>28&&w<35)return WHITE;
       if(q<1.45)return INK;
       return w>21&&a<min(16,6+(w-21)*2)?(t>.93?T2:INK):0;
     });
   }
   // his head as large as a house: mask, hood, scarf. 90 x 128, the chin at 74
-  function great(far){ // far: behind the paper, where no light falls on it
+  function great(far,ash){ // far: behind the paper, where no light falls on it. ash: without his red (S.o.thread: the red is somewhere else)
+    var RED=ash?[INK,ST[2],ST[2],S3,S3]:P7.cloth;
     return three(90,128,function(x,y,v){
       var u=x-44.5,a=abs(u),f=K.fl(x+v*29,y),t=K.st(x+v*13,y+v*23),b=(y-41)/36,w=27*Math.sqrt(max(0,1-Math.pow(abs(b),b>0?1.9:2.7)))+(K.big(y+90,u>0?7:31,7)-.5)*2,q=a/max(1,w),ey,k=K.big(x,y+v*2,9);
       if(y>78+(k-.5)*9&&y<101+(k-.5)*10-a*.12&&a<41)return t<.16?RED[1]:t>.6?RED[4]:RED[3];
@@ -123,20 +124,22 @@
       a=d.arms&&d.arms.r===r?max(0,1-abs(x-d.arms.x)/46):0;up=d.stand?8*s:0;k=d.look;c=r===0&&d.low?2:(k>.5||h(i,r,43+flo(t/2.6+h(i,r,5)*9))<.62)&&a<.2?0:2;
       y=p.fy-B[r]- bend(x)- 41*s-up+sin(t*(1.6+h(i,r,4))+i*2)*1.2+(d.down?15*s:0)-(d.jump?abs(sin(t*12+i))*5:0);x-=p.cx;
       if(a>.2||d.jump){k=(12+8*a)*s;rect(g,INK,x-9*s,y+24*s-k,5*s,k+6*s);rect(g,INK,x+5*s,y+24*s-k,5*s,k+6*s);rect(g,T2,x-8*s,y+24*s-k,3*s,k);rect(g,T2,x+6*s,y+24*s-k,3*s,k);rect(g,WHITE,x-8*s,y+21*s-k,3*s,3*s);rect(g,WHITE,x+6*s,y+21*s-k,3*s,3*s);}
-      g.save();g.beginPath();g.rect(x-20,0,40,p.fy-B[r]- bend(x+p.cx));g.clip();g.drawImage(p.q.you[r][c][(p.v+i+9)%3],rnd(x-15*s),rnd(y));g.restore();
+      g.save();g.beginPath();g.rect(x-20,0,40,p.fy-B[r]- bend(x+p.cx));g.clip();if(d.turn!==undefined&&d.turn!==null){c=p.q.you[r][1][(p.v+i+9)%3];g.translate(rnd(x),rnd(y));if(d.turn<x+p.cx)g.scale(-1,1);g.drawImage(c,-rnd(15*s),0);}else g.drawImage(p.q.you[r][c][(p.v+i+9)%3],rnd(x-15*s),rnd(y));g.restore();
       if(d.shot&&(d.shot===2||h(i,r,ph)<.4)){k=9*s;y+=31*s;rect(g,WHITE,x-k,y-1,k*2,2);rect(g,WHITE,x-1,y-k,2,k*2);rect(g,WHITE,x-k/2,y-k/2,k,k);}
     }
     if(d.empty||rnd(d.r)!==r)return;
     s*=1.16;x=d.x;y=p.fy-B[r]- bend(x);k=d.duck*40*s+(d.duck>.2&&d.duck<.9?sin(t*22)*1.5:0)-(d.rise||0);c=d.clap>0?1+(flo(t*7)& 1):0;
-    g.save();g.beginPath();g.rect(x-p.cx-40,0,80,y);g.clip();g.drawImage(p.q.he[r][c][p.v],rnd(x-p.cx-17*s),rnd(y-43*s+k+sin(t*1.3)));g.restore();
+    g.save();g.beginPath();g.rect(x-p.cx-40,0,80,y);g.clip();g.drawImage(p.q[p.o.thread?'hb':'he'][r][c][p.v],rnd(x-p.cx-17*s),rnd(y-43*s+k+sin(t*1.3)));g.restore();
   }
   function slot(g,x,y,w){rect(g,BONE,x-w/2-1,y-1,w+2,5);rect(g,INK,x-w/2,y,w,4);}
+  function post(p,d){var x=d.vx-p.cx,y=p.fy+d.vy,g=p.g;if(!d.vis||d.real)return;slot(g,x,p.fy+9,17);rect(g,INK,x-4,y-24,8,36-d.vy);rect(g,S5,x-2,y-22,4,33-d.vy);rect(g,INK,x-6,y-20,12,6);rect(g,S5,x-5,y-19,10,4);rect(g,INK,x-4,y-18,1,1);rect(g,INK,x+3,y-18,1,1);}
+  L7.house=function(S){KIT=S0=S.kit;return{d:D(S.o),card:card,show:show,stub:stub,slot:slot,bend:bend,B:B,rect:rect,chips:chips,INK:INK,BONE:BONE,WHITE:WHITE,S3:S3,S4:S4,S5:S5,B3:B3,clean:clean};}; // for scenes in other files
   L7.room(5,{
     near:64,far:74,
     ink:function(c,l,f,s,e,w,o){ // sawn out of a board and painted one flat black (saw above). Only when he stands there himself is there black, and red
       var d=o.S&&o.S.d;if(d&&d.real)return null;return HUE[c]||INK;
     },
-    build:function(K){var f=house(false),z=house(true);return{back:K.sheets(400,370,f),low:K.sheets(400,140,(function(l){return function(x,y,v){var u=260-y-60-bend(x-110);return u>B[2]-1.5||u<50.5?-1:l(x,y+60,v);};})(house(false,true))),dark:K.sheet(400,370,function(x,y){return z(x,y,0);}),veil:K.sheets(LAMP+14,62,function(x,y,v){var a=min(x,LAMP+13-x)- 3-K.fl(x+v*20,y)*7;return a<0||y<3+K.fl(x,y+v*9)*5?-1:K.st(x+v*9,y)>.9?2:0;}),you:SZ.map(function(s){return[0,1,2].map(function(q){return q===1?null:someone(s,q);});}),he:SZ.map(function(s){return[0,1,2].map(function(q){return he(s*1.16,q);});}),great:great()};},
+    build:function(K){var f=house(false),z=house(true);return{back:K.sheets(400,370,f),low:K.sheets(400,140,(function(l){return function(x,y,v){var u=260-y-60-bend(x-110);return u>B[2]-1.5||u<50.5?-1:l(x,y+60,v);};})(house(false,true))),dark:K.sheet(400,370,function(x,y){return z(x,y,0);}),veil:K.sheets(LAMP+14,62,function(x,y,v){var a=min(x,LAMP+13-x)- 3-K.fl(x+v*20,y)*7;return a<0||y<3+K.fl(x,y+v*9)*5?-1:K.st(x+v*9,y)>.9?2:0;}),you:SZ.map(function(s){return[0,1,2].map(function(q){return someone(s,q);});}),hb:SZ.map(function(s){return[0,1,2].map(function(q){return he(s*1.16,q,true);});}),he:SZ.map(function(s){return[0,1,2].map(function(q){return he(s*1.16,q);});}),great:great()};},
     back:function(p){
       var o=p.o,S=o.S,d=D(o),g=p.g,i,j,x,r,n,on,z=hot(o,d);H.rect(g,p.m[0],0,0,180,700);g.drawImage((d.lit<.35||z==='r'?p.q.dark:p.q.back[p.v]).get(p.hue),-110-p.cx,p.fy-260);
       if(d.low&&d.lit>=.35&&!z)g.drawImage(p.q.low[p.v].get(p.hue),-110-p.cx,p.fy-200); // while blades move the two rows behind them are dark
@@ -147,9 +150,10 @@
       for(r=3;r>=0;r--){if(r===1&&d.giant)d.giant(p);crowd(p,d,r,S);}
       n=min(6,flo((1-S.hp.r)*5+S.hits.r*.4));
       for(i=-8;i<=8;i++){x=90 +(i+.5)*LAMP-p.cx;if(x<-20||x>200)continue;on=(i+8.5)/17<d.lit&&!(n>0&&abs(i+.5)>1.6&&h(i,7,77)*9<n)&&!d.dark;if(!on&&d.lit>=.35)g.drawImage(p.q.veil[p.v].get(p.hue),rnd(x-LAMP/2-7),p.fy-60);rect(g,p.m[0],x-7,p.fy-5,14,6);rect(g,on?p.m[6]:p.m[2],x-5,p.fy-6 -(on?p.v:0),10,3);rect(g,p.m[0],x-5,p.fy-3,10,1);} // the lamps, in their tin
+      if(p.o.thread)post(p,d); // behind him: his foot has something to say
       if(d.dark){rect(g,INK,0,0,180,p.fy);for(r=3;r>=0;r--)for(i=-8;i<=8;i++)if(h(i,r,41)<.9){x=seatX(r,i);rect(g,p.m[5],x-p.cx-2*SZ[r],p.fy-B[r]- bend(x)- 12*SZ[r],4*SZ[r],7*SZ[r]);}}
     },
-    front:function(p){var d=D(p.o),x=d.vx-p.cx,y=p.fy+d.vy;if(d.vis&&!d.real){slot(p.g,x,p.fy+9,17);rect(p.g,INK,x-4,y-24,8,36-d.vy);rect(p.g,S5,x-2,y-22,4,33-d.vy);rect(p.g,INK,x-6,y-20,12,6);rect(p.g,S5,x-5,y-19,10,4);rect(p.g,INK,x-4,y-18,1,1);rect(p.g,INK,x+3,y-18,1,1);}},
+    front:function(p){if(!p.o.thread)post(p,D(p.o));},
     tick:function(S,dt){
       var d=D(S.o),s=S.o.S,q,m,V=S.V;sawn(S,d);d.low=S.busy;d.flip=V.flip;d.bv=((d.bv||0)-(d.bend||0)*900*dt)*max(0,1-9*dt);d.bend=(d.bend||0)+d.bv*dt;if(abs(d.bend)<.4&&abs(d.bv)<9)d.bend=d.bv=0;d.vx=V.x;d.vy=V.y;d.vis=!V.hidden&&!V.sink;d.clap=max(0,d.clap-dt);d.look=s.pick?1:d.gaze?1:0;if(!S.busy){(KIT=S.kit).pose(V,'stand',0);d.empty=d.real=false;if(s.hit&&s.hit.who==='r'&&s.t-s.hit.t<1.4&&s.hit!==d.was){d.was=s.hit;d.clap=1.6;}}
       if(d.held)return;q=SEATS[(flo(s.t/4.2)+s.hits.p+s.hits.r*2)% SEATS.length];if(!S.busy){d.tr=q[0];d.tx=q[1];}
@@ -264,24 +268,27 @@
       return a>k-8&&u>0&&f>.35?B3:t>.9?S4:t>.8?T1:INK;
     });
   }
-  function finger(){return three(36,220,function(x,y,v){var u=x-17.5,a=abs(u),w=218-y,f=K.fl(x+v*23,y),t=K.st(x+v*17,y+v*9),k=(w<17?15*M.sqrt(max(0,1 -(17-w)*(17-w)/289)):15)- 2*M.exp(-(w-50)*(w-50)/200);if(a>k)return 0;if(a>k-2.4)return INK;if(w>188+K.big(x,v,5)*14)return INK;if(w>40&&w<56+K.big(x,v,5)*4)return t<.2?RED[1]:t>.55?RED[4]:RED[3];if((abs(w-62)<1||abs(w-68)<1||abs(w-138)<1)&&a<10)return INK;return u>k*.45&&t>.3?P7.bone[2]:t<.2?B3:WHITE;});}
+  function finger(ash){var RED=ash?[INK,ST[2],ST[2],S3,S3]:P7.cloth;return three(36,220,function(x,y,v){var u=x-17.5,a=abs(u),w=218-y,f=K.fl(x+v*23,y),t=K.st(x+v*17,y+v*9),k=(w<17?15*M.sqrt(max(0,1 -(17-w)*(17-w)/289)):15)- 2*M.exp(-(w-50)*(w-50)/200);if(a>k)return 0;if(a>k-2.4)return INK;if(w>188+K.big(x,v,5)*14)return INK;if(w>40&&w<56+K.big(x,v,5)*4)return t<.2?RED[1]:t>.55?RED[4]:RED[3];if((abs(w-62)<1||abs(w-68)<1||abs(w-138)<1)&&a<10)return INK;return u>k*.45&&t>.3?P7.bone[2]:t<.2?B3:WHITE;});}
+  function fin(S,t){var q=L7.rooms[6].q;return(S.o.thread?q.fingerA:q.finger)[fr(t)];}
+  function calm(o){return o.thread&&R.Scenes.lwatch&&R.Scenes.lwatch.eyes;} // his body is being read: what is painted on the ground stands back
   // one button: X the left side of its paper on the screen, Y the floor's row, s its scale. Used for the room, its neighbours, and the one on his phone
-  function button(g,q,m,hue,v,X,Y,s,kind,inv,off){
-    g.save();g.translate(rnd(X),rnd(Y));if(s!==1)g.scale(s,s);g.drawImage((inv?q.pressed:q.paper[v]).get(hue),0,-TOP);if(!off)g.drawImage(inv?q.sinv[kind].get(hue):q.sign[kind][v].get(hue),7,-156);
-    R.Soot.big(g,WORD[kind],91,5,20,inv?m[5]:m[0],{align:'center'});g.restore();
+  function button(g,q,m,hue,v,X,Y,s,kind,inv,off,pale){
+    g.save();g.translate(rnd(X),rnd(Y));if(s!==1)g.scale(s,s);g.drawImage((inv?q.pressed:q.paper[v]).get(hue),0,-TOP);if(!off)g.drawImage(inv?q.sinv[kind].get(hue):(pale?q.pale:q.sign)[kind][v].get(hue),7,-156);
+    R.Soot.big(g,WORD[kind],91,pale?10:5,pale?15:20,inv?m[5]:pale?m[3]:m[0],{align:'center'});g.restore();
   }
   function ragged(g,x,y,r,k){var i,a,q;g.beginPath();for(i=0;i<26;i++){a=i/26*PI*2;q=r*(i&1?.86+.1*h(i,1,31):1.02+.22*h(i,2,31))*(k||1);g.lineTo(rnd(x+cos(a)*q),rnd(y+sin(a)*q));}g.closePath();}
   L7.room(6,{
     near:62,far:72,
     ink:function(c,l,f,s,e,w){return w==='cloth'?(l>.6?S3:l>.4&&s>90?ST[2]:INK):null;}, // black on paper; the red is behind the hole
     build:function(K){
-      var q={sign:{},sinv:{},great:great(true),thumb:thumb(),finger:finger()};['S','G','F'].forEach(function(n){q.sign[n]=[0,1,2].map(function(v){return mark(n,0,v);});q.sinv[n]=mark(n,5,1);});
+      var q={sign:{},sinv:{},pale:{},great:great(true),greatA:great(true,true),thumb:thumb(),finger:finger(),fingerA:finger(true)};['S','G','F'].forEach(function(n){q.sign[n]=[0,1,2].map(function(v){return mark(n,0,v);});q.sinv[n]=mark(n,5,1);q.pale[n]=[0,1,2].map(function(v){return mark(n,4,v);});});
       q.paper=K.sheets(PW,PH,function(x,y,v){var d=hem(x,y,v),s=K.st(x+v*17,y+v*29),f=K.fl(x+v*40,y),z=y-TOP;if(d<0)return -1;if(d<1.4)return y>TOP?2:3;if(d<4&&f<.5)return 4;if(y>12&&y<46&&(abs(x-158+y*.24)<5||abs(x-140+y*.24)<5))return s<.06?2:0;if(z>=0&&z<2)return s>.2?0:3;if(z>=2)return z<9&&f<.6?3:s>.86?3:s<.36?5:4;if(z>-5&&f<.24)return 4;return s<.05?4:s<.3?5:f<.012?3:6;});
       q.pressed=K.sheet(PW,PH,function(x,y){var d=hem(x,y,1),s=K.st(x,y);return d<0?-1:d<2?5:abs(y-TOP)<1.5?4:s>.93?2:s>.86?1:0;});return q;
     },
     back:function(p){
       var o=p.o,S=o.S,d=D(o),g=p.g,q=p.q,X=-2-p.cx,Y=p.fy+d.dip,inv=d.inv>0,x=HX-p.cx,y=Y+HY,w=1-S.hp.r,r=(27+9*w)*d.hole,i,j,a,n,u,X1,Y1,x0,y0,r0;rect(g,p.m[0],0,0,180,700);
-      if(X>12)button(g,q,p.m,p.hue,p.v,X-190,p.fy,1,d.sign==='S'?'F':'S');if(X<-10)button(g,q,p.m,p.hue,p.v,X+190,p.fy,1,d.sign==='F'?'G':'F');button(g,q,p.m,p.hue,p.v,X,Y,1,d.sign,inv,d.off);
+      if(X>12)button(g,q,p.m,p.hue,p.v,X-190,p.fy,1,d.sign==='S'?'F':'S');if(X<-10)button(g,q,p.m,p.hue,p.v,X+190,p.fy,1,d.sign==='F'?'G':'F');
+      g.save();if(d.turn>0){a=max(.02,abs(cos(PI*(1-d.turn))));g.translate(X+92,0);g.scale(a,1);g.translate(-X-92,0);}button(g,q,p.m,p.hue,p.v,X,Y,1,d.turn>.5?d.from:d.sign,inv,d.off,calm(o));
       if(hot(o,d)){ // the blow runs up through the paper: it cracks away from where it landed, wide at first, then a hair
         a=d.hitX-p.cx;u=p.fy+d.hitY-4;g.strokeStyle=R.Pal.hex[INK];g.lineCap='butt';
         for(i=0;i<8;i++){n=-PI*(.04+.92*i/7)+(h(i,1,71)-.5)*.24;X1=a+cos(n)*46;Y1=u+sin(n)*42;for(j=0;j<7+h(i,2,71)*7;j++){r0=8+h(i,j,73)*12;x0=X1+cos(n)*r0;y0=Y1+sin(n)*r0;g.lineWidth=max(1,rnd(6-j*.8));g.beginPath();g.moveTo(rnd(X1),rnd(Y1));g.lineTo(rnd(x0),rnd(y0));g.stroke();if(j===2||j===5){g.lineWidth=1;g.beginPath();g.moveTo(rnd(x0),rnd(y0));g.lineTo(rnd(x0+cos(n+.9)*16),rnd(y0+sin(n+.9)*16));g.stroke();}X1=x0;Y1=y0;n+=(h(i,j,72)-.5)*1.1;}}}
@@ -289,13 +296,15 @@
       for(i=0;i<n;i++){a=i*2.4+h(i,3,32)*.8;u=r*.9;X1=x+cos(a)*u;Y1=y+sin(a)*u;for(j=0;j<2+w*5+h(i,4,32)*3;j++){a+=(h(i,j,33)- .5)*1.3;u=5+h(i,j,34)*9;X1+=cos(a)*u;Y1+=sin(a)*u;if(Y1>p.fy+60)break;g.strokeStyle=R.Pal.hex[p.m[inv?5:0]];g.lineWidth=j<2?2:1;g.beginPath();g.moveTo(rnd(X1-cos(a)*u),rnd(Y1-sin(a)*u));g.lineTo(rnd(X1),rnd(Y1));g.stroke();}}
       if(r>1){
         ragged(g,x,y,r,1.16);g.fillStyle=R.Pal.hex[p.m[3]];g.fill();g.save();ragged(g,x,y,r);g.fillStyle=R.Pal.hex[INK];g.fill();g.clip();
-        if(d.hk>.02)for(i=0;i<32;i++){a=.64+w*.2;j=i*4-42;g.drawImage(q.great[p.v],0,i*4,90,4,rnd(x+d.hx-45*a-d.tilt*j*.4),rnd(y-8+d.hy +(1-d.hk)*78+j*a),rnd(90*a),M.ceil(4*a));}g.restore();
+        if(d.hk>.02)for(i=0;i<32;i++){a=.64+w*.2;j=i*4-42;g.drawImage((o.thread?q.greatA:q.great)[p.v],0,i*4,90,4,rnd(x+d.hx-45*a-d.tilt*j*.4),rnd(y-8+d.hy +(1-d.hk)*78+j*a),rnd(90*a),M.ceil(4*a));}g.restore();
         for(i=0;i<9;i++){a=i*.7+.2;u=r*.98;X1=x+cos(a)*u;Y1=y+sin(a)*u;n=4+h(i,6,35)*5;rect(g,p.m[6],X1-n/2,Y1-1,n,3);rect(g,p.m[4],X1-n/2,Y1+2,n*.8,1);} // the torn lips of it, bent towards you
       }
+      g.restore();
     },
     front:function(p){var d=D(p.o),t=d.thumb;if(t)put(p.g,p.q.thumb[p.v],t.x-p.cx,p.fy+t.y,t.r||0,t.sx||1,t.sy||1,46,268);},
     tick:function(S,dt){
-      CUT=false;var d=D(S.o),s=S.o.S,V=S.V,P=S.P,u=min(1,dt*5),tx=cl((P.x-HX)*.13,-12,8),ty=2,tl=sin(s.t*.8)*.2+(V.vx||0)*.002;if(s.pick){d.sign=s.pick;tx=-13;ty=-4;tl=.5;d.pt=min(1,(d.pt||0)+dt*5);}else d.pt=max(0,(d.pt||0)- dt*6);
+      CUT=false;var d=D(S.o),f=S.o.ground,s=S.o.S,V=S.V,P=S.P,u=min(1,dt*5),tx=cl((P.x-HX)*.13,-12,8),ty=2,tl=sin(s.t*.8)*.2+(V.vx||0)*.002;if(s.pick){d.sign=s.pick;tx=-13;ty=-4;tl=.5;d.pt=min(1,(d.pt||0)+dt*5);}else d.pt=max(0,(d.pt||0)- dt*6);
+      if(d.turn>0)d.turn=max(0,d.turn-dt/.2);if(f&&S.o.thread&&f!==d.sign&&calm(S.o)){d.from=d.sign;d.sign=f;d.turn=1;sfx('curtain',1.4,.5);} // the ground is the button you pressed last: it turns over like the one under your thumb
       if(!d.held){d.hx+=(tx-d.hx)*u;d.hy+=(ty-d.hy)*u;d.tilt+=(tl-d.tilt)*u;}if(!S.busy){d.thumb=d.pt>0?{x:56,y:-64-90*(1-d.pt)*(1-d.pt)- 2*sin(s.t*5),r:.12}:null;d.dip=d.pt>.9?3:0;}if(d.dip&&!d.loose){if(P.y>=0)P.y=d.dip;if(V.y>=0)V.y=d.dip;}else if(!S.busy){if(P.y>0)P.y=0;if(V.y>0)V.y=0;}
     },
     // He holds up his phone. On it is your button, and it does not stop growing. Then somebody shoots a hole in it, from the other side
@@ -314,7 +323,7 @@
         a=card(S,V);d.dip=0;V.x=x;under(S,function(c,ox,fy){show(c,a,x-ox,fy+4,0,1.5-z.y*.5,.3+z.y*.7);});sfx('yank',.6);yield*go(.4,function(u){d.thumb.y=lerp(3,-300,u*u);});yield .3;sfx('string',1.3);yield*go(.24,function(u){z.y=sin(u*1.9)*1.06;});S.fx.back.length=0;V.hidden=false;V.y=0;play(V,'stagger',.4,0,3);d.hk=1;yield .4; // he comes off the paper with a snap
       }else{ // the head goes away from the hole. A white finger comes through, and presses you: like a button
         x=P.x;play(V,'bow',.6);play(P,'tell_S',.4,0,2);sfx('string',.5);yield*go(.35,function(u){d.hk=1-u;d.tilt=.8*u;});d.hk=0;sfx('hunt_step',.5);z={x:HX,y:HY+4,w:.55};
-        under(S,function(c,ox,fy,t){var a=z.x-HX,b=z.y-HY,n=M.sqrt(a*a+b*b);put(c,q.finger[fr(t)],HX-ox,fy+HY,M.atan2(-a,b),z.w,(n+8)/218,18,8);});S.st.top='r';
+        under(S,function(c,ox,fy,t){var a=z.x-HX,b=z.y-HY,n=M.sqrt(a*a+b*b);put(c,fin(S,t),HX-ox,fy+HY,M.atan2(-a,b),z.w,(n+8)/218,18,8);});S.st.top='r';
         yield*go(.45,function(u){u=u*u*(3-2*u);z.x=lerp(HX,x+g*14,u);z.y=lerp(HY+6,-58,u);z.w=.55+.6*u;});play(P,'regard',.2,0,1);yield .1;for(a=0;a<2;a++){sfx('tick',.7);yield*go(.16,function(u){z.y=-58+sin(u*PI)*16;});yield .06;} // it tries, twice, whether you give
         hush();yield .2;play(P,'sinking',.1);yield*go(.09,function(u){z.x=lerp(x+g*14,x+g*3,u);z.y=lerp(-58,7,u*u);});api.hit();d.inv=1;d.dip=9;V.y=0;P.hidden=true;k.hold(.13);k.shake(9);k.kick(0,12);sfx('slam',.5);sfx('final_blow',.9);k.blood(x-20,-3,8,PI);k.blood(x+20,-3,8,0);yield .12;d.inv=0;for(a=0;a<3;a++){yield .09;z.w=1.2+a*.05;z.y=8+a;sfx('clank',.6-a*.1,.5);k.shake(2);}
         yield .12;P.hidden=false;play(P,'slam',0,2);P.y=9;yield*go(.32,function(u){z.x=lerp(x,HX,u*u);z.y=lerp(9,HY+4,u*u);z.w=1.3-.8*u;});S.fx.back.length=0;d.dip=0;P.y=0;k.hop(P,x-g*12,18,.3);sfx('clank',1.2);yield .3;up(P,.4);yield*go(.4,function(u){d.hk=u*(2-u);d.tilt=.6-.5*u;});
@@ -360,7 +369,7 @@
   });
   // Somebody taps you on the shoulder. Of course you turn round
   mv(6,'F','d_tap','r',function*(c,A,L,d,S,k,m){
-    var z={x:90+d*150,y:-30},x=90+d*8,n;m.sign='G';eye(S,1.06,90);play(L,'guard',.2,0,2);k.go(L,x,.3,k.eIO);play(A,'stand',.1,0,0);k.go(A,x-d*64,.3,k.eIO);over(S,function(g,ox,fy,t){put(g,L7.rooms[6].q.finger[fr(t)],z.x-ox,fy+z.y,d*PI/2,.8,.8,18,218);});m.held=true;yield*go(.3,function(u){z.x=lerp(x+d*140,x+d*22,u*(2-u));m.hk=1-.5*u;});
+    var z={x:90+d*150,y:-30},x=90+d*8,n;m.sign='G';eye(S,1.06,90);play(L,'guard',.2,0,2);k.go(L,x,.3,k.eIO);play(A,'stand',.1,0,0);k.go(A,x-d*64,.3,k.eIO);over(S,function(g,ox,fy,t){put(g,fin(S,t),z.x-ox,fy+z.y,d*PI/2,.8,.8,18,218);});m.held=true;yield*go(.3,function(u){z.x=lerp(x+d*140,x+d*22,u*(2-u));m.hk=1-.5*u;});
     for(n=0;n<2;n++){yield*go(.09,function(u){z.x=x+d*lerp(22,9,u);});sfx('tick',.8+n*.1);k.go(L,x-d*3*(n+1),.05);k.puff(L.x,0,false,-30);yield*go(.12,function(u){z.x=x+d*lerp(9,24,u);});yield .06;}
     play(L,'regard',.2,0,1);L.flip=d<0;yield*go(.16,function(u){z.x=x+d*lerp(24,150,u*u);});play(A,'tell_S',.24,0,3);k.go(A,L.x-d*56,.24,k.eIO);eye(S,1.42,L.x-d*18);yield .4;k.cut(A,'strike',.09);k.go(A,L.x-d*44,.09);yield .09;bang(c,S,d);L.flip=d<0;yield .05;eye(S,1.08,90);play(L,'undone',.3,0,1);k.go(L,x+d*22,.2);yield .2;play(L,'slam',0,2);thud(S,L.x,.6);m.held=false;m.hk=1;play(A,'bow',.5);yield .4;L.flip=d>0;up(L,.36);play(A,'stand',.2);k.go(A,x-d*62,.3,k.eIO);yield .36;
   });
