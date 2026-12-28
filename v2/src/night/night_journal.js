@@ -11,7 +11,7 @@
   function pen(g, s, x, y, c, right) { var q = s.split(' '), i, w = R.Font.width(s); if (right) x -= w; for (i = 0; i < q.length; i++) { T(g, q[i], x, y + wob(q[i] + i, 1), c); x += R.Font.width(q[i] + ' '); } return w; }
   function strike(g, x, y, w, c) { var i; for (i = 0; i < w; i++) R.D.rect(g, x + i, y + 3 - M.round(i / w * 2) + (R.Grit.h(i >> 2, x, 5) > 0.6 ? 1 : 0), 1, 1, c); }
   function ring(g, x, y, w, h, c) { var a, n = 90; for (a = 0; a < n; a++) { var u = a / n * M.PI * 2.16 - 0.5, k = 1 + a / n * 0.06; R.D.rect(g, M.round(x + w / 2 + M.cos(u) * (w / 2 + 3) * k), M.round(y + h / 2 + M.sin(u) * (h / 2 + 2) * k), 1, 1, c); } }
-  J.pen = pen; J.strike = strike;
+  J.pen = pen; J.strike = strike; J.ring = ring;
   function rname(id) { return !id ? 'OUTSIDE' : id === 'outer' ? 'GATE' : id === 'gate' ? 'THE LAST DOOR' : (R.Path.ROOMS[id] || { name: id.toUpperCase() }).name.replace(/^THE /, ''); }
   var CAUSE = { break: 'YOU BROKE HIM', letup: 'YOU LET HIM UP', betray: 'YOU BETRAYED HIM', drops: 'YOU BEAT 3 HABITS', opens: 'ALIKE OPENINGS', time: '' };
   J.sum = function (tale) { var c = { S: 0, G: 0, F: 0, n: 0, to: { S: 0, G: 0, F: 0 }, of: { S: 0, G: 0, F: 0 } }; tale.forEach(function (q) { q.b.forEach(function (b) { c[b[0]]++; c.n++; c.of[b[1]]++; if (b[2] === 'p') c.to[b[1]]++; }); }); return c; };

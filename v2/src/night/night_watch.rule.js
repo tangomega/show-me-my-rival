@@ -58,6 +58,16 @@
   // Nobody lands. The turn is over all the same, and the room hears of it (after, with res.won null)
   X.aside = function (F, k, cost) { var d = R.NightRooms.of(F), res = { turn: ++F.turn, p: k, r: F.now.k, won: null, dmg: cost, push: 0, w: 0, ev: ['aside'], over: null, last: false }; if (cost && (F.p.hp = Math.max(0, F.p.hp - cost)) <= 0) F.over = { winner: 'r', by: 'hp' }; F.t++; F.fresh = false; F.now = null; N.round(F, res); if (d && d.after) d.after(F, res); if (F.over) { F.over.turn = F.turn; res.over = F.over; res.last = true; } return res; };
 
+  // WHO HE IS IN THIS FIGHT, for his file: eleven lines, each read out of the numbers this very fight is played with, so the paper cannot say anything else than he does. -> [{ id, v: which word (0 is the mildest), x: the number behind it }]
+  //   tell how far he leans, tempo how fast he is, impulse foot and sword at once, deceit his sword shows another blow, intent his hips change; the last three as they are after what he has learned of how you watch
+  X.TRAITS = ['tell', 'tempo', 'impulse', 'deceit', 'intent', 'ada', 'mem', 'com', 'agg', 'mor', 'pain'];
+  function over(x, l) { var n = 0; while (n < l.length && x >= l[n]) n++; return n; }
+  X.traits = function (F) {
+    var q = F.watch, m = q.m, p = F.mind || { agg: 1, ada: 1, mem: 2, com: 0, mor: 0, pain: 0 }, ru = m.rush * (0.25 + 1.3 * q.wait), li = Math.min(0.85, m.lie * (1.35 - 0.7 * q.eye)) * (1 - ru), ch = m.change * (0.4 + 1.3 * q.eye);
+    return [['tell', 3 - over(m.amp, [0.85, 1.02, 1.15]), m.amp], ['tempo', 3 - over(m.pace, [1.12, 1.32, 1.6]), (W.T.swing + W.T.fall) * m.pace], ['impulse', over(ru, [0.05, 0.2, 0.4]), ru], ['deceit', over(li, [0.15, 0.32, 0.5]), li], ['intent', over(ch, [0.05, 0.25, 0.45]), ch],
+      ['ada', p.ada, q.rate], ['mem', p.mem, p.mem / 2], ['com', p.com + 1, q.quick], ['agg', over(m.chain, [0.1, 0.35, 0.6]), m.chain], ['mor', p.mor + 2, p.mor], ['pain', p.pain + 1, p.pain]].map(function (l) { return { id: l[0], v: l[1], x: Math.round(l[2] * 100) / 100 }; });
+  };
+
   // When to answer, for one who knows the room: the moments at which landing k is wanted ('hips' deep, 'foot'), none: turn it aside. For bots, nothing on the screen
   X.wants = {
     scales: function (F, k) { var c = R.NightRooms.defs.scales, l = c.FULL - F.pan.p - c.HEAVY[k]; return l >= 0 ? ['hips', 'foot'] : []; },
