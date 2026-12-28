@@ -1,5 +1,6 @@
 // The lesson before the gate. First the rule alone: thousands of lessons by careful, careless and wrong hands; every sentence on the paper has to be true when it stands there.
 // Then the built v2/night.html with a finger: GO IN, a wrong answer, a reload in the middle, the whole lesson, the deed, the two doors; a fall; the skip button; the entry in ANY FIGHT.
+// Run with ?all: a new player's first night goes from the lesson straight into a room (first.rule.js), so the two doors can only be looked at here with everything open.
 //   node v2/tools/test_lesson.js [rule|page]   VIEW=390x844   SHOTS=<directory: a picture of every order>
 'use strict';
 const path = require('path'), fs = require('fs'), what = process.argv[2] || 'all', src = path.join(__dirname, '../src');
@@ -33,7 +34,7 @@ async function page() {
     const ctx = await b.newContext({ viewport: { width: vw, height: vh }, hasTouch: vw < vh }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 700)));
     await p.addInitScript(() => { let s = 11; window.__now = 1000; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.now = () => window.__now; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; });
     const load = async () => {
-      await p.goto('file://' + path.resolve(__dirname, '../night.html') + '?seed=5&counted'); await p.waitForTimeout(200);
+      await p.goto('file://' + path.resolve(__dirname, '../night.html') + '?seed=5&counted&all'); await p.waitForTimeout(200);
       await p.evaluate(() => {
         const R = RIVAL, E = R.Engine, cv = document.getElementById('game'), ev = (t, x, y) => { const r = cv.getBoundingClientRect(), k = r.width / E.W; window.dispatchEvent(new PointerEvent(t, { pointerId: 1, pointerType: 'touch', clientX: r.left + (x + 0.5) * k, clientY: r.top + (y + 0.5) * k, button: 0, cancelable: true })); };
         window.tick = n => { for (let i = 0; i < n; i++) { __now += 1000 / 30; const f = __raf; __raf = null; E.paused = false; if (f) f(__now); } }; window.tap = (x, y) => { ev('pointerdown', x, y); tick(2); ev('pointerup', x, y); tick(2); };
@@ -59,7 +60,7 @@ async function page() {
       const s = await st(); await e(() => { press('letup'); }); w = await e(() => { for (let i = 0; i < 40 * 30 && RIVAL.Engine.sceneName !== 'nlist'; i++) tick(1); return RIVAL.Engine.sceneName; }); if (w !== 'nlist') fail('does not come back to the list: ' + w); if ((await st()).outer) fail('the list counts as learned');
     } else {
       if (!await title('go')) fail('no GO IN'); w = await e(() => until(30)); let s = await st(); if (w !== 'pick' || s.step !== 'outer' || s.les !== 0) fail('GO IN does not begin with the lesson: ' + w + ' ' + JSON.stringify(s));
-      if (how === 'skip') { if (!await e(() => press('skip'))) fail('no skip button'); w = await e(() => { for (let i = 0; i < 200 && RIVAL.Engine.sceneName !== 'npath'; i++) tick(1); return RIVAL.Engine.sceneName; }); s = await st(); if (w !== 'npath' || !s.outer || s.step !== 'doors') fail('skip: ' + w + ' ' + JSON.stringify(s)); }
+      if (how === 'skip') { if (!await e(() => press('skip'))) fail('no skip button'); w = await e(() => { for (let i = 0; i < 40 * 30 && RIVAL.Engine.sceneName !== 'npath'; i++) tick(1); return RIVAL.Engine.sceneName; }); s = await st(); if (w !== 'npath' || !s.outer || s.step !== 'doors') fail('skip: ' + w + ' ' + JSON.stringify(s)); }
       else {
         await e(() => press('F')); w = await e(() => until(30)); s = await st(); if (s.les !== 0 || !/PRESS GUARD/.test(s.ask && s.ask[1])) fail('a wrong answer: ' + JSON.stringify(s)); if (shots && how === 'whole') await p.screenshot({ path: shots + '/' + vw + '-wrong.png' });
         w = await play('p', s => s.les === 4); if (w !== 'stop') fail('part 4 never came: ' + w); await e(() => { try { document.dispatchEvent(new Event('visibilitychange')); } catch (x) { /* none */ } }); await load(); await title('go') || await e(() => { const sc = RIVAL.Scenes.title; sc.t = 9; tick(3); at(sc.bs[0]); }); w = await e(() => until(30)); s = await st(); if (w !== 'pick' || s.les !== 4) fail('a reload lost the lesson: ' + w + ' ' + JSON.stringify(s));
