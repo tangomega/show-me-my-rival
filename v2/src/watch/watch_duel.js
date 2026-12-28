@@ -19,10 +19,10 @@
     function tick(dt) { P.drift = V.drift = 0; V.watch.t += dt; }
 
     // they come back to where a blow can begin, his body under his own hand again
-    function* stand(t) {
-      var m = centre(), g = o.gap / 2; k.halt(P); k.halt(V); P.y = V.y = 0; P.airborne = V.airborne = false; P.land = V.land = ''; P.flip = false; V.flip = true; still();
+    function* stand(t, far, near) {      // far: so much further off than where a blow begins. near: the picture closer than usual
+      var m = centre() + (far || 0) / 2, g = (o.gap + (far || 0)) / 2; k.halt(P); k.halt(V); P.y = V.y = 0; P.airborne = V.airborne = false; P.land = V.land = ''; P.flip = false; V.flip = true; still();
       if (Math.abs(P.x - (m - g)) > 3) { k.play(P, 'walk'); k.go(P, m - g, t, k.eIO); } else if (P.clip !== 'idle') k.play(P, 'idle', 0);
-      if (Math.abs(V.x - (m + g)) > 3) { k.play(V, 'walk'); k.go(V, m + g, t, k.eIO); } else if (V.clip !== 'rk_watch') k.play(V, 'rk_watch'); look(o.zoom, m + 13); yield t + 0.02;
+      if (Math.abs(V.x - (m + g)) > 3) { k.play(V, 'walk'); k.go(V, m + g, t, k.eIO); } else if (V.clip !== 'rk_watch') k.play(V, 'rk_watch'); look(o.zoom * (near || 1), m + 13); yield t + 0.02;
       if (P.clip !== 'idle') k.play(P, 'idle', 0); if (V.clip !== 'rk_watch') k.play(V, 'rk_watch');
     }
     // his body at the time t of the blow b
@@ -35,14 +35,15 @@
       L.white = 50; L.hurt = 0.2; k.hold(0.06 + 0.05 * v); k.shake(2 + 4 * v); k.kick(d * (4 + 4 * v), 2); k.punch(0.1 + 0.2 * v); k.spark(L.x - d * 5, -30, 10 + 12 * v | 0, d > 0 ? -0.3 : M.PI + 0.3, 1.4, 280, 23, 21); if (dmg) k.blood(L.x, -28, 4 + dmg * 2, d > 0 ? -0.35 : M.PI + 0.35);
       if (v > 0.9) k.impact(1, 1, d > 0 ? 10 : 19, 18); sfx('hit', 1.05 - 0.4 * v, 0.8 + 0.2 * v); if (v > 0.9) sfx('deathblow', 0.9, 0.7); buzz(d > 0 ? [14] : [40]);
     }
+    // Each blow has one way to land, the same for both: a STRIKE comes down from above, a GUARD stands wide and he bounces off it, a FEINT goes in low and round. Whoever wins stands in it, still, while the other is thrown clear: the eye stays where they met, so that you see who had to go
     function* yours(res) {
-      var deep = res.deep || res.when === 'hips', a = res.k, lead = 0.13; k.cut(V, HIS[res.real], lead + 0.12);
-      if (a === 'G') { k.cut(P, 'parry', 0); k.go(P, V.x - 40, lead, k.eOut); yield lead; k.spark(V.x - 22, -38, 14, -M.PI / 2, 2.6, 240, 23, 22); k.hold(0.05); k.shake(2); sfx('parry'); sfx('clang', 0.9, 0.7); V.hurt = 0.05; k.cut(P, 'pommel', 0.1); k.go(P, V.x - 33, 0.1, k.eIn); yield 0.1; }
-      else if (a === 'F') { k.cut(P, 'spincut', lead + 0.05); k.go(P, V.x - 32, lead, k.eOut); sfx('whoosh_f'); yield lead + 0.05; }
-      else { k.cut(P, 'strike', lead); k.go(P, V.x - 32, lead, k.eIn); sfx('whoosh_s'); yield lead; }
-      sc.stage.st.top = 'p'; o.health(res); contact(V, 1, deep ? 1 : 0.55, res.dmg); k.halt(V);
-      if (deep) { V.trail = 0.4; k.play(V, 'launch', 0.3); k.hop(V, V.x + 54, 20, 0.4); V.land = 'land'; sfx('cut_big', 1, 0.8); } else { k.play(V, 'hit', 0.3, 1, 2); k.go(V, V.x + 30, 0.34, k.eOut); V.skid = 0.4; }
-      look(1.3, (P.x + V.x) / 2 + 14); yield deep ? 0.6 : 0.4; k.play(P, 'idle', 0);
+      var deep = res.deep || res.when === 'hips', a = res.k, lead = 0.13, x; k.cut(V, HIS[res.real], lead + 0.08); x = (P.x + V.x) / 2;
+      if (a === 'G') { k.cut(P, 'parry', 0); k.go(P, V.x - 42, lead, k.eOut); k.go(V, V.x - 6, lead, k.eIn); yield lead; k.spark(V.x - 22, -38, 14, -M.PI / 2, 2.6, 240, 23, 22); }
+      else if (a === 'F') { P.trail = 0.4; k.cut(P, 'spincut', lead + 0.05); k.go(P, V.x - 30, lead, k.eOut); yield lead + 0.05; }
+      else { k.play(P, 'leap', 0.06); k.lift(P, -20, 0.07, k.eOut); k.go(P, V.x - 32, lead + 0.05, k.eLin); yield 0.08; k.cut(P, 'aerial', 0.09); k.lift(P, 0, 0.09, k.eIn); yield 0.09; }
+      sc.stage.st.top = 'p'; o.health(res); contact(V, 1, deep ? 1 : 0.55, res.dmg); k.halt(V); k.halt(P); P.y = 0; P.trail = 0; look(1.24, x + 22);
+      if (deep) { V.trail = 0.4; k.play(V, 'launch', 0.3); k.hop(V, V.x + 72, 26, 0.42); V.land = 'land'; } else { k.play(V, 'stagger', 0.42); k.go(V, V.x + 46, 0.36, k.eOut); V.skid = 0.4; }
+      yield deep ? 0.62 : 0.48; k.play(P, 'idle', 0);
     }
     function* aside(res) {
       var lead = Math.max(0.05, Math.min(0.12, res.b.hit - res.t)); k.cut(P, res.k === 'F' ? 'feint' : 'parry', res.k === 'F' ? lead : 0); yield lead; sc.stage.st.top = 'p';
@@ -53,11 +54,10 @@
       k.play(P, 'lock'); k.play(V, 'lock'); m = (P.x + V.x) / 2; k.spark(m, -36, 20, -M.PI / 2, 3, 260, 23, 22); k.hold(0.06); k.shake(4); sfx('clash', 0.9); look(1.9, m); yield 0.26; o.health(res); P.hurt = 0.1; sfx('shove', 1, 0.8); k.play(P, 'skid'); k.go(P, P.x - 24, 0.28, k.eOut); P.skid = 0.3; k.shake(3); yield 0.32;
     }
     function* his(res) {
-      var lead = res.k ? (res.when === 'blow' ? Math.max(0.04, Math.min(0.12, res.b.hit - res.t)) : 0.15) : 0;
+      var lead = res.k ? (res.when === 'blow' ? Math.max(0.04, Math.min(0.12, res.b.hit - res.t)) : 0.15) : 0, x = (P.x + V.x) / 2;
       if (res.k) { k.cut(P, HIS[res.k], 0.22); if (res.when !== 'blow') k.cut(V, HIS[res.real], lead); }
-      k.go(V, P.x + 34, Math.max(0.07, lead), k.eIn); sfx(res.real === 'F' ? 'whoosh_f' : 'whoosh_s', 0.8); yield Math.max(0.07, lead); sc.stage.st.top = 'r'; o.health(res); contact(P, -1, res.dmg / 4, res.dmg); k.halt(P);
-      if (res.dmg > 2) { k.play(P, 'launch', 0.3); P.trail = 0.3; k.hop(P, P.x - 48, 18, 0.38); P.land = 'tumble'; } else { k.play(P, 'hit', 0.3, 1, 2); k.go(P, P.x - 30, 0.34, k.eOut); P.skid = 0.4; }
-      look(1.3, (P.x + V.x) / 2 - 10); yield 0.6;
+      k.go(V, P.x + 34, Math.max(0.07, lead), k.eIn); yield Math.max(0.07, lead); sc.stage.st.top = 'r'; o.health(res); contact(P, -1, Math.max(0.6, res.dmg / 4), res.dmg); k.halt(P); k.halt(V); look(1.18, x - 20);
+      k.play(P, 'launch', 0.3); P.trail = 0.3; k.hop(P, P.x - (res.dmg > 2 ? 60 : 46), res.dmg > 2 ? 22 : 13, 0.38); P.land = 'tumble'; yield 0.64;
     }
 
     // What you could have seen: the same blow once more, slowly, with a ring where the truth was. A touch ends it

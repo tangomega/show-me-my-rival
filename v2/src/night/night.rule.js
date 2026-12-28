@@ -117,6 +117,7 @@
     if (!k) {
       q = RM.of(F); if (q && q.score && R.NightMind) { e = R.NightMind.his(F, hs); if (F.mind) e = e.map(function (x, i) { return x * R.Profile.lean(F, hs[i]); }); for (i = 0; i < e.length; i++) sum += e[i]; }
       else for (i = 0; i < hs.length; i++) { v = 0; for (j = 0; j < ps.length; j++) v += -value(F, ps[j], hs[i], false) * (1 + 0.5 * worth(F, 'p', ps[j], false)) / ps.length; e.push(Math.exp(1.1 * v) * (F.mind ? R.Profile.lean(F, hs[i]) : 1)); sum += e[i]; }
+      if (F.watch) { e = R.NightWatch.lean(F, hs, e); for (i = sum = 0; i < e.length; i++) sum += e[i]; }
       x = rnd(g) * sum; k = hs[hs.length - 1]; for (i = 0; i < hs.length; i++) { x -= e[i]; if (x <= 0) { k = hs[i]; break; } }
     }
     if (mayBet(F, 'r')) {
