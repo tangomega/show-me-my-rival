@@ -22,7 +22,7 @@
   function on() {
     S.busy = true; S.pace = null; S.st.breathe(false); P.free = V.free = true; B.drive(V.who); D.start(0); V.watch.stir = 0.06; B.still(V); S.st.anchor = S.mid; S.o.shade = 0; S.o.aim = 0; S.o.thread = true; S.st.front = red; S.st.behind = null; if (S.o.E) S.o.E.off = true; sc.eyes = true;
   }
-  function off() { sc.eyes = false; sc.press = sc.pressed = sc.shown = null; sc.open = false; B.still(V); V.lie = null; V.slip = false; P.free = V.free = false; S.st.anchor = null; S.st.front = null; if (S.o.room === 7 && S.o.E) { S.o.E.off = false; S.o.E.w = 1; S.o.E.hang = 0; } }
+  function off() { sc.eyes = false; sc.press = sc.shown = null; sc.open = false; B.still(V); V.lie = null; V.slip = false; P.free = V.free = false; S.st.anchor = null; S.st.front = null; if (S.o.room === 7 && S.o.E) { S.o.E.off = false; S.o.E.w = 1; S.o.E.hang = 0; } }
   function place() { k.halt(P); k.halt(V); [P, V].forEach(function (a) { a.y = 0; a.airborne = a.hidden = a.sink = a.down = false; a.trail = a.tint = 0; }); if (S.o.room !== 7) V.alpha = 1; P.alpha = 1; k.ts(1); P.x = P.px = S.mid - GAP / 2; V.x = V.px = S.mid + GAP / 2; P.flip = false; V.flip = true; k.play(P, 'idle'); k.play(V, 'idle'); if (!sc.eyes) on(); }
   LF.on = function () { if (!sc.eyes) on(); }; LF.off = function () { if (sc.eyes) off(); };
 
@@ -71,7 +71,7 @@
     sc.shown = z.i; sc.t = 0; sc.line = null; q = X.show(F, z.k, sc.draws); sc.q = q; yield* LF.show(S, sc, z.k); if (words) sc.line = 'LOOK AT HIS HIPS'; back = !q.faith; steal = q.true === 'sign'; hold = first || back && !F.caught;
     dt(); while (!sc.press && t < q.fall) {
       sc.t = t; if (t > q.hips) V.watch.hip = one(q.say.hip, W.ease((t - q.hips) / (0.26 * q.s)) * 1.15);
-      if (t > q.hips && !q.told) { q.told = 1; sfx('step', { S: 0.45, G: 0.6, F: 0.8 }[q.say.hip], 0.6); if (words && !back) sc.line = 'HE BELIEVES YOU. ' + { S: 'BEAT HIS STRIKE', G: 'BEAT HIS GUARD', F: 'BEAT HIS FEINT' }[q.he]; }
+      if (t > q.hips && !q.told) { q.told = 1; sfx('step', { S: 0.45, G: 0.6, F: 0.8 }[q.say.hip], 0.6); if (first && !back) sc.line = 'HE BELIEVES YOU. ' + { S: 'BEAT HIS STRIKE', G: 'BEAT HIS GUARD', F: 'BEAT HIS FEINT' }[q.he]; }
       if (back && t > q.at && q.told < 2) { q.told = 2; sfx('candle_out', 0.8, 0.6); sfx('string', steal ? 1.6 : 1.1, 0.8); if (steal) sc.line = 'THE RED IS IN YOUR OWN LIE NOW'; else if (F.caught < 2 || !F.caught) sc.line = 'HE KNOWS THIS LIE, AND LIES BACK. ONLY THE RED IS TRUE'; }
       yield 0; t += dt() * (words ? 0.6 : back && t > q.hips && (steal || hold) ? 0.5 : 1); if (hold) t = M.min(t, q.know + 0.44 * q.s);
     }
@@ -97,7 +97,7 @@
   LF.open = function* () { /* his shot is in the way he comes in: src/rooms/liar_f.js */ };
   LF.again = function* (S, sc, res) {
     var b = res.b, t, end, n = { hip: 'HIS HIPS', foot: 'HIS FOOT', sword: 'HIS SWORD' }; if (!b || b.yours || b.gun) return; yield* stand(0.26); sc.b = b; sc.hush = true; sfx('silence', 1, 0.6); end = M.min(b.swing, b.at[b.true] + 0.5 * b.s); D.look(1.7, V.x + (b.say.hip === 'S' ? 3 : -4)); sc.taps = 0; sc.line = b.turns ? 'HIS HIPS LIED' : n[b.true] + ' TOLD THE TRUTH';
-    sc.redIs = { part: b.true, k: 1, taut: 1 }; dt(); for (t = b.at[b.true]; t < end && !(sc.taps && t > b.at[b.true] + 0.1); t += dt() * (sc.replays > 1 ? 0.75 : 0.4)) { B.show(V, b, t); yield 0; } if (!sc.taps) yield sc.replays > 1 ? 0.15 : 0.45; sc.redIs = null; sc.line = null; sc.hush = false; B.still(V);
+    sc.redIs = { part: b.true, k: 1, taut: 1 }; dt(); for (t = b.at[b.true]; t < end && !(sc.taps && t > b.at[b.true] + 0.1); t += dt() * (sc.replays > 1 ? 0.9 : 0.4)) { B.show(V, b, t); yield 0; } if (!sc.taps) yield sc.replays > 1 ? 0.1 : 0.45; sc.redIs = null; sc.line = null; sc.hush = false; B.still(V);
   };
   LF.show = function* (S, sc, q) { sfx('draw', 1.2, 0.6); k.play(P, 'tell_' + q, 0.2, 0, 3); yield 0.06; };
   LF.lost = function* (S, sc, res) { off(); yield* L.act(S, 'hand', { again: seen('hand'), taps: function () { return sc.taps; } }, true); };
@@ -112,7 +112,7 @@
       if (has(r, 'shot')) { yield* safe(LF.shot(S, sc, r)); if (!F.over && !seen('shot')) yield* safe(LF.rule(S, sc, 'gun')); }
       else if (has(r, 'still')) yield* safe(LF.still(S, sc, r));
       else if (r.won === 'p') yield* safe(r.run > 0 && !F.over && !r.yours ? LF.quick(S, sc, r) : LF.yours(S, sc, r));
-      else if (r.won === 'r') { yield* safe(LF.his(S, sc, r)); if (!F.over && !r.yours && (r.b.turns || sc.replays < 3)) { sc.replays++; sc.pressed = null; yield* safe(LF.again(S, sc, r)); } else if (!F.over && r.yours && r.when === 'early') yield* say('TOO SOON. WAIT UNTIL HE BELIEVES YOU'); }
+      else if (r.won === 'r') { yield* safe(LF.his(S, sc, r)); if (!F.over && !r.yours && (r.b.turns || sc.replays < 2)) { sc.replays++; sc.pressed = null; yield* safe(LF.again(S, sc, r)); } else if (!F.over && r.yours && r.when === 'early') yield* say('TOO SOON. WAIT UNTIL HE BELIEVES YOU'); }
       else yield* safe(LF.aside(S, sc, r));
       landed(r); sc.pressed = null; if (r.b && r.b.turns && r.won !== 'r') yield* safe(LF.rule(S, sc, 'turn')); if (!sc.eyes) on();
     }
@@ -135,7 +135,7 @@
       E = R.Engine; B = X.body; U = X.ui; L = R.Liar7; sc = scene; sc.o = o; sc.i = o.i || 0; sc.F = o.F || X.start(sc.i, o.gear ? o.gear(sc.i) : null); sc.of = o.of || null; sc.view = clone(sc.F); sc.draws = o.draw || Math.random; sc.lag = 78; sc.wide = sc.wideK = 1; sc.slide = 0; sc.taps = 0; sc.replays = 0; sc.t = -1; sc.flip = 0;
       sc.hud = sc.eyes = sc.open = sc.hush = sc.choosing = sc.cardsOn = sc.offer = false; sc.b = sc.line = sc.press = sc.pressed = sc.shown = sc.only = sc.choice = sc.redIs = sc.mark = sc.was = sc.over = null; sc.sign = null; var y = W.ui.layout().y; sc.floors = [y - 22, M.min(E.H - 60, y + 34)];
       L.first = sc.i + 1; sc.stage = S = LF.stage(sc); k = S.kit; P = S.P; V = S.V; R.Sign.quiet(S, sc); S.o.thread = true; if (S.o.room !== sc.i + 1) L.go(S, sc.i + 1); if (sc.i === 6 && S.o.E) S.o.E.off = false;
-      D = W.duel(sc, { mid: function () { return S.mid; }, span: [14, 14], gap: GAP, zoom: 1.43, shift: 0, health: function (r) { if (r.health) r.health(); else landed(r); } }); LF.D = D; sc.co = E.co(main);
+      D = W.duel(sc, { mid: function () { return S.mid; }, span: [14, 14], gap: GAP, zoom: 1.43, get shift() { return S.o.room === 7 ? -9 : 0; }, health: function (r) { if (r.health) r.health(); else landed(r); } }); LF.D = D; sc.co = E.co(main);
     },
     update: function (dt) { var w = sc.wide, u; if (sc.eyes) { S.busy = true; D.tick(dt); follow(); } S.update(dt); sc.wideK = w > sc.wideK ? M.min(1, sc.wideK + dt * 5) : M.max(w, sc.wideK - dt * 4); u = sc.wideK; sc.slide = M.round(u * u * (3 - 2 * u) * 100); u = 78 * sc.view.cuts / sc.view.all; sc.lag = u > sc.lag ? u : M.max(u, sc.lag - dt * 30); },
     draw: function (g) {

@@ -88,6 +88,6 @@
   // the last three: what happens to the drawing of you. The words say what is done, never what it is worth
   var ROWS = [['S', 'CUT IT DOWN'], ['G', 'PUT IT ON'], ['F', 'TURN YOUR BACK']];
   function rows() { var b = W.ui.layout().bottom; return ROWS.map(function (q, i) { return { k: q[0], s: q[1], x: 2, y: b - 114 + i * 38, w: 176, h: 37 }; }); }
-  U.choice = function (g, sc) { var l = rows(); K.slab(g, l[0].y - 4, 400, true); l.forEach(function (b, i) { var dn = sc.pressed === b.k, y = b.y + (dn ? 1 : 0), h; K.paper(g, b.x, y, b.w, b.h, 60 + i, { kind: dn ? 2 : 0, deep: 3 }); K.sign(g, b.k, b.x + 8, y + 7, 22, dn ? K.BONE : K.INK); h = K.fit(b.s, 14, 134); K.big(g, b.s, b.x + 38, y + 18 - (h >> 1), h, dn ? K.WHITE : K.INK); }); };
+  U.choice = function (g, sc) { var l = rows(); K.slab(g, l[0].y - 4, 400, true); l.forEach(function (b, i) { var dn = sc.pressed === b.k, y = b.y + (dn ? 1 : 0), h; K.paper(g, b.x, y, b.w, b.h, 60 + i, { kind: dn ? 2 : 0, deep: 3 }); K.sign(g, b.k, b.x + 8, y + 7, 22, dn ? K.BONE : K.INK); h = K.fit(b.s, 14, 126); K.big(g, b.s, b.x + 38, y + 18 - (h >> 1), h, dn ? K.WHITE : K.INK); }); };
   U.chosen = function (y) { var l = rows(), i; for (i = 0; i < 3; i++) if (y >= l[i].y && y < l[i].y + l[i].h + 1) return l[i].k; return null; };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

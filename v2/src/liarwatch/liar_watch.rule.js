@@ -30,7 +30,7 @@
     { id: 'strings', red: 'pulled', hp: 8, cuts: 14, pace: 1.08, per: 0.25, hurt: 2, shot: 3, gun: 0.14, twin: 0.3, mix: 1, breath: [0.7, 1.5] },
     { id: 'house', red: 'jumps', hp: 8, cuts: 14, pace: 1.18, per: 0.25, hurt: 2, shot: 3, gun: 0.14, twin: 0.3, mix: 0.5, breath: [0.7, 1.4] },
     { id: 'button', red: 'cards', hp: 8, cuts: 14, pace: 1.25, per: 0.25, hurt: 2, shot: 3, gun: 0.12, twin: 0.2, mix: 0, breath: [0.7, 1.3] },
-    { id: 'nothing', red: 'yours', hp: 7, cuts: 16, pace: 0.98, per: 0.3, hurt: 2, shot: 3, gun: 0, twin: 0, mix: 0, breath: [0.2, 0.5] }];
+    { id: 'nothing', red: 'yours', hp: 8, cuts: 16, pace: 0.98, per: 0.3, hurt: 2, shot: 3, gun: 0, twin: 0, mix: 0, breath: [0.2, 0.5] }];
   function pick(d, l) { return l[Math.floor(d() * l.length)]; }
   function not(l, a) { return l.filter(function (q) { return q !== a; }); }
   function mixed(d, l) { var r = l.slice(), i, j, t; for (i = r.length - 1; i > 0; i--) { j = Math.floor(d() * (i + 1)); t = r[i]; r[i] = r[j]; r[j] = t; } return r; }
