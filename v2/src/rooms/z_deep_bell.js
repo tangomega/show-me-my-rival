@@ -32,7 +32,7 @@
     var a = M.abs(X - PER / 2), s = st(X + v * 7, Y + v * 3), f = fl(X + v * 13, Y), u = a - 82 + (Y < 40 ? (40 - Y) * (40 - Y) * 0.016 : 0); u += (f - 0.5) * 1.6; if (u > 0) return u < 1.8 ? (f > 0.1 ? 5 : 0) : md(Y, 19) < 1.3 || M.abs(md(X, 21) - (M.floor(Y / 19) & 1) * 9) < 0.8 ? 0 : s > 0.86 ? 3 : s > 0.6 ? 2 : 1; return -1;
   }
   var top = {
-    keep: ['deck'], make: function () { return { sky: D.sheets(W, HH, sky), fort: D.sheets(286, 165, D.fort(1.1, [2, 4, 6, 1]), 'night/rose'), clouds: D.sheets(W, 70, clouds), near: D.sheets(PER, PER, rail) }; },
+    keep: ['deck'], make: function () { return { sky: D.sheets(W, HH, sky), fort: D.sheets(300, 300, D.endless(0.9, [1, 2, 3, 6], 300, 300, { slabs: [[6, 74], [92, 108], [150, 172], [196, 280]] }), 'night/rose'), clouds: D.sheets(W, 70, clouds), near: D.sheets(PER, PER, rail) }; },
     paint: function (p) {
       var i, x, y, a, fy = p.fy; K.fill(p.g, p.m[1], 0, 0, 180, fy + 60); p.put(p.q.sky, 90 - W / 2, 0, 0.08); p.put(p.q.fort, -58, -2, 0.16); x = -M.round(md(p.t * 4 + p.sx * 0.3, W)); p.put(p.q.clouds, x, -14, 0); p.put(p.q.clouds, x + W, -14, 0);
       for (i = 0; i < 9; i++) { a = p.t * (0.5 + 0.12 * h(i, 1, 441)) + i * 2.1; x = 96 + M.cos(a) * (30 + 44 * h(i, 2, 441)) - p.sx * 0.3; y = fy - 176 + M.sin(a) * 15 - 40 * h(i, 3, 441); a = M.floor(p.t * 7 + i) & 1; K.fill(p.g, p.m[0], x - 3, y - (a ? 2 : 0), 3, 1); K.fill(p.g, p.m[0], x + 1, y - (a ? 2 : 0), 3, 1); K.fill(p.g, p.m[0], x - 1, y, 3, 1); }      // birds that the bell has frightened
