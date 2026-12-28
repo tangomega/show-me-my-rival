@@ -1,4 +1,4 @@
-// SHOW ME MY RIVAL 2.0 - the Icehouse is a river: the hall with its sawn blocks, then the tunnel where those before you hang in the ice, then the frozen bay under the cliff, with the whole fortress above. See z_deep.js.
+// SHOW ME MY RIVAL 2.0 - the Icehouse is a river: the hall with its sawn blocks, then the tunnel where those before you hang in the ice, then the frozen bay under the cliff, with a wall of the fortress above that has no top. See z_deep.js.
 (function (R) {
   'use strict';
   if (!R.Deep || !R.Fort.rooms.ice) return;
@@ -33,12 +33,11 @@
   };
 
   // ------------------------------------------------------------------ 2: the bay
-  function night(X, Y, v) { var y = 310 - Y, s = st(X + v * 17, Y + v * 29), x = X - 62, q = M.sqrt(x * x + (y - 206) * (y - 206)), c = K.big(X * 0.7, Y * 2.4, 30) * 0.7 + s * 0.24; if (q < 19) return K.big(X, Y, 7) > 0.66 ? 5 : 6; if (q < 21) return 2; if (c > 0.64) return q < 60 ? 4 : 3; if (c > 0.5) return 2; if (h(X, Y, 474) > 0.9985) return 5; return y < 100 ? 2 : 1; }
   function shore(X, Y, v) { var y = 34 - Y, s = st(X + v * 17, Y + v * 9), t = 3 + 9 * K.big(md(X, W), 3, 24) * M.min(1, M.min(X, W - X) / 20) + (K.big(X, 7, 5) - 0.5) * 3; if (y > t) return -1; return t - y < 2 ? 6 : s > 0.6 ? 4 : s < 0.2 ? 1 : 3; }
-  function bay(X, Y, v) { var s = st((X >> 1) + v * 5, Y * 3 + v * 3), e = M.min(1, M.min(X, 255 - X) / 14), b = K.big(md(X, 256) * 0.6, Y * 1.8, 15), c = M.abs(X - 66) < 10 + Y * 0.4; if (c && s > 0.42 + Y * 0.003) return s > 0.7 ? 6 : 5; if (Y < 70 && b * e > 0.62) return Y < 8 ? 4 : 5; return b * e > 0.56 && Y < 70 ? 0 : s > 0.8 ? 2 : s > 0.55 ? 1 : 0; }
+  function bay(X, Y, v) { var s = st((X >> 1) + v * 5, Y * 3 + v * 3), e = M.min(1, M.min(X, 255 - X) / 14), b = K.big(md(X, 256) * 0.6, Y * 1.8, 15), c = h(M.floor(X / 5), 3, 475) > 0.86 && Y < 90; if (c && s > 0.42 + Y * 0.003) return s > 0.7 ? 6 : 5; if (Y < 70 && b * e > 0.62) return Y < 8 ? 4 : 5; return b * e > 0.56 && Y < 70 ? 0 : s > 0.8 ? 2 : s > 0.55 ? 1 : 0; }
   var lake = {
-    make: function () { return { night: D.sheets(W, 250, night), fort: D.sheets(364, 210, D.fort(1.4, [0, 4, 6, 0]), 'night/butter'), small: D.sheets(260, 75, D.fort(0.5, [0, 4, 6, 0]), 'night/butter'), shore: D.sheets(W, 34, shore), sea: D.sheets(256, 220, bay) }; },
-    paint: function (p) { var hz = line(p), y = p.fy - hz, x = -M.round(md(run(p) * 0.6 + p.sx * 0.35 + p.t * 2, W)); K.fill(p.g, p.m[1], 0, 0, 180, hz + 2); p.put(p.q.night, 90 - W / 2 + 14, y, 0.05); if (near()) p.put(p.q.small, -40, y - 13, 0.14); else p.put(p.q.fort, -128, y - 6, 0.14); p.put(p.q.shore, x, y, 0); p.put(p.q.shore, x + W, y, 0); },
+    make: function () { return { wall: D.sheets(240, 260, D.endless(0.9, [0, 1, 2, 5], 240, 260), 'night/butter'), shore: D.sheets(W, 34, shore), sea: D.sheets(256, 220, bay) }; },
+    paint: function (p) { var hz = line(p), y = p.fy - hz, x = -M.round(md(run(p) * 0.6 + p.sx * 0.35 + p.t * 2, W)); K.fill(p.g, p.m[1], 0, 0, 180, hz + 2); p.put(p.q.wall, -30, y - 4, 0.1); p.put(p.q.shore, x, y, 0); p.put(p.q.shore, x + W, y, 0); },
     over: function (p) { D.rain(p, 34, 1, -1.1, 0.13, 6, p.fy - 230); }, front: function (p) { D.rain(p, 14, 2, -1.8, 0.24, 6, p.fy - 210); }
   };
 
