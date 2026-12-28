@@ -194,7 +194,7 @@
     var o = p.o, S = MK.S, dt = p.t - A.lt, i, j, f, a, d, w, q, c, B = R.MoonBody, n; if (dt === 0) return; if (!(dt > 0) || dt > 0.5) dt = 0.016; A.lt = p.t; dt = M.min(dt, 0.05); function to(v, t, r) { return v + (t - v) * M.min(1, dt * r); }
     if (A.j && (A.j.t += dt) > 0.5) A.j = null; A.rk = M.max(0, A.rk - dt * 7);
     A.turn += dt * 0.0025; A.hush = to(A.hush, o.hush || 0, 12); if (A.hush < 0.02) A.hush = 0; A.cloud = to(A.cloud, o.cloud || 0, 1.4); A.size = to(A.size, o.size === undefined ? 1 : o.size, 2.4); A.high = to(A.high, o.high || 0, 2.4); A.wind = to(A.wind, o.wind === undefined ? 0.25 : o.wind, 1.5); A.gust *= 1 - M.min(1, dt * 1.6);
-    q = A.sg; if ((o.sign || '') !== q.now) { q.was = q.now; q.old = q.k; q.now = o.sign || ''; q.k = 0; } if (q.now) q.k = M.min(1, q.k + dt * 2); q.old = M.max(0, q.old - dt * 4);
+    q = A.sg; if ((o.sign || '') !== q.now) { q.was = q.now; q.old = q.k; q.now = o.sign || ''; q.k = 0; } if (q.now) q.k = R.Sign && R.Sign.shows(0.5) ? M.max(0, q.k - dt * 12) : M.min(1, q.k + dt * 2); q.old = M.max(0, q.old - dt * 4);
     if (B) { w = o.tall === undefined ? 0 : o.tall; if (M.abs(B.tall - w) > 0.004) B.tall += cl(w - B.tall, -dt * 2, dt * 2); else B.tall = w; if (S && S.busy) B.hover = M.max(0, B.hover - dt * 12); }
     c = S && S.kit && S.kit.cam;
     if (o.side) A.side = to(A.side, o.side, 1.6); else if (S && S.P && !S.busy && !S.over && !S.finish) A.side = to(A.side, S.V.x >= S.P.x ? 1 : -1, 1.6);
