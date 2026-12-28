@@ -13,7 +13,7 @@
   function kind(sc, i) { var b = sc.b; if (sc.F.i !== 5) return KS[i]; return b && b.cards && (sc.cardsOn || sc.t < 0) ? X.card(b, i, sc.cardsOn ? sc.t : -1) : sc.F.order[i]; }
   U.kindAt = function (sc, i) { var q = kind(sc, i); if (q) { U.last = { i: i, k: q, t: sc.t, b: sc.b }; if (sc.stage && sc.stage.o) sc.stage.o.ground = q; } return q; };
 
-  // ------------------------------------------------------------------ the holes he shot into them. They stay in that button until the fight is over, on both its sides. mem(): { S: [x, y], G, F } from its middle
+  // ------------------------------------------------------------------ the holes he shot into them. They stay in that button until the fight is over, on its face only: a card with a mark on its back is no game. mem(): { S: [x, y], G, F } from its middle
   U.holes = {}; function mem() { var l = R.Save.data.liar; if (!l) return U.holes; if (!l.holes) l.holes = U.holes; U.holes = l.holes; if (U.hole) l.hole = U.hole; return l.holes; }
   U.holed = function () { var l = R.Save.data.liar; return U.hole || l && l.hole || null; };
   U.shoot = function (k, i) {                                            // under the thumb that was on it, but never so that the sign cannot be read
@@ -35,14 +35,14 @@
   function paint(g, sc, k, b, o) {
     var w = M.round(b.w * M.abs(2 * o.f - 1)), h = b.h, ink = o.press || o.show ? K.WHITE : o.dim ? K.DUST : K.INK, m = M.round((h - 62) / 2), back = o.f < 0.5, u = w / b.w, x, y, hot; if (w < 3) return; x = -(w >> 1); y = -(h >> 1);
     if (o.top) RC(g, K.INK, x - 2, y - 2, w + 4, h + 4);
-    if (back) { if (o.plain) K.paper(g, x, y, w, h, 44, { kind: 3 }); else U.back(g, x, y, w, h, o.press); if (o.ready && w > 50) { RC(g, K.BONE, x + 1, y + 1, w - 2, 1); RC(g, K.BONE, x + 1, y + h - 2, w - 2, 1); RC(g, K.BONE, x + 1, y + 1, 1, h - 2); RC(g, K.BONE, x + w - 2, y + 1, 1, h - 2); } hole(g, k, u, true, true); return; }
+    if (back) { if (o.plain) K.paper(g, x, y, w, h, 44, { kind: 3 }); else U.back(g, x, y, w, h, o.press); if (o.ready && w > 50) { RC(g, K.BONE, x + 1, y + 1, w - 2, 1); RC(g, K.BONE, x + 1, y + h - 2, w - 2, 1); RC(g, K.BONE, x + 1, y + 1, 1, h - 2); RC(g, K.BONE, x + w - 2, y + 1, 1, h - 2); } return; }
     hot = U.shot && U.shot.k === k && R.Engine.real - U.shot.at < 0.8;
     if (!hot && !U.lit && u > 0.97 && !sc.offer && R.Sign && R.Sign.button(g, sc, { k: k, x: x, y: y, w: b.w, h: h }, function (c) { K.sign(g, k, x + 15, y + 9 + m, 28, c); W.ui.T(g, NAME[k], x + 29, y + 45 + m, c, 'center'); })) { hole(g, k, u, true); return; }
     K.paper(g, x, y, w, h, 31 + KS.indexOf(k), { kind: hot ? 3 : o.press ? 2 : o.dim ? 3 : 0 }); if (hot) ink = K.HIS;
     if (u > 0.6) { if (sc.offer) { shake(g, x + (w >> 1) - 15, y + 11 + m, ink); W.ui.T(g, 'SHAKE', 0, y + 45 + m, ink, 'center'); } else { K.sign(g, k, -14, y + 9 + m, 28, ink); W.ui.T(g, NAME[k], 0, y + 45 + m, ink, 'center'); } } hole(g, k, u, hot || o.press || o.dim);
   }
   U.card = function (g, sc, k, x, y, o) { var b = U.rects()[0]; g.save(); g.imageSmoothingEnabled = false; g.translate(M.round(x), M.round(y)); if (o.r) g.rotate(o.r); if (o.s && o.s !== 1) g.scale(o.s, o.s); paint(g, sc, k, b, o); g.restore(); };
-  // face down: his mask, and his thread tied round it. All three are alike, but for a hole that he shot there himself
+  // face down: his mask, and his thread tied round it. All three are alike
   U.back = function (g, x, y, w, h, press) {
     var t = R.Engine.real, i, u = w / 58, cx = x + w / 2, cy = y + h * 0.44, q; if (w < 3) return; K.paper(g, x, y, M.round(w), h, 44, { kind: press ? 2 : 3 }); if (w < 12) return;
     for (i = 0; i < w - 4; i++) RC(g, RED[4], x + 2 + i, cy + 1 + M.sin(i * 0.2 / u + t * 3), 1, 2); for (i = 0; i < h - 4; i++) RC(g, RED[4], cx - 1 + M.sin(i * 0.2 + t * 3) * 0.8, y + 2 + i, M.max(1, 2 * u), 1);

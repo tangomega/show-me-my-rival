@@ -45,7 +45,7 @@
   function* blow() {
     var F = sc.F, b = F.now || X.begin(F, sc.draws), t, z, r, foot = false, up = false, cut = false, slow, kind, coat = false, first;
     if (b.yours) return yield* yours7(b); sc.b = b; sc.t = -b.rest; sc.press = sc.pressed = null; sc.flip = 0; sc.cardsOn = false; sc.rate = 1; if (sc.o.keep) sc.o.keep(F);
-    yield* stand(b.first ? 0.34 : 0.2, b.first ? 10 : 0); if (b.first && !F.over) k.go(V, P.x + GAP, 0.3, k.eIO);
+    if (b.round) { yield* stand(0.2); yield* say('NOW IT WALKS THE OTHER WAY ROUND', 1.6); } yield* stand(b.first ? 0.34 : 0.2, b.first ? 10 : 0); if (b.first && !F.over) k.go(V, P.x + GAP, 0.3, k.eIO);
     first = b.gun && !seen('gun'); if (b.gun) sc.was = sc.was || 'hip'; t = -b.rest; dt(); V.watch.stir = 0.06;
     while (!sc.press) {
       sc.t = t; sc.open = t >= 0; if (t >= b.hit) break; if (t > 0 && !cut) B.show(V, b, t); if (b.cards) { sc.flip = t < -0.05 ? M.max(0, M.min(1, (t + 0.35) / 0.3)) : 1; sc.cardsOn = t >= -0.05; }
@@ -58,7 +58,7 @@
   }
   function landed(r) {
     if (r.done) return; r.done = true; var F = sc.F, s = L.state(S.o); sc.view = clone(F); s.hp.p = F.hp / F.max; s.hp.r = 1 - (sc.i + 0.9 * (1 - F.cuts / F.all)) / 7; if (r.won) { s.hit = { who: r.won === 'p' ? 'r' : 'p', n: r.won === 'p' ? r.cut * 2 : r.dmg, t: s.t }; s.hits[s.hit.who]++; }
-    if (r.k && r.real && !r.b0) R.Sign.hit(sc, { by: r.won, k: r.k, real: r.real, big: r.won === 'p' && r.when !== 'deep' ? 0.7 : 1 }); else if (r.real && r.won === 'r') R.Sign.hit(sc, { by: 'r', k: null, real: r.real, big: 1 });
+    if (r.k && r.real && !r.b0) R.Sign.hit(sc, { by: r.won, k: r.k, real: r.real, big: r.won === 'p' && r.when !== 'deep' ? 0.7 : 1 }); else if (r.real && r.won === 'r') R.Sign.hit(sc, { by: 'r', k: null, real: r.real, big: 1 }); if (sc.sign && R.Sign.fresh(sc) === 0) sc.sign.at += 0.1;      // first the bare hit, then its shape
   }
   function clone(F) { return JSON.parse(JSON.stringify(F)); }
   LF.clone = clone;
@@ -88,7 +88,7 @@
   LF.open = function* () { /* his shot is in the way he comes in: src/rooms/liar_f.js */ };
   LF.again = function* (S, sc, res) {
     var b = res.b, t, end, n = { hip: 'HIS HIPS', foot: 'HIS FOOT', sword: 'HIS SWORD' }; if (!b || b.yours || b.gun) return; yield* stand(0.26); sc.b = b; sc.hush = true; sfx('silence', 1, 0.6); end = M.min(b.swing, b.at[b.true] + 0.5 * b.s); D.look(1.9, V.x - 8); sc.taps = 0; sc.line = b.turns ? 'HIS HIPS LIED. THE RED ONE TELLS THE TRUTH' : n[b.true] + ' TOLD THE TRUTH';
-    sc.redIs = { part: b.true, k: 1, taut: 1 }; dt(); for (t = b.at[b.true]; t < end && !(sc.taps && t > b.at[b.true] + 0.1); t += dt() * 0.4) { B.show(V, b, t); yield 0; } if (!sc.taps) yield 0.45; sc.redIs = null; sc.line = null; sc.hush = false; B.still(V);
+    sc.redIs = { part: b.true, k: 1, taut: 1 }; dt(); for (t = b.at[b.true]; t < end && !(sc.taps && t > b.at[b.true] + 0.1); t += dt() * (sc.replays > 1 ? 0.75 : 0.4)) { B.show(V, b, t); yield 0; } if (!sc.taps) yield sc.replays > 1 ? 0.15 : 0.45; sc.redIs = null; sc.line = null; sc.hush = false; B.still(V);
   };
   LF.show = function* (S, sc, q) { sfx('draw', 1.2, 0.6); k.play(P, 'tell_' + q, 0.2, 0, 3); yield 0.06; };
   LF.lost = function* (S, sc, res) { off(); yield* L.act(S, 'hand', { again: seen('hand'), taps: function () { return sc.taps; } }, true); };
@@ -131,8 +131,8 @@
     },
     update: function (dt) { var w = sc.wide, u; if (sc.eyes) { S.busy = true; D.tick(dt); } S.update(dt); sc.wideK = w > sc.wideK ? M.min(1, sc.wideK + dt * 5) : M.max(w, sc.wideK - dt * 4); u = sc.wideK; sc.slide = M.round(u * u * (3 - 2 * u) * 100); u = 78 * sc.view.cuts / sc.view.all; sc.lag = u > sc.lag ? u : M.max(u, sc.lag - dt * 30); },
     draw: function (g) {
-      var y = W.ui.layout().top; R.D.rect(g, 0, 0, E.W, E.H, 1); try { S.draw(g); } catch (e) { console.error('the liar, a picture: ' + (e && e.stack || e)); } if (sc.over) sc.over(g, sc); if (sc.eyes) R.Sign.draw(g, sc);
-      if (sc.hud) { U.top(g, sc); g.save(); g.translate(0, sc.slide); U.hand(g, sc); g.restore(); } if (sc.choosing) U.choice(g, sc); if (sc.line) W.ui.line(g, sc.line, y + 34, R.Soot.BONE);
+      var y = W.ui.layout().top; R.D.rect(g, 0, 0, E.W, E.H, 1); try { S.draw(g); } catch (e) { console.error('the liar, a picture: ' + (e && e.stack || e)); } if (sc.over) sc.over(g, sc); R.Sign.draw(g, sc);
+      if (sc.hud) { U.top(g, sc); g.save(); g.translate(0, sc.slide); U.hand(g, sc); g.restore(); } if (sc.choosing) U.choice(g, sc); if (sc.line) { R.D.rect(g, 0, y + 40, 180, 40, R.Soot.INK); W.ui.line(g, sc.line, y + 46, R.Soot.BONE); }
     },
     down: function (x, y) { var i; if (sc.choosing) { sc.pressed = U.chosen(y); return; } i = sc.hud ? U.hit(x, y) : null; if (i !== null) press(i); else sc.taps++; },
     up: function (x, y) { if (!sc.choosing) return; var q = U.chosen(y), p = sc.pressed; sc.pressed = null; if (q && q === p && sc.choice === null) sc.choice = q; },

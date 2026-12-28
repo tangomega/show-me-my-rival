@@ -11,7 +11,7 @@
 //   slides  I    he begins as he always was: hips, foot and sword agree, and the red is at his hips. Then it slides off them while you watch, and from there on his hips lie. A shell game: it slides, again and again,
 //                before every blow, and once you have it he pulls his coat over it when he begins (b.red 'gone'): you have to know where it stopped
 //   hidden  II   he hides it in his coat. It stays where it is until you have cut him twice; then it moves, and for an instant you can see where to (b.path)
-//   walks   III  nobody shows it. It takes one step with every blow: hips, foot, sword, hips ..  After every blow you are shown where it was. Half-way he turns the way round
+//   walks   III  nobody shows it. It takes one step with every blow: hips, foot, sword, hips ..  After every blow you are shown where it was. Half-way he turns the way round, and that one step you see (b.round)
 //   pulled  IV   any of the three, in any order, and it turns red only when it speaks
 //   jumps   V    it is tied for all to see, and in the middle of the blow he hands it to another
 //   cards   VI   his body tells the truth, and your own hands lie: he turns your three buttons face down and changes their places while he strikes (b.cards). They stay where he left them. From the middle on his body lies again as well
@@ -47,7 +47,7 @@
   function away(F, d, no) { var l = not(PARTS, no); return F.trust[l[0]] === F.trust[l[1]] || d() < 0.4 ? pick(d, l) : F.trust[l[0]] < F.trust[l[1]] ? l[0] : l[1]; }
   X.move = function (F, d) {
     var s = X.STAGES[F.i], a = F.at;
-    if (s.red === 'walks') { if (!a) return (F.at = pick(d, PARTS)); if (F.cuts * 2 <= F.all && F.way > 0) F.way = -1; return (F.at = PARTS[(PARTS.indexOf(a) + F.way + 3) % 3]); }
+    if (s.red === 'walks') { if (!a) return (F.at = pick(d, PARTS)); F.round = false; if (F.cuts * 2 <= F.all && F.way > 0) { F.way = -1; F.round = true; } return (F.at = PARTS[(PARTS.indexOf(a) + F.way + 3) % 3]); }
     if (s.red === 'pulled' || s.red === 'cards' || s.red === 'jumps') return (F.at = away(F, d, d() < 0.75 ? a : null) || a);
     if (!a) return (F.at = pick(d, PARTS)); if (F.left <= 0) { F.at = away(F, d, a); F.left = 2; return F.at; } return a;
   };
@@ -62,7 +62,7 @@
     if (b.gun) F.luck = 0; else F.luck++;
     if (b.gun) { /* it is on the ground */ } else if (s.red === 'slides') {
       if (F.turn < 2) honest = true; else { n = F.turn === 2 ? 1 : done < 0.34 ? 1 : done < 0.7 ? 2 : 3; if (F.turn === 2) { b.path = ['hip', 'sword']; F.at = 'sword'; b.turns = true; } else b.path = slides(F, d, n); b.red = done < 0.34 || F.turn < 5 ? 'open' : 'gone'; }
-    } else { X.move(F, d); b.red = { hidden: 'none', walks: 'none', pulled: 'pulled', jumps: 'open', cards: 'open' }[s.red]; if (s.red === 'hidden' && was && was !== F.at) b.path = [was, F.at]; if (s.red === 'cards' && done < 0.5) { honest = true; F.at = 'hip'; } }
+    } else { X.move(F, d); b.red = { hidden: 'none', walks: 'none', pulled: 'pulled', jumps: 'open', cards: 'open' }[s.red]; if (s.red === 'hidden' && was && was !== F.at) b.path = [was, F.at]; if (s.red === 'walks' && F.round) { b.path = [was, F.at]; b.round = true; } if (s.red === 'cards' && done < 0.5) { honest = true; F.at = 'hip'; } }
     b.moved = !b.gun && was !== F.at; b.true = b.gun ? null : F.at; b.honest = honest;
     k = kind(d, F); l = mixed(d, not(KS, k)); if (d() < s.twin) l[1] = l[0];      // twin: the two liars say the same
     o = b.order = d() < s.mix ? mixed(d, PARTS) : PARTS.slice(); j = 0;
