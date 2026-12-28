@@ -1,5 +1,6 @@
 // SHOW ME MY RIVAL 2.0 - R.Deep: every room is a way through three places, not one wall. The rules of the rooms are not touched: S.o.ground (0, 1, 2) says where the fight is, and it stays when he kneels.
 //   R.Deep.room(id, { at: [2, 5], sheet: 'wall', none: [names], inks: [null, {back, floor}, {..}], grounds: [null, G, G], go: [null, W, W], force: fn(o, ground) })
+//     fork   true: the fights of this room are short, so half of them go straight from the first place to the last
 //     at     from how many landed blows on (his or yours) the fight moves on, in the next lull
 //     sheet  the drawing of the room's own place that lies furthest back: where it would be laid, G.paint(p) paints instead. none: drawings of the first place that are left out in the others, or replaced by a sheet of the same name and size from make()
 //     G      { paint(p), over(p), front(p), make(), keep }     behind everything / on the ground, before the bodies / before the bodies' faces (p.L, p.R: the edges of the picture there).   keep: names of 'none' that stay.   on: { name: fn(p) }, painted right before the first drawing of that name would be laid.   pick(name) -> the name of the sheet to take.   make(): the sheets of this place, made a little at a time while the place before it is shown
@@ -73,11 +74,12 @@
     if (d.sheet) each(Q[d.sheet], function (hue, v, s, b) { var G1 = now(); if (!G1) return null; if (d.early && d.early(s, hue, b)) return null; if (cur.done[hue] === undefined) { cur.done[hue] = 1; G1.paint(look(cur.o, cur.n, hue)); } return mine(G1, d.sheet, hue, v); });
     (d.none || []).forEach(function (k) { each(Q[k], function (hue, v, s, b) { var G1 = now(); if (!G1 || G1.keep && G1.keep.indexOf(k) >= 0 || d.early && d.early(s, hue, b)) return null; if (G1.on && G1.on[k] && !cur.done[k + hue]) { cur.done[k + hue] = 1; G1.on[k](look(cur.o, cur.n, hue)); } return mine(G1, k, hue, v); }); });
   }
+  function next(o) { var n = o.ground | 0; return n === 0 && o.fork ? 2 : n + 1; }
   function wrap(d, A, o) {
     var b = A.back, f = A.front, pr = A.prime;
     A.back = function (g, t, cam, op) {
       var n = D.on ? o.ground | 0 : 0, cx = K.num(cam && cam.x, 0), fy = M.round(op.floorY - K.num(cam && cam.y, 0)), G1, st = G.stain, h1 = st.k > 0 ? st.hue : 0, Q = pr && pr.call(A), i; if (Q) hook(d, Q);
-      if (n && !d.grounds[n]) n = 0; if (n) ready(d, n); if (n < 2 && d.grounds[n + 1]) ready(d, n + 1); work(D.busy ? 1 : 3);
+      if (n && !d.grounds[n]) n = 0; if (n) ready(d, n); if (n < 2 && d.grounds[next(o)]) ready(d, next(o)); work(D.busy ? 1 : 3);
       cur = { d: d, o: o, n: n, g: g, t: t, v: M.floor(t * 6) % 3, cx: cx, fy: fy, sx: cx - (d.mid - 90), done: {} }; if (d.force) d.force(o, n);
       if (D.run && D.run.o === o) { G.lay(d.id, 'back', o); i = K.HUES[h1]; G.rush.y = D.run.y; G.rush.x = D.run.x; G.smear(g, 180, fy, t * 1500 * (D.run.y || D.run.x), D.run.dark ? [i[0], i[1], i[0], i[2], i[4]] : [i[1], i[2], i[4], i[3], i[5]]); G.rush.x = G.rush.y = 0; G.lay(null); R.Lens7.place(true); return; }
       if (d.before) d.before(cur); b.call(A, g, t, cam, op); if (d.after) d.after(cur); G1 = d.grounds[n];
@@ -119,8 +121,8 @@
     set.arena = function () { var a = ar.apply(this, arguments); if (a !== A) { A = a; wrap(d, a, r.o); } return a; };
     function stage(n) { return n >= d.at[1] ? 2 : n >= d.at[0] ? 1 : 0; }
     F.on(id, {
-      start: function (S, f) { D.tap && D.tap(); if (S.o.landed === undefined) { S.o.landed = f && f.turn ? M.round(f.turn * 0.7) : 0; S.o.ground = D.on ? stage(S.o.landed) : 0; } if (s0) s0(S, f); },
-      turn: function* (S, f, q) { var z = t0 ? t0(S, f, q) : null, n; if (z && z.next) yield* z; S.o.landed = (S.o.landed | 0) + 1; n = M.min((S.o.ground | 0) + 1, stage(S.o.landed)); if (!D.on || !f || f.over || n <= (S.o.ground | 0) || !rest(f)) return; for (z = 0; z < 0.7 && R.Sign && R.Sign.shows && R.Sign.shows(0.5); z += 0.05) yield 0.05; yield* D.to(S, n); }
+      start: function (S, f) { D.tap && D.tap(); if (S.o.landed === undefined) { S.o.landed = f && f.turn ? M.round(f.turn * 0.7) : 0; S.o.ground = D.on ? stage(S.o.landed) : 0; } if (d.fork && S.o.fork === undefined) S.o.fork = M.random() < 0.5; if (s0) s0(S, f); },
+      turn: function* (S, f, q) { var z = t0 ? t0(S, f, q) : null, n; if (z && z.next) yield* z; S.o.landed = (S.o.landed | 0) + 1; n = stage(S.o.landed) > (S.o.ground | 0) ? next(S.o) : 0; if (!D.on || !f || f.over || n <= (S.o.ground | 0) || !rest(f)) return; for (z = 0; z < 0.7 && R.Sign && R.Sign.shows && R.Sign.shows(0.5); z += 0.05) yield 0.05; yield* D.to(S, n); }
     });
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
