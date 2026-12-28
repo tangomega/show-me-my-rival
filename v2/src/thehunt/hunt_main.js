@@ -8,12 +8,16 @@
   function bring(q) { if (!q) return; q.habits.slice(0, 2).forEach(function (h, i) { var j; if (q.habits.length < 2) for (j = 0; j < S.habits.length; j++) if (S.habits[j][0] === h[0]) i = j; S.habits[i] = [h[0], h[1]]; if (q.seen[h[0]]) S.seen[h[0]] = q.seen[h[0]]; }); }
   function save() { R.Save.data.hunt = S; R.Save.commit(); }
   G.state = function () { return S; };
-  G.keep = function (F) { S.F = F; S.seen = F.seen; S.you = F.you; save(); };
+  G.keep = function (F) { S.F = F; if (!F.watch) { S.seen = F.seen; S.you = F.you; } save(); };
   // S.o, from the fortress: less: swords he comes without, more: health you lack, breath: the first fall leaves the swords you had pulled out of him
-  G.start = function (i) { var o = {}, d = R.HuntStages[i].rule, k, x = S.o || {}; for (k in d) o[k] = d[k]; if (x.less) { o.swords = Math.max(1, o.swords - x.less); } if (x.more && o.hp) o.hp = Math.max(6, o.hp - x.more); if (S.left) { o.swords = Math.min(o.swords, S.left); S.left = 0; } o.stage = i + 1; o.habits = S.habits; o.you = S.you; o.seen = S.seen; o.trap = i > 3; return N.start(o, G.rng); };
+  G.draw = function () { return G.rng.next(); };
+  G.start = function (i) {
+    var o = {}, d = R.HuntStages[i].rule, k, x = S.o || {}, w; if (R.HuntWatch && R.HuntWatch.on) { w = R.HuntWatch.STAGES[i]; if (w.turn) return R.HuntWatch.start(i); o = { swords: Math.max(1, w.swords - (x.less || 0)), hp: Math.max(6, w.hp - (x.more || 0)) }; if (S.left) { o.swords = Math.min(o.swords, S.left); S.left = 0; } o.all = w.swords; return R.HuntWatch.start(i, o); }
+    for (k in d) o[k] = d[k]; if (x.less) { o.swords = Math.max(1, o.swords - x.less); } if (x.more && o.hp) o.hp = Math.max(6, o.hp - x.more); if (S.left) { o.swords = Math.min(o.swords, S.left); S.left = 0; } o.stage = i + 1; o.habits = S.habits; o.you = S.you; o.seen = S.seen; o.trap = i > 3; return N.start(o, G.rng);
+  };
   G.go = function (i, F) {
     S.i = i; if (!F) { S.F = null; F = G.start(i); }
-    E.go('hfight', { i: i, F: F, again: S.again, log: function (r) { var l = S.log[i]; l.blows++; if (r.p) { S.thrown = S.thrown || {}; S.thrown[r.p] = (S.thrown[r.p] || 0) + 1; } if (r.run) l.runs++; l.cost += r.dmg; if (G.log) G.log(r); }, done: function (q) {
+    E.go('hfight', { i: i, F: F, again: S.again, log: function (r) { var l = S.log[i]; l.blows++; var t = r.p || r.b && r.k; if (t) { S.thrown = S.thrown || {}; S.thrown[t] = (S.thrown[t] || 0) + 1; } if (r.run) l.runs++; l.cost += r.dmg; if (G.log) G.log(r); }, done: function (q) {
       S.turns += q.F.turn; S.F = null;
       if (!q.won) { S.falls++; S.again++; S.log[i].falls++; if (S.o && S.o.breath) { S.o.breath = false; S.left = Math.max(1, q.F.swords); } save(); G.go(i); return; }
       S.again = 0; if (G.page && S.guest) G.page(i + 1, S.log[i], S.falls, i < 4 ? function () { G.go(i + 1); } : null); if (i < 4) { G.learn(); S.i = i + 1; save(); if (!G.page || !S.guest) G.go(i + 1); return; } S.end = q.end; S.played++; save(); E.go('hend', {}, 0.5);
@@ -21,7 +25,7 @@
   };
   // He notices which of his habits you have used: after every stage the one you know best is gone, and another takes its place.
   G.learn = function () {
-    var h = S.habits, all = N.known({ habits: h, seen: S.seen }).sort(function (a, b) { return b.of - a.of; })[0], i, s, ks; if (!all) return;
+    if (R.HuntWatch && R.HuntWatch.on) return; var h = S.habits, all = N.known({ habits: h, seen: S.seen }).sort(function (a, b) { return b.of - a.of; })[0], i, s, ks; if (!all) return;
     for (i = 0; i < h.length; i++) if (h[i][0] === all.sit) { s = ['open', 'hurt', 'hit'].filter(function (q) { return !h.some(function (z) { return z[0] === q; }); })[0]; ks = N.KS.filter(function (k) { return !h.some(function (z) { return z[1] === k; }); }); delete S.seen[all.sit]; delete S.seen[s]; h[i] = [s, ks[Math.floor(G.rng.next() * ks.length)]]; break; }
   };
   // Which beating now: the one of the list that has been on the screen least in this hunt, the first of the list if there are several, and not the same twice running
@@ -62,7 +66,7 @@
     o.stroke(g, -4, top - 5, 188, 46, 1, 4, 41, true); o.big(g, l[0], 90, top + 5, o.fit(l[0], 16, 164), o.WHITE, { align: 'center' }); T(g, l[1], top + 26, o.WHITE);
     o.paper(g, 3, y, 174, h * 5 + 12, 73, { deep: 4 }); y += 7;
     for (i = 0; i < 5; i++, y += h) {
-      q = S.log[i]; runs += q.runs; n = R.HuntStages[i].rule.swords; o.big(g, R.HuntStages[i].name, 14, y + 4, 11, q.blows ? o.INK : o.ASH);
+      q = S.log[i]; runs += q.runs; n = R.HuntWatch && R.HuntWatch.on ? R.HuntWatch.STAGES[i].swords || 6 : R.HuntStages[i].rule.swords; o.big(g, R.HuntStages[i].name, 14, y + 4, 11, q.blows ? o.INK : o.ASH);
       for (j = 0; j < n && h > 23; j++) { R.D.rect(g, 15 + j * 7, y + h - 18, 1, 11, q.blows ? P.cloth[4] : o.ASH); R.D.rect(g, 14 + j * 7, y + h - 11, 3, 1, q.blows ? P.cloth[4] : o.ASH); }
       R.Font.draw(g, q.falls ? 'FELL ' + times(q.falls) : q.blows ? 'NEVER FELL' : 'NOT PLAYED', 166, y + (h > 23 ? h - 16 : 4), q.falls ? P.cloth[3] : q.blows ? o.INK : o.GREY, { align: 'right' }); if (i < 4) R.D.rect(g, 10, y + h - 2, 158, 1, o.ASH);
     }

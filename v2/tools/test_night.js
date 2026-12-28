@@ -1,14 +1,14 @@
 // A whole night of the built v2/night.html with a finger: from the title through six rooms, the seventh fight and its ending into the first fight of the second night. Every press is a real pointer event on the page.
 // On the way it opens the menu, reads the rules, leaves to the title and goes on, starts a fight from the list, and reloads the page in the middle of a fight. It fails on a page error or when nothing moves for 90 seconds of the game.
-//   node v2/tools/test_night.js [hunt duel liar cruel first]   SEED=<n>  FROM=seven (begins at the last door)  VIEW=390x844  PAGE=../watch-night.html (the build of --watch)  SEC=<limit a night, 540>
+//   node v2/tools/test_night.js [hunt duel liar cruel first firsthunt]   SEED=<n>  FROM=seven (begins at the last door)  VIEW=390x844  PAGE=../watch-night.html (the build of --watch)  SEC=<limit a night, 540>
 'use strict';
 const pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'), path = require('path');
 // first: the slow beginning of a new player, the others have everything at once (?all)
-const DEEDS = { hunt: ['break'], duel: ['letup'], liar: ['betray'], cruel: ['break', 'betray'], first: ['letup'] }, seed = +process.env.SEED || 5, limit = (+process.env.SEC || 540) * 1000, [vw, vh] = (process.env.VIEW || '390x844').split('x').map(Number);
+const DEEDS = { hunt: ['break'], duel: ['letup'], liar: ['betray'], cruel: ['break', 'betray'], first: ['letup'], firsthunt: ['break'] }, seed = +process.env.SEED || 5, limit = (+process.env.SEC || 540) * 1000, [vw, vh] = (process.env.VIEW || '390x844').split('x').map(Number);
 async function night(b, form) {
   const ctx = await b.newContext({ viewport: { width: vw, height: vh }, hasTouch: true }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 900)));
   await p.addInitScript(s0 => { let s = s0; window.__now = 1000; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.now = () => window.__now; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }, seed);
-  const url = 'file://' + path.resolve(__dirname, process.env.PAGE || '../night.html') + '?seed=' + seed + (form === 'first' ? '' : '&all'), load = async () => { await p.goto(url); await p.waitForTimeout(300); await p.evaluate(boot, [DEEDS[form], form]); };
+  const url = 'file://' + path.resolve(__dirname, process.env.PAGE || '../night.html') + '?seed=' + seed + (/^first/.test(form) ? '' : '&all'), load = async () => { await p.goto(url); await p.waitForTimeout(300); await p.evaluate(boot, [DEEDS[form], form]); };
   function boot([deeds, form]) {
     const R = RIVAL, E = R.Engine, cv = document.getElementById('game'), B = window.B = { sec: 0, sig: '', quiet: 0, log: [], n: 0, ask: null, end: false, deeds, form };
     const ev = (t, x, y) => { const r = cv.getBoundingClientRect(), k = r.width / E.W; window.dispatchEvent(new PointerEvent(t, { pointerId: 1, pointerType: 'touch', clientX: r.left + (x + 0.5) * k, clientY: r.top + (y + 0.5) * k, button: 0, cancelable: true })); };
@@ -17,7 +17,7 @@ async function night(b, form) {
     const at = b => tap(b.x + b.w / 2, b.y + b.h / 2), any = () => tap(20 + Math.random() * 120, E.H * (0.5 + Math.random() * 0.45));
     window.go = secs => {
       const until = B.sec + secs; while (B.sec < until && !B.end) {
-        tick(E.sceneName === 'nfight' && R.Scenes.nfight.F && R.Scenes.nfight.F.watch && R.Scenes.nfight.eyes ? 3 : 16); const n = E.sceneName, sc = R.Scenes[n], G = R.NightGame, st = G.state(), F = sc.F, sig = [n, F && F.turn, F && F.p && F.p.hp, F && F.t, sc.cardLines && sc.cardLines[0], st.step, st.P && st.P.at, R.SevenRun.n].join();
+        tick(/^[nh]fight$/.test(E.sceneName) && R.Scenes[E.sceneName].F && R.Scenes[E.sceneName].F.watch && R.Scenes[E.sceneName].eyes ? 3 : 16); const n = E.sceneName, sc = R.Scenes[n], G = R.NightGame, st = G.state(), F = sc.F, sig = [n, F && F.turn, n === 'hfight' && sc.o.i, F && F.p && F.p.hp, F && F.t, sc.cardLines && sc.cardLines[0], st.step, st.P && st.P.at, R.SevenRun.n].join();
         if (n !== B.log[B.log.length - 1]) B.log.push(n); B.at = B.at2 || 0; B.at2 = B.sec; if (sig === B.sig) { if ((B.quiet = (B.quiet || 0) + B.sec - B.at) > 90) return 'STUCK ' + sig; } else { B.sig = sig; B.quiet = 0; } if (E.trans || E.fading) continue;
         if (R.NightMenu.open) return 'menu left open'; if (B.ask && B.ask(n, sc)) continue;
         if (n === 'title') { sc.t = Math.max(sc.t, 5); at(sc.bs[0]); }
@@ -32,6 +32,10 @@ async function night(b, form) {
           }
           if (sc.choosing) { const q = find((x, y) => R.NightUI.hit(sc, x, y), B.deeds[B.n % B.deeds.length]); if (q) { tap(...q); if (sc.choice) B.n++; } else any(); }
           else if (sc.picking && !sc.cardLines) { const N = R.Night, v = (sc.more[0] || {}).id; let w; if (/^vow/.test(v)) w = v; else { const ks = N.kinds(F.p.hand); w = ks.find(a => N.winner(F, a, F.now.k) === 'p') || ks[0]; if (F.p.hp < 7 && F.room !== 'nave') F.p.hp += 6; if (F.turn > 24) F.r.hp = 1; } const q = find((x, y) => R.NightUI.hit(sc, x, y), w); if (q) tap(...q); else any(); } else if (Math.random() < 0.3) any();
+        }
+        else if (n === 'hfight' && F && F.watch) {                         // the Hunt read from his body
+          const w = sc.b, L = R.Watch.ui.layout(); if (sc.eyes && !sc.cardLines && !sc.choosing) { if (sc.open && w && !sc.press && sc.t > w.plant - 0.1 && !F.over) { if (F.hp < 6 && F.max) F.hp += 3; tap(31 + 'SGF'.indexOf(Math.random() < 0.92 ? R.Watch.ANSWER[w.real] : 'SGF'[Math.random() * 3 | 0]) * 59, L.cards + L.cardH / 2); } }
+          else tap([30, 90, 150][Math.floor(Math.random() * 3)], E.H - 70);
         }
         else if (n === 'hfight') { if (F && !F.over) { F.hp = Math.max(F.hp || 0, 8); if (F.p) F.p.hp = Math.max(F.p.hp || 0, 8); if (F.swords > 1) F.swords = 1; if (F.mine) F.mine = 6; } tap([30, 90, 150][Math.floor(Math.random() * 3)], E.H - 70); }
         else if (n === 'fight') { if (F && sc.picking && !sc.cardLines) { F.r.hp = Math.min(F.r.hp, 3); if (!F.over) F.p.hp = Math.max(F.p.hp, 12); tap([30, 90, 150][Math.floor(Math.random() * 3)], sc.handY + sc.handH / 2); } else if (Math.random() < 0.5) { const x = 20 + Math.random() * 130, y = E.H * (0.45 + Math.random() * 0.5); ev('pointerdown', x, y); tick(Math.random() < 0.3 ? 80 : 2); ev('pointerup', x, y); } }

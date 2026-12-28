@@ -101,8 +101,12 @@
     [[1, 2, -8, 2, -20, 1, -31, -2, -34, -6, -28, -9, -18, -6, -8, -3, 1, -2], [-31, -2, -34, -6, -43, 0, -56, 6, -53, 2, -58, 0, -44, -5, -35, -10, -28, -9], [-34, -6, -28, -9, -35, -10, -43, -4]],
     [[1, 2, -8, 3, -19, 5, -30, 7, -34, 4, -28, -1, -18, -2, -8, -2, 1, -2], [-30, 7, -34, 4, -44, 4, -57, 0, -53, -1, -58, -5, -45, -2, -35, -2.6, -28, -1], [-34, 4, -28, -1, -35, -2.6, -44, 1]],
     [[1, 2, -10, 3.4, -24, 4.4, -38, 4, -41, 1.6, -36, -1.4, -24, -1.6, -10, -2, 1, -2], [-38, 4, -41, 1.6, -52, 2.4, -66, 3, -60, 1, -67, -1, -52, -1.4, -36, -1.4], [-41, 1.6, -36, -1.4, -44, -1.4, -50, 0.6]]], HANG = [[1, 2, -3, 2.4, -6, -4, -6.6, -14, -5.4, -19, -1.4, -17, -0.6, -6], [-6.6, -14, -5.4, -19, -7, -24, -5, -23, -3.4, -26, -1.8, -22, -1.4, -17], [-5.4, -19, -1.4, -17, -2, -20, -4.6, -21]];
+  // Held low behind him it lies down along the floor from where it meets it, it does not go through
+  var ON = [new Array(18), new Array(18), new Array(8)], dip = 0, was = 0;      // dip: how far it has come down, in degrees
+  function laid(P, out, x, y, a) { var i, c = M.cos(a * RAD), s = M.sin(a * RAD), X, Y; for (i = 0; i < P.length; i += 2) { X = P[i] * c - P[i + 1] * s; Y = P[i] * s + P[i + 1] * c; out[i] = X; out[i + 1] = Y + y < 3 ? 1.6 + P[i + 1] * 0.22 - y : Y; } out.length = P.length; return out; }
   function stream(K) {
-    var q = K.u[0] > 4.4 ? HANG : K.vx > 60 ? SASH[4] : SASH[M.floor(K.t * 6) & 3], x = K.hip[0] - 1, y = K.hip[1] + 1, a; a = K.clip === 'tell_F' && q !== HANG ? 40 : 0; C.next(); C.poly(q[1], RED, x, y, a); C.poly(q[2], DARK, x, y, a); C.next(); C.poly(q[0], RED, x, y, a);
+    var q = K.u[0] > 4.4 ? HANG : K.vx > 60 ? SASH[4] : SASH[M.floor(K.t * 6) & 3], x = K.hip[0] - 1, y = K.hip[1] + 1, low = K.clip === 'tell_F' && q !== HANG, a; dip += ((low ? 40 : 0) - dip) * M.max(0, M.min(1, (K.t - was) * 14)); if (K.t < was) dip = low ? 40 : 0; was = K.t; a = q === HANG ? 0 : dip; if (a > 1) q = [laid(q[0], ON[0], x, y, a), laid(q[1], ON[1], x, y, a), laid(q[2], ON[2], x, y, a)];
+    C.next(); C.poly(q[1], RED, x, y, 0); C.poly(q[2], DARK, x, y, 0); C.next(); C.poly(q[0], RED, x, y, 0);
   }
 
   // The sword: long, plain, a grip and a small bar. The steel goes on last and has no outline: two pixels of white and one of ink along its back, so it is a light on the sun and a line on the paper

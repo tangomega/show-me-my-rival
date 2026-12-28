@@ -81,13 +81,13 @@
     enter: function (o) {
       E = R.Engine; li.o = o || {}; li.gone = false; li.p = null; var ids = Object.keys(R.Path.ROOMS).filter(function (k) { return !R.NightWatch.on || R.NightWatch.FIGHT[k]; }), top = (E.safe.top || 0) + 30, bot = E.H - 27 - Math.min(8, E.safe.bottom || 0), h, i, n; ids.sort(function (a, b) { return R.Path.ROOMS[a].name.replace(/^THE /, '') < R.Path.ROOMS[b].name.replace(/^THE /, '') ? -1 : 1; });
       n = Math.ceil(ids.length / 2) + 2; h = Math.min(24, Math.floor((bot - top - 26) / n)); li.top = top; li.b = [];
-      li.end = !R.NightWatch.on; if (li.end) END.forEach(function (q, k) { li.b.push({ id: '7' + q[0], s: q[1], x: 3 + (k % 2) * 88, y: top + 10 + (k >> 1) * h, w: 86, h: h - 2 }); }); li.y2 = li.end ? top + 12 + 2 * h : top;
+      li.end = R.NightWatch.on ? END.slice(0, 1) : END; li.end.forEach(function (q, k) { li.b.push({ id: '7' + q[0], s: q[1], x: 3 + (k % 2) * 88, y: top + 10 + (k >> 1) * h, w: 86, h: h - 2 }); }); li.y2 = top + 12 + Math.ceil(li.end.length / 2) * h;
       if (R.NightGame.counted) ids.push('outer');                                                // the lesson stands last; it teaches the counting fights only
       ids.forEach(function (id, k) { li.b.push({ id: id, s: id === 'outer' ? 'HOW TO FIGHT' : R.Path.ROOMS[id].name.replace(/^THE /, ''), x: 3 + (k % 2) * 88, y: li.y2 + 11 + (k >> 1) * h, w: 86, h: h - 2, soft: true }); }); li.b.push({ id: 'back', s: 'BACK', x: 3, y: bot, w: 174, h: 21 });
       try { R.Audio.music('title', 1); } catch (e) { /* silent */ }
     },
     update: function () {},
-    draw: function (g) { var i; R.D.rect(g, 0, 0, 180, E.H, S.INK); S.big(g, 'PICK A FIGHT', 90, (E.safe.top || 0) + 7, 16, S.WHITE, { align: 'center' }); if (li.end) T(g, 'THE SEVENTH FIGHT, FOUR OF THEM', 90, li.top, S.BONE, 'center'); T(g, 'THE ROOMS', 90, li.y2 + 1, S.BONE, 'center'); for (i = 0; i < li.b.length; i++) R.NightMap.button(g, li.b[i], li.p === li.b[i].id); },
+    draw: function (g) { var i; R.D.rect(g, 0, 0, 180, E.H, S.INK); S.big(g, 'PICK A FIGHT', 90, (E.safe.top || 0) + 7, 16, S.WHITE, { align: 'center' }); T(g, li.end.length > 1 ? 'THE SEVENTH FIGHT, FOUR OF THEM' : 'THE LAST FIGHT', 90, li.top, S.BONE, 'center'); T(g, 'THE ROOMS', 90, li.y2 + 1, S.BONE, 'center'); for (i = 0; i < li.b.length; i++) R.NightMap.button(g, li.b[i], li.p === li.b[i].id); },
     down: function (x, y) { li.p = R.NightMap.hitB(li.b, x, y); },
     up: function (x, y) { var k = R.NightMap.hitB(li.b, x, y), p = li.p; li.p = null; if (!k || k !== p || li.gone) return; li.gone = true; sfx('select'); li.o.done(k); },
     key: function (k) { if (/^(Escape|esc|back|x)$/i.test(k) && !li.gone) { li.gone = true; li.o.done('back'); } }

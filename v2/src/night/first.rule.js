@@ -64,6 +64,8 @@
     oath: ['THE OATH HALL', 'SWEAR HOW MANY OF 5 BLOWS YOU WILL LAND. KEEP YOUR WORD, AND HE BLEEDS.', 'ENOUGH? ANSWER LATE, AS HIS SWORD FALLS. THEN NOBODY LANDS.']
   };
   A.card = function (id) { return R.NightWatch && R.NightWatch.on && A.WATCH[id] || A.ROOM[id] || null; };
+  // As long as only the Hunt is built for the fight that is read from his body, the height decides nothing at the end
+  A.news = function (v) { var c = A.NEW[v]; return !c ? null : v === L.FLOOR && R.NightWatch && R.NightWatch.on ? c.slice(0, 2).concat('BREAK HIM MORE OFTEN THAN NOT, AND THE HUNT WAITS AT THE END.') : c; };
   // The cards told so far, for the menu
-  A.told = function (P) { var v = A.of(P), l = [], k; for (k in A.NEW) if (+k <= v) l.push(A.NEW[k]); return l; };
+  A.told = function (P) { var v = A.of(P), l = [], k; for (k in A.NEW) if (+k <= v) l.push(A.news(+k)); return l; };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
