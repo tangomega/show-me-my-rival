@@ -9,3 +9,7 @@ The Hunt for the build where the Rival is read from his body (`--watch`). Withou
 **Hooks.** `R.HuntFlow.<name>` in `hunt_watch_fight.js` are plain defaults; a file `src/thehunt/hunt_watch_z_<something>.js` is loaded after it by itself and replaces them. Every movement is `function* (S, sc, ...)`, yields seconds, calls `res.health()` at the moment of contact, and ends with both on the ground, him near you; the next wind-up blends out of whatever pose he is in.
 
 **See it.** `node v2/tools/build_hunt.js --watch [--out f.html]`, then `node v2/tools/watch/hunt_film.js out=<dir> stage=1..5 secs=20 every=4 when=mix skill=1 [page=f.html]` and look at the sheets. `node v2/tools/watch/hunt_bots.js` plays the rule. In a browser: `?stage=3`.
+
+**What a blow was.** `src/watch/signs.js` throws one shape and one sound at every contact, here and in the rooms: cut, shield, hook; yours white, his red, the beaten one breaks. No full page may come within `R.Sign.SEEN` seconds of it. `node v2/tools/watch/signs_look.js <out> hunt1,nave [blind=1]` lays all nine meetings side by side; with `blind=1` without buttons, to be read by someone who doesn't know the answers (key.txt).
+
+**Rhythm.** He seldom guards (`kind`) and every rush has a wave (`WAVES`). In the rooms it is the tide in `night_watch.rule.js`: lull, surge, open. `node v2/tools/watch/rhythm.js [fights] [rooms] [level]` prints how often he throws what, and the pauses.
