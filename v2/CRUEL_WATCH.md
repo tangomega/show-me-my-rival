@@ -38,7 +38,7 @@ Then the mask is in your hand, and the three choices: break, let up, betray.
 
 ## What it says about the player
 
-You reach it at the bottom of the fortress, by breaking him again and again. You took him apart in six rooms, and you were good at it because you could read him. Now something has put him together wrongly, out of what you did, and in the end it reads and moves you the way you did him.
+You reach it at the bottom of the fortress, and breaking him is what sinks you there. You took him apart in six rooms, and you were good at it because you could read him. Now something has put him together wrongly, out of what you did, and in the end it reads and moves you the way you did him.
 
 ## Unfair, or not learned yet?
 
