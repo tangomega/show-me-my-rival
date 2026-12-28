@@ -19,10 +19,10 @@
     function tick(dt) { P.drift = V.drift = 0; V.watch.t += dt; }
 
     // they come back to where a blow can begin, his body under his own hand again
-    function* stand(t) {
-      var m = centre(), g = o.gap / 2; k.halt(P); k.halt(V); P.y = V.y = 0; P.airborne = V.airborne = false; P.land = V.land = ''; P.flip = false; V.flip = true; still();
+    function* stand(t, far, near) {      // far: so much further off than where a blow begins. near: the picture closer than usual
+      var m = centre() + (far || 0) / 2, g = (o.gap + (far || 0)) / 2; k.halt(P); k.halt(V); P.y = V.y = 0; P.airborne = V.airborne = false; P.land = V.land = ''; P.flip = false; V.flip = true; still();
       if (Math.abs(P.x - (m - g)) > 3) { k.play(P, 'walk'); k.go(P, m - g, t, k.eIO); } else if (P.clip !== 'idle') k.play(P, 'idle', 0);
-      if (Math.abs(V.x - (m + g)) > 3) { k.play(V, 'walk'); k.go(V, m + g, t, k.eIO); } else if (V.clip !== 'rk_watch') k.play(V, 'rk_watch'); look(o.zoom, m + 13); yield t + 0.02;
+      if (Math.abs(V.x - (m + g)) > 3) { k.play(V, 'walk'); k.go(V, m + g, t, k.eIO); } else if (V.clip !== 'rk_watch') k.play(V, 'rk_watch'); look(o.zoom * (near || 1), m + 13); yield t + 0.02;
       if (P.clip !== 'idle') k.play(P, 'idle', 0); if (V.clip !== 'rk_watch') k.play(V, 'rk_watch');
     }
     // his body at the time t of the blow b

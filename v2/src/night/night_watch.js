@@ -30,7 +30,7 @@
   function* exchange(blow) {
     var F = sc.F, q = F.watch, b, t0, t = -1, foot = false, up = false, cut = false, r, was, z;
     if (F.oath && !F.oath.p) { yield* D.stand(0.3); yield* vow(); }
-    if (!F.now) N.seal(F, R.Game.rng); R.NightGame.keep(F); sc.view = N.clone(F); yield* D.stand(q.chain ? 0.2 : 0.34); b = F.now.w; sc.press = sc.pressed = null; V.watch.stir = q.m.stir; V.watch.amp = b.amp * sc.amp; sc.open = true; t0 = E.time + b.rest; sc.b = b;
+    if (!F.now) N.seal(F, R.Game.rng); R.NightGame.keep(F); sc.view = N.clone(F); b = F.now.w; yield* comes(b); sc.press = sc.pressed = null; V.watch.stir = q.m.stir + (b.tide === 'open' ? 0.35 : 0); V.watch.amp = b.amp * sc.amp; sc.open = true; t0 = E.time + b.rest; sc.b = b;
     while (!sc.press) {
       t = E.time - t0; sc.t = t; if (t >= b.hit) break; if (t > 0 && !cut) D.show(b, t);
       if (!foot && t >= b.plant) { foot = true; D.thud(0.5); } if (!up && t >= b.sword) { up = true; sfx('draw', 1, 0.3); }
@@ -42,8 +42,14 @@
     yield* (r.won === 'p' ? D.yours : !r.won || r.graze ? D.aside : D.his)(r); if (!r.done) landed(r); sc.pressed = null;
     if (S.fort && S.fort.turn && (r.won || r.toll)) { if (r.toll && !r.won) S.fort.hit(S, F, r); z = S.fort.turn(S, F, r); if (z && z.next) { yield* z; } sc.wide = 0; sc.hud = true; on(); }
     if (F.over) { stop(); return r; }
-    if (r.when === 'first' && r.k) { sc.line = 'YOU MOVED FIRST'; yield 0.5; sc.line = null; } else if (r.won === 'r' && !r.graze && (r.fooled || sc.replays < 2)) { q.chain = false; yield* D.again(r); R.Save.data.seen.nagain = sc.replays; }
+    if (r.when === 'first' && r.k) { sc.line = 'YOU MOVED FIRST'; yield 0.5; sc.line = null; } else if (r.won === 'r' && !r.graze && sc.replays < 4 && !q.chain) { yield* D.again(r); R.Save.data.seen.nagain = sc.replays; }
     return r;
+  }
+  // Where the tide stands (night_watch.rule.js) is seen before he moves: in a lull he stands off from you, at the head of a surge he plants himself close with a stamp, within it he is back at once, and out of breath he heaves
+  function* comes(b) {
+    var t = b.tide; if (t === 'surge' && !b.first) { yield* D.stand(0.16, 0, 1.05); return; }
+    if (t === 'surge') { yield* D.stand(0.26, 0, 1.05); D.thud(1); k.shake(1.5); sfx('hunt_heart', 1, 0.7); return; }
+    yield* D.stand(0.4, t === 'open' ? 6 : 16, 0.95); if (t === 'open') sfx('step', 0.4, 0.5);
   }
   // The blow that ends it says what it was too, before the room's great picture of it begins
   function* last(r) { var p = r.won === 'p', u = 0.12; if (r.k) k.cut(P, r.k === 'G' ? 'parry' : HIS[r.k], u); k.cut(V, HIS[r.real], u); k.go(p ? P : V, p ? V.x - 40 : P.x + 40, u, k.eIn); yield u; S.st.top = r.won; R.Sign.hit(sc, { by: r.won, k: r.k, real: r.real, big: 1 }); (p ? V : P).white = 40; k.hold(0.1); k.shake(5); k.play(p ? V : P, 'hit', 0.2); yield R.Sign.SEEN; }
