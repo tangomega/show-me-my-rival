@@ -203,9 +203,9 @@
   };
   U.cardRows = function (lines) { var out = [], i; for (i = 1; i < lines.length; i++) { out = out.concat(R.Font.wrap(lines[i], 150)); if (i < lines.length - 1) out.push(null); } return out; };
   U.card = function (g, lines) {
-    var E = R.Engine, S = R.Soot, out = U.cardRows(lines), z = S.fit(lines[0], 18, 146, 8), p = PIC[lines.pic], h = z + 24 + (p ? 58 : 0), i, y, yy = 0;
+    var E = R.Engine, S = R.Soot, out = U.cardRows(lines), z = S.fit(lines[0], 18, 146, 8), p = PIC[lines.pic] || R.Shows && R.Shows.pic(lines), ph = PIC[lines.pic] ? 56 : 68, h = z + 24 + (p ? ph + 2 : 0), i, y, yy = 0;
     for (i = 0; i < out.length; i++) h += out[i] ? 10 : 5; y = M.max(36, M.round((E.H - U.panelH - h) / 2) + 14); S.stroke(g, -4, y - 5, 190, h + 14, 0, 0, 33, false, true); S.paper(g, 4, y, 172, h, 32, { deep: 4 });
-    S.big(g, lines[0], 90, y + 9, z, INK, { align: 'center' }); y += z + 18; if (p) { p(g, 90, y); y += 56; }
+    S.big(g, lines[0], 90, y + 9, z, INK, { align: 'center' }); y += z + 18; if (p) { p(g, 90, y); y += ph; }
     for (i = 0; i < out.length; i++) { if (out[i]) T(g, out[i], 90, y + yy, INK, 'center'); yy += out[i] ? 10 : 5; }
     y += yy + 3; S.stroke(g, 68, y + 1, 44, 13, 0, 0, 5, false, true); if (on(1.4)) T(g, 'TAP', 90, y + 4, WHITE, 'center');
   };

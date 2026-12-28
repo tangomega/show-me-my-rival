@@ -1,4 +1,4 @@
-// SHOW ME MY RIVAL 2.0 - his file while the game is still new (first.rule.js): the same paper with three things on it. What your deed made of him, what he does, how this room is won.
+// SHOW ME MY RIVAL 2.0 - his file while the game is still new (first.rule.js): the same paper with three things on it. What your deed made of him, what he does, what is dangerous in this room. How the room is won is a card with a picture, in the room itself (night_ui_shows.js).
 // o.brief: draw it so (R.NightGame.journal). o.more: a touch on the paper turns to the whole file. The scene is still 'njournal' (night_journal.js).
 (function (R) {
   'use strict';
@@ -20,7 +20,7 @@
   }
   // where he is read from his body: how he answers the way you watch, once he does
   function eyes(o) { return o.eyes && /^YOU/.test(o.eyes[0]) ? o.eyes.map(function (s) { return s + '.'; }) : null; }
-  function here(o) { var l = o.want || []; return l.concat((o.said || []).filter(function (s) { return !/^YOU (BROKE|LET|BETRAYED)/.test(s); })); }
+  function here(o) { return (o.said || []).filter(function (s) { return !/^YOU (BROKE|LET|BETRAYED)/.test(s); }); }
   function brief(g, o, t, end) {
     var E = R.Engine, T = R.NightUI.T, top = 2 + (E.safe.top || 0), y = top, C = P.him(o.m, o.tale, o.was || {}), red = S.HUES[1][3], h;
     function part(head, l, c) { if (!l || !l.length) return; R.D.rect(g, 8, y, 164, 1, S.GREY); y += 6; T(g, head, 8, y, S.DEEP); y += 13; l.forEach(function (s) { R.Font.wrap(s, 162).forEach(function (r) { T(g, r, 8, y, c || S.INK); y += 11; }); y += 3; }); y += 5; }
