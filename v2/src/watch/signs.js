@@ -3,7 +3,7 @@
 //   STRIKE  one straight cut from high to low       GUARD  a shield, and what hit it flies off       FEINT  a hook that goes under him and comes up behind his back
 // What beats what is seen in how the losing shape breaks: the cut snaps on the shield, the hook goes round the shield, the cut goes through the hook.
 // Yours are white, his are red, always. The buttons say it once more where your thumb is: the one you pressed lights up, or it is broken in red and the one that would have been right is framed.
-//   R.Sign.hit(sc, { by: 'p' | 'r' | null: turned aside (your shape holds, nobody is hurt), k: your blow or null, real: his, big: 0..1 })
+//   R.Sign.hit(sc, { by: 'p' | 'r' | null: turned aside (your shape holds, nobody is hurt), k: your blow or null, real: his, big: 0..1, late: seconds the steel is seen alone before the shape comes, small: how large it is then, over their heads instead of over their bodies })
 //   R.Sign.draw(g, sc)  over the stage     R.Sign.button(g, sc, b, z)  over a button b { k, x, y, w, h }, true if it drew it     R.Sign.fresh(sc) seconds since the last one     R.Sign.quiet(S)  no full page of any kind before the shape has been seen
 (function (R) {
   'use strict';
@@ -23,7 +23,7 @@
   }
   G.hit = function (sc, o) {
     var S = sc.stage, st = S.st, P = S.P, V = S.V, px = st.screenX(P), vx = st.screenX(V), z = clamp(M.abs(vx - px) / M.max(6, M.abs(V.x - P.x)), 0.9, 1.8), d = vx >= px ? 1 : -1; if (!o.k && !o.real) return; G.last = R.Engine.real;
-    var q = sc.sign = { at: R.Engine.real, by: o.by === undefined ? 'p' : o.by, k: o.k, real: o.real, big: o.big === undefined ? 1 : o.big, z: z, d: d, px: px, vx: vx, n: ((sc.sign && sc.sign.n) || 0) + 1 };
+    var q = sc.sign = { at: R.Engine.real, by: o.by === undefined ? 'p' : o.by, k: o.k, real: o.real, big: o.big === undefined ? 1 : o.big, late: o.late || 0, small: o.small || 1, z: z, d: d, px: px, vx: vx, n: ((sc.sign && sc.sign.n) || 0) + 1 };
     q.right = W.ANSWER[o.real]; sound(q);
   };
 
@@ -52,8 +52,8 @@
   function thin(s, f) { return { at: s.at, w: function (u) { return s.w(u) * f; } }; }
 
   G.draw = function (g, sc) {
-    INK = R.Soot.INK; var q = sc.sign, t = G.fresh(sc), K = R.Soot, y, z, u, e, won, mine, his, wx, lx, s, l, i, a, c1, c2, r, x, w, h, long, stay; if (!q || t < 0 || t > (long = q.big < 1 ? 0.32 : G.LONG)) return; seed = q.n % 97; stay = q.big < 1 ? 0.18 : G.SEEN; if (sc.open && q.next === undefined) q.next = t; if (q.next !== undefined) { long = M.min(long, q.next + 0.08); stay = M.min(stay, q.next); if (t > long) return; }      // his next blow has begun: out of the way of his hips
-    z = q.z * (0.8 + 0.2 * q.big); y = sc.stage.floor - 30 * q.z; won = q.by !== 'r'; mine = won ? q.k : q.real; his = won ? q.real : q.k; c1 = won ? K.WHITE : K.HIS; c2 = won ? K.HIS : K.WHITE; r = won ? q.d : -q.d; wx = won ? q.px : q.vx; lx = won ? q.vx : q.px;
+    INK = R.Soot.INK; var q = sc.sign, t = G.fresh(sc) - (q && q.late || 0), K = R.Soot, y, z, u, e, won, mine, his, wx, lx, s, l, i, a, c1, c2, r, x, w, h, long, stay; if (!q || t < 0 || t > (long = q.big < 1 ? 0.32 : G.LONG)) return; seed = q.n % 97; stay = q.big < 1 ? 0.18 : G.SEEN; if (sc.open && q.next === undefined) q.next = t; if (q.next !== undefined) { long = M.min(long, q.next + 0.08); stay = M.min(stay, q.next); if (t > long) return; }      // his next blow has begun: out of the way of his hips
+    z = q.z * (0.8 + 0.2 * q.big) * q.small; y = sc.stage.floor - (q.small < 1 ? 78 : 30) * q.z; won = q.by !== 'r'; mine = won ? q.k : q.real; his = won ? q.real : q.k; c1 = won ? K.WHITE : K.HIS; c2 = won ? K.HIS : K.WHITE; r = won ? q.d : -q.d; wx = won ? q.px : q.vx; lx = won ? q.vx : q.px;
     u = clamp(t / 0.06, 0, 1); e = clamp((t - stay) / (long - stay), 0, 1);
     // both stay in the picture, however near its edge they met
     lx = clamp(lx, 34 * z, 180 - 34 * z); wx = clamp(wx, 24 * z, 180 - 24 * z);
