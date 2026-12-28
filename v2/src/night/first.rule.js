@@ -38,7 +38,7 @@
   A.LINES = [null, null, ['tell', 'tempo', 'deceit'], ['impulse', 'intent'], ['ada', 'mem', 'agg'], ['com', 'mor', 'pain']];
   A.open = function (P, m) {
     var o = {}, b = A.blank(), n = A.of(P) >= L.DANGER ? 5 : Math.min(5, P.way.length), i, k; for (i = 0; i <= n; i++) (A.LINES[i] || []).forEach(function (q) { o[q] = i; });
-    for (k in b) if (m && typeof b[k] === 'number' && m[k] !== b[k] && o[k] === undefined) o[k] = 1; return o;
+    for (k in b) if (m && typeof b[k] === 'number' && m[k] !== b[k]) o[k] = 1; return o;
   };
 
   // ------------------------------------------------------------------ the words. A heading, and one or two short sentences
