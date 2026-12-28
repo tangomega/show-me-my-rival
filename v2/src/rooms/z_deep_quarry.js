@@ -53,7 +53,7 @@
   };
 
   D.room('quarry', {
-    sheet: 'back', none: ['face', 'dim', 'floor'], at: [2, 6], inks: [null, { back: 'slate/sand', floor: 'slate/sand' }, { back: 'sea/ice', floor: 'sea/ice' }], grounds: [null, giant, bottom], force: function (o, n) { o.nocrane = n > 0; },
+    sheet: 'back', none: ['face', 'dim', 'floor'], at: [2, 5], inks: [null, { back: 'slate/sand', floor: 'slate/sand' }, { back: 'sea/ice', floor: 'sea/ice' }], grounds: [null, giant, bottom], force: function (o, n) { o.nocrane = n > 0; },
     go: [null, { way: 'down', sec: 0.6, cause: function (S, k) { R.Fort.H.sfx('crack', 0.4, 1); R.Fort.H.sfx('stone', 0.4, 1); S.o.shiver = 1; k.shake(6); } }, { way: 'down', dark: true, sec: 0.6, cause: function (S, k) { R.Fort.H.sfx('crack', 0.35, 1); S.o.shiver = 1; k.shake(7); }, arrive: function (S, k) { R.Fort.H.sfx('splash', 0.6, 1); } }]
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

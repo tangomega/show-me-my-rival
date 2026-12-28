@@ -41,7 +41,7 @@
   };
 
   D.room('bell', {
-    sheet: 'wall', none: ['near', 'low', 'shade', 'dusk', 'pale', 'town'], at: [3, 8], inks: [null, { back: 'patina/rose' }, { back: 'night/rose' }], sheets: ['night/rose'], grounds: [null, works, top],
+    sheet: 'wall', none: ['near', 'low', 'shade', 'dusk', 'pale', 'town'], at: [1, 4], inks: [null, { back: 'patina/rose' }, { back: 'night/rose' }], sheets: ['night/rose'], grounds: [null, works, top],
     go: [null, { way: 'up', dark: false, stay: true, sec: 0.6, cause: function (S, k) { R.Fort.H.sfx('clank', 0.5, 1); R.Fort.H.sfx('door_burst', 1.2, 0.5); } }, { way: 'up', stay: true, sec: 0.6, cause: function (S, k) { R.Fort.H.sfx('big_bell', 0.8, 0.8); } }]
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

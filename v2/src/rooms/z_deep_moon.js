@@ -43,7 +43,7 @@
   };
 
   D.room('moon', {
-    at: [3, 8], inks: [null, { back: 'sea/butter', floor: 'sea/butter' }, { back: 'night/ice', floor: 'night/ice' }], grounds: [null, flood, above],
+    at: [1, 3], inks: [null, { back: 'sea/butter', floor: 'sea/butter' }, { back: 'night/ice', floor: 'night/ice' }], grounds: [null, flood, above],
     go: [null, { way: 'up', dark: true, sec: 0.6, cause: function (S, k) { R.Fort.H.sfx('water_rise', 0.6, 1); }, arrive: function (S, k) { R.Fort.H.sfx('splash', 0.7, 0.8); } }, { way: 'up', dark: true, sec: 0.6, cause: function (S, k) { R.Fort.H.sfx('wind', 1, 1); R.Fort.H.sfx('stone', 0.4, 1); } }]
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

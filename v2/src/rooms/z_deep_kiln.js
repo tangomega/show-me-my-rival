@@ -62,7 +62,7 @@
   };
 
   D.room('kiln', {
-    sheet: 'wall', none: ['open', 'floor', 'near'], at: [2, 4], inks: [null, { back: 'petrol/ice', floor: 'rust' }, { back: 'night/clay', floor: 'rust' }], grounds: [null, foundry, platform],
+    sheet: 'wall', none: ['open', 'floor', 'near'], at: [1, 2], inks: [null, { back: 'petrol/ice', floor: 'rust' }, { back: 'night/clay', floor: 'rust' }], grounds: [null, foundry, platform],
     // the hole he left is in the forge's wall, not in these: the walls stand whole here
     before: function (p) { this.hole = p.o.broken; if (p.n) p.o.broken = 0; }, after: function (p) { p.o.broken = this.hole; },
     early: function (s, hue, b) { return b > 2 && !s.cv[hue + b * 4]; },      // the oven's bright drawings are made ahead, one a picture (warm() in kiln_place.js): let it

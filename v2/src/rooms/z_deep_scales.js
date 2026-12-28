@@ -62,7 +62,7 @@
   function heap(p, x, w, n) { for (var i = 0; i < n; i++) R.Scales && R.Scales.weight ? R.Scales.weight(p.g, x + (h(i, n, 404) - 0.5) * w, p.fy + 26 - (i % 3) * 7, 1 + i % 3, 1.1, h(i, n, 405) > 0.7 ? 1 : 0, p.m) : 0; }
 
   D.room('scales', {
-    sheet: 'face', none: ['wall', 'floor', 'band'], at: [2, 5], inks: [null, { back: 'petrol/butter', floor: 'petrol' }, { back: 'night/linen', floor: 'night/linen' }], grounds: [null, clock, vault],
+    sheet: 'face', none: ['wall', 'floor', 'band'], at: [1, 4], inks: [null, { back: 'petrol/butter', floor: 'petrol' }, { back: 'night/linen', floor: 'night/linen' }], grounds: [null, clock, vault],
     go: [null, { way: 'down', sec: 0.7, cause: function (S, k) { R.Fort.H.sfx('big_bell', 0.5, 0.8); S.o.crack = 1; k.burst && k.burst('shard', S.mid + 60, -70, 14, 1.2, 1.6, 1.8); R.Fort.H.sfx('crack', 0.6, 1); } }, { way: 'down', dark: true, sec: 0.6, cause: function (S, k) { R.Fort.H.sfx('clank', 0.5, 1); R.Fort.H.sfx('crack', 0.5, 0.9); } }]
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

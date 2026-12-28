@@ -43,7 +43,7 @@
   };
 
   D.room('ice', {
-    sheet: 'sea', none: ['wall'], at: [2, 5], inks: [null, { back: 'patina/ice' }, { back: 'night/ice' }], sheets: ['night/butter'], grounds: [null, tunnel, lake],
+    sheet: 'sea', none: ['wall'], at: [1, 2], inks: [null, { back: 'patina/ice' }, { back: 'night/ice' }], sheets: ['night/butter'], grounds: [null, tunnel, lake],
     go: [null, { way: 'side', stay: true, sec: 0.5, cause: function (S, k) { R.Fort.H.sfx('crack', 0.5, 1); R.Fort.H.sfx('water_rise', 0.7, 1); S.o.spin = 0.5; } }, { way: 'side', stay: true, sec: 0.5, cause: function (S, k) { R.Fort.H.sfx('crack', 0.45, 1); R.Fort.H.sfx('wind', 1, 1); S.o.spin = 0.5; } }]
   });
 })(globalThis.RIVAL = globalThis.RIVAL || {});
