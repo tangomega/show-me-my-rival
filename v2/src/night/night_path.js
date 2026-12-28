@@ -17,7 +17,7 @@
       var p = S.plate(WW, WH), q = A.ROOMS[n.room], f = q.window || NM.IN[n.room], i;
       if (how === 'shut' || how === 'gone') { p.arch(21, 40, 17, 15, how === 'shut' ? 1 : 0, 20); if (how === 'shut') { p.arch(21, 40, 15, 14, 0, 18); p.line(6, 16 + n.r % 3 * 2, 37, 12, 2, 4); p.line(5, 30, 36, 33 - n.s % 3, 2, 4); p.line(6, 14 + n.r % 3 * 2, 37, 10, 1, 1); } else for (i = 0; i < 3; i++) p.rect(8 + i * 11, 20 + i * 5, 6, 1, 1); }
       else if (how === 'near') f(p, 3, 2); else f(p, 5, 3); if (how === 'near') for (i = 0; i < p.a.length; i++) if (p.a[i] > 2) p.a[i]--;
-      return p.ink(v, { warp: 0.55, seed: n.s * 40 + n.r * 7 }).inked(how === 'door' || how === 'near' ? R.Grit.doorInk && R.Grit.doorInk(n.room) : 'petrol');
+      return p.ink(v, { warp: 0.55, seed: n.s * 40 + n.r * 7 }).inked(how === 'door' || how === 'near' ? R.Grit.doorInk && how === 'door' ? R.Grit.doorInk(n.room) : 'petrol' : 'petrol');
     });
   }
   function running(id, v, hue) { return S.keep('pu' + id + v, function () { var z = id.length * 31 + id.charCodeAt(0) * 7 + id.charCodeAt(2); return S.from(46, 20, function (x, y) { var c = M.floor(x / 2), l = 3 + M.pow(H1(c, z, 81), 2) * 18 * (1 - M.abs(x - 23) / 34); if (x < 3 || x > 42 || y > l) return -1; return y < 2 ? 4 : S.st(x * 3 + z, y + v * 9) > 0.6 ? 3 : 2; }); }).get(hue); }
@@ -171,7 +171,7 @@
       if (sc.sheet.sure) { R.NightUI.card(g, ['SLIP PAST?', 'YOU SKIP ' + A.ROOMS[o.room].name + '. NO FIGHT, AND NOTHING FOR YOU.', 'HE GETS WHAT LIES IN BOTH ROOMS' + (o.trophy ? ', AND HE IS STRONGER IN THE LAST FIGHT' : '') + '.', 'IT CANNOT BE TAKEN BACK. ' + (A.SLIPS - sc.P.slips.length) + ' LEFT TONIGHT.'], { y: sc.top + 6, still: true }); return; }
       if (o.d < 4 && !o.grows) {
         q = A.THINGS[o.his]; l = [A.ROOMS[o.room].name, 'TO WIN: ' + A.ROOMS[o.room].want + '.']; if (got('DANGER')) l.push('DANGER ' + o.d + ' OF 5. ' + o.tw.map(function (t) { return A.tells(t, o.room) + '.'; }).join(' '));
-        if (o.mine) l.push((got('HIS') ? 'YOU GET THE ' : 'IN THERE LIES A ') + A.THINGS[o.mine].name + ': ' + does(o.room, o.mine, o.n) + '.'); if (q) l.push('HE GETS THE ' + q.name + ' NEXT DOOR: ' + (q.bad ? q.bad[o.hisN - 1] : does(o.room, o.his, o.hisN)) + '.'); if (got('STAYS')) l.push('ALL FOR THIS FIGHT AND THE NEXT.' + (o.night ? ' ' + stays(o) : ''));
+        if (o.mine) l.push((got('HIS') ? 'YOU GET THE ' : 'IN THERE LIES ' + (/^([AEIOU]|HOUR)/.test(A.THINGS[o.mine].name) ? 'AN ' : 'A ')) + A.THINGS[o.mine].name + ': ' + does(o.room, o.mine, o.n) + '.'); if (q) l.push('HE GETS THE ' + q.name + ' NEXT DOOR: ' + (q.bad ? q.bad[o.hisN - 1] : does(o.room, o.his, o.hisN)) + '.'); if (got('STAYS')) l.push('ALL FOR THIS FIGHT AND THE NEXT.' + (o.night ? ' ' + stays(o) : ''));
         R.NightUI.card(g, l, { y: sc.top + 6, still: true }); return;
       }
       l = [A.ROOMS[o.room].name, 'DANGER ' + o.d + ' OF 5. ' + o.tw.map(function (t) { return A.tells(t, o.room) + '.'; }).join(' ')]; if (o.trophy) l.push('IT PAYS: ' + A.TROPHIES[o.trophy].name + '. ' + A.TROPHIES[o.trophy].does); if (o.night) l.push(stays(o).replace('.', ', ALSO IF YOU FALL.'));
@@ -205,7 +205,7 @@
   };
   // He is there before you are. He stands on the roof of the lower of your two doors and looks at you, until you choose
   function spot() { var a = sc.d.map(function (k) { return sc.P.nodes[k]; }), n = a[1]; return n ? [wx(n) + (sc.P.way.length % 2 ? 36 : 6), M.min(wy(n) - 9, M.max(wy(n) - 13, wy(a[0]) + 87))] : null; }
-  function watcher(g, c, t) { var q = spot(), i, x, y; if (!q) return; x = M.round(q[0] - c.x); y = M.round(q[1] - c.y); g.drawImage(S.keep('pbalc' + S.beat(), function () { var p = S.plate(27, 40); p.rect(3, 6, 21, 34, 1).rect(3, 6, 1, 26, 4).poly([1, 7, 13, 0, 26, 7], 2).line(1, 7, 13, 0, 4, 1); p.arch(13, 32, 8, 13, 0, 10).arch(13, 32, 7, 12, 6, 9); p.rect(0, 32, 27, 3, 4).rect(0, 34, 27, 1, 0).poly([4, 35, 23, 35, 18, 40, 9, 40], 1); return p.ink(S.beat(), { warp: 0.3, dry: false }).inked('linen'); }).get(0), x - 13, y - 32); S.him(g, x, y, true); for (i = 0; i < 9; i++) R.D.rect(g, x + 4 + i, y - 9 + M.round(M.sin(t * 6 - i * 0.7) * i * 0.18), 1, i < 6 ? 2 : 1, P7.cloth[i % 4 === 3 ? 2 : 4]); }
+  function watcher(g, c, t) { var q = spot(), i, x, y; if (!q) return; x = M.round(q[0] - c.x); y = M.round(q[1] - c.y); g.drawImage(S.keep('pbalc' + S.beat(), function () { var p = S.plate(27, 40); p.rect(3, 6, 21, 34, 1).rect(3, 6, 1, 26, 4).poly([1, 7, 13, 0, 26, 7], 2).line(1, 7, 13, 0, 4, 1); p.arch(13, 32, 8, 13, 0, 10).arch(13, 32, 7, 12, 6, 9); p.rect(0, 32, 27, 3, 4).rect(0, 34, 27, 1, 0).poly([4, 35, 23, 35, 18, 40, 9, 40], 1); return p.ink(S.beat(), { warp: 0.3, dry: false }).inked('petrol'); }).get(0), x - 13, y - 32); S.him(g, x, y, true); for (i = 0; i < 9; i++) R.D.rect(g, x + 4 + i, y - 9 + M.round(M.sin(t * 6 - i * 0.7) * i * 0.18), 1, i < 6 ? 2 : 1, P7.cloth[i % 4 === 3 ? 2 : 4]); }
   // Snow at the top, dust in the halls, embers in the cellars, drops in the rock
   function weather(g, c, t, near) {
     var i, u, x, y, wyy, b, w = sc.floor - sc.top; for (i = 0; i < (near ? 16 : 26); i++) {

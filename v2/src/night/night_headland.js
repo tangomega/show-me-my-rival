@@ -11,7 +11,10 @@
   'use strict';
   var S = R.Soot, M = Math, G = R.Grit, A = R.Path, H1 = G.h, F = R.Headland = {};
   var CW = F.CW = 76, RH = F.RH = 48, X0 = F.X0 = 118, Y0 = F.Y0 = 372, WW = F.WW = 42, WH = F.WH = 40, W = F.W = 716, H = F.H = 710, TS = F.TS = 96, LX = F.LX = X0 + 6 * CW + 22, SEA = H - 54;
-  var FW = F.FW = 92, FH = F.FH = 160, FX = F.FX = 25, FY = F.FY = 104, BAND = ['ice', 'slate', 'linen', 'rust', 'deep'], EDGE = [Y0 - 128, Y0 - 34, Y0 + 88, Y0 + 176], W1 = { key: null, tiles: {} };
+  var FW = F.FW = 92, FH = F.FH = 160, FX = F.FX = 25, FY = F.FY = 104, INK = 'petrol', BAND = [INK, INK, INK, INK, INK], MODE = (/abs=(\d)/.exec((globalThis.location || {}).search || '') || [0, '2'])[1] | 0, EDGE = [Y0 - 128, Y0 - 34, Y0 + 88, Y0 + 176], W1 = { key: null, tiles: {} };
+  // ONE BLACK SHAPE: what is built is ink; only the edge the moon touches is not. wall and houses, from the tone they are built in to the tone they are laid in
+  var LUT = { wall: [[0, 0, 0, 0, 1, 2, 3], [0, 0, 0, 1, 3, 4, 5]][MODE - 1], door: [[0, 0, 0, 1, 3, 4, 5], [0, 0, 1, 2, 4, 5, 6]][MODE - 1], near: [[0, 0, 0, 0, 1, 2, 2], [0, 0, 0, 1, 2, 3, 4]][MODE - 1] };
+  function black(s, m) { for (var i = 0; i < s.a.length; i++) if (s.a[i] > 0) s.a[i] = m[s.a[i]]; return s; }
   F.wx = function (n) { return X0 + (n.s - 1) * CW + M.round((H1(n.s, n.r + 9, 71) - 0.5) * 9); }; F.wy = function (n) { return Y0 + n.r * RH + M.round((H1(n.s, n.r + 9, 72) - 0.5) * 15); };      // nobody built this with a ruler
   F.ly = function (z) { return Y0 - 14 + (z - 1) * 4 * RH; };      // the last tower has three doors: 0 at the peak, 1 between, 2 at the bottom
   F.gate = [74, Y0 + WH];
@@ -122,7 +125,7 @@
   F.house = function (id, n, how, v, dim) {
     var hue = typeof how === 'number' ? how : 0, known = how === 'door' || how === 'near' || hue, y = F.wy(n), b = F.band(y), z = n.s * 9 + n.r + 5;
     return S.keep('fh' + how + v + (dim ? 'd' : '') + (known ? n.room + b : id), function () {
-      var p = drawn(n, dim ? 'near' : how, hue, known, b, z), s = lay(p, v, { warp: 0.4, seed: z * 3 }); if (hue) return s; s.inked(known ? G.doorInk(n.room) : BAND[b]); return s;
+      var p = drawn(n, dim ? 'near' : how, hue, known, b, z), s = black(lay(p, v, { warp: 0.4, seed: z * 3 }), how === 'door' ? LUT.door : hue && !dim ? LUT.door : hue ? LUT.door : LUT.near); if (hue) return s; s.inked(INK); return s;
     }).get(hue);
   };
   function drawn(n, how, hue, known, b, z) {
@@ -136,7 +139,9 @@
       var p = drawn(n, how, hue, known, b, z), q, f = A.ROOMS[n.room].window || R.NightMap.IN[n.room], i, j, x, y, w = M.floor(FW / k), h = M.floor(FH / k), o = S.plate(w, h), c, t, a, s; q = S.plate(WW, WH);
       if (known) f(q, how === 'past' ? 2 : how === 'near' ? 4 : 6, how === 'past' ? 1 : 3); else q.arch(21, 40, 17, 15, how === 'shut' ? 1 : 0, 20); for (y = 0; y < WH; y++) for (x = 0; x < WW; x++) if (q.a[y * WW + x] >= 0) p.a[(y + FY) * FW + x + FX] = q.a[y * WW + x];
       for (y = 0; y < h; y++) for (x = 0; x < w; x++) { c = [0, 0, 0, 0, 0, 0, 0]; t = 0; for (j = 0; j < k; j++) for (i = 0; i < k; i++) { a = p.a[(y * k + j) * FW + x * k + i]; if (a >= 0) { c[a] += a === 0 || a > 4 ? 1.35 : 1; t++; } } if (t * 2 < k * k) continue; for (a = 0, i = 1; i < 7; i++) if (c[i] >= c[a]) a = i; o.a[y * w + x] = a; }
-      s = o.ink(v, { warp: 0, dry: false }); if (!hue) s.inked(known ? G.doorInk(n.room) : BAND[b]); return s;
+      s = o.ink(v, { warp: 0, dry: false }); i = M.round(FX / k) - 1; j = M.round(FY / k) - 1; t = how === 'door' || hue ? LUT.door : LUT.near;
+      function inside(x, y) { return x > i && x <= i + 42 / k + 1 && y > j && y <= j + 40 / k + 1; } for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (s.a[y * w + x] > 0 && !(known && inside(x, y))) s.a[y * w + x] = t[s.a[y * w + x]];
+      if (hue) return s; a = print(s.a, w, h, function (x, y) { return how === 'door' && inside(x, y) ? G.doorInk(n.room) : INK; }); return { get: function () { return a; } };
     }).get(hue);
   };
   // The whole of it from far out at sea, 180 wide. L: { x(s), y(r), k, top, base } where the towers and floors are and how small the houses
@@ -155,8 +160,10 @@
       y = g + 6; p.rect(0, y, 26, 3, 1); p.rect(0, y, 26, 1, 4); for (i = 0; i < 3; i++) { p.rect(i * 9 + 1, y, 3, sea - y, 1); p.rect(i * 9 + 1, y, 1, sea - y, 3); p.arch(i * 9 + 7, y + 7, 4, 4, -1, 4); } p.rect(13, y - 15, 5, 15, 1); p.rect(13, y - 15, 1, 15, 4); p.rect(20, y - 21, 6, 21, 1); p.rect(20, y - 21, 1, 21, 4); p.poly([19, y - 20, 23, y - 30, 27, y - 20], 2); p.arch(18, y, 2, 4, 5, 3);
       // the last tower
       t = L.y(-4) - 34; p.poly([157, t, 178, t, 184, sea, 151, sea], 0); p.line(157, t, 151, sea, 5, 1); p.line(158, t, 152, sea, 3, 1); for (y = t + 12; y < sea; y += 15) { p.rect(160 + r() * 14, y, 1, 3, 4); p.rect(156, y + 5, 26, 1, 1); } [158, 163, 168, 173].forEach(function (x, i) { p.poly([x, t + 1, x + 2, t - 10 - (i & 1) * 8, x + 5, t + 1], 0); p.line(x, t + 1, x + 2, t - 10 - (i & 1) * 8, 5, 1); }); p.rect(154, t, 27, 1, 4);
-      p.rect(0, sea, 180, h - sea, 1); for (i = 0; i < 80; i++) { y = sea + 1 + r() * (h - sea); p.rect(r() * 180, y, 3 + r() * 12, 1, r() < 0.3 ? 4 : 2); } snowTop(p, L.y(-2.5));
-      s = p.ink(v, { warp: 0.3, dry: false }); return { get: (function (c) { return function () { return c; }; })(print(s.a, 180, h, function (x, y) { var d = (S.big1(x, y, 9, 31) - 0.5) * 16, z = (y + d - L.y(0)) / u; return BAND[z < -2.6 ? 0 : z < -0.7 ? 1 : z < 1.8 ? 2 : z < 3.6 ? 3 : 4]; })) };
+      p.rect(0, sea, 180, h - sea, 4); for (i = 0; i < 60; i++) { x = 24 + r() * 150; p.rect(x, sea, 2 + r() * 9, 1 + r() * r() * 9, 1); } for (i = 0; i < 80; i++) { y = sea + 1 + r() * (h - sea); p.rect(r() * 180, y, 3 + r() * 12, 1, r() < 0.4 ? 6 : r() < 0.5 ? 5 : 1); }
+      // caves the sea has eaten into the rock: down there the light comes from below
+      for (i = 0; i < 5; i++) { x = 34 + i * 25 + r() * 8; w = 4 + r() * 5; p.arch(x, sea, w + 1, 5 + r() * 9, 3, w * 1.3); p.arch(x, sea, w, 4, 5, w * 1.2); p.arch(x + 1, sea, w - 1, 3, 1, w); } snowTop(p, L.y(-2.5));
+      s = black(p.ink(v, { warp: 0.3, dry: false }), LUT.wall); return { get: (function (c) { return function () { return c; }; })(print(s.a, 180, h, function (x, y) { var d = (S.big1(x, y, 9, 31) - 0.5) * 16, z = (y + d - L.y(0)) / u; return BAND[z < -2.6 ? 0 : z < -0.7 ? 1 : z < 1.8 ? 2 : z < 3.6 ? 3 : 4]; })) };
     }).get();
   };
   function snowTop(p, to) { var x, y, i; for (x = 26; x < 180; x++) for (y = 1; y < to; y++) { i = y * 180 + x; if (p.a[i] >= 0 && p.a[i - 180] < 0) { p.a[i] = 6; if (S.fl(x, y) > 0.5) p.a[i + 180] = 5; break; } } }
@@ -192,7 +199,7 @@
     for (x = 50; x < 64; x++) for (j = y + 3 + M.abs(x - 58) * 0.7; j < SEA; j += 1) if (S.st(x * 9, j * 0.35) > 0.3) p.rect(x - (j - y) * 0.03, j, 1, 1, S.st(x * 9, j * 0.35) > 0.62 ? 6 : 4);
     road(p, K); tower(p, K);
     // the sea at its foot, and what the light leaves on it
-    p.rect(0, SEA, W, H - SEA, 1); for (i = 0; i < 260; i++) { y = SEA + 1 + g() * g() * (H - SEA); x = g() * W; t = (y - SEA) / (H - SEA); p.rect(x, y, 4 + g() * 22 * (0.4 + t), 1, g() < 0.25 ? 4 : g() < 0.5 ? 0 : 2); } for (x = 20; x < W; x += 9 + g() * 9) p.rect(x, SEA - 1 + g() * 2, 6 + g() * 8, 1, 4);
+    p.rect(0, SEA, W, H - SEA, 5); for (x = 60; x < W; x += 5) p.rect(x, SEA, 6, 6 + S.big1(x, 2, 13) * 26, 1); for (i = 0; i < 260; i++) { y = SEA + 1 + g() * g() * (H - SEA); x = g() * W; t = (y - SEA) / (H - SEA); p.rect(x, y, 4 + g() * 22 * (0.4 + t), 1, g() < 0.3 ? 6 : g() < 0.5 ? 5 : 1); } for (x = 20; x < W; x += 9 + g() * 9) p.rect(x, SEA - 1 + g() * 2, 6 + g() * 8, 1, 4);
     W1.edges.forEach(function (e, i) { flight(p, e, i, P); }); snowy(p); return p;
   }
   function snowy(p) { var x, y, i, n; for (x = 90; x < W; x++) for (y = 2; y < Y0 - 60; y++) { i = y * W + x; if (p.a[i] < 0 || p.a[i - W] >= 0) continue; if (y > EDGE[0] + 30 + S.big1(x, 4, 9) * 40) break; n = 1 + M.floor(S.fl(x, y) * 3.4); while (n-- > 0 && p.a[i] >= 0) { p.a[i] = n ? 5 : 6; i += W; } y += 6; } }
@@ -227,7 +234,7 @@
   }
   F.make = function (P) { if (W1.key === P.seed) return W1; W1 = F.now = { key: P.seed, edges: edges(P), tiles: {} }; W1.plate = plate(P); return W1; };
   // One tile of one laying. now: it is on the screen, so it has to be there; else it waits its turn
-  F.tile = function (v, i, j, now) { var k = v + ',' + i + ',' + j, q = W1.tiles[k], s; if (q || !now) return q; s = lay(W1.plate, v, { warp: 0.5, part: [i * TS, j * TS, TS, TS] }); return (W1.tiles[k] = print(s.a, s.w, s.h, function (x, y) { return BAND[band(x + i * TS, y + j * TS)]; })); };
+  F.tile = function (v, i, j, now) { var k = v + ',' + i + ',' + j, q = W1.tiles[k], s; if (q || !now) return q; s = black(lay(W1.plate, v, { warp: 0.5, part: [i * TS, j * TS, TS, TS] }), LUT.wall); return (W1.tiles[k] = print(s.a, s.w, s.h, function (x, y) { return BAND[band(x + i * TS, y + j * TS)]; })); };
 
   // ------------------------------------------------------------------ what lies behind it. Each is laid once and stays still; it is far away
   var SKY = null, KEEP = null, SW = 250, SH = 560, KW = 480, KH = 600, HOR = 372;
@@ -239,7 +246,7 @@
         if (y < HOR - 40 * S.big1(x, 1, 34) * S.big1(x, 2, 11) - 5) { q = 2.2 + n * 2.4 - M.min(2, d / 110) + (y > HOR - 90 ? (y - HOR + 90) / 42 : 0); if (d < 48 && n > 0.32) q = 5; if (n < 0.36 && d > 40) q -= 1; return M.max(1, M.min(5, M.floor(q + (s - 0.5) * 0.7))); }
         if (y < HOR) return s > 0.8 ? 3 : 2; q = M.abs(dx + (s - 0.5) * 20) < 9 + (y - HOR) * 0.12 && S.st(x * 0.5, y * 7) > 0.42; return q ? 5 : S.st(x * 0.6, y * 5) > 0.72 ? 3 : S.st(x * 0.6, y * 5) < 0.3 ? 1 : 2;
       });
-      return print(a.a, SW, SH, function (x, y) { var q = y + (S.big1(x, y, 23, 33) - 0.5) * 70 + (S.st(x, y) - 0.5) * 20; return q < 90 ? 'night' : q < 215 ? 'petrol' : q < 300 ? 'rose' : y < HOR ? 'sand' : 'sea'; });
+      for (var i = 0; i < a.a.length; i++) if (i / SW < HOR) a.a[i] = [3, 3, 3, 4, 4, 5, 6][a.a[i]]; else a.a[i] = [1, 1, 2, 3, 4, 5, 6][a.a[i]]; return print(a.a, SW, SH, function (x, y) { return INK; var q = y + (S.big1(x, y, 23, 33) - 0.5) * 70 + (S.st(x, y) - 0.5) * 20; return q < 90 ? 'night' : q < 215 ? 'petrol' : q < 300 ? 'rose' : y < HOR ? 'sand' : 'sea'; });
     })();
     var x = M.round(c.x * (SW - 180) / (W - 180)), y = M.round((c.y + top) * 0.42) - 4; g.drawImage(SKY, x, M.max(0, y), 180, 400, 0, top, 180, 400);
   };
@@ -249,7 +256,7 @@
       var p = S.plate(KW, KH), r = A.rng(77), K = kit(p, 0, 0, 3), i, x, y, w, q; for (i = 0; i < 26; i++) { x = 70 + i * 16 + r() * 8; w = 16 + r() * 26; y = 330 - (x - 70) * 0.42 - r() * 70 + (i % 3) * 22; p.rect(x, y, w, KH, 2); p.rect(x, y, 2, KH, 4); p.rect(x + w - 4, y, 4, KH, 1); q = r(); if (q < 0.45) { p.poly([x - 2, y, x + w / 2, y - w * (0.9 + r()), x + w + 2, y], 1); p.poly([x - 2, y, x + w / 2, y - w * 1.0, x + w / 2, y], 3); } else if (q < 0.7) for (q = 0; q < w - 2; q += 6) p.rect(x + q, y - 4, 4, 4, 2); else p.rect(x + w * 0.4, y - 26, 1, 26, 2); for (q = 0; q < 5; q++) if (r() < 0.6) p.rect(x + 4 + r() * (w - 8), y + 8 + r() * 120, 1, 3, r() < 0.5 ? 6 : 5); }
       for (i = 0; i < 7; i++) { x = 100 + i * 52; y = 330 - i * 20 + r() * 30; p.rect(x, y, 40, 3, 3); p.arch(x + 20, y + 26, 17, 6, -1, 18); }
       return p.ink(0, { warp: 0.6 });
-    })(), KEEP = print(KEEP.a, KW, KH, function (x, y) { return y + (S.big1(x, y, 20, 8) - 0.5) * 60 < 210 ? 'petrol' : 'smoke'; });
+    })(), KEEP = print(KEEP.a, KW, KH, function (x, y) { return INK; y + (S.big1(x, y, 20, 8) - 0.5) * 60 < 210 ? 'petrol' : 'smoke'; });
     g.drawImage(KEEP, -M.round(c.x * (KW - 180) / (W - 180)), top - M.round((c.y + top) * 0.72) + 60);
   };
   // Near the eye, black, one thing at a time: a branch, a statue that looks where you look
@@ -269,7 +276,7 @@
   function smoke(g, x, y, t, c, id, n) { for (var i = 0; i < (n || 7); i++) { var u = (t * 0.16 + i / 7) % 1, r = 1 + u * 4; R.D.rect(g, M.round(x + M.sin(i * 2.4 + t * 0.7) * 3 * u + u * u * 22 - r / 2), M.round(y - u * 34), M.round(r + (i & 1)), M.max(1, M.round(r * 0.7)), c); } }
   function flag(g, x, y, t, c, d, l) { for (var i = 0; i < l; i++) { var o = M.round(M.sin(t * 5 - i * 0.6) * i * 0.16); R.D.rect(g, x + i, y + o, 1, 7 - M.floor(i * 5 / l), i % 5 === 4 ? d : c); } }
   F.live = function (g, room, x, y, t, hue, b) {
-    var m = hue ? S.HUES[hue] : G.ink(G.doorInk(room)), i, u, f = M.floor(t * 6);
+    var m = hue ? S.HUES[hue] : G.ink(INK), i, u, f = M.floor(t * 6);
     if (hue === 1) { smoke(g, x + 40, y - 30, t, S.INK, 1, 7); return; }
     if (room === 'kiln') { smoke(g, x + 22, y - 72, t, m[1], 0, 7); smoke(g, x - 2, y - 54, t + 3, m[1], 0, 5); for (i = 0; i < 5; i++) { u = (t * 0.4 + i * 0.2) % 1; if ((f + i) % 3) R.D.rect(g, M.round(x + 22 + M.sin(i * 9) * 4 + u * 9), M.round(y - 72 - u * 26), 1, 1, m[6]); } }
     else if (room === 'feast') smoke(g, x + 42, y - 66, t, m[2], 0, 6);
