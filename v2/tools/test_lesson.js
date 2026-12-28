@@ -44,7 +44,7 @@ async function page() {
       });
     };
     const e = (f, a) => p.evaluate(f, a), st = () => e(() => { const S = RIVAL.NightGame.state(), F = RIVAL.Scenes.nfight.F; return { step: S.step, les: F && F.les, now: F && F.now && F.now.k, ask: RIVAL.Scenes.nfight.ask, turn: F && F.turn, scene: RIVAL.Engine.sceneName, all: S.all, next: S.next, outer: !!RIVAL.Save.data.seen.outer }; });
-    const title = id => e(id => { const sc = RIVAL.Scenes.title; tick(10); sc.t = 9; tick(3); const b = sc.bs.find(b => b.id === id); if (!b) return false; at(b); return true; }, id), seen = {}, fail = s => no(name + ': ' + s);
+    const title = id => e(id => { const sc = RIVAL.Scenes.title; tick(10); sc.end(true); sc.t = 9; tick(3); const b = sc.bs.find(b => b.id === id); if (!b) return false; at(b); return true; }, id), seen = {}, fail = s => no(name + ': ' + s);
     // his blow is known here: answer it (or the wrong way round)
     async function play(want, stop) {
       for (let i = 0; i < 90; i++) {

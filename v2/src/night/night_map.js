@@ -1,4 +1,4 @@
-// SHOW ME MY RIVAL 2.0 - the fortress in soot (scene 'nmap', and the title 'title'): one black torn mass before a pale brushed sky, nine rooms on three floors and a stair.
+// SHOW ME MY RIVAL 2.0 - the fortress in soot (scene 'nmap'; the title is in night_title.js): one black torn mass before a pale brushed sky, nine rooms on three floors and a stair.
 // It is painted here, in the pixels of the fight (180 wide), in the hand of a_soot.js: three layings of the same drawing, baked when a scene begins, shown in turn.
 //   rooms: { nave: 'new'|'lamp'|'dark'|'ajar', kiln: ... }     what you did there: nothing yet | let him up (gold) | broke him (red) | betrayed him (violet)
 // A room you can go to is lit bone. A room where you did something holds the colour of it, and it has run down the wall. Every other room is nailed shut.
@@ -162,28 +162,5 @@
     }
   };
 
-  // ------------------------------------------------------------------ the title: the wall without an end, seen from where a night begins. It comes out of the dark, you stand before it, and the name is painted on it
-  var NAME = 1.5, DONE = 2.7;
-  var ti = {
-    enter: function (o) { E = R.Engine; T = R.NightUI.T; ti.t = 0; ti.pressed = null; ti.o = o; ti.gone = 0; ti.ask = false; if (ti.seen) ti.t = DONE; ti.seen = true; music('title'); ti.make(); R.Endless.load(['e1']); },
-    make: function () { var y = E.H - 24 - M.min(8, E.safe.bottom || 0), m = R.Save.data.settings.muted; var row = [{ id: 'list', s: 'PICK A FIGHT' }, { id: 'mute', s: m ? 'SOUND: OFF' : 'SOUND: ON' }], w; if (ti.ask) { row = [{ id: 'erase', s: 'START OVER' }, { id: 'keep', s: 'KEEP IT' }]; if (R.NightGame.knows()) row.unshift({ id: 'skip', s: 'ALL AT ONCE' }); } else if (ti.o.goon) row.unshift({ id: 'new', s: 'NEW GAME' }); w = M.floor((174 - (row.length - 1) * 3) / row.length); row.forEach(function (b, i) { b.x = 3 + i * (w + 3); b.y = y; b.w = w; b.h = 18; b.soft = true; }); if (ti.o.goon && !ti.ask) row[1].s = 'ANY FIGHT'; ti.bs = ti.ask ? row : [{ id: 'go', s: ti.o.goon ? 'GO ON' : 'GO IN', x: 3, y: y - 24, w: 174, h: 21 }].concat(row); },
-    update: function (dt) { var a = ti.t; ti.t += dt; if (a < 0.3 && ti.t >= 0.3) sfx('gust', 0.5, 0.6); if (a < NAME && ti.t >= NAME) sfx('big_bell', 0.5, 0.7); if (ti.gone) { ti.gone += dt; if (ti.gone > 0.3 && !ti.left) { ti.left = true; ti.o.done('go'); } } },
-    draw: function (g) {
-      var i, st = E.safe.top || 0, floor = ti.bs[0].y, q = R.PLATES.e1, foot = floor - 9, h = S.fit('MY RIVAL', 40, 166), y = st + 30; R.Endless.film(g, [{ n: 'e1', z: 1, a: [0, q.me[1]], s: [0, foot] }], 0, E.H, ti.t < 1.4 ? -4.5 * (1 - ti.t / 1.4) : 0.35 * M.sin(ti.t * 0.5) - 0.1);
-      R.Endless.you(g, q.me[0], foot, 0); S.slab(g, floor - 5, E.H - floor + 20, true);
-      for (i = 0; i < 2; i++) {                                        // bone with a black hem, so that it can be read over sky and stone alike
-        var w = [ 'SHOW ME', 'MY RIVAL' ][i], u = (ti.t - NAME - i * 0.5) / 0.6, Y = y + M.round(h * 1.26) * i; if (u <= 0) continue;
-        g.save(); if (u < 1) { g.beginPath(); g.rect(0, 0, 180 * u, E.H); g.clip(); } [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (q) { S.big(g, w, 7 + q[0], Y + q[1], h, S.INK); }); S.big(g, w, 7, Y, h, S.WHITE); g.restore();
-      }
-      if (ti.gone) return;
-      if (ti.t < DONE) return;
-      if (ti.ask) { S.slab(g, ti.bs[0].y - 25, 60, true); T(g, 'YOUR NIGHT IN THE FORTRESS WILL', 90, ti.bs[0].y - 21, S.WHITE, 'center'); T(g, 'BE GONE. START OVER?', 90, ti.bs[0].y - 11, S.WHITE, 'center'); }
-      for (i = 0; i < ti.bs.length; i++) button(g, ti.bs[i], ti.pressed === ti.bs[i].id);
-    },
-    down: function (x, y) { if (ti.t < DONE) { ti.t = DONE; ti.pressed = null; return; } ti.pressed = hitB(ti.bs, x, y); },
-    up: function (x, y) { if (ti.gone) return; var k = hitB(ti.bs, x, y), p = ti.pressed; ti.pressed = null; if (k && k === p) ti.press(k); },
-    key: function (k) { if (ti.ask) { ti.press(k === 'y' ? 'erase' : 'keep'); return; } ti.press(k === 'n' && ti.o.goon ? 'new' : 'go'); },
-    press: function (k) { if (ti.gone) return; ti.t = M.max(ti.t, DONE); sfx('select'); if (k === 'mute') { var s = R.Save.data.settings; s.muted = !s.muted; R.NightGame.mute(); R.Save.commit(); ti.make(); return; } if (k === 'new' && ti.o.goon || k === 'keep') { ti.ask = k === 'new'; ti.make(); return; } if (k === 'erase') k = 'new'; if (k === 'go' && !ti.o.goon) { ti.gone = 0.001; ti.left = false; sfx('gust', 0.7, 0.8); return; } ti.o.done(k); }
-  };
-  R.Scenes = R.Scenes || {}; R.Scenes.nmap = sc; R.Scenes.title = ti;
+  R.Scenes = R.Scenes || {}; R.Scenes.nmap = sc;
 })(globalThis.RIVAL = globalThis.RIVAL || {});
