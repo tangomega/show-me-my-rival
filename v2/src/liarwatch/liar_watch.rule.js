@@ -57,7 +57,7 @@
     var s = X.STAGES[F.i], p = X.pace(F), was = F.at, l, b, k, o, j, done = 1 - F.cuts / F.all, first = !F.run, honest = false, n; if (F.now) return F.now;
     if (first) F.run = 2 + Math.floor(d() * 2.6); F.run--;
     if (s.red === 'yours') return (F.now = { yours: true, s: p, rest: s.breath[0] + (s.breath[1] - s.breath[0]) * d(), n: F.turn });
-    b = { gun: F.turn > 1 && F.luck > 1 && d() < s.gun * Math.min(3, F.luck / 2), s: p, red: 'open', path: null, jump: null, cards: null, say: {}, at: {}, from: was, n: F.turn, run: F.run, first: first };
+    b = { gun: F.turn > 1 && F.luck > 3 && d() < s.gun * Math.min(3, F.luck / 3), s: p, red: 'open', path: null, jump: null, cards: null, say: {}, at: {}, from: was, n: F.turn, run: F.run, first: first };
     if (b.gun) { F.luck = 0; b.clear = !!F.guns; F.guns = (F.guns || 0) + 1; } else F.luck++;      // clear: after the first gun of a fight all he has says the same, as plainly as he can. The red is on the ground
     if (b.gun) { /* it is on the ground */ } else if (s.red === 'slides') {
       if (F.turn < 2) honest = true; else { n = F.turn === 2 ? 1 : done < 0.34 ? 1 : done < 0.7 ? 2 : 3; if (F.turn === 2) { b.path = ['hip', 'sword']; F.at = 'sword'; b.turns = true; } else b.path = slides(F, d, n); b.red = done < 0.34 || F.turn < 5 ? 'open' : 'gone'; }
