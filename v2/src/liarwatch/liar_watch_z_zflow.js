@@ -50,7 +50,7 @@
   var FREE = ['roll', 'spring', 'spin', 'lock'], CROSS = ['vault', 'under', 'card'];
   function crossing(b) { var i = sc.i; return i < 5 && !b.gun && sc.F.turn > 2; }      // VI: his fingers and your buttons are where they are
   function* link(b) {
-    var n = fl.n, t = [0.36, 0.31, 0.27][M.min(2, n - 1)], can = crossing(b), l, w, x, c = (P.x + V.x) / 2; B.still(V); P.land = V.land = ''; P.hidden = V.hidden = false; P.trail = 0; S.o.shade = 0; S.o.aim = 0;
+    var n = fl.n, t = [0.32, 0.27, 0.23][M.min(2, n - 1)], can = crossing(b), l, w, x, c = (P.x + V.x) / 2; B.still(V); P.land = V.land = ''; P.hidden = V.hidden = false; P.trail = 0; S.o.shade = 0; S.o.aim = 0;
     if (P.x > V.x) {      // the phrase has left you behind him: that is a side as good as the other
       if (can) { over(); x = (P.x + V.x) / 2; k.play(V, 'spin', 0.16); if (V.y) k.lift(V, 0, 0.12, k.eIn); V.flip = true; P.flip = false; yield 0.13; end(cl(x, S.mid - 16, S.mid + 16), 64); fl.last = 'turned'; return; }
       k.play(P, 'flip', 0.24); k.hop(P, V.x - 56, 44, 0.24); yield 0.25; P.flip = false;
@@ -63,7 +63,7 @@
   function stands(D) {
     var old = D.stand; D.stand = function* (t, far, near) {
       var b = sc && sc.b; use(); sc.way = false; if (sc.fast) { sc.fast = 0; st.pace = 0; k.ts(1); }
-      if (b && !b.yours && fl.b !== b && F0(b)) { fl.b = b; if (!b.first && !b.gun) { fl.n = b.flow || 1; yield* link(b); if (fl.last !== 'spring' && V.y < -2) { k.halt(V); V.y = 0; V.airborne = false; } return; } if (fl.m) { k.halt(P); k.halt(V); V.y = P.y = 0; yield* card(0.2); } if (P.x > V.x) { P.x = P.px = V.x - 60; } }
+      if (b && !b.yours && fl.b !== b && F0(b)) { fl.b = b; if (!b.gun && (!b.first || sc.F.turn && !b.round && !fl.m)) { fl.n = b.flow || 1; if (P.down || /slam|tumble|flung|rise|death/.test(P.clip)) { k.halt(P); P.y = 0; P.down = false; k.play(P, 'flip', 0.2); k.hop(P, cl(P.x, S.mid - 50, S.mid + 10), 14, 0.2); yield 0.2; k.halt(P); P.y = 0; } b.led = b.first; yield* link(b); if (fl.last !== 'spring' && V.y < -2) { k.halt(V); V.y = 0; V.airborne = false; } return; } if (fl.m) { k.halt(P); k.halt(V); V.y = P.y = 0; yield* card(0.2); } if (P.x > V.x) { P.x = P.px = V.x - 60; } }
       yield* old.call(D, b && b.first && !sc.F.turn && M.abs(V.x - P.x - 63) < 14 ? 0.08 : t, far, near);
     };
   }
@@ -141,15 +141,20 @@
   function heard(res) { var h = res.health; if (res.flow) return; res.flow = true; res.health = function () { if (res.done) return; h(); try { use(); fl.hit = E.time; struck(res); mood(res); } catch (e) { console.error('the liar, a contact: ' + (e && e.stack || e)); } }; }
   function wrap(name, f) { var old = LF[name]; LF[name] = function* (S, sc_, res) { use(); if (res && res.health) heard(res); fl.hit = 0; fl.plain = false; yield* f(old, S, sc_, res); }; }
   function* inRun(f, res) { k.halt(P); k.halt(V); P.y = V.y = 0; P.trail = 0; try { yield* f(res); } finally { res.health(); sc.mark = null; V.trail = 0; } }
+  // where a phrase is over: whoever was thrown is getting up, and that is already the beginning of the next blow
+  var LIES = /slam|tumble|death|launch|flung|sink|gutted|stagger|skid/, UP = /rise|stand|getup|idle/;
+  function rising(a) { var lay = false; return function () { if (!fl.hit || a.hidden || a.sink || E.time - fl.hit < 0.25) return false; if (LIES.test(a.clip) && a.y > -2) lay = true; return lay && UP.test(a.clip) && a.y > -2; }; }
+  function* paced(v, gen) { st.pace = v; k.ts(1); try { yield* gen; } finally { st.pace = sc.fast ? 4 : 0; k.ts(1); } }
   wrap('quick', function* (old, S, sc, res) { if (sc.i === 5) return yield* old(S, sc, res); var g = res.k === 'G' && sc.i < 5 ? guards('gq') : 0, f = g & 1 ? inRun(GUARDS[(g >> 1) % 3], res) : old(S, sc, res); yield* until(f, function () { return fl.hit && !fl.plain && E.time - fl.hit > (V.hidden ? 9 : 0.19); }); });
   wrap('yours', function* (old0, S, sc, res) {
-    var g = res.k === 'G' && sc.i < 5 ? guards('gy') : 0, old = g & 1 ? function (S, sc, res) { return toss(res); } : old0; if (!res.over || sc.i > 5) return yield* old(S, sc, res); sc.way = true; sc.taps = 0; sc.z1 = 0; var down = false, lie = /slam|tumble|death|launch|flung|sink|gutted/; fl.fell = false;
+    var g = res.k === 'G' && sc.i < 5 ? guards('gy') : 0, old = g & 1 ? function (S, sc, res) { return toss(res); } : old0; if (sc.i > 5) return yield* res.over ? old(S, sc, res) : paced(1.2, old(S, sc, res)); if (!res.over) return yield* paced(1.15, until(old(S, sc, res), rising(V))); sc.way = true; sc.taps = 0; sc.z1 = 0; var down = false, lie = /slam|tumble|death|launch|flung|sink|gutted/; fl.fell = false;
     yield* until(old(S, sc, res), function () {
       var t = E.time - fl.hit; if (!fl.hit) return false; if (sc.i > 2 && sc.i < 5 && t > 0.75 && (V.hidden || V.sink) && P.y > -1 && !P.hidden && t > 0.75 + (S.fx && S.fx.hook ? 0.25 : 0)) { fl.fell = 'gone'; return true; } if (V.hidden || P.hidden) return false;      // IV, V: there is always another one of him. Nobody waits for him here: he comes in the way
       if (lie.test(V.clip) && V.y > -2 && t > 0.3) down = true; if (down && !fl.plain && /rise|stand|getup|stagger|idle|dangle/.test(V.clip)) { fl.fell = true; return true; } return false;
     }); if (down && fl.plain && fl.fell !== 'gone') fl.fell = false;
   });
-  ['his', 'aside', 'shot', 'still'].forEach(function (n) { wrap(n, function* (old, S, sc, res) { yield* old(S, sc, res); }); });
+  wrap('his', function* (old, S, sc, res) { if (sc.i > 5 || res.over) return yield* old(S, sc, res); yield* paced(1.25, until(old(S, sc, res), rising(P))); });
+  ['aside', 'shot', 'still'].forEach(function (n) { wrap(n, function* (old, S, sc, res) { yield* old(S, sc, res); }); });
 
   // ------------------------------------------------------------------ his strike on your Guard, wherever it is: beside the one that each room has of its own, so that no two of them in a row look the same
   function cutIn(res, y, v) { S.st.top = 'p'; res.health(); k.kick(5 * v, 2); k.shake(2 + 4 * v); k.spark(V.x - 5, y, 12 + 8 * v | 0, -0.3, 1.5, 280, 23, 21); k.blood(V.x, y, 5 + res.cut * 2, -0.35); sfx('hit', 1.05 - 0.4 * v); var m = B.piece(V.x, y, 1); if (sc.eyes) sc.mark = m; else S.fx.front.push(m); }

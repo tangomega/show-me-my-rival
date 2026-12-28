@@ -150,7 +150,7 @@
   };
   // You believed a part, and it was not true: it is struck out, and the red shows for a moment where you should have looked
   LF.liar = function* (S, sc, res) {
-    var u = { k: 0 }, part = res.lied; if (!part || !res.b || !res.b.true) return; words(S); if (!sc.eyes || V.clip !== 'rk_watch') return; k.halt(P); k.halt(V); sc.mark = function (g, ox, fy) { B.liar(g, S, ox, fy, part, u.k); }; sc.redIs = { part: res.b.true, k: 1, taut: 1 }; V.cock = -14; LF.D.look(1.7, V.x - 10); sfx('silence', 1, 0.3); sfx('back', 0.8); tw(u, 'k', 1, 0.13, 'lin'); k.shake(1.5); yield 0.08; sfx('swing', 0.7, 0.8); yield 0.26; sc.mark = sc.redIs = null; V.cock = 0;
+    var u = { k: 0 }, part = res.lied; if (!part || !res.b || !res.b.true) return; words(S); if (!sc.eyes || V.clip !== 'rk_watch') return; k.halt(P); k.halt(V); sc.mark = function (g, ox, fy) { B.liar(g, S, ox, fy, part, u.k); }; sc.redIs = { part: res.b.true, k: 1, taut: 1 }; V.cock = -14; LF.D.look(1.7, V.x - 10); sfx('silence', 1, 0.3); sfx('back', 0.8); tw(u, 'k', 1, 0.13, 'lin'); k.shake(1.5); yield 0.08; sfx('swing', 0.7, 0.8); yield sc.told[part] ? 0.18 : 0.5; sc.told[part] = 1; sc.mark = sc.redIs = null; V.cock = 0;
   };
   LF.his = function* (S, sc, res) {
     if (sc.i > 2) { yield* old.his(S, sc, res); return; } try { yield* LF.liar(S, sc, res); } finally { sc.mark = sc.redIs = null; S.V.cock = 0; }

@@ -16,7 +16,7 @@
 //   jumps   V    it is tied for all to see, and in the middle of the blow he hands it to another
 //   cards   VI   his body tells the truth, and your own hands lie: he turns your three buttons face down and changes their places while he strikes (b.cards). They stay where he left them. From the middle on his body lies again as well
 //   yours   VII  now you lie. You show him one blow, his hips tell you what he throws against it, and you throw another before yours falls. He believes every lie once. After that he lies back (X.show)
-// RHYTHM. His blows come in runs of two to four with hardly a breath between them, then he stands off (b.run: how many are still to come). He guards about once in five.
+// RHYTHM. His blows come in runs of three or four with hardly a breath between them, then he stands off (b.run: how many are still to come). He guards about once in five.
 (function (R) {
   'use strict';
   var W = R.Watch, KS = W.KS, ANSWER = W.ANSWER, X = R.LiarWatch = { on: false }, PARTS = X.PARTS = ['hip', 'foot', 'sword'];
@@ -24,12 +24,12 @@
   var T = X.T = { step: 0.46, form: 0.3, swing: 0.62, fall: 0.3, deep: 0.5, jump: 0.2, commit: 0.34, yours: 1.0, slide: 0.3, swap: 0.42, back: 0.36 };
   // hp: your health in this room; cuts: how much thread it holds; pace: how much longer than T; per: how much quicker with every cut (of the whole room); hurt, shot: what his blow and his bullet cost
   X.STAGES = [
-    { id: 'morning', red: 'slides', hp: 8, cuts: 12, pace: 1.3, per: 0.2, hurt: 2, shot: 3, gun: 0, twin: 0, mix: 0, breath: [0.9, 1.5] },
-    { id: 'cloth', red: 'hidden', hp: 8, cuts: 14, pace: 1.25, per: 0.25, hurt: 2, shot: 3, gun: 0.14, twin: 0, mix: 0, breath: [0.9, 1.6] },
-    { id: 'windows', red: 'walks', hp: 8, cuts: 14, pace: 1.2, per: 0.25, hurt: 2, shot: 3, gun: 0.12, twin: 0.3, mix: 0, breath: [0.8, 1.5] },
-    { id: 'strings', red: 'pulled', hp: 8, cuts: 14, pace: 1.08, per: 0.25, hurt: 2, shot: 3, gun: 0.14, twin: 0.3, mix: 1, breath: [0.7, 1.5] },
-    { id: 'house', red: 'jumps', hp: 8, cuts: 14, pace: 1.18, per: 0.25, hurt: 2, shot: 3, gun: 0.14, twin: 0.3, mix: 0.5, breath: [0.7, 1.4] },
-    { id: 'button', red: 'cards', hp: 8, cuts: 14, pace: 1.25, per: 0.25, hurt: 2, shot: 3, gun: 0.12, twin: 0.2, mix: 0, breath: [0.7, 1.3] },
+    { id: 'morning', red: 'slides', hp: 8, cuts: 12, pace: 1.3, per: 0.2, hurt: 2, shot: 3, gun: 0, twin: 0, mix: 0, breath: [0.55, 0.95] },
+    { id: 'cloth', red: 'hidden', hp: 8, cuts: 14, pace: 1.25, per: 0.25, hurt: 2, shot: 3, gun: 0.14, twin: 0, mix: 0, breath: [0.5, 0.95] },
+    { id: 'windows', red: 'walks', hp: 8, cuts: 14, pace: 1.2, per: 0.25, hurt: 2, shot: 3, gun: 0.12, twin: 0.3, mix: 0, breath: [0.5, 0.9] },
+    { id: 'strings', red: 'pulled', hp: 8, cuts: 14, pace: 1.08, per: 0.25, hurt: 2, shot: 3, gun: 0.14, twin: 0.3, mix: 1, breath: [0.45, 0.85] },
+    { id: 'house', red: 'jumps', hp: 8, cuts: 14, pace: 1.18, per: 0.25, hurt: 2, shot: 3, gun: 0.14, twin: 0.3, mix: 0.5, breath: [0.45, 0.8] },
+    { id: 'button', red: 'cards', hp: 8, cuts: 14, pace: 1.25, per: 0.25, hurt: 2, shot: 3, gun: 0.12, twin: 0.2, mix: 0, breath: [0.45, 0.75] },
     { id: 'nothing', red: 'yours', hp: 8, cuts: 16, pace: 0.98, per: 0.3, hurt: 2, shot: 3, gun: 0, twin: 0, mix: 0, breath: [0.2, 0.5] }];
   function pick(d, l) { return l[Math.floor(d() * l.length)]; }
   function not(l, a) { return l.filter(function (q) { return q !== a; }); }
@@ -55,7 +55,7 @@
   // The blow that comes now. Settled before you see any of it. b.path: the parts the red goes over before he begins, seen; b.red: 'open' for all to see, 'gone' under his coat, 'pulled' only when it speaks, 'none' never
   X.begin = function (F, d) {
     var s = X.STAGES[F.i], p = X.pace(F), was = F.at, l, b, k, o, j, done = 1 - F.cuts / F.all, first = !F.run, honest = false, n; if (F.now) return F.now;
-    if (first) F.run = 2 + Math.floor(d() * 2.6); F.run--;
+    if (first) F.run = 3 + Math.floor(d() * 1.8); F.run--;
     if (s.red === 'yours') return (F.now = { yours: true, s: p, rest: s.breath[0] + (s.breath[1] - s.breath[0]) * d(), n: F.turn });
     b = { gun: F.turn > 1 && F.luck > 3 && d() < s.gun * Math.min(3, F.luck / 3), s: p, red: 'open', path: null, jump: null, cards: null, say: {}, at: {}, from: was, n: F.turn, run: F.run, first: first };
     if (b.gun) { F.luck = 0; b.clear = !!F.guns; F.guns = (F.guns || 0) + 1; } else F.luck++;      // clear: after the first gun of a fight all he has says the same, as plainly as he can. The red is on the ground
@@ -70,7 +70,7 @@
     if (s.red === 'cards') b.cards = X.cards(F, d, p, b.gun ? 1 : done < 0.25 ? 1 : done < 0.75 ? 2 : 3);
     b.real = b.gun ? null : k; b.know = b.gun ? T.step * p : b.at[b.true] + T.form * p; if (b.jump) b.know = Math.max(b.know, b.jump.t + 0.12 * p); if (b.cards) b.know = Math.max(b.know, b.cards.end);
     b.swing = (T.step * 2 + T.swing) * p; if (b.know + 0.42 * p > b.swing) b.swing = b.know + 0.42 * p; b.hit = b.swing + T.fall * p;
-    b.rest = first ? s.breath[0] + (s.breath[1] - s.breath[0]) * d() : 0.12; if (b.path) b.rest = Math.max(b.rest, 0.25 + (b.path.length - 1) * T.slide * Math.sqrt(p)); if (b.cards) b.rest = Math.max(b.rest, 0.45);
+    b.rest = first ? s.breath[0] + (s.breath[1] - s.breath[0]) * d() : 0.06; if (b.path) b.rest = Math.max(b.rest, 0.25 + (b.path.length - 1) * T.slide * Math.sqrt(p)); if (b.cards) b.rest = Math.max(b.rest, 0.37);
     if (!b.gun) { F.before = F.last; F.last = k; } return (F.now = b);
   };
   // VI. n swaps: { from: what lay on your three places, to: what lies there afterwards, swaps: [{ a, b, t0, t1 }], end }. The order stays with you until he changes it again

@@ -37,7 +37,7 @@
 
   // ---------------------------------------------------------------- three things one part can say
   LF.lesson = function* (S, sc, part) {
-    row = { part: part, b: sc.b, at: real(), S: S, n: 0 }; sc.hush = true; LF.sfx('silence', 1, 0.6); S.V.watch.stir = 0; yield* hold(sc, 2.1, 0.3); row.left = real(); sc.hush = false; S.V.watch.stir = 0.06; LF.sfx('string', 0.8, 0.6);
+    row = { part: part, b: sc.b, at: real(), S: S, n: 0 }; sc.hush = true; LF.sfx('silence', 1, 0.6); S.V.watch.stir = 0; yield* hold(sc, 1.3, 0.3); row.left = real(); sc.hush = false; S.V.watch.stir = 0.06; LF.sfx('string', 0.8, 0.6);
   };
   function three(g, sc) {
     var q = row, t = real() - q.at, i, k, u, n, x, y = top() + 48, dim = q.left !== undefined, w = 57, h = 84; if (sc.b !== q.b || sc.press || !sc.eyes || q.S !== sc.stage) { row = null; return; }
@@ -52,7 +52,7 @@
 
   // ---------------------------------------------------------------- what is new
   var WORD = { 1: 'HIDDEN. CUT TWICE, IT MOVES', 2: 'ONE STEP WITH EVERY BLOW', 3: 'THE TRUE STRING RUNS RED', 4: 'IT JUMPS IN MID-BLOW', 5: 'YOUR CARDS CHANGE PLACES', 6: 'SHOW ONE. THROW ANOTHER', turn: 'HIS HIPS LIE NOW', round: 'NOW THE OTHER WAY ROUND', gun: 'RED DOWN: TOUCH NOTHING' };
-  LF.rule = function* (S, sc, what) { film = { what: what, at: real(), n: 0, S: S }; try { yield* hold(sc, what === 'turn' || what === 'round' ? 1.6 : 2.2, 0.35); } finally { film = null; } };
+  LF.rule = function* (S, sc, what) { film = { what: what, at: real(), n: 0, S: S }; if (+what) { var k = S.kit, P = S.P, V = S.V; k.play(P, 'stalk'); k.go(P, P.x - 12, 1.8, k.eIO); k.play(V, 'stalk'); k.go(V, V.x + 14, 1.8, k.eIO); } try { yield* hold(sc, what === 'turn' || what === 'round' ? 1.3 : 2, 0.35); } finally { film = null; } };
   function beat(q, n, name, p, v) { if (q.n < n) { q.n = n; LF.sfx(name, p, v); } }      // a sound, once
   function cut(g, x, y, u) { var i, n = M.round(22 * cl(u)); for (i = 0; i < n; i++) { RC(g, INK, x + 10 - i, y - 11 + i, 4, 3); } for (i = 0; i < n; i++) RC(g, K.WHITE, x + 11 - i, y - 11 + i, 2, 2); }
   // the red on its way from one place to another, thick at its head
