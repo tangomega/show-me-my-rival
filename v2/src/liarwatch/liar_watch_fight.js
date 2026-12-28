@@ -49,7 +49,7 @@
     if (b.round) { yield* stand(0.2); yield* LF.rule(S, sc, 'round'); } z = E.time; yield* stand(b.first ? 0.34 : 0.2, b.first ? 10 : 0); if (b.first && !b.led && !F.over) k.go(V, P.x + GAP, 0.3, k.eIO);
     first = b.gun && !seen('gun'); if (b.gun) sc.was = sc.was || 'hip'; t = b.path || b.cards ? -b.rest : -M.max(M.min(b.rest, b.first ? 0.4 : 0.06), b.rest - (E.time - z)); dt(); V.watch.stir = 0.06;      // the way to it is part of the rest
     while (!sc.press) {
-      sc.t = t; sc.open = t >= 0; if (t >= b.hit) break; if (t > 0 && !cut) B.show(V, b, t); if (b.cards) { sc.flip = t < -0.05 ? M.max(0, M.min(1, (t + 0.35) / 0.3)) : 1; sc.cardsOn = t >= -0.05; }
+      sc.t = t; sc.open = t >= 0; if (t >= b.hit) break; if (t > 0 && !cut) B.show(V, b, t); if (sc.lesson && t > 0.2 * b.s) { if (sc.line === sc.lesson) sc.line = null; sc.lesson = null; } if (b.cards) { sc.flip = t < -0.05 ? M.max(0, M.min(1, (t + 0.35) / 0.3)) : 1; sc.cardsOn = t >= -0.05; }
       q = sc.redNow; if (!b.gun && b.true !== 'hip' && q && q.part === b.true && !(q.from && q.u < 1) && !(b.path && t < -0.13) && (q.k === undefined || q.k > 0.99) && sc.eyes && !seen('part_' + b.true)) { sc.open = false; yield* LF.lesson(S, sc, b.true); lent = true; dt(); }      // the first time it is on his foot, on his sword: he stands still until you have seen what they can say
       slow = lent ? 0.5 : first ? (t > 0.3 ? 0.45 : 1) : b.turns && !sc.o.again ? 0.8 : 1; if (first && t > 0.4 && !sc.line) sc.line = 'RED DOWN: TOUCH NOTHING';
       if (!foot && t >= b.at.foot + X.T.form * 0.8 * b.s) { foot = true; LF.foot(sc, b.say.foot); } if (!up && t >= b.at.sword) { up = true; sfx('draw', 1, 0.3); }
@@ -60,7 +60,7 @@
   }
   function landed(r) {
     if (r.done) return; r.done = true; sc.landed = R.Engine.real; var F = sc.F, s = L.state(S.o); sc.view = clone(F); s.hp.p = F.hp / F.max; s.hp.r = 1 - (sc.i + 0.9 * (1 - F.cuts / F.all)) / 7; if (r.won) { s.hit = { who: r.won === 'p' ? 'r' : 'p', n: r.won === 'p' ? r.cut * 2 : r.dmg, t: s.t }; s.hits[s.hit.who]++; }
-    if (r.k && r.real && r.won) R.Sign.hit(sc, { by: r.won, k: r.k, real: r.real, big: r.won === 'p' && r.when !== 'deep' ? 0.7 : 1 }); else if (r.real && r.won === 'r') R.Sign.hit(sc, { by: 'r', k: null, real: r.real, big: 1 }); if (sc.sign && R.Sign.fresh(sc) === 0) sc.sign.at += 0.1;      // first the bare hit, then its shape
+    if (r.k && r.real && r.won) R.Sign.hit(sc, { by: r.won, k: r.k, real: r.real, big: r.won === 'p' && r.when !== 'deep' ? 0.7 : 1, late: 0.13, small: 0.74 }); else if (r.real && r.won === 'r') R.Sign.hit(sc, { by: 'r', k: null, real: r.real, big: 1, late: 0.13, small: 0.74 });      // first the bare hit, then its shape
   }
   function clone(F) { return JSON.parse(JSON.stringify(F)); }
   LF.clone = clone;
@@ -95,10 +95,8 @@
   LF.shot = function* (S, sc, res) { off(); yield* L.act(S, 'shotAtYou', { fire: function () { res.health(); buzz([60]); } }); res.health(); on(); };
   LF.still = function* (S, sc, res) { k.play(V, 'lf_gun', 0.3, 0, 1); yield 0.3; sfx('shot', 1, 1); sfx('guard_break', 1.4, 0.6); k.shake(5); k.line(V.x - 14, -20, P.x - 90, -24, 1.5, 0.16, 23, 23); res.health(); yield 0.5; k.play(P, 'dash', 0.16); k.go(P, V.x - 34, 0.16, k.eIn); yield 0.16; k.cut(P, 'spincut', 0.08); yield 0.08; V.white = 40; k.hold(0.08); k.shake(4); k.blood(V.x, -28, 8, -0.35); sfx('hit', 0.8); k.play(V, 'stagger', 0.4); k.go(V, V.x + 40, 0.35, k.eOut); yield 0.45; };
   LF.open = function* () { /* his shot is in the way he comes in: src/rooms/liar_f.js */ };
-  LF.again = function* (S, sc, res) {
-    var b = res.b, t, end, n = { hip: 'HIS HIPS', foot: 'HIS FOOT', sword: 'HIS SWORD' }; if (!b || b.yours || b.gun) return; yield* stand(0.16); sc.b = b; sc.hush = true; sfx('silence', 1, 0.6); end = M.min(b.swing, b.at[b.true] + 0.5 * b.s); D.look(1.7, V.x + (b.say.hip === 'S' ? 3 : -4)); sc.taps = 0; sc.line = b.turns ? 'HIS HIPS LIED' : n[b.true] + ' TOLD THE TRUTH';
-    sc.redIs = { part: b.true, k: 1, taut: 1 }; dt(); for (t = b.at[b.true]; t < end && !(sc.taps && t > b.at[b.true] + 0.1); t += dt() * (sc.replays > 1 ? 0.9 : 0.6)) { B.show(V, b, t); yield 0; } if (!sc.taps) yield sc.replays > 1 ? 0.1 : 0.3; sc.redIs = null; sc.line = null; sc.hush = false; B.still(V);
-  };
+  // after a loss: which part told the truth. It stands over his next way in, and is gone when he begins to speak. Nobody waits for it
+  LF.told = function (sc, res) { var b = res.b, n = { hip: 'HIS HIPS', foot: 'HIS FOOT', sword: 'HIS SWORD' }; if (!b || b.yours || b.gun || !b.true || b.honest || sc.told[b.true] > 1) return; sc.told[b.true] = (sc.told[b.true] || 0) + 1; sc.line = sc.lesson = n[b.true] + ' TOLD THE TRUTH'; };
   LF.show = function* (S, sc, q) { sfx('draw', 1.2, 0.6); k.play(P, 'tell_' + q, 0.2, 0, 3); yield 0.06; };
   LF.lost = function* (S, sc, res) { off(); yield* L.act(S, 'hand', { again: seen('hand'), taps: function () { return sc.taps; } }, true); };
   LF.won = function* (S, sc, res) { off(); yield* L.act(S, 'won', { n: sc.i + 1, size: M.min(1, sc.i / 6), blow: res.k || 'G' }); };
@@ -112,9 +110,9 @@
       if (has(r, 'shot')) { yield* safe(LF.shot(S, sc, r)); if (!F.over && !seen('shot')) yield* safe(LF.rule(S, sc, 'gun')); }
       else if (has(r, 'still')) yield* safe(LF.still(S, sc, r));
       else if (r.won === 'p') yield* safe(r.run > 0 && !F.over && !r.yours ? LF.quick(S, sc, r) : LF.yours(S, sc, r));
-      else if (r.won === 'r') { yield* safe(LF.his(S, sc, r)); if (!F.over && !r.yours && (r.b.turns || r.b.true && !sc.told[r.b.true] && !(r.lied && sc.i < 3))) { sc.replays++; sc.told[r.b.true] = 1; sc.pressed = null; yield* safe(LF.again(S, sc, r)); } else if (!F.over && r.yours && r.when === 'early') yield* say('TOO SOON. WAIT UNTIL HE BELIEVES YOU'); }
+      else if (r.won === 'r') { yield* safe(LF.his(S, sc, r)); if (!F.over && !r.yours && !r.b.turns) LF.told(sc, r); else if (!F.over && r.yours && r.when === 'early') yield* say('TOO SOON. WAIT UNTIL HE BELIEVES YOU'); }
       else yield* safe(LF.aside(S, sc, r));
-      landed(r); sc.pressed = null; if (r.b && r.b.turns && r.won !== 'r') yield* safe(LF.rule(S, sc, 'turn')); if (!sc.eyes) on();
+      landed(r); sc.pressed = null; if (r.b && r.b.turns && !F.over) yield* safe(LF.rule(S, sc, 'turn')); if (!sc.eyes) on();
     }
     return r;
   }
@@ -124,7 +122,7 @@
       r = yield* room(); sc.open = false; sc.hud = false; sc.line = null; sc.wide = 1;
       if (sc.F.over.winner === 'r') { yield* safe(LF.lost(S, sc, r)); sc.o.done({ won: false, F: sc.F, i: sc.i }); return; }
       if (sc.o.room) sc.o.room(sc.i, sc.F); if (sc.i === 6) { yield* safe(LF.last(S, sc)); sc.o.done({ won: true, F: sc.F, i: 6, end: sc.choice || 'S' }); return; }
-      yield* safe(LF.won(S, sc, r)); sc.i++; sc.o.again = 0; sc.F = X.start(sc.i, sc.o.gear ? sc.o.gear(sc.i) : null); sc.replays = 0; if (S.o.room !== sc.i + 1) L.go(S, sc.i + 1); if (sc.o.keep) sc.o.keep(sc.F);
+      yield* safe(LF.won(S, sc, r)); sc.i++; sc.o.again = 0; sc.F = X.start(sc.i, sc.o.gear ? sc.o.gear(sc.i) : null); if (S.o.room !== sc.i + 1) L.go(S, sc.i + 1); if (sc.o.keep) sc.o.keep(sc.F);
     }
   }
   function* enter() { S.o.ask = function* () { sc.wide = 0; sc.hud = true; sc.view = clone(sc.F); sc.open = true; sc.press = sc.pressed = null; sc.offer = true; yield function () { return !!sc.press; }; sc.open = false; sc.offer = false; sc.wide = 1; sc.hud = false; yield 0.2; sc.press = null; }; yield* S.fort.enter(S); S.o.ask = null; sc.pressed = null; }
@@ -132,7 +130,7 @@
   var scene = {
     sides: true,
     enter: function (o) {
-      E = R.Engine; B = X.body; U = X.ui; L = R.Liar7; sc = scene; sc.o = o; sc.i = o.i || 0; sc.F = o.F || X.start(sc.i, o.gear ? o.gear(sc.i) : null); sc.of = o.of || null; sc.view = clone(sc.F); sc.draws = o.draw || Math.random; sc.lag = 78; sc.wide = sc.wideK = 1; sc.slide = 0; sc.taps = 0; sc.replays = 0; sc.told = {}; sc.t = -1; sc.flip = 0;
+      E = R.Engine; B = X.body; U = X.ui; L = R.Liar7; sc = scene; sc.o = o; sc.i = o.i || 0; sc.F = o.F || X.start(sc.i, o.gear ? o.gear(sc.i) : null); sc.of = o.of || null; sc.view = clone(sc.F); sc.draws = o.draw || Math.random; sc.lag = 78; sc.wide = sc.wideK = 1; sc.slide = 0; sc.taps = 0; sc.told = {}; sc.t = -1; sc.flip = 0;
       sc.hud = sc.eyes = sc.open = sc.hush = sc.choosing = sc.cardsOn = sc.offer = false; sc.b = sc.line = sc.press = sc.pressed = sc.shown = sc.only = sc.choice = sc.redIs = sc.mark = sc.was = sc.over = null; sc.sign = null; var y = W.ui.layout().y; sc.floors = [y - 22, M.min(E.H - 60, y + 34)];
       L.first = sc.i + 1; sc.stage = S = LF.stage(sc); k = S.kit; P = S.P; V = S.V; R.Sign.quiet(S, sc); S.o.thread = true; if (S.o.room !== sc.i + 1) L.go(S, sc.i + 1); if (sc.i === 6 && S.o.E) S.o.E.off = false;
       D = W.duel(sc, { mid: function () { return S.mid; }, span: [14, 14], gap: GAP, zoom: 1.43, get shift() { return S.o.room === 7 ? -9 : 0; }, health: function (r) { if (r.health) r.health(); else landed(r); } }); LF.D = D; sc.co = E.co(main);

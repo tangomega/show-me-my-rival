@@ -127,7 +127,7 @@
   }
   function eye(b) {
     var c = k.cam, t = sc.t, u; if (fl.wide && E.time - fl.wide < 0.42) { c.zf = 1.02; c.hold = null; } else fl.wide = 0; if (!sc.open || b.yours || sc.press) return;
-    u = cl(t / b.swing, 0, 1); c.zf = lerp(1.44, 1.66, u * u * (3 - 2 * u)); c.hold = lerp((P.x + V.x) / 2 + 2, V.x - 14, 0.5 * u); if (t < b.swing) c.roll = (b.n & 1 ? 1 : -1) * 2.6 * u; else c.zf = 1.34;      // it leans in, and leans over, and is thrown back when he strikes
+    u = cl(t / b.swing, 0, 1); c.zf = lerp(1.38, 1.52, u * u * (3 - 2 * u)); c.hold = lerp((P.x + V.x) / 2 + 2, V.x - 14, 0.3 * u); if (t < b.swing) c.roll = (b.n & 1 ? 1 : -1) * 2.6 * u; else c.zf = 1.34;      // it leans in, and leans over, and is thrown back when he strikes
   }
 
   // ------------------------------------------------------------------ a phrase told as far as it is needed. stop(): now is enough. What the bodies are doing they go on doing

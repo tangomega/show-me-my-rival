@@ -9,7 +9,7 @@
   'use strict';
   var LF = R.LiarFlow, X = R.LiarWatch, L = R.Liar7, M = Math; if (!LF || !L || !L.b || !L.c) return;
   var B = X.body, b = L.b, c = L.c, sfx = LF.sfx, HIS = { S: 'strike', G: 'guard', F: 'feint' }, INK = R.Soot.INK, BONE = R.Soot.WHITE, k, P, V, tw = b.tw;
-  var old = { quick: LF.quick, yours: LF.yours, his: LF.his, again: LF.again, red: LF.red };
+  var old = { quick: LF.quick, yours: LF.yours, his: LF.his, red: LF.red };
   // a dash or a fall turns the place into strokes for a moment (grit7.js). Not in these scenes: the hit has to be seen, and what the room does
   var calm = false; if (R.Art && R.Art.hit7) (function (f) { R.Art.hit7.lights = function () { var r = f.apply(this, arguments); if (calm && R.Grit.rush) R.Grit.rush.k = 0; return r; }; })(R.Art.hit7.lights);
   function words(S) { k = S.kit; P = S.P; V = S.V; }
@@ -149,20 +149,21 @@
     }
   };
   // You believed a part, and it was not true: it is struck out, and the red shows for a moment where you should have looked
+  var fooled = {};
   LF.liar = function* (S, sc, res) {
-    var u = { k: 0 }, part = res.lied; if (!part || !res.b || !res.b.true) return; words(S); if (!sc.eyes || V.clip !== 'rk_watch') return; k.halt(P); k.halt(V); sc.mark = function (g, ox, fy) { B.liar(g, S, ox, fy, part, u.k); }; sc.redIs = { part: res.b.true, k: 1, taut: 1 }; V.cock = -14; LF.D.look(1.7, V.x - 10); sfx('silence', 1, 0.3); sfx('back', 0.8); tw(u, 'k', 1, 0.13, 'lin'); k.shake(1.5); yield 0.08; sfx('swing', 0.7, 0.8); yield sc.told[part] ? 0.18 : 0.5; sc.told[part] = 1; sc.mark = sc.redIs = null; V.cock = 0;
+    var u = { k: 0 }, part = res.lied; if (!part || !res.b || !res.b.true) return; words(S); if (!sc.eyes || V.clip !== 'rk_watch') return; k.halt(P); k.halt(V); sc.mark = function (g, ox, fy) { B.liar(g, S, ox, fy, part, u.k); }; sc.redIs = { part: res.b.true, k: 1, taut: 1 }; V.cock = -14; LF.D.look(1.7, V.x - 10); sfx('silence', 1, 0.3); sfx('back', 0.8); tw(u, 'k', 1, 0.13, 'lin'); k.shake(1.5); yield 0.08; sfx('swing', 0.7, 0.8); yield fooled[part] ? 0.12 : 0.4; fooled[part] = 1; sc.mark = sc.redIs = null; V.cock = 0;
   };
   LF.his = function* (S, sc, res) {
     if (sc.i > 2) { yield* old.his(S, sc, res); return; } try { yield* LF.liar(S, sc, res); } finally { sc.mark = sc.redIs = null; S.V.cock = 0; }
-    sc.z2 = (sc.z2 || 0) + 1; if (sc.z2 % 2) { yield* Z[sc.i + 1](S, sc, res); res.health(); } else yield* old.his(S, sc, res); if (sc.replays >= 3) yield* LF.turning(S, sc);
+    sc.z2 = (sc.z2 || 0) + 1; if (sc.z2 % 2) { yield* Z[sc.i + 1](S, sc, res); res.health(); } else yield* old.his(S, sc, res);
   };
 
   // ================================================================ THE TURN. Two blows long he was who he always was. Now everything six rooms have taught is wrong
   LF.turning = function* (S, sc) {
-    var F = sc.F, q, first; if (sc.i !== 0 || F.over || F.turn !== 2 || F.now || sc.turned === F) return; sc.turned = F; first = !seen('turn'); words(S); q = X.begin(F, sc.draws); if (!q.turns) return; q.first = false; q.rest = first ? 1.35 : 0.9; sc.b = q; sc.t = -q.rest; if (!first) return;
-    LF.on(); sc.b = q; sc.t = -9; sc.redIs = { part: 'hip', k: 1 }; yield* LF.D.stand(0.26, 0); try { R.Audio.sfx('silence', { sec: 1.5 }); } catch (e) { /* silent */ } sc.hush = true; LF.D.look(2.5, V.x + 2); V.watch.stir = 0; k.play(P, 'guard', 0.4, 0, 1); yield 0.42;
-    if (b.A()) b.A().fl = 'ring'; sfx('hunt_heart', 0.6, 0.8); tw(V, 'cock', -34, 0.3, 'io'); yield 0.3;      // the sun goes out. A ring is left, and he, and the red
-    sfx('string', 0.45, 0.7); sc.redIs = { part: 'hip', k: 1, taut: 1 }; k.shake(1); yield 0.34; sc.redIs = null; sc.hush = false; V.watch.stir = 0.06;
+    var F = sc.F, q, first; if (sc.i !== 0 || F.over || F.turn !== 2 || F.now || sc.turned === F) return; sc.turned = F; first = !seen('turn'); words(S); q = X.begin(F, sc.draws); if (!q.turns) return; q.first = false; q.rest = first ? 1.05 : 0.8; sc.b = q; sc.t = -q.rest; if (!first) return;
+    LF.on(); sc.b = q; sc.t = -9; sc.redIs = { part: 'hip', k: 1 }; yield* LF.D.stand(0.26, 0); try { R.Audio.sfx('silence', { sec: 1.5 }); } catch (e) { /* silent */ } sc.hush = true; LF.D.look(1.75, V.x - 12); V.watch.stir = 0; k.play(P, 'guard', 0.3, 0, 1); yield 0.3;
+    if (b.A()) b.A().fl = 'ring'; sfx('hunt_heart', 0.6, 0.8); tw(V, 'cock', -34, 0.25, 'io'); yield 0.26;      // the sun goes out. A ring is left, and he, and the red
+    sfx('string', 0.45, 0.7); sc.redIs = { part: 'hip', k: 1, taut: 1 }; k.shake(1); yield 0.24; sc.redIs = null; sc.hush = false; V.watch.stir = 0.06;
   };
   LF.red = function (sc) {
     var q = sc.b, t = sc.t, u; if (q && q.turns && t < 0 && !sc.redIs && sc.i === 0 && sc.turned === sc.F) { u = (t + q.rest - 0.12) / (q.rest - 0.42); if (u >= 1 && V.cock) { V.cock = 0; if (b.A()) b.A().fl = null; } return u <= 0 ? { part: 'hip', k: 1 } : u >= 1 ? { part: 'sword', k: 1 } : { from: 'hip', part: 'sword', u: R.Watch.ease(u), k: 1 }; }
