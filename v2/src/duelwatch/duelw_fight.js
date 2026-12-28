@@ -66,11 +66,11 @@
   }
   function* one(r) {
     var F = sc.F, dead = !!F.over; if (dead && r.won === 'p' && F.i === 3) { off(); sc.hud = false; sc.wide = 1; music(null, 0.3); yield* safe(DF.last(S, sc, r)); landed(r); return; }
-    yield* safe((r.won === 'r' && !r.clash ? DF.hit : r.clash ? DF.clash : r.type === 'throw' ? r.won === 'x' ? DF.parried : DF.yours : r.won === 'x' ? DF.aside : r.left ? DF.beat : r.song ? DF.song : DF.cut)(S, sc, r)); landed(r);
+    yield* safe((F.i === 3 && DF.crossHit && r.won === 'r' && !r.clash && !r.habit ? DF.crossHit : F.i === 3 && DF.crossCut && r.won === 'p' && !r.left ? DF.crossCut : r.won === 'r' && !r.clash ? DF.hit : r.clash ? DF.clash : r.type === 'throw' ? r.won === 'x' ? DF.parried : DF.yours : r.won === 'x' ? DF.aside : r.left ? DF.beat : r.song ? DF.song : DF.cut)(S, sc, r)); landed(r);
   }
   // what may follow a blow: a sword on the ground, a hand held out
   function* rest(r) {
-    var F = sc.F;
+    var F = sc.F; if (r.blind && r.won === 'x') yield* card('guess');
     if (has(r, 'hand')) { yield* scene(DF.hand(S, sc)); sc.view = X.clone(F); }
     if (has(r, 'drop p')) { yield* scene(DF.dropP(S, sc, r)); sc.view = X.clone(F); }
     if (has(r, 'drop r')) {

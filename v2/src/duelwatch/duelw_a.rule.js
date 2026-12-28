@@ -75,7 +75,7 @@
     var P = F.pass, song = P.kind === 'song', w = !k ? 'none' : W.when(b, t), res = { type: 'answer', k: k, real: b.real, when: w, t: t, b: b, won: null, dmg: 0, habit: false, unread: false, left: 0, ev: [], n: P.n, i: P.i }, e = F.read || {}, late, blind = k && t < C.blind;
     F.strokes++; if (k) note(F, k, w);
     if (k && k === beats(b.real)) {
-      res.won = 'p'; if (blind) { res.blind = true; w = res.when = 'blow'; } if (w === 'hips') P.early++; else if (w === 'blow') P.late = (P.late || 0) + 1;                  // sooner than anybody can see: you guessed. It only turns him aside res.unread = !!(e.k && k !== e.k && b.trap);
+      res.won = 'p'; res.unread = !!(e.k && k !== e.k && b.trap); if (blind) { res.blind = true; w = res.when = 'blow'; } if (w === 'hips') P.early++; else if (w === 'blow') P.late = (P.late || 0) + 1;                  // sooner than anybody can see: you guessed. It only turns him aside
       if (song && P.i < P.n - 1) { P.i++; res.left = P.n - P.i; return res; }
       if (song) { res.song = true; res.clean = P.early === P.n; cut(F, res, M.max(1, C.songs + P.n - 1 + (res.clean ? 2 : 0) - (P.late || 0) * 2)); if (P.early >= P.n - 1) res.when = 'hips'; }
       else { late = w === 'blow'; if (!late) F.aside = 0; if (!late) cut(F, res, C.cut[w] + (res.unread ? C.unread : 0)); else { res.aside = true; res.won = 'x'; if (++F.aside > 1 && !HOURS[F.i].even) { res.graze = C.graze; F.p -= C.graze; } } }

@@ -8,9 +8,10 @@ const MARK = '/*__CODE__*/';
 const HEADER = '<!--\n  SHOW ME MY RIVAL 2.0\n  Developed by tangoSHELL \u00b7 2026\n-->\n';
 const SIZE_LIMIT = 9000000;
 
-let outArg = null, watch = false; const extra = [];
+let outArg = null, watch = false, duel = false; const extra = [];
 const argv = process.argv.slice(2);
-for (let i = 0; i < argv.length; i++) { if (argv[i] === '--out' && argv[i + 1]) outArg = argv[++i]; else if (argv[i] === '--watch') watch = true; else if (argv[i] === '--with' && argv[i + 1]) extra.push(path.resolve(argv[++i])); else { console.error('build: unknown argument ' + argv[i]); process.exit(1); } }
+for (let i = 0; i < argv.length; i++) { if (argv[i] === '--out' && argv[i + 1]) outArg = argv[++i]; else if (argv[i] === '--watch') watch = true; else if (argv[i] === '--duel') watch = duel = true;      // --duel: the same page, but it opens with the Duel and nothing else (src/duelpage.js)
+  else if (argv[i] === '--with' && argv[i + 1]) extra.push(path.resolve(argv[++i])); else { console.error('build: unknown argument ' + argv[i]); process.exit(1); } }
 
 function ls(dir, test) { return fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js') && (!test || test(f))).sort().map(f => path.join(dir, f)) : []; }
 const oldAudio = ls(path.join(old, 'audio')).sort((a, b) => (path.basename(a) === 'audio.js' ? -1 : path.basename(b) === 'audio.js' ? 1 : a < b ? -1 : 1));
@@ -33,7 +34,7 @@ const files = [].concat(
   lst(src, ['read/read.rule.js', 'read/read_body.js', 'watch/watch.rule.js', 'watch/watch_body.js']), ls(path.join(src, 'night'), f => f.endsWith('.rule.js')), lst(src, ['night/a_soot.js', 'watch/watch_ui.js', 'watch/signs.js', 'watch/watch_duel.js']),      // read/: he is won by knowing him
   ls(path.join(src, 'rooms')), extra,                                       // the other rooms of the fortress: _fort.js first, then <room>.rule.js (its goal) and <room>_*.js
   ls(path.join(src, 'fights'), f => !f.endsWith('.rule.js') && f !== 'hunt.beat.js' && f !== 'seven.js' && (SEVENTH.test(f) || f === '_fights.js' || f === 'seven.chain.js' || f === '_unmask.js')), lst(src, ['scenes/fight.js', 'scenes/unmask.js']),
-  watch ? ls(path.join(src, 'duelwatch')) : [],                            // the Duel read from his body
+  watch ? ls(path.join(src, 'duelwatch')) : [], duel ? [path.join(src, 'duelpage.js')] : [],                            // the Duel read from his body
   ls(path.join(src, 'night'), f => !f.endsWith('.rule.js') && f !== 'night_main.js' && f !== 'a_soot.js'),
   lst(src, ['thehunt/hunt.rule.js', 'thehunt/hunt_stages.js', 'thehunt/hunt_ui.js', 'thehunt/hunt_moves.js']), ls(path.join(src, 'thehunt'), f => !/^hunt(\.rule|_stages|_ui|_moves|_fight|_main)\.js$/.test(f)), lst(src, ['thehunt/hunt_fight.js', 'thehunt/hunt_main.js']), lst(src, ['night/night_main.js']));
 
@@ -48,7 +49,7 @@ if (watch) parts.splice(parts.length - 1, 0, "RIVAL.NightWatch.on = true; RIVAL.
 const shell = fs.readFileSync(path.join(src, 'shell.html'), 'utf8').replace(/\r\n?/g, '\n').replace('SHOW ME MY RIVAL 2.0</title>', 'Show Me My Rival: the fortress</title>');
 if (shell.split(MARK).length !== 2) { console.error('build: v2/src/shell.html must contain exactly one ' + MARK); process.exit(1); }
 const out = HEADER + shell.replace(MARK, () => parts.join(';\n'));
-const outPath = outArg ? path.resolve(process.cwd(), outArg) : path.join(v2, watch ? 'watch-night.html' : 'night.html');
+const outPath = outArg ? path.resolve(process.cwd(), outArg) : path.join(v2, duel ? 'watch-duel.html' : watch ? 'watch-night.html' : 'night.html');
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, out, 'utf8');
 const bytes = Buffer.byteLength(out, 'utf8');
