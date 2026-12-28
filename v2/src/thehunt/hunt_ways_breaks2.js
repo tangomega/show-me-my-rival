@@ -39,7 +39,7 @@
       if (s.f) flash(g, 66, y - 14, 120); at(g, 66, yb, 0, function () { solid(g, G1, [-46, -76, 46, -76, 50, -6, 42, 0, -42, 0, -50, -6], PAPER, 6); box(g, INK, -46, -52, 92, 6); box(g, G3, -44, -74, 4, 66); box(g, G2, -30, -44, 60, 30); box(g, s.k > 0.2 ? RED : INK, -44, -8, 88, 8); if (s.k > 0.5) box(g, GOLD, -36, -5, 72, 5); });
       if (s.a > 0 && s.f) for (i = 0; i < 9; i++) line(g, i % 2 ? WHITE : GOLD, 24 + i * 11, yb - 200, 24 + i * 11, yb - 84, 3);
       x = 152; i = h * 0.86 - 60 + 8 * (1 - u); man(g, 'p', x, i, 1.36, { d: -1, lean: mix(44, -10, u), nod: 6, A: [mix(112, 122, u), mix(i - 6, i - 62, u)], B: [mix(116, 124, u), mix(i - 20, i - 74, u)], L: [170, h * 0.88], F: [132, h * 0.88], coat: 6 * (1 - u) }); chain(g, K.hand[0], K.hand[1], K.hand[0] + 6 * M.sin(s.t * 6), h * 0.9, 4); chain(g, 121, h * 0.86 - 122, K.hand[0], K.hand[1], 4);
-      box(g, INK, -20, h * 0.9, 96, 60); box(g, s.e > 0.3 ? WHITE : G2, -20, h * 0.9 + 4, 92, 4); if (s.e > 0.3) { i = out((s.e - 0.3) / 0.7); smoke(g, WHITE, 40 + 40 * i, h * 0.9 - h * 0.6 * i, 60 + 90 * i, 26, 1); smoke(g, G3, 30 + 50 * i, h * 0.95 - h * 0.7 * i, 40 + 70 * i, 9, 40); }
+      box(g, INK, -20, h * 0.9, 96, 60); box(g, s.e > 0.3 ? WHITE : G2, -20, h * 0.9 + 4, 92, 4); if (s.e > 0.3) { i = out((s.e - 0.3) / 0.7); q = 1 - i * 0.8; smoke(g, WHITE, 30, h * 0.92 - h * 0.12 * i, 46 * q, 14, 1); smoke(g, G3, 70, h * 0.92 - h * 0.2 * i, 34 * q, 7, 40); }
     } }; };
 
   // THE BELL TOWER. Its Ringer hangs by one ankle. You have hung him where the clapper was, and now you ring it
@@ -139,10 +139,10 @@
     function both(g, h, s, x, y, ry, wl) {
       var i, b, c, n = M.round(26 * (1 - s.k) + 2), e = s.e > 0.25 ? 1 : 0; face(g, 'r', x, ry, 1.5, { A: e ? [x - 40, y - 20] : [28, ry - 40 - 20 * s.j], B: e ? [x + 40, y - 24] : [152, ry - 44 - 20 * s.j], up: true, tilt: -s.side * 5, col: G3, wind: -1 });      // it has its head where his is, and its arms are open
       g.save(); g.translate(0, y); g.scale(1, -1); face(g, 'r', x, 0, 1.5, { A: [18 + 14 * M.sin(s.t * 19) * (1 - s.k), 10 - 30 * s.j], B: [162 + 14 * M.sin(s.t * 17) * (1 - s.k), 14 - 30 * s.j], up: true, tilt: s.side * 9 * s.j, sq: s.a > 0.8 ? -0.3 : 0, wind: 1 }); g.restore();      // head first
+      if (s.j > 0.05 && !e) { cracks(g, 90, (y + ry) / 2, 0.5 + 0.5 * s.w, INK, 6, 1.9, 0.5); cracks(g, 90, (y + ry) / 2, 0.5 + 0.5 * s.w, WHITE, 3, 1.9, 0.5); }      // so fast, water is a stone
       if (s.f) flash(g, 90, (y + ry) / 2, 90); for (i = 0; i < n; i++) { b = (noise(i * 3) + s.t * (0.5 + noise(i))) % 1; c = 2 + 6 * noise(i + 4); ell(g, WHITE, x + (noise(i * 7) - 0.5) * 90 + 6 * M.sin(s.t * 6 + i), mix(y, wl, b), c, c, 1.8); }
       if (!e) for (i = 0; i < 2; i++) for (b = 0; b < 2; b++) K.cloth(g, 'p', [i ? 168 : 8, -24, 25, i ? 160 : 14, mix(-10, y - 80, 0.5), 20, x + (i ? 30 : -30), y - 66, 12], b, false, i + 3); if (!e) { fingers(g, 'p', x - 26, y - 60, 2.7, -1, 2); fingers(g, 'p', x + 26, y - 60, -2.7, 1, 2); }
       run(g, WHITE, wave(wl, s, 5), 5); run(g, G3, wave(wl + 6, s, 4), 2); if (s.e > 0.85) for (i = 0; i < 3; i++) ell(g, WHITE, 90, wl + 2, (s.e - 0.85) * 500 - i * 20, (s.e - 0.85) * 40 - i * 3, 2);
-      if (s.e) { box(g, INK, 60, -20, 0, 0); }
     }
     function wave(y, s, a) { var l = [], i; for (i = -20; i < 210; i += 8) l.push(i, y + a * M.sin(i * 0.09 + s.t * 7) * (0.3 + s.j * 2) * (s.e > 0.3 ? 0.4 : 1)); return l; } };
 
@@ -208,12 +208,12 @@
     } }; };
 
   // THE ORGAN. You sit down and play. Its pipes come down where he is lying, one for every note, and it is his own tune
-  A.organ = function (K, s) { var T = [1, 4, 2, 6, 5, 0, 3, 1, 6, 2, 4, 0], N = [0.5, 0.67, 0.56, 0.84, 0.75, 0.45, 0.63]; return { at: [90, 0.5], pace: [0.5, 0.13], open: 0.6, end: 1.2, first: 'oh_wind', dust: G3, back: 1.3,
+  A.organ = function (K, s) { var T = [1, 4, 2, 6, 5, 0, 3, 1, 6, 2, 4, 0], N = [0.5, 0.67, 0.56, 0.84, 0.75, 0.45, 0.63]; return { still: 1, at: [90, 0.5], pace: [0.5, 0.13], open: 0.6, end: 1.2, first: 'oh_wind', dust: G3, back: 1.3,
     spot: function (s, h) { return [6 + T[(s.i - 1 + 12) % 12] * 26 + 12, h * 0.52]; }, ends: [[0.02, 'oh_wind', 0.6, 1], [0.16, 'organ_key', 0.4, 1.2], [0.16, 'organ_key', 0.5, 1.2], [0.16, 'organ_key', 0.6, 1.2], [0.16, 'clang', 0.3, 1.2], [0.16, '!', 18], [0.6, 'organ_die', 0.6, 1]],
     hit: function (s, w) { sfx('organ_key', N[T[(s.i - 1) % 12]], 1.2); sfx('clang', 0.4, 0.5 + 0.4 * w); },
     draw: function (g, h, s) {
-      var i, j, u = up(), bed = M.round(h * 0.56), c = s.f || s.a >= 0.99 || (s.a > 0.05 && s.j > 0 && s.i) ? s.i - 1 : s.i, t = T[(c + 12) % 12], x, y, e = M.min(1, M.max(0, (s.e - 0.06) * 10)), vx; seen(g, h, 'high', 90, bed); if (!(s.f && s.big)) box(g, INK, -20, -20, 230, h + 60);
-      vx = 6 + T[(c + 11) % 12] * 26 + 12; vx = mix(6 + t * 26 + 12, vx, s.a < 0 ? 0 : 0); solid(g, G1, [-20, bed, 200, bed, 200, bed + 26, -20, bed + 26], PAPER, 4); for (i = 0; i < 7; i++) ell(g, INK, 18 + i * 26, bed + 5, 10, 4);
+      var i, j, u = up(), bed = M.round(h * 0.56), c = s.f || s.a >= 0.99 || (s.a > 0.05 && s.j > 0 && s.i) ? s.i - 1 : s.i, t = T[(c + 12) % 12], x, y, e = M.min(1, M.max(0, (s.e - 0.06) * 10)); seen(g, h, 'high', 90, bed); if (!(s.f && s.big)) box(g, INK, -20, -20, 230, h + 60);
+      solid(g, G1, [-20, bed, 200, bed, 200, bed + 26, -20, bed + 26], PAPER, 4); for (i = 0; i < 7; i++) ell(g, INK, 18 + i * 26, bed + 5, 10, 4);
       // him: he crawls along the wind chest, always to where the next one falls
       x = 18 + t * 26; man(g, 'r', M.min(150, M.max(30, x + (t > 3 ? -36 : 36))), bed - 12 + 5 * s.j, 1.25, { d: t > 3 ? 1 : -1, r: (t > 3 ? 1 : -1) * 1.32, lean: 12 + 10 * s.j, nod: -20, A: [x + (t > 3 ? 14 : -14), bed - 2 - 20 * s.j], B: [x + (t > 3 ? -8 : 8), bed + 2], L: [x + (t > 3 ? -88 : 88), bed - 2 - 14 * s.j], F: [x + (t > 3 ? -74 : 74), bed - 8 - 34 * s.j], wind: 0.7 });
       for (i = 0; i < 7; i++) { y = h * (0.3 + 0.1 * M.abs(i - 3) * 0.6); if (i === t && s.o >= 1) y = mix(bed - 13, y - 26, u); if (e) y = mix(y, bed - 11 + 3 * M.sin(s.t * 50 + i) * s.j, e * e); x = 6 + i * 26; solid(g, i === t && s.f ? WHITE : G2, [x + 1, -40, x + 23, -40, x + 23, y - 20, x + 17, y, x + 7, y, x + 1, y - 20], INK, 5); box(g, i === t ? WHITE : PAPER, x + 4, -40, 4, y + 16); box(g, G1, x + 18, -40, 3, y + 16); poly(g, INK, [x + 5, y - 46, x + 19, y - 46, x + 15, y - 28, x + 9, y - 28]); if (i === t && s.a > 0.2 || e) { line(g, WHITE, x + 12, y - 38, x + 12 + 10 * M.sin(s.t * 40), y - 90, 2); } }
