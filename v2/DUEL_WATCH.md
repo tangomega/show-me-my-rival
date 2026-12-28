@@ -53,6 +53,7 @@ Light and exact: half a step instead of a leap, one cut instead of five, a blade
 - **The habit card can replace your eyes.** If the card alone tells you what to press, the fight is solved. In a first test a bot that never looked at him and only read the card won 76 to 86 of 100 in three of the four stages. That has to come down hard before this is a fight.
 - **It is far too easy so far.** The first numbers let an ordinary bot win 96 to 100 of 100 in every stage. "Very difficult" is not reached yet.
 - **Subtle must not mean unclear.** Frank already finds blows and results hard to tell apart. So he is fast, but his three leans stay as large as in the rooms, and after each stroke both signs are shown, the winner standing and the loser struck through.
+- **The free cut can become plain arithmetic.** In the older version players nearly always cut the fallen Rival, because it paid, and never felt it as a choice. Waiting has to be worth about as much, and what he does later must be felt.
 - **Your stroke is a new thing to learn** at the very end of a night. It appears once, alone, in the first stage. If it still confuses, it can be taken out and the fight stands without it.
 
 - **The first stage is the closest to an ordinary room.** A player with good eyes who ignores the habit card meets single true strokes there, only faster. The other stages do not have this problem.
