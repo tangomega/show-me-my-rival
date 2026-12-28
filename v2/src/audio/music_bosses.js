@@ -167,5 +167,5 @@
     return at;
   };
   A._accents.cruel = function (t) { return +t || 0; };
-  A._v2b = { duel: function () { return duel; }, liar: function () { return liar; }, sour: function () { return sourN; } };
+  A._v2b = { duel: function () { return duel; }, liar: function () { return liar; }, sour: function () { return sourN; }, hand: { str: str, bow: bow, drum: drum, boom: boom, tick: tick, sm: sm } };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

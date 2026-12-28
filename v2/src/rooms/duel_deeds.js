@@ -209,7 +209,7 @@
   function gone(S) { S.P.hidden = S.V.hidden = S.st.empty = true; S.kit.halt(S.P); S.kit.halt(S.V); S.P.y = S.V.y = 0; jump(1, 180); }                    // from here on they are drawn by this file, as small as it takes
 
   // each ending needs you on one side of him (the last one on his right): over him, to be seen, so that nobody changes places in a cut
-  function* over1(S) { var k = S.kit, P = S.P, V = S.V, d = S.o.hour === 3 ? -1 : 1; if ((V.x - P.x) * d > 0) return; k.halt(P); k.halt(V); jump(1.1, (P.x + V.x) / 2); P.flip = d > 0; play(P, 'crouchland', 0.2, 0, 1); yield 0.2; sfx('leap', 0.8); play(P, 'flip', 0.5, 1, 5); k.hop(P, cl(V.x - d * 58, 60, 300), 62, 0.5); P.land = 'land'; yield 0.55; look(S); yield 0.15; }
+  function* over1(S) { if (S.crossed) return; var k = S.kit, P = S.P, V = S.V, d = S.o.hour === 3 ? -1 : 1; if ((V.x - P.x) * d > 0) return; k.halt(P); k.halt(V); jump(1.1, (P.x + V.x) / 2); P.flip = d > 0; play(P, 'crouchland', 0.2, 0, 1); yield 0.2; sfx('leap', 0.8); play(P, 'flip', 0.5, 1, 5); k.hop(P, cl(V.x - d * 58, 60, 300), 62, 0.5); P.land = 'land'; yield 0.55; look(S); yield 0.15; }
 
   // hour 0. Far and tiny: he gets up from his knee, greets you, and strikes the great sword himself, and it answers with the sun
   moment('won', function* (S, Q) { yield* over1(S); yield* [won0, won1, won2, won3][cl(S.o.hour | 0, 0, 3)](S, Q); }, function (S) {
@@ -309,7 +309,7 @@
 
   // hour 3. Two shadows longer than the field. Then one crossing. Then nothing
   function* won3(S, Q) {
-    var k = S.kit, P = S.P, V = S.V, o = S.o, xp = 132, xv = 44, c = 0;
+    var k = S.kit, P = S.P, V = S.V, o = S.o, xp = 132, xv = 44, c = 0; if (S.crossed) { S.crossed = false; o.dawn = 1; o.wind = 0; } else {      // crossed: they have done it already (src/duelwatch/duelw_z_last.js)
     o.dawn = 1; o.wind = 0; play(P, 'stand'); play(V, 'stand'); near(S, 232, 128); gone(S); sfx('gust', 0.4, 0.6);
     Q.fr = (g, ox, fy) => {
       var y = fy - 34, L = [[P, xp, -1], [V, xv, 1]], i, q, e;
@@ -322,7 +322,7 @@
     // cut, near: the two blades go through one another, and time stands
     near(S, 208, 152, 1.9); P.flip = true; V.flip = false; Q.fr = null; k.pose(P, 'du_low', 2); k.pose(V, 'du_low', 2); k.go(P, 199, 0.3, k.eLin); k.go(V, 161, 0.3, k.eLin); k.spark(180, -26, 10, -PI / 2, 5, 170, 23, 21); k.ring(180, -26, 30, 1, 0.3, 23, 3); sfx('clang', 0.7); yield 0.05; k.hold(0.3); yield 0.12; k.silhouette(8); yield 0.14;
     // cut: back to back. Nobody moves
-    near(S, 128, 234); P.flip = true; V.flip = false; Q.fr = null; play(P, 'du_low', 2, 3, 3); play(V, 'du_low', 2, 3, 3); cam(1, 180, 9); yield 0.9;
+    near(S, 128, 234); P.flip = true; V.flip = false; Q.fr = null; play(P, 'du_low', 2, 3, 3); play(V, 'du_low', 2, 3, 3); cam(1, 180, 9); yield 0.9; }
     k.blood(V.x, -30, 5, PI); sfx('tick', 0.5, 0.6); play(P, 'stand', 0.9); play(V, 'stand', 0.9); yield 0.8; play(P, 'turnaway', 0.001, 0, 0); P.flip = false; V.flip = true; play(P, 'stand', 0.3); play(V, 'stand', 0.3); cam(1.22, 181, 1.4); yield 0.75;
     play(V, 'du_plant', 0.9, 0, 3); yield 0.52; sfx('stone', 0.5, 0.9); k.shake(2.4); k.puff(V.x - 14, -20, false); yield 0.5; play(V, 'dd_kneel'); yield 1.5; sfx('step', 0.4, 0.7); cam(1, 180, 1.3); yield 0.5;
     // behind him the great sword leans, and falls, and for a long time there is no sound
