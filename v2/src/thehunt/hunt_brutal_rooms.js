@@ -32,7 +32,7 @@
     end: function (t) { t.sfx('big_bell', 0.6, 0.8); }, breaks: true }; };
 
   // the anvil. It rings, the scale flies off as it does off iron, and the coals behind you wake with every blow
-  A.kiln = function () { return { sky: 'low',
+  A.kiln = function () { return { sky: 'space',
     back: function (t, g, y, n) { var i, q, r = 30 + 60 * t.k + 40 * t.j; for (i = 3; i >= 0; i--) ell(g, [WHITE, GOLD, RED, DARK][i], 20, y - 60, r * (0.45 + i * 0.3) + 3 * M.sin(t.t * 20 + i), r * (0.6 + i * 0.32)); poly(g, INK, [-14, y - 210, 74, y - 210, 60, y - 130, -14, y - 122]); for (i = 0; i < 9; i++) { q = (noise(i) + t.t * (0.3 + noise(i + 5) * 0.4)) % 1; box(g, i % 2 ? GOLD : RED, 10 + noise(i * 3) * 150 + 10 * M.sin(t.t * 4 + i), y - q * 260, 2, 3); } },
     under: function (t, g, y, n) {
       var q = 2 * M.sin(t.t * 90) * t.j, i; box(g, DARK, L, y + 8, W, 100); box(g, INK, L, y + 96, W, 260); g.save(); g.translate(0, q); poly(g, PAPER, [-26, y - 3, 220, y - 3, 220, y + 33, 24, y + 33, -26, y + 6]); poly(g, INK, [-22, y, 220, y, 220, y + 30, 26, y + 30]); box(g, G3, -16, y + 1, 240, 3); box(g, G1, 20, y + 13, 210, 6);

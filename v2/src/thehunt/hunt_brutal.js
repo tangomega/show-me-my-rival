@@ -97,6 +97,14 @@
     var CX = 66, rays = []; (function () { for (var i = 0, k, a, x, y, l; i < 17; i++) { a = i / 17 * PI * 2 + noise(i) * 0.3; l = [[0, 0]]; x = y = 0; for (k = 0; k < 7; k++) { a += (noise(i * 9 + k) - 0.5) * 1.1; x += M.cos(a) * (12 + noise(i + k * 5) * 16); y += M.sin(a) * (12 + noise(i + k * 5) * 16); l.push([x, y]); } rays.push(l); } })();
     // a round limb that gets thinner: r0, r1 its half width at each end
     function limb(g, c, x0, y0, r0, x1, y1, r1) { var a = M.atan2(y1 - y0, x1 - x0), s = M.sin(a), k = M.cos(a); g.fillStyle = hex[c]; g.beginPath(); g.moveTo(x0 - s * r0, y0 + k * r0); g.lineTo(x1 - s * r1, y1 + k * r1); g.lineTo(x1 + s * r1, y1 - k * r1); g.lineTo(x0 + s * r0, y0 - k * r0); g.fill(); g.beginPath(); g.arc(x0, y0, r0, 0, 6.3); g.arc(x1, y1, r1, 0, 6.3); g.fill(); }
+    // an arm or a leg in cloth, joint after joint: x, y, half its width, ... Frayed at the edge, hatched on the side that lies in the dark, creased where it bends. who: 'p' | 'r'
+    function sleeve(g, who, q) {
+      var p = who === 'p', c = p ? Q.wood[3] : INK, pass, i, j, k, a, s, n, x, y, r, e, N = q.length / 3 - 1, v = v3();
+      for (pass = 0; pass < 2; pass++) { e = pass ? 0 : 2.6; g.fillStyle = hex[pass ? c : p ? INK : PAPER]; for (i = 0; i < N; i++) { j = i * 3; a = M.atan2(q[j + 4] - q[j + 1], q[j + 3] - q[j]); s = M.sin(a); k = M.cos(a); g.beginPath(); for (n = 0; n <= 14; n++) { x = n < 7 ? n / 6 : (14 - n) / 6; x = M.min(1, x); r = (mix(q[j + 2], q[j + 5], x) + e + (noise(i * 31 + n * 7 + v) - 0.5) * (p ? 3.4 : 2.4)) * (n < 7 ? 1 : -1); g.lineTo(mix(q[j], q[j + 3], x) - s * r, mix(q[j + 1], q[j + 4], x) + k * r); } g.fill(); g.beginPath(); g.arc(q[j], q[j + 1], q[j + 2] + (i ? e : 0), 0, 6.3); g.arc(q[j + 3], q[j + 4], q[j + 5] + e, 0, 6.3); g.fill(); } }
+      for (i = 0; i < N; i++) { j = i * 3; x = q[j + 3] - q[j]; y = q[j + 4] - q[j + 1]; a = M.sqrt(x * x + y * y) || 1; s = y / a; k = x / a; if (k < 0) { s = -s; k = -k; }      // the lower side of it is dark
+        for (n = 2; n * 5 < a; n++) { e = n * 5 / a; r = mix(q[j + 2], q[j + 5], e); x = mix(q[j], q[j + 3], e); y = mix(q[j + 1], q[j + 4], e); pass = noise(i * 17 + n * 3 + v); if (r < 5) break; bar(g, p ? n % 3 ? Q.wood[2] : INK : G1, x - s * r * (0.1 + 0.5 * pass), y + k * r * (0.1 + 0.5 * pass), x - s * r * 0.96 - k * 5, y + k * r * 0.96 - s * 5, 1.6 + pass); if (n % 2) bar(g, p ? Q.wood[pass > 0.5 ? 5 : 4] : G2, x + s * r * 0.86, y - k * r * 0.86, x + s * r * (0.3 + 0.3 * pass) + k * 6, y - k * r * (0.3 + 0.3 * pass) + s * 6, 1.8); }
+        if (i) for (n = -1; n < 3; n++) { r = q[j + 2]; bar(g, p ? INK : G2, q[j] + s * r * 0.8 + k * n * 5, q[j + 1] - k * r * 0.8 + s * n * 5, q[j] - s * r * 0.1 - k * (3 - n * 4), q[j + 1] + k * r * 0.1 - s * (3 - n * 4), 1.7); } }
+    }
     function v3() { return R.Soot.beat(); }
     function shiver(i) { return noise(M.floor(X.t * 30) * 7 + i) - 0.5; }      // -0.5..0.5, another one every other picture
     function gy() { return M.round(X.H * (SK ? 0.6 : 0.66)); }
@@ -134,8 +142,8 @@
       p = headAt(a); hx = p[0] + shiver(3) * 7 * rage; hy = p[1] + shiver(4) * 6 * rage; ax = hx + 32 + a * 4; ay = hy - 28 + a * 14; if (grip < 1) { q = at(-52, -92); ax = mix(q[0], ax, grip); ay = mix(q[1], ay, grip); }
       function arm(ox, oy, hx1, hy1, back) {
         var s = at(ox, oy), L = 50; dx = hx1 + 6 - s[0]; dy = hy1 - 7 - s[1]; l = M.sqrt(dx * dx + dy * dy) || 1; q = M.sqrt(M.max(0, L * L - l * l / 4)); ex = (s[0] + hx1) / 2 + M.abs(dy) / l * q * 0.8; ey = (s[1] + hy1) / 2 - M.abs(dx) / l * q * 0.7;
-        for (i = 0; i < 2; i++) { c = i ? by === 'p' ? back ? Q.wood[3] : Q.wood[3] : INK : by === 'p' ? INK : PAPER; limb(g, c, s[0], s[1], 17 + (i ? 0 : 2), ex, ey, 12 + (i ? 0 : 2)); limb(g, c, ex, ey, 12 + (i ? 0 : 2), hx1 + 6, hy1 - 7, 8 + (i ? 0 : 2)); }
-        if (by === 'p') { limb(g, Q.wood[4], s[0] - 8, s[1], 3, ex - 6, ey - 4, 2); limb(g, INK, ex + 5, ey + 4, 3, hx1 + 12, hy1 - 2, 2); } else { limb(g, G1, s[0] - 8, s[1] + 4, 2.5, ex - 6, ey - 2, 2); limb(g, G1, ex - 3, ey - 5, 2.5, hx1 + 10, hy1 - 12, 1.5); for (i = 0; i < 3; i++) bar(g, i === 1 ? DARK : RED, hx1 + 9 + i * 4, hy1 - 17 - i * 2, hx1 + 15 + i * 4, hy1 + 1 - i * 2, 4); }
+        sleeve(g, by, [s[0], s[1], 17, ex, ey, 13, hx1 + 6, hy1 - 7, 9]);
+        if (by !== 'p') { limb(g, G1, s[0] - 8, s[1] + 4, 2.5, ex - 6, ey - 2, 2); limb(g, G1, ex - 3, ey - 5, 2.5, hx1 + 10, hy1 - 12, 1.5); for (i = 0; i < 3; i++) bar(g, i === 1 ? DARK : RED, hx1 + 9 + i * 4, hy1 - 17 - i * 2, hx1 + 15 + i * 4, hy1 + 1 - i * 2, 4); }
       }
       if (two > 0.05) arm(-62, -132, mix(ax + 40, hx - 24, two), mix(ay - 60, hy - 22, two), true);
       // he: turned about his hips
@@ -145,7 +153,7 @@
       // the back he kneels on. It comes up with the head, as far as a back does
       c = on === 'p'; dx = CX + 60 + a * 16; dy = y - 12 - 46 * a; for (i = 0; i < 2; i++) { limb(g, i ? c ? Q.wood[3] : G1 : INK, hx + 26, hy + 2 + 14 * a, i ? 9 : 12, dx, dy, i ? 12 : 15); limb(g, i ? c ? Q.wood[3] : INK : c ? INK : PAPER, dx, dy + 3, i ? 15 : 18, 200, y - 4 - 6 * a, i ? 13 : 16); }
       limb(g, c ? Q.wood[5] : G1, dx - 4, dy - 9, 2, 186, y - 14 - 8 * a, 2); for (i = 0; i < 6; i++) { q = i / 6; bar(g, c ? INK : G1, mix(dx, 196, q) + 2, mix(dy, y - 6, q) - 9, mix(dx, 196, q) + 5, mix(dy, y - 4, q) + 11, 1.6); }
-      l = -10 * M.max(0, body - 0.4); limb(g, c ? INK : Q.wood[3], 192, y - 62 + l, 19, 152, y - 30 + l * 0.6, 15); limb(g, c ? INK : Q.wood[3], 152, y - 30 + l * 0.6, 14, 148, y - 12 - 10 * a, 10);
+      l = -10 * M.max(0, body - 0.4); sleeve(g, by, [196, y - 64 + l, 20, 152, y - 30 + l * 0.6, 16, 148, y - 10 - 10 * a, 10]);
       // your hand, on the ground in front: it claws, and later it does not
       ax = CX - 40 + 5 * shiver(9) * claw - 16 * (1 - claw); ay = y + 19 + 5 * (1 - claw); q = claw > 0.5 ? 7 * M.abs(M.sin(X.t * 9)) * claw : 0; ex = mix(dx, ax, 0.5) + 8 + 6 * a; ey = mix(y + 17, y - 12, claw) - 12 * a; for (i = 0; i < 2; i++) { l = i ? c ? Q.wood[3] : INK : c ? INK : PAPER; limb(g, l, dx - 6, dy + 8, i ? 9 : 11, ex, ey, i ? 7 : 9); limb(g, l, ex, ey, i ? 7 : 9, ax + 9, ay - 2, i ? 5 : 7); limb(g, i ? INK : PAPER, ax + 9, ay - 2, i ? 5 : 6.5, ax, ay - q * 0.5, i ? 5 : 6.5); for (j = 0; j < 4; j++) { bar(g, i ? INK : PAPER, ax, ay - 3 + j * 2.4 - q * 0.5, ax - 7, ay - 5 + j * 3.4 - q, i ? 3 : 5); bar(g, i ? INK : PAPER, ax - 7, ay - 5 + j * 3.4 - q, ax - 12, ay - 1 + j * 3.6, i ? 2.4 : 4.4); } }
       // what the eye still has of the way down
@@ -223,7 +231,7 @@
       sfx('h_face', how === 'boot' ? 0.7 : 0.95 + 0.2 * noise(X.hits) - 0.25 * w, 0.8 + 0.3 * w, { w: 0.45 + 0.5 * w, pan: (noise(X.hits + 5) - 0.5) * 0.3 }); if (b) { sfx('h_slam', 0.7, 0.9); sfx('h_crack', 0.8, 0.8); } if (SK && SK.hit && how !== 'fist') SK.hit(TT, CX - 10, gy(), X.hits, how === 'boot'); U.quake(5 + 11 * w); buzz(b ? [40, 20, 40] : [18]);
     };
     X.calm = function (dt) { settle(dt || 0); }; X.dark = function () { flash = 0; }; X.sync = sync; X.set = function (l, b, n) { lift = l; body = b; nod = n; grip = 1; }; X.angry = function (v) { rage = v; };
-    X.kit = { S: S, SK: SK, by: by, on: on, limb: limb, plate: plate, turn: turn, shiver: shiver, focus: focus, puff: puff, breaths: breaths, splats: splats, scarf: scarf, v3: v3, bust: bust, CX: CX, gy: gy };
+    X.kit = { sleeve: sleeve, S: S, SK: SK, by: by, on: on, limb: limb, plate: plate, turn: turn, shiver: shiver, focus: focus, puff: puff, breaths: breaths, splats: splats, scarf: scarf, v3: v3, bust: bust, CX: CX, gy: gy };
     var PIC = { near: near, wide: wide, under: under, face: face, hate: hate };
     X.show = function (n) { if (page === n) return; page = n; U.wipe(); steam.length = 0; from = 0; U.paint(PIC[n]); };
     X.growl = function (w, v, sec) { sfx('h_rage', by === 'r' ? 0.9 : 1.6, (by === 'r' ? 0.62 : 0.42) * (v || 1), { w: w, sec: sec }); };
@@ -262,14 +270,15 @@
       X.show('near'); flash = 0; var l0 = lift, b0 = body, n = 0, k = 0; sfx('h_peel', 0.8, 1); sfx('h_ring', 1, 0.8); sfx('h_hush', 1, 0.7, { sec: M.min(0.5, sec) }); yield* U.run(0.24, function (u) { lift = mix(l0, 0.62, out(u)); body = mix(b0, 0.3, out(u)); nod = mix(1, 0.2, u); sq = 0; });
       yield* U.run(sec, function (u, dt) { settle(dt || 0); var t = u * sec; heave = 2.6 * M.sin(t * 15); sway = shiver(8) * (2 + 7 * u); nod = 0.2 + 0.7 * out(M.min(1, u * 2)); rage = 0.2 + 0.8 * u; lift = 0.62 + 0.2 * u * u; pool = M.min(1, pool + 0.004); if (t > k * 0.55 + 0.1) { k++; sfx('h_breath', 0.75, 1.3, { left: 0 }); var p = headAt(0.62); puff(p[0] - 12, p[1] - 42, -34, 40, 20); X.growl(0.5, 0.8); } if (t > n * 0.32 + 0.15) { n++; U.spill(CX - 2, gy() - 58, 1, RED, PI / 2, 14, 420); sfx('h_drop', 1 + 0.1 * (n % 3), 0.5); } }); heave = 0; rage = 0; sway = 0;
     };
+    X.ruin = function* (sec) { crater = 0.01; TT.c = 0.01; sfx('h_boom', 0.7, 1); if (SK && SK.end) SK.end(TT, CX - 10, gy(), X.hits); yield* U.run(sec, function (u, dt) { settle(dt || 0); crater = out(u); }); crater = 1; };
     X.take = function* () { X.show('near'); lift = 0.1; grip = 0; body = 0.9; nod = -0.3; X.growl(0.6, 0.9); sfx('h_air', 0.6, 1); yield* U.run(0.13, function (u) { grip = u * u; body = mix(0.9, 0.05, u); nod = mix(-0.3, 0.9, u); }); grip = 1; jump = 0.4; zoom = 1.22; sfx('h_grip', 0.7, 1); sfx('h_land', 0.8, 0.8); U.quake(8); buzz([25]); yield* U.run(0.16, function (u, dt) { settle(dt || 0); lift = 0.1 * (1 - out(u)); rage = 0.4 * u; }); };
     X.both = function (v) { two = v ? 1 : 0; };
     X.far = function (a, b, u) { z = mix(a, b, u); far = u; };
     X.end = function* (road) {      // the ground gives. Then he throws the head away, like something that is of no more use
       crater = 0.01; sfx('h_boom', 0.7, 1); if (SK) { TT.c = 0.01; if (SK.end) SK.end(TT, CX - 10, gy(), X.hits); } else sfx('h_tower', 0.9, 0.7); if (road && !SK) { X.show('wide'); hue = 1; lift = 0; X.far(2.2, 2.2, 0); U.quake(16); K.hold(0.1); yield* U.run(0.95, function (u) { crater = out(M.min(1, u * 3)); X.far(2.2, 0.5, u * u * (3 - 2 * u)); cr = 1; }); hue = 0; }
       else { X.show('near'); yield* U.run(0.45, function (u) { crater = out(u); }); }
-      X.show('near'); two = 0; crater = 1; lift = 0; body = 0; nod = 0.8; zoom = 1.1; sfx('h_ring', 0.9, 0.7); sfx('h_breath', 0.7, 1.3, { left: 0 }); yield* U.run(0.5, function (u) { heave = 2 * M.sin(u * 7); pool = M.min(1, pool + 0.012); rage = 0.15; });
-      sfx('h_land', 0.7, 0.8); U.quake(4); jump = 0.3; yield* U.run(0.1, function (u) { sq = 1 - u; nod = 1; }); rage = 0; yield* U.run(0.5, function (u, dt) { settle(dt || 0); grip = 1 - out(u); body = out(u); nod = 0.8 * (1 - u); heave = 1.5 * M.sin(u * 8); pool = M.min(1, pool + 0.012); }); heave = 0; yield* U.run(0.25);
+      X.show('near'); two = 0; crater = 1; lift = 0; body = 0; nod = 0.8; zoom = 1.1; sfx('h_ring', 0.9, 0.7); sfx('h_breath', 0.7, 1.3, { left: 0 }); yield* U.run(SK ? 0.25 : 0.5, function (u) { heave = 2 * M.sin(u * 7); pool = M.min(1, pool + 0.012); rage = 0.15; });
+      sfx('h_land', 0.7, 0.8); U.quake(4); jump = 0.3; yield* U.run(0.1, function (u) { sq = 1 - u; nod = 1; }); rage = 0; yield* U.run(0.5, function (u, dt) { settle(dt || 0); grip = 1 - out(u); body = out(u); nod = 0.8 * (1 - u); heave = 1.5 * M.sin(u * 8); pool = M.min(1, pool + 0.012); }); heave = 0; yield* U.run(SK ? 0.08 : 0.25);
     };
     X.wideOk = function () { return !SK && st.r.who === 'k8' || st.r.who === 'k8b'; };
     X.pic = PIC; if (B.ways) B.ways(st, X, U, TT, o); X.st = st; return X;
@@ -296,6 +305,13 @@
     o = o || {}; var X = make(st, o), l = plan(o.n || 50, o.slow, X.wideOk()).map(function (q) { return q[0] === 'under' && (o.by !== 'p' || o.skin && !o.skin.glass) ? ['near', q[1], q[2] * 0.7, q[3] * 0.7] : q; }),      // from inside the stone only his mask can be read, not your hood
       i, j, q, u, s, h, n = o.n || 50, own = X.strike && o.way; X.step = 0.92 / n;
     try {
+      if (own && B.scene && o.way !== 'fist') {      // a room that has its own way
+        l = B.scene(o.way, n, o.slow); X.at(); for (i = 0; i < l.length; i++) {
+          q = l[i]; if (q[0] === 'wait') yield* X.wait(q[1]); else if (q[0] === 'hate') yield* X.hate(q[1]); else if (q[0] === 'last') yield* X.finish(o.way);
+          else for (X.at(), j = 0; j < q[1]; j++) { s = mix(q[2], q[3], q[1] > 1 ? j / (q[1] - 1) : 0); if (s <= 0.3) s = M.max(0.11, s * UNEVEN[X.hits % UNEVEN.length]); if (q[0] === 'near') { X.show('near'); yield* X.blow(s, 0.8, 1); } else yield* X.strike(q[0], s, s > 0.4 ? 0.85 : clamp(0.4 + s * 1.3, 0.45, 0.75)); }
+        }
+        B.last = X.hits; return;
+      }
       yield* X.take();
       for (i = 0; i < l.length; i++) {
         q = l[i]; if (q[0] === 'both' || q[0] === 'one') { X.both(q[0] === 'both'); continue; } if (q[0] === 'hold' || q[0] === 'hate' || q[0] === 'grind') { yield* X[q[0]](q[1]); if (q[0] !== 'hold') X.both(0); continue; }
@@ -327,11 +343,15 @@
     if (d !== 'break') return { n: 0 }; if (!p.break && p.letup > 1) return { n: 1, slow: true }; return { n: LADDER[M.min(5, p.break)], slow: p.betray > p.break };
   };
   // tapped(): a wish to go past it. The music of the room stops for it: only the stone is heard
+  // The room again: he lies where you have left him, and gets up on his knees for what is still to come
+  B.left = function* (S, n) {
+    var k = S.kit, V = S.V; if (!V || n < 2) return; k.halt(V); k.play(V, 'death', 0.06); yield 0.45 + 0.05 * M.min(8, n); k.play(V, 'kneel', 0.5); try { R.Audio.sfx('h_land', 0.9, 0.4); } catch (e) { /* silent */ } yield 0.55;
+  };
   B.deed = function* (S, d, tapped) {
     var o = B.blows(d), st = S.st, sk = B.rooms && B.rooms[(S.name || 'nave').replace(/^[fn]_/, '')] || null, E = R.Engine, it, r, w = 0, t = 0, t0, s = st && st.beat; if (!o.n || !s || !s.pen || S.name === 'f_cruel' || !R.HuntSheets) return;      // the Cruel has no head to hold
     if (tapped) tapped(); it = B.run(st, { n: o.n, by: 'p', slow: o.slow, end: o.n > 5, skin: sk && sk(), way: sk && B.way && (B.way(S) || [])[0], thing: sk && B.way && (B.way(S) || [])[2] }); st.long = true; try { R.Audio.music(null, 0.25); R.Audio.pummel(true); } catch (e) { /* silent */ }
     try {
-      for (;;) { r = it.next(); if (r.done) break; w += +r.value > 0 ? +r.value : 0.001; while (w > 0) { t0 = E.time; yield 0; w -= E.time - t0; t += E.time - t0; if (tapped && tapped() && t > 0.8) return; } }
+      for (;;) { r = it.next(); if (r.done) { yield* B.left(S, o.n); break; } w += +r.value > 0 ? +r.value : 0.001; while (w > 0) { t0 = E.time; yield 0; w -= E.time - t0; t += E.time - t0; if (tapped && tapped() && t > 0.8) return; } }
     } finally { it.return(); st.long = false; E.timeScale = 1; try { R.Audio.pummel(false); R.Audio.music('bonfire', 2); } catch (e) { /* silent */ } }
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
