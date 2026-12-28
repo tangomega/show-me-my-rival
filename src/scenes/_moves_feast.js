@@ -195,20 +195,7 @@
         sfx('water_rise'); k.face(V); k.play(V, 'rise', 0.2); yield 0.24; k.play(V, 'bow', 0.3, 0, 1); yield 0.26; o.stare = 0; st.cam.zf = 0; st.cam.hold = null;
       },
 
-      // Killed the room's own way: it drinks what is its. It thanks the table, and leaves it.
-      sig: function* (d) {
-        var n = Math.max(3, o.cupR), x = 90 + d * 27;
-        o.toast = want.toast = 1; st.cam.fast = 5; st.cam.hold = 90; k.go(V, x, 0.4, k.eIO); st.cam.zf = 1.26; k.play(P, 'bow', 0.5); k.go(P, x - d * 56, 0.3, k.eIO); k.play(V, 'rise', 0.3); sfx('bow'); yield 0.34; k.face(P); k.face(V); k.play(V, 'idle');
-        drink(V, n, 1.1); yield 0.36; k.play(V, 'kneel', 0.1); k.shake(3); yield 0.5; sfx('final_blow', { pitch: 0.6 }); V.white = 40; k.impact(1, 1, 10, 19); E.hitStop(0.12); yield 0.2;
-        k.play(V, 'rise', 0.24); yield 0.24; k.play(V, 'bow', 0.4, 0, 2); sfx('bow', { pitch: 0.8 }); yield 0.44; k.play(V, 'tumble', 0.24, 0, 1); k.go(V, x + d * 6, 0.24); yield 0.2; k.pose(V, 'tumble', 2); k.shake(4); k.kick(0, 6); wine(V.x, -3, 16, -PI / 2, 190); k.puff(V.x - 14, -80, true); k.puff(V.x + 14, 80, true); sfx('land', { pitch: 0.6 });
-        o.clap = 1; for (var j = 0; j < 5; j++) { sfx('step', { pitch: 1.6 + (j & 1) * 0.3, vol: 0.5 }); yield 0.1; } o.clap = 0; E.tween(o, 'low', 1, 0.4); k.play(V, 'death', 0.34, 4, 6); k.burst('ash', V.x, -10, 8, -PI / 2, 2); yield 0.34;
-      },
 
-      // Killed on an empty stomach: the plate is cleared.
-      plain: function* () {
-        var d = V.x > 90 ? 1 : -1; k.play(V, 'death'); k.play(P, 'leap', 0.1); P.trail = 0.3; k.hop(P, V.x - d * 56, 20, 0.28); P.land = 'land'; want.toast = 0; o.domeX = V.x; o.dome = 0; o.domeUp = 0; o.domeOn = true; E.tween(o, 'dome', 1, 0.34, 'in'); E.tween(o, 'low', 1, 0.6); yield 0.34;
-        k.shake(3); k.kick(0, 5); sfx('clang', { pitch: 0.5 }); sfx('bell', { pitch: 0.8, vol: 0.6 }); k.puff(V.x - 26, -90, true); k.puff(V.x + 26, 90, true); yield 0.14; E.tween(o, 'domeUp', 1, 0.4, 'in'); yield 0.28;
-      },
 
       // Lost: there was an empty chair.
       defeat: function* () {

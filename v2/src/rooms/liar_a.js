@@ -25,7 +25,8 @@
     F.add('liar', cell, id, who, flags, function* (c, A, B, d, S) { c.fatal = false; yield* fn(c, A, B, d, S); });      // the last blow is the move's own to tell: no red page, no shared fall
     set = R.Classic.sets.f_liar; set.moves[set.moves.length - 1].rooms = rooms || null; };
   function rd(n) { return L.rooms[n] || L.rooms[1] || {}; }
-  function sheets(d) { return d.q || (d.q = d.build ? d.build(G.kit) || {} : {}); }
+  function sheets(d) { if (!d.q) { d.q = d.build ? d.build(G.kit) || {} : {}; if (G.sheetInks) G.sheetInks('liar' + d.n, d.q); } return d.q; }
+  L.sheets = sheets;
   L.state = function (o) { return o.S || (o.S = { t: 0, hp: { p: 1, r: 1 }, hits: { p: 0, r: 0 }, hit: null, pick: null, pickT: 0, thrown: 0, room: o.room || 1 }); };
 
   // ---------------------------------------------------------------- the place: whichever room it is now, and the next one in the hole that is torn into it
@@ -40,7 +41,7 @@
     g.beginPath(); n = q.way === 'ring' ? 40 : 22;
     for (i = 0; i < n; i++) { a = i / n * M.PI * 2; w = 330 * k * (q.way === 'ring' ? 0.94 + 0.1 * G.h(i, b, 6) : (i & 1 ? 0.62 : 1.1) * (0.8 + 0.4 * G.h(i, 0, 7))); g.lineTo(M.round(x + M.cos(a) * w), M.round(y + M.sin(a) * w)); } g.closePath();
   }
-  function side(p, f, n) { var d = rd(n), q = p.q; if (!d[f]) return; p.q = sheets(d); d[f](p); p.q = q; }
+  function side(p, f, n) { var d = rd(n), q = p.q; if (!d[f]) return; p.q = sheets(d); if (G.lay) G.lay('liar' + n, f); d[f](p); p.q = q; }
   var place = G.place({
     id: 'liar', bounds: [-120, 300], flakes: 12, wind: 0.2, build: function () { sheets(rd(1)); return {}; },
     back: function (p) {

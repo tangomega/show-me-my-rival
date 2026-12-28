@@ -178,7 +178,7 @@
     // lamps: one for each silent turn gone by. What they light first, then the oak
     for (i = 0; i < 2; i++) if (n > i) put(g, A.glow, (i ? 153 : 27) + sf, fy - 49);
     put(g, A.beam, sf, fy + sh); put(g, A.post, sf, fy); flip(g, A.post, 180 + sf, fy);
-    y = fy + PIV;
+    y = fy + PIV + (o.drop || 0);                                                               // o.drop: how far it has fallen (_ends.js)
     for (i = 0; i < 2; i++) { x = bX + (i ? 52 : -52); q = M.round((i ? 1 : -1) * bA * 52); k = mod(q, 8); g.drawImage(A.rope.cv, 0, 8 - k, 2, 150, half(x - 1), half(y + 2), 2, 150); put(g, A.sally, x, fy - 38 + q); }
     for (i = 0; i < 2; i++) { x = (i ? 153 : 27) + sf; q = ring * 0.16 * sin(t * 5 + i); g.save(); g.translate(half(x), half(fy - 62)); g.rotate(M.round(q * 20) / 20); g.drawImage(A.lamp[n > i ? 1 : 0].cv, -6, 0); g.restore(); }
     // the bell: the dark inside it, its tongue, the skin, and the crack it has from the turn on

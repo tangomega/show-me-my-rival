@@ -56,7 +56,7 @@ From fight 3 to fight 6 the Rival fights in the temper your run has given it so 
 
 ## 5. Nine rooms, two doors
 
-There are nine rooms and a run holds six. After fights 1 to 5 you choose the room of the next fight from two doors.
+There are nine rooms and a run holds six. After fights 2 and 4 you choose the room of the next fight from two doors. After fights 1, 3 and 5 the pages lie in their place (`DOSSIER.md`), unless it has written none.
 
 - **New rooms first.** Rooms you have never fought in are spread to the front of the road, so that doors keep showing them.
 - **A refused door goes to the end of the road.** With nine rooms the first four fires never show the same room twice; the fifth offers two you refused before. No room is fought in twice in a run.

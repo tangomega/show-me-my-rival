@@ -30,7 +30,7 @@
   function dest(d, n) { S.go(S.mid + d * n); return cl(S.mid + d * 44, 26, 334); }
   function tap(L, y, d, big) { L.white = 30; L.hurt = 0.1; k.hold(big ? 0.07 : 0.045); k.kick(d * (big ? 5 : 3), big ? 3 : 1); k.shake(big ? 3 : 1.6); k.spark(L.x - d * 5, y, big ? 14 : 8, H.rad(d, -0.4), 1.5, 240, 23, 21); k.blood(L.x, y, big ? 6 : 3, H.rad(d, -0.5)); k.sfx('hit', big ? 0.7 : 1.05, big ? 0.9 : 0.6, undefined, 'p'); }
   function thud(x, v) { k.shake(2 + 4 * v); k.kick(0, 5 * v); k.puff(x - 9, -70 * v, v > 0.5); k.puff(x + 9, 70 * v, v > 0.5); k.hit.dust(x, 0, 0.4 + 0.7 * v); sfx('land', 0.86 - 0.34 * v); if (v > 0.6) { H.stone(S, x, -2, 10 * v | 0, 1); W.clods(x, -96, 5 * v | 0, 80); } }
-  function hit(c, d) { H.land(c, S, d); H.ground(c.L, k); c.L.flip = d > 0; }
+  function hit(c, d) { H.land(c, S, d); if (c.w >= 4) W.burst(c.L.x, M.min(-12, c.L.y - 14), 0.1); W.bite(1.6, 0.22); H.ground(c.L, k); c.L.flip = d > 0; }
   function fly(L, d, x, h, sec, clip) { L.flip = d > 0; if (clip === 'flung') k.play(L, clip); else k.play(L, clip || 'launch', sec * 0.8); k.hop(L, x, h, sec); L.trail = sec * 0.5; }
   function* down(L, d, x, sec) { H.ground(L, k); k.play(L, 'slam', 0.08, 1, 1); thud(L.x, 0.4); yield 0.05; k.play(L, 'slam', sec, 2, 3); L.skid = sec; k.go(L, x, sec, k.eOut); yield sec; }
   function* rise(c, L, how) { if (c.fatal) { k.play(L, 'slam', 0.1, 4, 4); yield 0.08; return; } k.play(L, how || 'rise', 0.3); yield 0.28; }
@@ -39,6 +39,7 @@
   function back(A, d, x) { lean(A, 0, 0.3); fill(A, 1, 0.24); A.flip = d < 0; if (x === undefined || M.abs(x - A.x) < 4) k.play(A, 'idle', 0.24); else { k.play(A, 'veilwalk'); k.go(A, x, M.max(0.24, M.abs(x - A.x) / 110), k.eIO); } }
 
   function add(cell, id, flags, one, two) {
+    (R.WakeMoves = R.WakeMoves || []).push({ cell: cell, who: two ? 'r' : 'x', id: id, heavy: flags.indexOf('h') >= 0, forms: [one && 'he', (two || one) && 'you'] }); one = one || two;
     F.add('wake', cell, id, two ? 'r' : 'x', flags, function* (c, A, L, d, s) {
       lend(s); var had = o.coffin.who, ch = o.shut, look = o.look; s.fx.hook = step; cam.zf = 1.12; A.lean = 0; A.fill = 1; A.drift = L.drift = 0;
       if (o.coffin.mode !== 'back' && had) W.give(had, true);
@@ -257,6 +258,41 @@
     k.play(L, 'guard', 0.2, 0, 2); for (i = 0; i < 2; i++) { L.flip = !L.flip; sfx('step', 1.2 - i * 0.2, 0.5); k.go(L, L.x + (i ? -5 : 5), 0.14); yield 0.2; } sfx('hunt_breath', 0.6, 0.7); yield 0.1;
     E.tween(q, 'drop', 86, 0.21, 'in'); E.tween(q, 'x', L.x, 0.2, 'in'); sfx('whoosh_s', 0.4, 1); yield 0.215; hit(c, d); thud(L.x, 1.1); sfx('seal', 0.5); k.ring(L.x, -10, 80, 0.4, 0.28, 23, 5); E.tween(o, 'shut', sh, 0.14, 'out'); k.play(L, 'slam', 0.06, 1, 1); q.y = -40; q.drop = 0; E.tween(q, 'k', 0.7, 0.1); E.tween(q, 'y', -22, 0.12, 'out'); for (i = 0; i < 8; i++) k.puff(L.x + (i & 1 ? 1 : -1) * (12 + i * 6), (i & 1 ? 1 : -1) * 80, true); yield 0.3;      // all of it
     A.hidden = false; H.ground(A, k); A.x = A.px = L.x - d * 6; A.fill = 0.08; q.k = 0; cam.hold = null; k.play(A, 'stand', 0.2); fill(A, 0.12, 0.2); yield 0.12; k.go(A, S.mid - d * 46, 0.4, k.eIO); k.play(L, 'slam', 0.2, 2, 3); k.go(L, to, 0.3, k.eOut); L.skid = 0.2; yield 0.36; fill(A, 1.1, 0.3); sfx('gust', 1.2, 0.5); o.look = null; yield 0.16; back(A, d, S.mid - d * 44); yield* rise(c, L);
+  });
+
+  // ================================================================ three more for when the box is yours
+  // He treads on the end of your strap. You run out, stop in the air, and lie under your own box.
+  add('S', 'heel', '', null, function* (c, A, L, d) {
+    var to = dest(d, 14), q = { on: false, x: 0 }, i, X;
+    S.fx.back.push(function (g, ox, fy) { if (!q.on) return; var n = W.neck(L), u = M.abs(L.x - q.x); W.rope(g, HUES[0], q.x, -1, n[0] + d * 3, n[1], cl(62 - u, 0, 12), ox, fy); });
+    k.play(L, 'tell_F', 0.16, 0, 3); k.play(A, 'wk_low', 0.18, 0, 0); k.go(A, L.x - d * 40, 0.2, k.eIO); yield 0.17; k.cut(L, 'thrust', 0.1); k.go(L, L.x - d * 8, 0.1); lean(A, -14, 0.08); sfx('whoosh_f', 1, 0.6); yield 0.11; q.x = A.x + d * 11; q.on = true; lean(A, 6, 0.06); k.play(A, 'wk_push', 0.06); sfx('land', 0.6, 0.9); k.puff(q.x, 0, true); k.shake(1.6); yield 0.09;      // there
+    k.play(L, 'dash', 0.1); L.flip = d < 0; L.trail = 0.2; X = q.x + d * 66; k.go(L, X, 0.24, k.eIn); sfx('dash', 1.3, 0.6); for (i = 0; i < 2; i++) { sfx('step', 1.3 + i * 0.1, 0.6); yield 0.115; }
+    sfx('string', 1.6, 1); sfx('yank', 0.9, 0.9); k.shake(2); k.play(L, 'undone', 0.18, 0, 1); k.hop(L, X - d * 10, 20, 0.24, -14); W.move(X - d * 16, -50, -d * 1, 0.13, k.eOut); lean(A, 10, 0.1); k.puff(q.x, d * 40, false); yield 0.13; b0(L, X, d); yield 0.11;
+    hit(c, -d); L.flip = d < 0; k.play(L, 'slam', 0.06, 1, 1); thud(X - d * 10, 1); sfx('stone', 0.5); sfx('clank', 0.44, 0.8); box().front = true; yield 0.26; box().front = false;
+    q.on = false; k.play(A, 'wk_haul', 0.14); lean(A, -18, 0.14); W.strap('p', 34); sfx('string', 0.5, 0.8); L.flip = d > 0; k.play(L, 'slam', 0.2, 3, 3); W.kick(d * 50, -60, d * 1.6); yield 0.12; k.go(L, to, 0.22, k.eOut); L.skid = 0.2; yield 0.18; back(A, d, S.mid - d * 44); yield* load(c, L);
+  });
+  function b0(L, X, d) { W.move(X - d * 10, -22, -d * PI / 2, 0.11, k.eIn); }
+
+  // Round the middle, and over backwards: your box stands on its head in the floor, and you in it. And because it was so good, back again the other way.
+  add('G', 'arch', '', null, function* (c, A, L, d) {
+    var to = dest(d, 26), q = { u: 0, on: false, x: 0 }, i, e;
+    drive(9, null, function () { if (!q.on) return; var a = q.u * PI; L.x = L.px = q.x + d * M.cos(a) * 25; L.y = -7 - M.sin(a) * 46; L.airborne = true; L.flip = d > 0; box().x = L.x + d * 13 * M.cos(a); box().y = L.y - 24 - 12 * M.sin(a); box().a = -d * a * 1.02; box().mode = 'held'; box().job = null; box().front = q.u > 0.3 && q.u < 0.75; });
+    k.play(L, 'dash', 0.1); L.trail = 0.2; k.go(L, A.x + d * 46, 0.16, k.eIn); k.play(A, 'guard', 0.14, 0, 2); yield 0.12; k.cut(L, 'strike', 0.11); k.go(L, A.x + d * 27, 0.12, k.eIn); yield 0.06; k.play(A, 'wk_low', 0.08); lean(A, 4, 0.08); sfx('whoosh_s', 1.1, 0.7); yield 0.08;      // under it, both sleeves round you
+    q.x = A.x; q.on = true; sfx('curtain', 0.9, 0.8); sfx('lock', 0.8, 0.7); k.play(L, 'caught', 0.3, 0, 2); k.hold(0.05); L.hurt = 0.04; yield 0.1; k.play(A, 'wk_up', 0.16); lean(A, -26, 0.24); sfx('yank', 0.5); E.tween(q, 'u', 0.5, 0.15, 'out'); W.gasp(0.5); yield 0.15; E.tween(q, 'u', 1, 0.12, 'in'); sfx('whoosh_s', 0.5, 0.9); yield 0.12;
+    e = q.x - d * 25; tap(L, -10, -d, true); thud(e, 1); sfx('stone', 0.45); W.move(e - d * 9, -25, PI, 0.03); k.play(L, 'slam', 0.1, 1, 2); H.near(S, 1.3); yield 0.27;      // it is quiet for as long as it takes to be ashamed
+    sfx('string', 0.6, 0.8); sfx('hunt_breath', 0.8, 0.5); lean(A, -16, 0.1); H.loose(S, 1); yield 0.08; q.u = 1; E.tween(q, 'u', 0.5, 0.17, 'out'); k.play(L, 'undone', 0.3, 0, 2); k.play(A, 'wk_haul', 0.1); yield 0.17; lean(A, 30, 0.1); k.play(A, 'wk_low', 0.1); E.tween(q, 'u', 0.06, 0.1, 'in'); sfx('whoosh_s', 0.45, 1); yield 0.1;
+    q.on = false; hit(c, d); W.move(L.x + d * 8, -12, d * PI / 2, 0.04, k.eIn); L.y = -20; L.airborne = true; k.play(L, 'slam', 0.05, 1, 1); thud(L.x, 1.2); sfx('door_burst', 0.8, 0.8); H.stone(S, L.x, -4, 12, d); k.ring(L.x, -4, 50, 0.3, 0.22, 23, 4); yield 0.2;
+    lean(A, 0, 0.3); k.hop(L, to, 9, 0.24); k.play(L, 'slam', 0.24, 2, 3); W.strap('p', 34); W.kick(d * 60, -40, 0); yield 0.25; H.ground(L, k); back(A, d, S.mid - d * 44); yield* load(c, L);
+  });
+
+  // He bows. You know what is proper, and bow too. The box on your back goes on.
+  add('F', 'bow', '', null, function* (c, A, L, d) {
+    var to = dest(d, 12), X, b = box();
+    k.play(L, 'guard', 0.16, 0, 2); k.go(A, L.x - d * 58, 0.2, k.eIO); k.play(A, 'stand', 0.2); yield 0.2; H.near(S, 1.35); k.play(A, 'wk_bow', 0.34); lean(A, 5, 0.3); sfx('curtain', 0.9, 0.5); sfx('silence', 1, 0.5); yield 0.38; o.look = null; k.play(L, 'stand', 0.12); sfx('sheathe', 1, 0.4); yield 0.16;
+    k.play(L, 'low', 0.3, 0, 0); X = L.x; sfx('step', 1, 0.4); W.move(X + d * 2, -40, -d * 0.5, 0.26, k.eIn); sfx('string', 0.9, 0.7); yield 0.24; lean(A, 14, 0.12); k.play(L, 'overback', 0.1, 0, 0); W.move(X - d * 12, -38, -d * 1.4, 0.11, k.eIn); sfx('stone', 1.3, 0.4); yield 0.1; H.loose(S, 1.15); k.play(L, 'undone', 0.12, 0, 1); k.hop(L, X - d * 10, 12, 0.13, -4); b.front = true; W.move(X - d * 14, -16, -d * 1.72, 0.11, k.eIn); yield 0.11;
+    hit(c, -d); L.flip = d < 0; k.play(L, 'slam', 0.05, 1, 1); thud(X - d * 12, 1.1); sfx('big_bell', 0.8, 0.5); sfx('clank', 0.5, 0.8); k.ring(X - d * 12, -4, 44, 0.3, 0.2, 23, 4); lean(A, -4, 0.1); W.gasp(0.3); yield 0.3;
+    k.play(A, 'wk_bow', 0.1, 1, 1); lean(A, 12, 0.1); yield 0.12; sfx('stone', 1.4, 0.7); sfx('land', 1.5, 0.5); W.move(X - d * 14, -14, -d * 1.6, 0.04); lean(A, 3, 0.1); yield 0.16;      // he pats the lid
+    k.play(A, 'wk_push', 0.1); lean(A, 10, 0.08); yield 0.06; sfx('shove', 1.1, 0.7); b.front = false; W.strap('p', 40); b.mode = 'free'; W.kick(d * 150, -120, d * 4); L.flip = d > 0; k.play(L, 'slam', 0.2, 2, 3); k.go(L, to, 0.26, k.eOut); L.skid = 0.24; yield 0.26; back(A, d, S.mid - d * 44); yield* load(c, L);
   });
 
   // ================================================================ the ties. P = you, V = he, d from you to him; the box stays with whom it was

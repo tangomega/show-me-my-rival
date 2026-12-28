@@ -1,0 +1,16 @@
+// Dev-only: simulated players in the rooms where he is read from his body (night_watch.rule.js). node v2/tools/lab_watch.js [fights a line] [room ...]
+// Each way of watching once blind to the room's goal and once knowing it (it turns aside what it does not want to land). Columns: levels 1 to 6. wins of 100 / exchanges / ended by the goal of 100
+'use strict';
+const fs = require('fs'), path = require('path'), S = path.join(__dirname, '../src'), g = f => require(path.join(S, f)); globalThis.window = globalThis;
+g('read/read.rule.js'); g('watch/watch.rule.js'); g('night/night.rule.js'); g('night/profile.rule.js'); g('rooms/_mind.rule.js');
+const ids = ['nave', 'kiln', 'scales', 'quarry', 'oath', 'bell', 'moon', 'ice']; ids.forEach(r => fs.existsSync(path.join(S, 'rooms', r + '.rule.js')) && g('rooms/' + r + '.rule.js')); g('night/night_watch.rule.js');
+const R = globalThis.RIVAL, W = R.Watch, N = R.Night, X = R.NightWatch, A = W.ANSWER, n = +process.argv[2] || 200, want = process.argv.slice(3);
+const top = w => ['S', 'G', 'F'].reduce((a, k) => w[k] > w[a] ? k : a, 'S'), gauss = r => Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(6.283 * r());
+const seen = (b, c, need) => { for (let t = 0; t < b.hit; t += 1 / 60) { const w = W.at(b, t)[c], k = top(w); if (w[k] * (c === 'hip' ? b.amp : 1) > need) return [t, k]; } return [b.hit, null]; };
+const HOW = { 'one button': () => null, 'sword': b => seen(b, 'sword', 0.45), 'first hip move': b => seen(b, 'hip', 0.45), 'foot': b => [b.plant - 0.12, top(W.at(b, b.plant).hip)], 'mixes hips, foot': (b, r) => r() < 0.5 ? HOW['first hip move'](b) : HOW.foot(b) };
+function fight(room, level, how, goal, i) {
+  const r = W.rnd(i * 77 + 9), d = R.NightRooms.defs[room], o = X.options(room, Object.assign({ room, hp: 20, hpMax: 20, hpR: 20, hpRMax: 20 }, (d || {}).fight)); o.watch = { level, fresh: false }; o.mind = null; R.Game = { rng: { next: r } }; const F = N.start(o); let e = 0;
+  while (!F.over && e++ < 150) { if (F.oath && !F.oath.p) d.swear(F, 3); N.seal(F, { next: r }); const b = F.now.w; let q = HOW[how](b, r), k, t; if (!q) { k = 'S'; t = 0.1; } else { t = q[0] + Math.max(0.18, 0.4 + 0.07 * gauss(r)); k = A[q[1]]; if (r() < 0.08) k = 'SGF'[r() * 3 | 0]; if (goal && k && X.wants[room]) { const l = X.wants[room](F, k), z = W.when(b, t); if (!l.length) t = Math.max(t, b.hit - 0.12 + 0.07 * gauss(r)); else if (!l.includes(z) && z !== 'blow') { q = HOW[l[0] === 'hips' ? 'first hip move' : 'foot'](b, r); t = q[0] + Math.max(0.18, 0.4 + 0.07 * gauss(r)); k = A[q[1]]; } } if (t > b.hit) k = null; } X.answer(F, k, k ? t : b.hit, { next: r }); }
+  return { won: F.over && F.over.winner === 'p', e, by: F.over ? F.over.by : 'long' };
+}
+for (const room of want.length ? want : ids) { console.log('-- ' + room); for (const how in HOW) for (const goal of X.wants[room] ? [0, 1] : [0]) { let l = ''; for (let v = 1; v < 7; v++) { let w = 0, e = 0, y = 0; for (let i = 0; i < n; i++) { const q = fight(room, v, how, goal, i); w += q.won; e += q.e; y += q.by !== 'hp'; } l += [Math.round(100 * w / n), (e / n).toFixed(0), Math.round(100 * y / n)].join('/').padEnd(13); } console.log((how + (goal ? ', knows the goal' : '')).padEnd(34) + l); } }

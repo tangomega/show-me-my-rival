@@ -76,6 +76,24 @@
     } else R.Font.draw(g, T.dark, x, y - 3, Math.floor(S.clock * 1.5) % 4 === (k === 'S' ? 0 : k === 'G' ? 1 : 2) ? 8 : 5, K.C);
   }
 
+  // The three sides, and a small cross for each of the 28 places.
+  function ground(g) {
+    var s, m, f, o;
+    line(g, px({ S: 6, F: 0 }), py({ G: 0 }), 90, py({ G: 6 }), 4, 2); line(g, px({ S: 0, F: 6 }), py({ G: 0 }), 90, py({ G: 6 }), 4, 2); line(g, px({ S: 6, F: 0 }), py({ G: 0 }), px({ S: 0, F: 6 }), py({ G: 0 }), 4, 2);
+    for (s = 0; s <= 6; s++) for (m = 0; m <= 6 - s; m++) { f = 6 - s - m; o = { S: s, G: m, F: f }; g.fillStyle = K.hex(5); g.fillRect(px(o), py(o), 1, 1); g.fillRect(px(o) - 1, py(o), 3, 1); g.fillRect(px(o), py(o) - 1, 1, 3); }
+  }
+  // The same map for the dossier: every place reached, and the way this run has gone (path: its endings so far). y0: the top corner.
+  function still(g, y0, map, path, clock) {
+    var was = S, i, a, b, k, o; K = R.SceneKit; E = R.Engine;
+    S = { y0: y0, map: map, clock: clock, land: { at: { S: 0, G: 0, F: 0 } }, landT: 0 };
+    ground(g);
+    for (k in map) { o = R.Karma.spotOf(k); if (!o) continue; dot(g, px(o), py(o), 3, tint(o)); if (!map[k].won) dot(g, px(o), py(o), 2, 1); }
+    for (i = 0; i < 3; i++) corner(g, MOVES[i]);
+    for (i = 0; i < path.length; i++) { a = walk(path, i); b = walk(path, i + 1); line(g, px(a), py(a), px(b), py(b), COL[path[i]] || 21); }
+    if (path.length) { a = walk(path, path.length); i = 4 + (Math.floor(clock * 2) & 1); dot(g, Math.round(px(a)), Math.round(py(a)), i, 1); dot(g, Math.round(px(a)), Math.round(py(a)), 3, 23); }
+    S = was;
+  }
+
   var scene = {
     enter: function () {
       E = R.Engine; G = R.Game; K = R.SceneKit;
@@ -94,11 +112,10 @@
     update: function (dt) { if (!S) return; S.clock += dt; S.stepT += dt; if (S.landT >= 0) S.landT += dt; if (S.textT >= 0) S.textT += dt; S.fx.update(dt); },
     draw: function (g) {
       if (!S) return;
-      var T = R.Text.karma, s, m, f, o, a, b, i, k, x, y, p, r;
+      var T = R.Text.karma, a, b, i, k, x, y, p, r;
       g.fillStyle = K.hex(1); g.fillRect(0, 0, 180, E.H); S.fx.draw(g);
       R.Font.draw(g, T.where, 90, S.titleY, 10, K.C2S);
-      line(g, px({ S: 6, F: 0 }), py({ G: 0 }), 90, py({ G: 6 }), 4, 2); line(g, px({ S: 0, F: 6 }), py({ G: 0 }), 90, py({ G: 6 }), 4, 2); line(g, px({ S: 6, F: 0 }), py({ G: 0 }), px({ S: 0, F: 6 }), py({ G: 0 }), 4, 2);
-      for (s = 0; s <= 6; s++) for (m = 0; m <= 6 - s; m++) { f = 6 - s - m; o = { S: s, G: m, F: f }; g.fillStyle = K.hex(5); g.fillRect(px(o), py(o), 1, 1); g.fillRect(px(o) - 1, py(o), 3, 1); g.fillRect(px(o), py(o) - 1, 1, 3); }
+      ground(g);
       for (i = 0; i < S.pts.length; i++) {         // the runs before this one: full when won, hollow when lost
         p = S.pts[i]; if (p.now && S.land.first) continue;
         x = px(p.o); y = py(p.o); dot(g, x, y, 3, tint(p.o)); if (!p.e.won) dot(g, x, y, 2, 1);
@@ -131,4 +148,5 @@
 
   R.Scenes = R.Scenes || {};
   R.Scenes.where = scene;
+  R.SceneMap = { draw: still, H: 6 * DY };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

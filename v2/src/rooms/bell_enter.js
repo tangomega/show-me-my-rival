@@ -60,10 +60,29 @@
     var o = S.o, he = 1 - FF.r.hp / M.max(1, FF.r.max || 20), you = 1 - FF.p.hp / M.max(1, FF.p.max || 20), up = he * 2.2 - you * 1.1, h; if (!(up < 9)) return; o.rope.x = B.home(S);
     if (M.abs(up - o.up) > 0.05) B.hoist(S, up, 1.1); h = M.round(84 - 12 * M.max(0, he * 1.2 - 0.1)); if (h < 72) h = 72; if (M.abs(h - o.high) > 2 && !o.over) B.lower(S, h, 0.9); o.bell.amp = 0.1 + 0.12 * M.max(he, you); if (r && r.won) B.kick(S, r.won === 'p' ? 0.35 : -0.35);
     if (he >= 0.34) B.stair(S); if (he >= 0.5 && !o.crack) B.break(S, 0.6); if (he >= 0.68) { B.wall(S, 1); if (o.crack < 1) o.crack = 1; }
-    var b = FF.keep, q = o.keep; if (r && r.toll) { B.toll(S, 1); B.kick(S, r.toll.side === 'p' ? 0.9 : -0.9, true); }      // the blow that hangs on the bell, as the rule has it (bell.rule.js)
-    if (!b) B.keep(S, null); else if (!q || q.k !== b.k || q.side !== b.side || q.left < b.left) B.keep(S, b.k, b.left, b.side); else if (q.left > b.left) { q.left = b.left; sfx('clang', 1.8, 0.25); }
+    if (FF.tolls) { h = FF.tolls.p * 9 - FF.tolls.r * 17; if (h !== o.wide) R.Engine.tween(o, 'wide', h, 1.2, 'io'); if (FF.tolls.p > 0) B.stair(S); if (FF.tolls.p > 1) B.wall(S, 1); }      // your tolls open the tower, his shut it
+    return r && r.toll ? tolls(S, FF, r.toll) : hangs(S, FF.keep);
   }
-  function hit(S, FF, r) { if (!FF.over || !r.toll) return; S.o.keep = null; B.toll(S, 1.3); B.kick(S, r.toll.side === 'p' ? 1.2 : -1.2, true); }
+  // the blow that hangs on the bell, as the rule has it (bell.rule.js)
+  function hangs(S, b) {
+    var o = S.o, q = o.keep; if (!b) B.keep(S, null); else if (!q || q.k !== b.k || q.side !== b.side || q.left < b.left) B.keep(S, b.k, b.left, b.side); else if (q.left > b.left) { q.left = b.left; sfx('clang', 1.8, 0.25); }
+  }
+  // It tolls for the one who landed it, and the other one is in the way of the note
+  function* tolls(S, FF, t) {
+    var k = S.kit, sc = R.Scenes.nfight; S.busy = true; S.pace = null; sc.wide = 1; k.play(S.P, 'guard', 0.2, 0, 1); k.play(S.V, 'bl_curl', 0.3, 0, 1);
+    try { yield* B.knell(S, t.k, t.side, t.n, function () { note(S, t.side); }); hangs(S, FF.keep); yield 0.5; if (t.side === 'r') { k.play(S.P, 'rise', 0.3); yield 0.3; } }
+    finally { S.o.big = null; S.P.free = S.V.free = false; k.cam.hold = null; k.cam.zf = 0; k.cam.fast = 6; S.V.airborne = false; S.busy = false; sc.wide = 0; }
+    yield* S.settle();
+  }
+  function note(S, side) {
+    var k = S.kit, P = S.P, V = S.V; if (side === 'p') { k.play(V, 'launch', 0.3, 0, 3); k.go(V, V.x + 26, 0.3, k.eOut); V.next = 'bd_wince'; V.nextT = 0.3; k.play(P, 'stand'); }
+    else { P.flip = false; k.play(P, 'flung'); k.hop(P, P.x - 24, 16, 0.34); P.land = 'slam'; k.play(V, 'bl_whet'); }
+  }
+  function hit(S, FF, r) {
+    var o = S.o, q; S.tolled = null; if (r.hush && o.keep) { q = B.at(S, o.keep.side === 'r' ? 14 : -14, 34); H.stone(S, q[0], q[1], 16, r.hush.side === 'r' ? -1 : 1); sfx('guard_break', 1.3, 0.6); sfx('clank', 0.35, 0.8); o.keep = null; }      // struck off the bell
+    if (r.won) B.cutin(S, r.won === 'p' ? S.V : S.P, r.won === 'p' ? S.P : S.V, r.won, (r.dmg || 0) >= 4);
+    if (FF.over && FF.over.by === 'toll') { S.tolled = r.toll; if (o.keep) o.keep.left = 0; }      // the third one is still to come: kneel (bell_deeds.js) and lost (bell_his.js) ring it
+  }
 
   F.on('bell', { ready: ready, enter: enter, turn: turn, hit: hit, floors: function (L, H) { return [L.y - 18, M.min(H - 52, L.y + 42)]; } });
 })(globalThis.RIVAL = globalThis.RIVAL || {});

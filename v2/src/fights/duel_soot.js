@@ -19,7 +19,7 @@
     if (R.Grit.stain) R.Grit.stain.set('', 0); R.Grit.use('ash');
     sc.floors = [E.H - 139, E.H - 78];      // under their feet: one row of small buttons and one line of text while you choose; the shadows on the ground when the hand is away
     S = T.S = R.Classic.stage(sc, SET); R.Fort.make(S, SET); D.hour(S, n - 1); S.mid = 180; pick0 = S.pick;
-    S.P.x = S.P.px = 128; S.V.x = S.V.px = 232; S.st.cam.foc = 180; T.kit = S.kit; T.st = S.st;
+    S.P.x = S.P.px = 140; S.V.x = S.V.px = 220; S.st.cam.foc = 180; T.kit = S.kit; T.st = S.st;
 
     // One moment after the other; a new one waits for the one before. stay: the two of them do not go on by themselves after it
     function run(gen, o) {
@@ -42,6 +42,13 @@
     T.setHand = T.settle = T.idle = function () { /* the flat stage's words */ };
     T.sync();
 
+    // While you choose, the two of them stand close and the eye is near. A blow needs its distance: both give ground, and the picture opens.
+    function* measure() {
+      var P = S.P, V = S.V, k = S.kit, gap = Math.abs(V.x - P.x), d = V.x >= P.x ? 1 : -1, c = Math.max(148, Math.min(212, (P.x + V.x) / 2)), i = 0; near(false); if (gap > 98) return;
+      S.busy = true; S.pace = null; S.st.breathe(false); k.halt(P); k.halt(V); P.flip = d < 0; V.flip = d > 0; k.play(P, 'leap', 0.1); k.play(V, 'leap', 0.1); P.land = V.land = 'land';
+      k.hop(P, c - d * 52, 5, 0.17); k.hop(V, c + d * 52, 5, 0.17); k.sfx('step', 0.8, 0.6); while ((P.mt < P.md || V.mt < V.md) && i++ < 20) yield 0.016;
+    }
+    var close = false; function near(on) { if (on !== close) { close = on; S.st.cam.zf = on ? 1.36 : 0; if (on) { S.st.cam.hold = null; S.st.cam.fast = 6; } } }
     T.exchange = function* (res, x) {
       var full = T.res, bl = T.blunted, he = T.heLet, a, w = res.won, side = { p: S.P, r: S.V }; T.blunted = null; T.heLet = false; T.size = res.w >= 8 ? 2 : res.w >= 4 ? 1 : 0;
       while (T.busy()) yield 0;
@@ -50,6 +57,7 @@
       ['p', 'r'].forEach(function (q) { if (full && full[q].held) { S.held[q] = null; side[q].carry = (q === 'p' ? 'r' : 'p') + full[q].k; } });
       S.raw = w && bl && bl[w] > 1 && !res.last && !(full && full[w].held) ? bl[w] : 0; if (S.raw) { a = bluntMove(); S.pick = function () { return a; }; if (S.raw >= 5) { T.size = 1; } }
       S.finish = !!res.last;
+      yield* measure();
       try { yield* S.exchange(res, x); } finally { S.pick = pick0; S.P.carry = S.V.carry = undefined; }
       S.finish = false; if (res.last) { S.busy = true; S.st.breathe(false); }
     };
@@ -78,6 +86,7 @@
     T.update = function (dt) {
       var F = sc.F, o = S.o, t, u; S.update(dt);
       if (F && !F.over) { u = 1 - (sc.lag ? sc.lag.r : F.r.hp) / Math.max(1, F.r.max || (sc.def && sc.def.hpR) || 28); u = Math.max(0, Math.min(1, u)); o.dawn += (u - o.dawn) * Math.min(1, dt * 1.5); }      // the light comes as he loses ground
+      if (sc.picking && sc.choice === null && !S.busy && !T.busy() && !down) near(true); else if (T.busy() || down) near(false);
       t = down && T.thumb ? T.thumb() : null; if (t && !T.busy()) MO.hold(S, down, t, dt);
     };
     T.draw = function (g) { S.draw(g); };

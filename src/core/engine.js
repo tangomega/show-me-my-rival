@@ -491,6 +491,8 @@
       else if (k === 'Escape' || k === 'Backspace') { if (cur && cur.back && !blocked()) cur.back(); e.preventDefault(); }
     });
 
+    window.addEventListener('keyup', function (e) { var m = KEYS[e.key]; if (m && cur && cur.keyup) cur.keyup(m); });
+
     document.addEventListener('visibilitychange', function () { setPaused(hidden()); });
     window.addEventListener('pagehide', function () { setPaused(true); });
     window.addEventListener('pageshow', function () { if (!hidden()) setPaused(false); });

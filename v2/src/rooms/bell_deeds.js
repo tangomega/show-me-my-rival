@@ -113,19 +113,23 @@
 
   // ================================================================ he comes down
   function* kneel(S) {
-    var k = S.kit, P = S.P, V = S.V, o = S.o, D = R.Ringer.DOWN, i, Q; k.reset(); start(S); S.bd = null; Q = hang(S); ST.set('', 0); ST.k = 0; o.shut = o.tilt = o.dim = 0; o.yours.on = 0; V.hidden = P.hidden = false; P.airborne = false; P.flip = false; V.flip = true;
+    var k = S.kit, P = S.P, V = S.V, o = S.o, D = R.Ringer.DOWN, i, Q, T = S.tolled && S.tolled.side === 'p' ? S.tolled : null; S.tolled = null; k.reset(); start(S); S.bd = null; Q = hang(S); ST.set('', 0); ST.k = 0; o.page = null; B().shot = null; o.shut = o.tilt = o.dim = 0; o.yours.on = 0; V.hidden = P.hidden = false; P.airborne = false; P.flip = false; V.flip = true;
     if (P.y < 0) k.lift(P, 0, 0.2, k.eIn); if (o.over || o.high < 66 || o.high > 80) { B().lower(S, 72, 0.7); if (o.over) { yield 0.35; o.over = 0; } }
-    o.keep = null; B().free(S); o.bell.amp = 0.24; eye(S, 1.1, 180, 5); k.play(P, 'dash', 0.16); k.go(P, at(124), 0.4, k.eIO);
-    if (!D[V.clip] && !o.rope.cut) {                                  // two strands, and then the third
+    if (!T) o.keep = null; B().free(S); o.bell.amp = 0.24; eye(S, 1.1, 180, 5); k.play(P, 'dash', 0.16); k.go(P, at(124), 0.4, k.eIO);
+    if (T && !D[V.clip] && !o.rope.cut) {                             // he landed the last blow, and hangs there content. But yours was on the bell: the third toll takes his rope
+      o.rope.x = 212; k.play(V, 'bl_whet'); k.go(V, 214, 0.5, B().eSwing); sfx('clang', 1.8, 0.3); yield 0.55; sfx('clank', 0.5, 0.6); k.play(V, 'bl_curl', 0.3, 0, 2); yield 0.35;
+      yield* B().knell(S, T.k, 'p', 3, function () { B().cut(S); k.go(V, 210, 0.4, k.eOut); V.white = 30; }); T = null; k.puff(V.x - 8, -60, true); k.puff(V.x + 14, 60, true); yield 0.5;
+    } else if (!D[V.clip] && !o.rope.cut) {                           // two strands, and then the third
       o.rope.x = 212; k.play(V, 'stagger', 0.9); k.go(V, 208, 0.5, B().eSwing); for (i = 0; i < 2; i++) { sfx('string', 0.6 - i * 0.12, 0.7); sfx('crack', 1.5 - i * 0.2, 0.5); o.rope.hum = 1; H.stone(S, V.x, -108, 3, 1); k.shake(1); yield 0.3; } k.play(P, 'idle', 0.2);
       B().cut(S); k.go(V, 206, 0.4, k.eOut); yield 0.09; sfx('hit', 0.5, 0.7); sfx('land', 0.6); k.shake(4); k.puff(V.x - 8, -60, true); k.puff(V.x + 14, 60, true); yield 0.62;
     } else { o.rope.cut = 1; V.stiff = true; if (V.y < 0) { k.lift(V, 0, 0.15, k.eIn); yield 0.15; } V.airborne = false; if (V.x < 150 || V.x > 240) k.go(V, M.max(170, M.min(228, V.x)), 0.4); if (V.clip !== 'bl_drop') k.play(V, 'bl_lie'); yield 0.5; }
     k.play(P, 'idle', 0.3); k.play(V, 'bl_lie'); eye(S, 1.4, 168, 3); sfx('hunt_breath', 0.7, 0.4); yield 0.42;
     // up on his long arms, a foot, the other. He stands. It is higher than he thought
     k.play(V, 'bd_try'); sfx('step', 0.5, 0.4); yield 0.34; k.go(V, KX + 2, 0.8, k.eIO); sfx('step', 0.42, 0.6); yield 0.36; sfx('step', 0.5, 0.6); yield 0.38; k.play(P, 'guard', 0.2, 0, 1); yield 0.1;
-    B().kick(S, 0.45, true); B().toll(S, 0.9); yield 0.16; sfx('land', 0.5, 0.8); k.shake(2.5); k.puff(V.x + 8, 40, true); yield 0.12;
+    if (T) yield* B().knell(S, T.k, 'p', 3, down); else { B().kick(S, 0.45, true); B().toll(S, 0.9); yield 0.16; }      // on his feet for one breath: and there is the third sfx('land', 0.5, 0.8); k.shake(2.5); k.puff(V.x + 8, 40, true); yield 0.12;
     Q.knives = [{ x: V.x - 21, y: -14, a: 0.4, va: 9, a1: PI, vy: -90, t: S.st.clock }, { x: V.x + 13, y: -16, a: 2, va: -8, a1: 0.05, vy: -60, t: S.st.clock }];
-    k.play(V, 'bd_clap'); k.halt(V); V.x = V.px = KX; yield 0.42; k.play(V, 'bd_ears'); k.play(P, 'stand'); eye(S, 1.1, 172, 2.4); S.down = 1; S.bdT = 0; S.bdA = o.bell.a; yield 0.9;
+    if (!T) k.play(V, 'bd_clap'); k.halt(V); V.x = V.px = KX; yield 0.42; k.play(V, 'bd_ears'); k.play(P, 'stand'); eye(S, 1.1, 172, 2.4); S.down = 1; S.bdT = 0; S.bdA = o.bell.a; yield 0.9;
+    function down() { k.play(V, 'bd_clap'); }
   }
   // it goes on ringing over him while you think
   function wait(S, dt) {
@@ -178,6 +182,8 @@
     // the bell is between you, and a hand lies on it from each side
     sfx('bell', 1.2, 0.5); k.play(P, 'bd_palm', 0.4, 0, 0); tw(ST, 'k', 1, 1.9, 'out'); music('bonfire', 2); yield 0.75;
     k.play(V, 'bd_drawn'); k.lift(V, -330, 1.7, k.eIn); V.airborne = false; sfx('string', 0.8, 0.3); yield 0.5; sfx('bell', 1.5, 0.3); yield 0.95; V.hidden = true; Q.lift = 0; r.end[1] = 330; yield 0.15; ST.set('letup', 1);
+    // you let yourself down, and stand and look up after him. The light goes on opening
+    tw(o, 'wide', 54, 4.5); Q.stick = null; k.halt(P); k.play(P, 'climb'); P.haste = 0.6; tw(P, 'y', 0, 0.9); k.go(P, at(106), 0.7); sfx('string', 0.5, 0.4); yield 0.9; P.y = 0; Q.rope.on = 0; Q.rope.t0 = S.st.clock; Q.rope.sway = 6; sfx('land', 1, 0.4); k.play(P, 'land', 0.24); yield 0.24; k.play(P, 'stand'); eye(S, 1.1, 150, 1);
   }
 
   // ================================================================ BETRAY: violet

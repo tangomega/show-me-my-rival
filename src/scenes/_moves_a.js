@@ -170,13 +170,6 @@
         sfx('door_burst'); sfx('ring_out'); E.flash(23, 0.2); shake(6); burst('shard', C.DOOR, -30, 20, 0, 2.4, 1.6); E.tween(o, 'end', 1, 0.9); E.tween(V, 'y', -6, 0.5, 'in'); E.tween(V, 'x', C.DOOR + 70, 0.5, 'out'); yield* slowmo(0.4, 0.5); yield 0.1; V.hidden = true;
         P.free = false; play(P, 'dash', 0.2); go(P, C.DOOR - 60, 0.5, eIO); yield 0.5;
       },
-      // The blow went on into the stone behind it.
-      plain: function* (d) {
-        var i = pier(V.x + d * 14), x;
-        if (o.broken[i] > 1 && i < 4 && i > 0) i += d;            // that one is down already: the next
-        x = px(i);
-        cam.hold = (V.x + x) / 2; line(x - d * 40, -60, x + d * 26, -14, 3, 0.2); sfx('whoosh_s', 0.7); yield 0.2; smash(i, 2, d); puff(x - 8, -40, true); puff(x + 8, 40, true); yield 0.4;
-      },
       // It has no more use for you. It walks out into the day, and the doors close on the rest.
       defeat: function* () {
         var i;
@@ -301,16 +294,6 @@
          dark(0.6); yield 0.5;                  // it has closed its eyes, and it is quiet
         dark(0); sfx('eclipse'); E.tween(o, 'cut', 0, 0.5); E.tween(o, 'turn', 1, 0.9); yield 0.8; shake(4); ring(m, 0, 130, 0.22, 0.6, 19, 5); for (i = 0; i < 4; i++) burst('ember', m + (i - 1.5) * 36, -4, 4, -PI / 2, 1.4, 2);
         want.eyes = Math.max(1, C.view().eyes); wide(1); look(P.x); sfx('eye_open', 0.7); yield 0.24; play(V, 'rise', 0.3); play(P, 'rise', 0.3); facing(); yield 0.34; cam.hold = null; cam.zf = 0;
-      },
-      // Killed the room's own way. d: the side the Rival stands on.
-      sig: function* (d) {                    // one cut, through it and through what is watching
-        play(P, 'land', 0.12); yield 0.12; play(P, 'leap', 0.12); P.trail = 0.6; go(P, V.x - d * 30, 0.26); lift(P, -64, 0.26); cam.zf = 1; yield 0.24; silhouette(70); want.eyes = 3; o.eyes = 3; E.timeScale = 0.25; yield 0.12; E.timeScale = 1;
-        cut(P, 'strike', 0.06); go(P, V.x + d * 40, 0.12, eIn); lift(P, 0, 0.12, eIn); yield 0.06; line(V.x - d * 90, -150, V.x + d * 50, 6, 8, 0.6, 19); o.cutD = d; o.cut = 1; E.tween(o, 'cut', 0.3, 1.6); sfx('final_blow'); E.hitStop(0.26); shake(6); V.white = 40; V.hurt = 0.3; yield 0.05;
-        sfx('eye_shut'); sfx('eclipse', 1.3); E.flash(19, 0.2); want.eyes = 0; E.tween(o, 'end', 1, 0.5); blood(V.x, -26, 18, -Math.PI / 2); yield* slowmo(0.3, 0.5); play(P, 'land', 0.2); yield 0.2;
-      },
-      // Whatever kills it here is seen on the moon as well.
-      plain: function* (d) {
-        cam.zf = 1; wide(1); yield 0.08; o.cutD = d; o.cut = 1; E.tween(o, 'cut', 0.35, 0.8); E.flash(19, 0.1); sfx('screen_cut', 0.6); sfx('eye_shut', 0.7); shake(4); want.eyes = 0; silhouette(34); yield 0.6;
       },
       // It is done with you. The eye takes one more look, and closes.
       defeat: function* () {

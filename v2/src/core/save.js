@@ -11,12 +11,12 @@
     init: function (storage) {
       store = storage || null; S.data = fresh();
       try {
-        var d = store && JSON.parse(store.getItem(KEY) || 'null');
+        var d = store && JSON.parse(store.getItem(S.KEY) || 'null');
         if (d && typeof d === 'object' && d.v === 1) { var f = fresh(), k; for (k in f) if (d[k] === undefined || d[k] === null && k !== 'run') d[k] = f[k]; S.data = d; }
       } catch (e) { S.data = fresh(); }
       return S.data;
     },
-    commit: function () { try { if (store) { store.setItem(KEY, JSON.stringify(S.data)); return true; } } catch (e) { /* full or blocked: play on in memory */ } return false; },
+    commit: function () { try { if (store) { store.setItem(S.KEY, JSON.stringify(S.data)); return true; } } catch (e) { /* full or blocked: play on in memory */ } return false; },
     reset: function () { S.data = fresh(); S.commit(); },
     check: function () { return false; }, changedElsewhere: function () {}
   };

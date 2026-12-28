@@ -17,10 +17,12 @@
 (function (R) {
   'use strict';
   var F = R.Fort = { rooms: {} }, PI = Math.PI, H = F.H = {};
+  // Blows of the body or the blade that ended a step short of the other: the picture of the hit carries the winner on until he touches (met() in _stage7.js). A blow with a thing of the room does not belong here
+  F.REACH = { bones: ' fence bow letfall highbar ', fever: ' afteryou ', leak: ' cardturn ', ice: ' waltz needle hinge ', outer: ' asthegate joust ', quarry: ' onecrumb onefoot ', sleeper: ' trampoline measured yourfoot ', stage: ' cue dead bow ', scales: ' twoweights ', bridge: ' frombelow ', liar: ' heels othersun ', duel: ' greeting ' };
   function def(id) { return F.rooms[id] || (F.rooms[id] = { id: id }); }
   F.room = function (id, q) {
     var r = def(id), k, on = {}; for (k in q) r[k] = q[k]; r.o = on;
-    R.Classic.set('f_' + id, { own: true, brisk: true, phrases: q.phrases === undefined ? false : q.phrases, ghost: q.ghost || [96, 95], arena: (function (a) { return function () { return a; }; })(q.arena(on)), who: q.who || 'r1', pwho: q.pwho || 'ash7', near: q.near || 66, far: q.far || 84, walk: q.walk, walkSpeed: q.walkSpeed || 30, mid: q.mid === undefined ? 180 : q.mid, o: on, lamp: q.lamp || [1, 0.9, 0.75] });
+    R.Classic.set('f_' + id, { own: true, brisk: true, phrases: q.phrases === undefined ? false : q.phrases, ghost: q.ghost || [96, 95], arena: (function (a) { var b = a.back; if (R.Grit.lay) a.back = function (g, t, cam, op) { R.Grit.lay(id, 'back', a.o); return b.call(a, g, t, cam, op); }; return function () { return a; }; })(q.arena(on)), who: q.who || 'r1', pwho: q.pwho || 'ash7', near: q.near || 66, far: q.far || 84, walk: q.walk, walkSpeed: q.walkSpeed || 30, mid: q.mid === undefined ? 180 : q.mid, o: on, lamp: q.lamp || [1, 0.9, 0.75] });
   };
   F.on = function (id, q) { var r = def(id), k; for (k in q) r[k] = q[k]; };
   F.of = function (set) { return set && set.slice(0, 2) === 'f_' ? F.rooms[set.slice(2)] : null; };
@@ -30,11 +32,11 @@
   F.add = function (id, cell, move, who, flags, fn) {
     R.Classic.add('f_' + id, cell, move, who, flags, function* (c, A, L, d, S) {
       var st = S.st, k = S.kit, P = S.P, V = S.V, q = S.fx = { back: [], front: [], hook: null }, b0 = st.behind, f0 = st.front, e0 = st.each, ok = false;
-      c.W = A; c.L = L; c.d = d; c.pow = Math.min(c.pow, 1.18); c.nopeak = true; k.col(c.won === 'r' ? 19 : 23); st.top = A === P ? 'p' : 'r';
+      c.W = A; c.L = L; c.d = d; c.reach = flags.indexOf('t') >= 0 || (F.REACH[id] || '').indexOf(' ' + move + ' ') >= 0; st.reach = { far: c.reach ? 26 : 7, was: [] }; c.pow = Math.min(c.pow, 1.18); c.nopeak = true; k.col(c.won === 'r' ? 19 : 23); st.top = A === P ? 'p' : 'r';
       st.behind = function (g, ox, fy) { if (b0) b0(g, ox, fy); for (var i = 0; i < q.back.length; i++) q.back[i](g, ox, fy, st.clock); }; st.front = function (g, ox, fy) { for (var i = 0; i < q.front.length; i++) q.front[i](g, ox, fy, st.clock); if (f0) f0(g, ox, fy); };
       st.each = function (dt) { if (e0) e0(dt); if (q.hook) q.hook(dt); };
       try { yield* fn(c, A, L, d, S); ok = true; } finally {
-        st.behind = b0 || null; st.front = f0 || null; st.each = e0 || null; q.back.length = q.front.length = 0; q.hook = null; P.free = V.free = false; P.hidden = V.hidden = false; P.sink = V.sink = false; P.trail = V.trail = 0; P.tint = V.tint = 0; k.ts(1); k.dark(0); k.black(0); if (P.y > 0) P.y = 0; if (V.y > 0) V.y = 0;
+        st.reach = null; st.behind = b0 || null; st.front = f0 || null; st.each = e0 || null; q.back.length = q.front.length = 0; q.hook = null; P.free = V.free = false; P.hidden = V.hidden = false; P.sink = V.sink = false; P.trail = V.trail = 0; P.tint = V.tint = 0; k.ts(1); k.dark(0); k.black(0); if (P.y > 0) P.y = 0; if (V.y > 0) V.y = 0;
         if (!S.finish || !ok) { k.cam.hold = null; k.cam.zf = 0; k.cam.fast = 6; }
       }
     });

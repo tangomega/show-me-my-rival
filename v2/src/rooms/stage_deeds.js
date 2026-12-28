@@ -81,7 +81,7 @@
     }
   }
   // the giant on the wall: his shadow, as black as paint. A body of its own that nobody has told
-  function giant(S, Q, g, ox, fy) { var a = Q.sh; if (!a) return; g.save(); g.translate(M.round(a.x - ox), fy - 3); g.scale(2.7, 2.7); R.Art.live7(g, a, 0, 0, S.st.clock, 1, INK); g.restore(); }
+  function giant(S, Q, g, ox, fy) { var a = Q.sh; if (!a) return; if (Q.neg) { rect(g, INK, 0, 0, 180, 700); rect(g, BO[5], 0, fy, 180, 2); } g.save(); g.translate(M.round(a.x - ox), fy - 3); g.scale(2.7, 2.7); R.Art.live7(g, a, 0, 0, S.st.clock, 1, Q.neg ? BO[5] : INK); g.restore(); }      // neg: the light and the dark change places. Nothing is left but the shadow, white, and the two before it
   function start(S) { var k = S.kit, Q; T.S = S; R.Scenes.nfight.line = null; S.busy = true; S.pace = null; S.st.breathe(false); S.st.anchor = null; R.Engine.timeScale = 1; S.over = 'p'; k.halt(S.P); k.halt(S.V); S.P.free = S.V.free = true; S.P.y = S.V.y = 0; Q = hang(S); Q.d = S.V.x >= S.P.x ? 1 : -1; return Q; }
   function* walk(S, a, x, sp, p) { var t = M.abs(x - a.x) / sp, n = M.max(1, M.round(t / 0.34)), i; if (t < 0.05) return; a.flip = x < a.x; S.kit.play(a, 'walk'); a.haste = sp / (a === S.P ? 40 : 50); S.kit.go(a, x, t, S.kit.eLin); for (i = 0; i < n; i++) { sfx('step', (p || 0.62) + (i & 1) * 0.07, 0.7); yield t / n; } a.haste = 1; }
   // your hands come together, once
@@ -127,8 +127,8 @@
       k.play(P, 'sd_ready'); yield 0.3; yield* clap(S, 1, 1)(); o.spotX = V.x - d * 6; yield 0.45; k.play(V, 'sd_hear'); k.play(Q.sh, 'sd_hear'); yield 0.2; yield* clap(S, 1.04, 1)(); o.spotX = V.x - d * 6; yield 0.4;
       k.play(V, 'ac_pose'); k.play(Q.sh, 'ac_pose'); sfx('bow', 1.3); for (n = 0; n < 3; n++) { yield* clap(S, 1 + n * 0.03, 1)(); o.spotX = V.x - d * 6; yield 0.22; }      // he believes it
       k.play(V, 'ac_bow'); k.play(Q.sh, 'ac_bow'); sfx('bow', 0.8); yield 0.3; yield* clap(S, 1, 0.9)(); o.spotX = V.x - d * 6; cam(S, 1.5, V.x - d * 16, 4); yield 0.5; sfx('silence', 1, 1); k.play(P, 'tell_S', 0.5, 0, 3); sfx('draw', 0.6, 0.6); yield 0.75;      // as low as he can
-      k.cut(P, 'thrust', 0.09); k.go(P, V.x - d * 48, 0.09, k.eIn); S.st.top = 'p'; yield 0.09; k.silhouette(16); k.line(P.x + d * 8, -20, V.x + d * 16, -16, 5, 0.24); sfx('cut_big', 0.8); sfx('lie', 0.6, 0.6); buzz([70]); dye('betray', V.x, -14, 0.34, 0.5); k.hold(0.2); k.shake(5); k.blood(V.x - d * 6, -14, 4, 0);
-      yield 0.06; k.play(V, 'sd_fall'); Q.hat = { x: V.x - d * 9, y: -6, a: 0 }; tw(Q.hat, 'x', V.x + d * 34, 0.5, 'out'); tw(Q.hat, 'y', 1, 0.3, 'in'); tw(Q.hat, 'a', 6.28 * d, 0.5, 'out'); yield 0.4; T.thud(S, V.x, 0.4); yield 0.3; Q.hat.a = 0; k.play(P, 'land', 0.4); cam(S, 1, V.x - d * 10, 2); tw(ST, 'k', 1, 1.6, 'out'); yield 0.45;
+      k.cut(P, 'thrust', 0.09); k.go(P, V.x - d * 48, 0.09, k.eIn); S.st.top = 'p'; yield 0.09; Q.neg = true; o.dark = 1; k.line(P.x + d * 8, -20, V.x + d * 16, -16, 5, 0.24); sfx('cut_big', 0.8); sfx('lie', 0.6, 0.6); buzz([70]); k.hold(0.24); k.blood(V.x - d * 6, -14, 4, 0);
+      yield 0.2; Q.neg = false; o.dark = 0; dye('betray', V.x, -14, 0.34, 0.5); k.shake(5); k.play(V, 'sd_fall'); Q.hat = { x: V.x - d * 9, y: -6, a: 0 }; tw(Q.hat, 'x', V.x + d * 34, 0.5, 'out'); tw(Q.hat, 'y', 1, 0.3, 'in'); tw(Q.hat, 'a', 6.28 * d, 0.5, 'out'); yield 0.4; T.thud(S, V.x, 0.4); yield 0.3; Q.hat.a = 0; k.play(P, 'land', 0.4); cam(S, 1, V.x - d * 10, 2); tw(ST, 'k', 1, 1.6, 'out'); yield 0.45;
       for (n = 0; n < 2; n++) { k.play(Q.sh, 'ac_up'); sfx('bow', 1.1 - n * 0.2, 0.4); yield 0.7; if (!n) { P.flip = d > 0 ? false : true; k.play(P, 'stand'); } k.play(Q.sh, 'ac_bow'); sfx('bow', 0.7 - n * 0.1, 0.4); yield 0.95; }      // nobody has told it
       ST.set('betray', 1); yield 0.4;
     }

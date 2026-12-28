@@ -73,6 +73,7 @@
     q.floor = K.sheets(360, 110, function (X, Y, v) { var s = nb(X, Y, v), f = K.fl(X + v * 9, Y); if (Y < 2) return s > 0.3 ? 3 : 0; return Y % (7 + (Y >> 4) * 3) === 0 ? (f > 0.5 ? 2 : 0) : s > 0.94 ? 2 : 0; });
     q.wet = K.sheets(360, 110, function (X, Y, v) { var s = nb(X, Y, v); return s > 0.26 + Y / 190 ? (Y < 46 ? 5 : 4) : Y < 24 ? 3 : -1; });
     q.pane = K.sheets(20, 27, function (X, Y, v) { var s = K.st(X + v * 17, Y + v * 11); return s > 0.86 ? 4 : s > 0.6 ? 6 : 5; });
+    q.low = K.sheets(20, 27, function (X, Y, v) { var s = K.st(X + v * 17, Y + v * 11); return s > 0.9 ? 3 : 2; });      // the lamp turned down
     // your hood from in front: it looks at the button
     q.hood = K.sheet(18, 22, function (X, Y) { var x = abs(X - 8.5), w = Y < 11 ? sqrt(max(0, 1 - (Y - 11) * (Y - 11) / 121)) * 6.5 : Y < 14 ? 5.5 : 8.6; return x <= w ? 0 : -1; });
     return q;
@@ -85,14 +86,15 @@
     if (l > 5) { px = x + (s.pick ? { S: -10, G: 0, F: 10 }[s.pick] : cl(((w.look === undefined ? p.px : w.look) - EYE.x) * 0.16, -11, 11)); py = y0 + (s.pick ? 5 : 2); a = min(9, l * 0.62); for (i = -flr(a); i <= a; i++) { k = sqrt(a * a - i * i); if (abs(py + i - y0) < l) fill(g, m[0], px - k, py + i, k * 2, 1); } fill(g, m[6], px + 2, py - 4, 2, 2); }
   }
   function windows(p, w) {
-    var g = p.g, m = p.m, q = p.q, s = p.o.S, i, W, x, y, c, u, pane = q.pane[p.v].get(p.hue), dx; for (i = 0; i < WIN.length; i++) {
+    var g = p.g, m = p.m, q = p.q, s = p.o.S, i, W, x, y, c, u, pane = q.pane[p.v].get(p.hue), low = q.low[p.v].get(p.hue), calm, dx; for (i = 0; i < WIN.length; i++) {
       W = WIN[i]; x = W[0] - p.cx; y = p.fy + W[1]; if (x < -24 || x > 184 || y < -30) continue;
       fill(g, m[0], x - 2, y - 2, 24, 31); if (w.lit <= i || w.out[i] || DARK.indexOf(i) >= 0 && DARK.indexOf(i) < s.thrown) { fill(g, m[1], x, y, 20, 1); fill(g, m[2], x - 1, y + 28, 22, 1); continue; }
       if (w.hit[i] && s.t - w.hit[i] < 0.13) { fill(g, m[0], x, y, 20, 27); poly(g, p.m[6], [x + 1, y + 3, x + 19, y + 21, x + 19, y + 25, x + 1, y + 5]); continue; }
-      g.drawImage(pane, rnd(x), rnd(y)); g.save(); g.beginPath(); g.rect(rnd(x), rnd(y), 20, 27); g.clip();
-      if (s.pick) { g.drawImage(q.hood.get(0), rnd(x) + 1, rnd(y) + 6); dx = { S: -1, G: 0, F: 1 }[s.pick]; if (K.md(p.t + i * 0.7, 3) > 0.12) { fill(g, m[6], x + 7 + dx, y + 16, 2, 2); fill(g, m[6], x + 12 + dx, y + 16, 2, 2); } }
+      calm = (w.quiet || 0) * WIN.length > i;                              // while you choose, the lamps are turned down, one after the other: nothing here shines but him, his eye and his light
+      g.drawImage(calm ? low : pane, rnd(x), rnd(y)); g.save(); g.beginPath(); g.rect(rnd(x), rnd(y), 20, 27); g.clip();
+      if (s.pick) { g.drawImage(q.hood.get(0), rnd(x) + 1, rnd(y) + 6); dx = { S: -1, G: 0, F: 1 }[s.pick]; if (!calm && K.md(p.t + i * 0.7, 3) > 0.12) { fill(g, m[6], x + 7 + dx, y + 16, 2, 2); fill(g, m[6], x + 12 + dx, y + 16, 2, 2); } }
       else { c = q.late[(q.n + 8 - 1 - i % 5) % 8]; u = w.fall[i]; if (u) { u = cl((s.t - u) / 0.35); g.translate(rnd(x + 10), rnd(y + 28)); g.rotate((i & 1 ? 1 : -1) * u * u * 1.5); if (c) put(g, c, 0, 0, 0.64, 0.64); } else if (c) put(g, c, x + 10 + (i % 3 - 1) * 2, y + 28, 0.64, 0.64); }
-      g.restore(); fill(g, m[0], x + 9, y, 1, 27); fill(g, m[0], x, y + 9, 20, 1); fill(g, m[4], x - 2, y + 28, 24, 1);
+      g.restore(); fill(g, m[0], x + 9, y, 1, 27); fill(g, m[0], x, y + 9, 20, 1); fill(g, m[calm ? 2 : 4], x - 2, y + 28, 24, 1);
     }
   }
   // What lies between the place and the bodies, at the size of the bodies (the place itself does not grow when the eye goes near)
@@ -139,7 +141,7 @@
       a = Y.x - p.cx; if (abs(Y.x - V.x) > 12 && abs(d) > 0.9) poly(g, m[0], [a - d * 6, p.fy + 1, a + d * 7, p.fy + 1, a + d * 74, p.fy + 13, a + d * 96, p.fy + 26 + h(0, p.v, 48) * 3, a + d * 70, p.fy + 26, a, p.fy + 7]);
     },
     tick: function (S, dt) {
-      var q = L3.q, e = S.P.x < S.V.x ? -1 : 1; L._v = S.V; L._p = S.P; between(S); L3.sd = L3.sd === undefined ? e : L3.sd + cl(e - L3.sd, -dt * 8, dt * 8); if (w3(S.o).calm) G.rush.k = 0; if (!q || !S.P.rig7) return; q.w += dt; if (q.w > 0.1) { q.w = 0; q.late[q.n] = snap(S.P, q.late[q.n], INK); q.n = (q.n + 1) % 8; }
+      var q = L3.q, e = S.P.x < S.V.x ? -1 : 1; L._v = S.V; L._p = S.P; between(S); w3(S.o).quiet = S.busy ? 0 : min(1, (w3(S.o).quiet || 0) + dt * 2.2); L3.sd = L3.sd === undefined ? e : L3.sd + cl(e - L3.sd, -dt * 8, dt * 8); if (w3(S.o).calm) G.rush.k = 0; if (!q || !S.P.rig7) return; q.w += dt; if (q.w > 0.1) { q.w = 0; q.late[q.n] = snap(S.P, q.late[q.n], INK); q.n = (q.n + 1) % 8; }
     }
   });
 

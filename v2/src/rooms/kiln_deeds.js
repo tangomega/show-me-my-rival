@@ -176,11 +176,22 @@
     // and so he comes down where everything he made has lain
     k.play(V, 'kd_fall'); Q.hand = { open: 1 }; k.shake(3); k.puff(V.x + 12, 50, true); k.puff(V.x - 6, -50, true); sfx('land', 0.6, 0.8); sfx('clang', 0.8, 0.5); tw(o, 'fire', 0.42, 1.1); yield 0.45; k.play(V, 'kd_lay'); k.play(P, 'stand'); eye(S, 1.34, 82, 2.6); yield 0.35;
     // what hangs over it has noticed
-    for (t = 1; t < 4; t++) { link(S, 1); tw(o, 'great', t * 0.05, 0.12, 'out'); k.shake(0.5); yield 0.2; } S.kdT = 0; S.kdN = 0; yield 0.2;
+    for (t = 1; t < 3; t++) { link(S, 1); tw(o, 'great', t * 0.05, 0.12, 'out'); k.shake(0.5); yield 0.2; } S.kdT = 0; S.kdN = 0; yield 0.2;
   }
+  // while you read: near, his mask; he tries to get up on the one hand and it does not carry him; far, the great hammer comes three links lower; your point comes up. Then it only waits
+  var ACT = [
+    [0.1, function (S) { eye(S, 1.9, 104, 1.6); }],
+    [1.5, function (S) { S.kit.play(S.V, 'kd_see', 0.7); sfx('hunt_breath', 0.5, 0.5); sfx('stone', 0.6, 0.3); tw(S.V, 'y', -4, 0.7); }],
+    [2.4, function (S) { tw(S.V, 'y', 0, 0.12, 'in'); S.kit.play(S.V, 'kd_fall'); S.V.next = 'kd_lay'; S.V.nextT = 0.5; }],
+    [2.52, function (S) { var k = S.kit; k.shake(4); k.kick(0, 4); k.puff(S.V.x + 8, 50, true); k.puff(S.V.x - 8, -50, true); sfx('land', 0.55, 0.9); sfx('clang', 0.7, 0.5); if (S.flare) S.flare(0.5, 0.5); k.spark(104, -15, 9, -PI / 2, 2, 140, 22, 20); }],
+    [3.5, function (S) { jump(S, 1, 88); }],
+    [3.8, function (S) { fall3(S, 0.2); }], [4.4, function (S) { fall3(S, 0.26); }], [5.1, function (S) { fall3(S, 0.33); S.kit.play(S.V, 'kd_flinch'); S.V.next = 'kd_lay'; S.V.nextT = 0.66; }],
+    [6.1, function (S) { eye(S, 1.34, 82, 2.6); S.kit.play(S.P, 'tell_S', 0.5, 0, 1); sfx('draw', 0.8, 0.4); }],
+    [7.4, function (S) { S.kit.play(S.P, 'stand', 0.4); sfx('step', 0.7, 0.4); }]];
+  function fall3(S, v) { tw(S.o, 'great', v, 0.1, 'in'); link(S, 1.3); S.kit.shake(2.4); if (S.jolt) S.jolt(0.8); S.kit.burst('ash', AX, -90, 5, PI / 2, 1.4, 1); }
   function wait(S, dt) {
-    var o = S.o, Q = S.kd; S.kdT = (S.kdT || 0) + dt; if (S.kdT < 1.7) return; S.kdT = 0; S.kdN++; if (S.kdN < 7) { tw(o, 'great', 0.15 + S.kdN * 0.025, 0.12, 'out'); link(S, 0.8); S.kit.shake(0.4); } else link(S, 0.3);
-    if (S.kdN % 2 && Q) { S.kit.play(S.V, 'kd_flinch'); S.V.next = 'kd_lay'; S.V.nextT = 0.66; }
+    var Q = S.kd, t0 = S.kdT || 0, i; S.kdT = t0 + dt; for (i = 0; i < ACT.length; i++) if (ACT[i][0] > t0 && ACT[i][0] <= S.kdT) ACT[i][1](S);
+    if (S.kdT < 9.4) return; S.kdT = 8; S.kdN = (S.kdN || 0) + 1; link(S, 0.4); if (S.flare) S.flare(0.3, 0.6); S.kit.burst('ember', AX, -20, 5, -PI / 2, 1.2, 1.2); if (S.kdN % 2 && Q) { S.kit.play(S.V, 'kd_flinch'); S.V.next = 'kd_lay'; S.V.nextT = 0.66; }
   }
 
   // ================================================================ BREAK: red

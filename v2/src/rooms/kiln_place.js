@@ -20,19 +20,23 @@
 (function (R) {
   'use strict';
   if (!R.Fort || !R.Grit || !R.Grit.place) return;
-  var M = Math, F = R.Fort, H = F.H, K = R.Grit.kit, P = K.P, INK = K.INK, E = P.ember, Y = P.gold, UP = 300, AX = 90, FW = 200, FHH = 150, LIVE = { flare: 0, jolt: 0, heat: 0 }, ROOM = R.KilnRoom = { AX: AX, TOP: 15 };
+  var M = Math, F = R.Fort, H = F.H, K = R.Grit.kit, P = K.P, INK = K.INK, E = P.ember, Y = P.gold, UP = 300, AX = 90, FW = 200, FHH = 150, LIVE = { flare: 0, jolt: 0, heat: 0, flash: 0 }, ROOM = R.KilnRoom = { AX: AX, TOP: 15 };
   var RX = 47, RY = 38, PW = 0.62;                                       // the mouth, and how fast the wall passes
   var FIRE = [E[0], E[1], E[2], E[3], E[4], Y[5]];
   // tones 0..6 the world, 7..12 fire. A deed takes the fire too
-  function ramp(hue) { var m = K.HUES[hue]; return m.concat(hue ? [m[0], m[1], m[2], m[3], m[4], m[6]] : FIRE); }
+  // The lens takes a pixel of a body that has the wall's own colour for wall, so the black of the wall is not quite the black of what stands before it
+  var DEEP = P.stone[0];
+  function ramp(hue, own) { var m = K.HUES[hue].slice(); if (!own) m[0] = DEEP; else if (!hue && own > 1) { m[1] = P.stone[1]; m[2] = P.stone[2]; m[3] = P.stone[3]; m[4] = P.stone[5]; } return m.concat(hue ? [INK, m[1], m[2], m[3], m[4], m[6]] : FIRE); }
   function abgr(c) { var q = R.Pal.rgb[c]; return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }
-  function sheet(w, h, f) {
+  // how much light the fire gives the room: 0 as the fight goes, 1 little, 2 none, 3 the fire is high, 4 a blow has landed: for a moment the wall is white and both of you are black before it
+  var LEV = [[0, 0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12], [0, 0, 0, 1, 1, 2, 3, 0, 7, 8, 8, 9, 10], [0, 0, 0, 0, 1, 1, 2, 0, 0, 0, 7, 8, 9], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [0, 2, 3, 4, 5, 6, 6, 8, 9, 10, 11, 12, 12]];
+  function sheet(w, h, f, own) {
     var a = new Int8Array(w * h), x, y, q = { w: w, h: h, cv: [] }; for (y = 0; y < h; y++) for (x = 0; x < w; x++) a[y * w + x] = f(x, y);
-    q.get = function (hue, cold) { var n = hue + (cold || 0) * 4, c = q.cv[n], g, d, u, i, m; if (c) return c; c = q.cv[n] = document.createElement('canvas'); c.width = w; c.height = h; g = c.getContext('2d'); d = g.createImageData(w, h); u = new Uint32Array(d.data.buffer); m = ramp(hue); if (cold) m = cold > 1 ? [INK, INK, INK, INK, m[1], m[2], m[3], INK, INK, INK, m[7], m[8], m[9]] : [INK, INK, m[1], m[1], m[2], m[3], m[4], INK, m[7], m[8], m[8], m[9], m[10]];      // little fire, little light
+    q.get = function (hue, cold) { var n = hue + (cold || 0) * 4, c = q.cv[n], g, d, u, i, m; if (c) return c; c = q.cv[n] = document.createElement('canvas'); c.width = w; c.height = h; g = c.getContext('2d'); d = g.createImageData(w, h); u = new Uint32Array(d.data.buffer); m = ramp(hue, own); m = LEV[cold || 0].map(function (j) { return m[j]; });
       m = m.map(abgr); for (i = 0; i < a.length; i++) if (a[i] >= 0) u[i] = m[a[i]]; g.putImageData(d, 0, 0); return c; };
     return q;
   }
-  function three(w, h, f) { return [0, 1, 2].map(function (v) { return sheet(w, h, function (x, y) { return f(x, y, v); }); }); }
+  function three(w, h, f, own) { return [0, 1, 2].map(function (v) { return sheet(w, h, function (x, y) { return f(x, y, v); }, own); }); }
   var h = K.h, fl = K.fl, st = K.st, big = K.big, cl = K.cl;
 
   // ---------------------------------------------------------------- the wall. x from the middle of the mouth, y from the floor, up is minus
@@ -48,24 +52,31 @@
       var x = X - WX, y = Y0 - UP, s = st(X + v * 17, Y0 + v * 29), f = fl(X + v * 40, Y0), d = mouth(x, y, open) + (f - 0.5) * 0.07, r = M.sqrt(x * x + y * y), a = M.atan2(-y, x), i, u, w, b;
       if (y > -3) return M.abs(x) < 60 ? 0 : s > 0.6 ? 1 : 0;
       if (d < 1) return -1;
-      w = LIP + x * x * 0.0035 + (big(X, 7, 20) - 0.5) * 7;                // the hood: a black throat. Only its lip is lit, from below, and it sags at both ends
+      w = LIP + x * x * 0.0035 + (big(X, 7, 20) - 0.5) * 7;                // the hood: its lip is lit from below and sags at both ends; in its throat the light of the fire stands in the smoke, up to the roof
       if (y < w + 8 && M.abs(x) < 84 + (f - 0.5) * 6) {
-        u = w + 8 - y; if (u < 12) { if (u < 2.4) return f < 0.2 ? 0 : 2; return u < 4 ? 0 : s > 0.86 ? 1 : 0; }
-        b = hood(y - 6) + (f - 0.5) * 3 - M.abs(x); if (b > 0) return b < 2 ? (f < 0.4 ? 0 : 2) : b < 12 && s > 0.8 ? 1 : 0; return 0;
+        u = w + 8 - y; if (u < 11) return u < 2.6 ? (f < 0.16 ? 1 : 5) : u < 5 ? (s > 0.4 ? 3 : 2) : s > 0.8 ? 2 : 0;
+        b = hood(y - 6) + (f - 0.5) * 5 + (big(4, Y0, 13) - 0.5) * 7 - M.abs(x); if (b < 0) return b > -3 ? 0 : slab(X, Y0, s, f, 0.42 - (LIP - y) * 0.0016);
+        if (b < 3) return f < 0.3 ? 1 : 3;
+        // smoke: long torn strokes that climb. Palest low down and on one side
+        i = big(X + (y * 0.24 | 0), Y0 + v * 5, 16) * 0.55 + big(X * 2 + y * 0.3, Y0 + v * 9, 9) * 0.3 + s * 0.24; r = 1.02 - (LIP - y) / 235 - M.abs(x + 9 - (y + 118) * 0.05) / 74; r += i - 0.6;
+        return b < 9 && s > 0.35 ? 0 : r > 0.86 ? 5 : r > 0.62 ? 4 : r > 0.38 ? 3 : r > 0.17 ? 2 : r > 0 ? 1 : 0;
       }
-      if (d < (open && y < -44 ? 1.13 : 1.07)) return f < 0.2 ? 0 : open && (y < -44 || M.abs(x) > 50) ? (s > 0.8 ? 3 : 2) : s > 0.5 ? 11 : 10;              // the edge of the stone in the fire itself
-      if (!open || r > 104) { /* whole stones */ }
+      if (d < (open && y < -44 ? 1.13 : 1.07)) return f < 0.2 ? 0 : open && (y < -44 || M.abs(x) > 50) ? (s > 0.8 ? 5 : 4) : s > 0.5 ? 11 : 10;              // the edge of the stone in the fire itself
       u = open ? 9 : (d - 1.07) * RY;
       if (!open && u < 13) {                                             // the ring of the arch: big stones, each its own light
-        i = M.floor(a / M.PI * 13 + 0.02); w = a / M.PI * 13 - i; if (w < 0.09 || u > 11.6) return 0; b = h(i, 4, 31);
-        return u < 2 ? 0 : u < 7 ? (s > 0.3 + b * 0.5 ? 2 : 1) : s > 0.5 + b * 0.4 ? 1 : 0;
+        i = M.floor(a / M.PI * 13 + 0.02); w = a / M.PI * 13 - i; if (w < 0.08 || u > 11.8) return 0; b = h(i, 4, 31);
+        return u < 1.6 ? 0 : u < 6 ? (s > 0.25 + b * 0.4 ? 5 : 3) : s > 0.45 + b * 0.4 ? 4 : b > 0.5 ? 2 : 3;
       }
-      if (open && d < 1.22) return s > 0.7 ? 1 : 0;
-      // the wall itself is quiet: courses of black stone that you only guess, so that he stands before nothing
-      w = a / M.PI * 23 + (big(X, Y0, 34) - 0.5) * 1.5 + (f - 0.5) * 0.12; i = M.floor(w); w -= i; b = 1 - (r - 44) / (66 + 66 * h(i, 1, 32)); u = M.floor((r + h(i, 3, 35) * 30) / 26); if (h(i, u, 36) < 0.24) b -= 0.42;
-      if (b < 0) return s > 0.982 && r < 190 ? 1 : 0; if (w < 0.1 + (1 - b) * 0.22 || (r + h(i, 3, 35) * 30) / 26 - u < 0.06) return 0;
-      if (x < 4 || r > 104) return b > 0.45 ? (s > 0.84 ? 2 : s < 0.24 ? 0 : 1) : s > 0.6 ? 1 : 0; return b > 0.6 && s > 0.62 ? 1 : 0;
+      if (open && d < 1.2) return s > 0.7 ? 2 : 0;
+      // the wall: the fire throws its light up it as a wide torn fan. He is black before it
+      b = 1 - (r - 52) / (92 + 34 * big(a * 40 + 200, 4, 9)) + (y > -14 ? (y + 14) * 0.03 : 0); return slab(X, Y0, s, f, M.max(b, 0.2 - r * 0.0006), a, r);
     };
+  }
+  // courses of stone round the mouth, and how light l (0..1) lies on them with a dry brush
+  function slab(X, Y0, s, f, l, a, r) {
+    var i, w, u, q, x = X - WX; if (a === undefined) { r = M.sqrt(x * x + (Y0 - UP) * (Y0 - UP)); a = M.atan2(UP - Y0, x); }
+    w = a / M.PI * 21 + (big(X, Y0, 34) - 0.5) * 1.1 + (f - 0.5) * 0.1; i = M.floor(w); w -= i; q = (r + h(i, 3, 35) * 30) / 24; u = M.floor(q); if (w < 0.07 || q - u < 0.08) return l > 0.7 && s > 0.8 ? 1 : 0;
+    l += (h(i, u, 36) - 0.5) * 0.36 + (s - 0.5) * 0.5 + (q - u < 0.24 ? 0.12 : 0); return l > 0.98 ? 5 : l > 0.74 ? 4 : l > 0.5 ? 3 : l > 0.27 ? 2 : l > 0.06 ? 1 : 0;
   }
   // ---------------------------------------------------------------- the floor: what falls out of the mouth lies on it in broken strokes
   function floor(X, y, v) {
@@ -83,7 +94,7 @@
   }
   // Things the bodies touch are painted for the size the eye shows now, as the bodies are, and stand where the bodies stand (the wall and the floor keep their size, lens7.js 'place').
   // f(x, y, v, X, Y) x, y in units from the thing's own foot, y up is minus; X, Y its pixel, for the noise
-  function prop(x0, y0, w, hh, f) { var q = {}; return function (d, hue, v, cold) { var k = M.round(d * 100), s = q[k] || (q[k] = three(M.ceil(w * d), M.ceil(hh * d), function (X, Y0, v) { return f(x0 + (X + 0.5) / d, y0 + (Y0 + 0.5) / d, v, X, Y0); })); return [s[v].get(hue, cold), x0, y0, s[v].w / d, s[v].h / d]; }; }
+  function prop(x0, y0, w, hh, f) { var q = {}; return function (d, hue, v, cold) { var k = M.round(d * 100), s = q[k] || (q[k] = three(M.ceil(w * d), M.ceil(hh * d), function (X, Y0, v) { return f(x0 + (X + 0.5) / d, y0 + (Y0 + 0.5) / d, v, X, Y0); }, 2)); return [s[v].get(hue, cold), x0, y0, s[v].w / d, s[v].h / d]; }; }
   function put(g, a, x, y, d, z) { z = z || 1; g.drawImage(a[0], M.round((x + a[1] * z) * d) / d, M.round((y + a[2] * z) * d) / d, a[3] * z, a[4] * z); }
   function anvil(half) { return prop(-24, -16, 42, 16, function (x, y, v, X, Y0) {      // face 15 high, a horn to the left, on a block
     var f = fl(X + v * 13, Y0), w, l, cut = M.sin(y * 0.9) * 1.6 + 1; if (half && (half < 0 ? x > cut : x < cut)) return -1; if (y < -15 || y >= 0) return -1;
@@ -122,7 +133,7 @@
   function chain(g, x, y0, y1, big_) { var y, w = big_ ? 5 : 3, i = 0; for (y = y1; y > y0; y -= big_ ? 7 : 5, i++) { K.fill(g, INK, x - (i & 1 ? 1 : w / 2), y - (big_ ? 7 : 5), i & 1 ? 2 : w, big_ ? 8 : 5); if (!(i & 1)) K.fill(g, P.steel[0], x + w / 2 - 1, y - (big_ ? 5 : 3), 1, 2); } }
   // the irons that are hot stand in the fire behind the anvil, their ends up. d: -1 yours, 1 his
   function irons(p, hot, x0, d) {
-    var i, x, y, ex, ey, r = ramp(p.hue), g = p.g, c = r[h(M.floor(p.t * 8), d, 6) > 0.4 ? 12 : 11]; if (!hot) return;
+    var i, x, y, ex, ey, r = ramp(p.hue), g = p.g, c = r[h(M.floor(p.t * 8), d, 6) > 0.4 ? 12 : 11]; if (!hot) return; if (CO === 2) { r[11] = r[7]; c = r[8]; }      // with the fire they go dark too
     for (i = 0; i < 3; i++) {
       if (!hot['SGF'[i]]) continue; x = x0 + d * (5 + i * 6); y = p.fy - 6; ex = x0 + d * (8 + i * 11); ey = p.fy - 25 + i * 3; line(g, INK, x, y, ex, ey + 8, 4);
       if (i === 0) { line(g, INK, ex, ey - 9, ex, ey + 10, 6); line(g, r[11], ex, ey - 7, ex, ey + 9, 4); line(g, c, ex, ey - 9, ex, ey + 7, 2); }
@@ -138,10 +149,17 @@
   var CO = 0;                                                            // 0 the fire lights the room, 1 hardly, 2 no more
   function gone(o, i) { var l = o.fallen, j; if (l && i >= 0) for (j = 0; j < l.length; j++) if (l[j].from === i) return true; return false; }
 
+  // paint the bright sheets one a picture while nothing happens, so the first blow does not have to wait for them
+  function warm(p) {
+    var i, j, k, q, n = ['wall', 'floor', 'heap', 'near', 'open']; if (p.hue) return;
+    for (i = 0; i < 5; i++) for (j = 4; j > 2; j--) for (k = 0; k < 3; k++) { q = p.q[n[i]][k]; if (!q.cv[j * 4]) { q.get(0, j); return; } }
+  }
+
   function back(p) {
     var o = p.o, g = p.g, t = p.t, m = p.m, r = ramp(p.hue), x0 = M.round(AX - p.cx * PW), jt = cl(LIVE.jolt || 0), heat = cl(K.num(o.fire, 0.55) + cl(LIVE.flare || 0) * 0.7, 0, 1.6), br = cl(K.num(o.broken, 0)), i, x, y, u, a, L = R.KilnBody.lit;
-    L.fire = M.min(1.3, heat); L.hot = o.hot; if (br > S0.broken + 0.01) S0.breakT = t; else if (t < S0.breakT) S0.breakT = -9; S0.broken = br; CO = heat < 0.16 ? 2 : heat < 0.34 ? 1 : 0;
-    K.fill(g, INK, 0, 0, 180, p.fy);
+    L.fire = M.min(1.3, heat); L.hot = o.hot; if (br > S0.broken + 0.01) S0.breakT = t; else if (t < S0.breakT) S0.breakT = -9; S0.broken = br; CO = heat < 0.16 ? 2 : heat < 0.34 ? 1 : (LIVE.flare || 0) > 0.72 ? 4 : heat < 0.74 ? 0 : 3; if (LIVE.flash > 0) CO = LIVE.flash > 0.16 ? 4 : M.max(3, CO === 4 ? 4 : 3); L.wall = CO === 0 || CO > 2;
+    K.fill(g, DEEP, 0, 0, 180, p.fy);
+    if (!(LIVE.flash > 0)) warm(p);
     // the fire first, then the wall with a hole in it
     g.drawImage(fire(t, heat, br > 0 ? 1 : 0, p.hue), x0 - FW / 2, p.fy - FHH);
     if (br < 1) g.drawImage(p.q.wall[p.v].get(p.hue, CO), x0 - WX, p.fy - UP);
@@ -169,8 +187,8 @@
     if (o.greatOn !== false) { u = K.num(o.great, 0); y = -132 / d * (1 - u) - 15 * u; x = AX - ox + M.sin(t * 0.8) * 1.6 * (1 - u) + jt * M.sin(t * 40) * 2; w = (1 - u) / d + u; k = M.max(1, M.round(d * w * 4) / 4); for (n = y - 33 * w, i = 0; n > -fy - 8; n -= 5, i++) { w = i & 1 ? 1.4 : 4; fill(INK, x - w / 2 - 0.6, fy + n - 5, w + 1.2, 6); fill(m[i & 1 ? 2 : 3], x + w / 2 - 0.8, fy + n - 4, 0.8, 3); } put(g, GREAT(k, hue, v, CO), x, fy + y, d, (1 - u) / d + u); }
     if (a && !a.gone) {
       x = a.x - ox; y = fy + K.num(a.y, 0); u = cl(K.num(a.split, 0));
-      if (u > 0) [-1, 1].forEach(function (e) { g.save(); g.imageSmoothingEnabled = false; g.translate(x + e * (1 + u * 8), y); g.rotate(e * u * 0.4 + K.num(a.tip, 0)); put(g, ANV[e < 0 ? 1 : 2](d, hue, v, CO > 1 ? 1 : 0), 0, 0, d); g.restore(); });
-      else if (a.tip) { g.save(); g.imageSmoothingEnabled = false; g.translate(x, y); g.rotate(a.tip); put(g, ANV[0](d, hue, v, CO > 1 ? 1 : 0), 0, 0, d); g.restore(); } else put(g, ANV[0](d, hue, v, CO > 1 ? 1 : 0), x, y, d);
+      if (u > 0) [-1, 1].forEach(function (e) { g.save(); g.imageSmoothingEnabled = false; g.translate(x + e * (1 + u * 8), y); g.rotate(e * u * 0.4 + K.num(a.tip, 0)); put(g, ANV[e < 0 ? 1 : 2](d, hue, v, CO === 2 ? 1 : 0), 0, 0, d); g.restore(); });
+      else if (a.tip) { g.save(); g.imageSmoothingEnabled = false; g.translate(x, y); g.rotate(a.tip); put(g, ANV[0](d, hue, v, CO === 2 ? 1 : 0), 0, 0, d); g.restore(); } else put(g, ANV[0](d, hue, v, CO === 2 ? 1 : 0), x, y, d);
       if (a.hot > 0.05 && !u) { fill(r[a.hot > 0.6 ? 12 : 11], x - 14 * a.hot, y - 15, 28 * a.hot, 0.8); fill(r[10], x - 11 * a.hot, y - 14.2, 22 * a.hot, 0.8); }
     }
     if (l) for (i = 0; i < l.length; i++) {
@@ -190,7 +208,7 @@
 
   var place = R.Grit.place({ id: 'kiln', bounds: [-132, 312], flakes: 14, wind: 0, rush: function (p) { var r = ramp(p.hue); return [p.m[0], p.m[0], p.m[1], p.m[2], p.m[4], r[9]]; },
     build: function () {
-      var i, q = { wall: three(WW, UP, wall(false)), open: three(WW, UP, wall(true)), floor: three(360, 110, floor), heap: three(80, 30, heap), near: three(260, 46, near), steel: [] };
+      var i, q = { wall: three(WW, UP, wall(false)), open: three(WW, UP, wall(true)), floor: three(360, 110, floor, true), heap: three(80, 30, heap), near: three(260, 46, near), steel: [] };
       for (i = 0; i < 3; i++) { (function (i) { q.steel.push(three(26, 76, function (X, Y0, v) { return steel(i, X - 12, Y0 - 10, X, Y0, v, true); })); })(i); }
       return q;
     }, back: back, floor: ground, front: front });
@@ -208,11 +226,11 @@
 
   // ---------------------------------------------------------------- the room
   function fresh() { return { fire: 0.55, hot: { p: { S: false, G: false, F: false }, r: { S: false, G: false, F: false } }, anvil: { x: AX, y: 0, tip: 0, split: 0, hot: 0 }, fallen: [], broken: 0, great: 0, greatOn: true, scars: [], coals: 0, mist: 0 }; }
-  var REST = null, HELD = null, EYE = 1.24;                                           // between the blows the eye stands a little further off than in other rooms: he is as wide as he is high. A blow has the camera to itself
+  var REST = null, HELD = null, EYE = 1.2;                                           // between the blows the eye stands a little further off than in other rooms: he is as wide as he is high. A blow has the camera to itself
   F.room('kiln', { name: 'THE KILN', arena: function (o) { var A = place(o), b = A.back; A.live = LIVE; A.back = function (g, t, cam, op) { if (REST && REST.busy) { if (REST.kit.cam.zf === EYE) REST.kit.cam.zf = 0; if (REST.kit.cam.hold === HELD) REST.kit.cam.hold = null; REST = null; } b(g, t, cam, op); if (R.Grit.rush.k > 0) return; var T = R.Grit.stain; world(g, t, K.num(cam && cam.x, 0), op.floorY - K.num(cam && cam.y, 0), o, T.k > 0.4 ? T.hue : 0); }; return A; }, options: fresh, who: R.Rig7.BODY.forge ? 'forge' : 'smith', ink: 'kiln', mid: AX, span: [66, 114], near: 70, far: 82, walk: 'smithWalk', walkSpeed: 24, music: 'kiln', lamp: [1, 0.62, 0.3],
     text: { look: 'ONE HAND ON HIS ANVIL. HE DOES NOT LOOK UP.', says: '"TWICE IN THE FIRE. NOT A THIRD TIME."', break: { act: 'HIS HAND ON THE ANVIL. HIS OWN HAMMER.', after: ['HE HOLDS THE HAND CLOSE. NOT A WORD.', 'THE FIRE BURNS LOW, AND RED.'] }, letup: { act: 'THE GREAT HAMMER FALLS. STAND UNDER IT.', after: ['HE SITS DOWN AT THE FIRE.', '"THAT ONE WAS MEANT FOR ME," HE SAYS.'] }, betray: { act: 'GIVE HIM THE HANDLE, HOT END FIRST.', after: ['HE TOOK IT. HE BELIEVED YOU.', 'THE HAND DOES NOT OPEN AGAIN.'] } } });
 
-  R.Classic.sets.f_kiln.rest = function (S) { var c = S.kit.cam, x = (S.P.x + S.V.x) / 2 + (S.V.x > S.P.x ? 6 : -6); REST = S; if (!c.zf && c.hold === null) { c.zf = EYE; c.fast = 6; c.hold = HELD = x; } else if (c.hold === HELD && c.zf === EYE) c.hold = HELD = x; };
+  R.Classic.sets.f_kiln.rest = function (S) { var c = S.kit.cam, x = (S.P.x + S.V.x) / 2 + (S.V.x > S.P.x ? 15 : -15); REST = S; if (!c.zf && c.hold === null) { c.zf = EYE; c.fast = 6; c.hold = HELD = x; } else if (c.hold === HELD && c.zf === EYE) c.hold = HELD = x; };
 
   // The older moves. lend('swat', 'nail') takes these two; lend() alone fills every cell and side that has no move of its own. It is asked for by itself before a fight, when all files are in.
   // They think that the floor is theirs from 0 to 180 and the anvil at 90 to 96, which is so here. The list is shared, the functions are not copied: a move of this room with the same id wins
@@ -225,7 +243,15 @@
 
   // As the fight goes on. The fire grows with what he has lost; at half of it a blade comes down; near the end the wall behind the fire breaks. Which kinds are hot is the rule's word (F.p.glow, F.r.glow).
   // A move that did one of these things itself has set S.o already, and nothing is done twice
-  F.on('kiln', { turn: function (S, FT, r) {
+  // a hard one is seen from near: a cut in at the contact, a fifth of a second, and out again. A move that sends the eye somewhere itself in that time has the word
+  function closer(S) {
+    var m = S.kit.cam, P = S.P, V = S.V, x = (P.x + V.x) / 2, z0 = m.zf, h0 = m.hold, f0 = P.free, f1 = V.free; if (m.zf > 1.45 || M.abs(P.x - V.x) > 84 || M.min(P.y, V.y) < -46) return; x = M.max(44, M.min(136, x)); H.jump(S, 1.62, x);
+    R.Engine.co(function* () { yield 0.22; if (m.zf !== 1.62 || m.hold !== x) return; P.free = f0; V.free = f1; m.zf = z0 || 1; m.zt = 1 + (m.zf - 1) * 1.5; m.hold = h0; m.foc = h0 === null ? (P.x + V.x) / 2 : h0; m.look = 0; });
+  }
+  // every blow that lands: the wall goes white, and for four pictures both of you are only shapes before it
+  F.on('kiln', { hit: function (S, FT, r) {
+    var P = S.P, V = S.V, t = r && r.last ? 0.3 : 0.24; LIVE.flash = t; R.Engine.tween(LIVE, 'flash', 0, t, 'lin'); if (S.kit.black) P.tint = V.tint = INK; R.Engine.co(function* () { yield 0.075; P.tint = V.tint = 0; }); if (r && !r.last && (r.dmg >= 3 || r.w >= 3)) closer(S);
+  }, turn: function (S, FT, r) {
     var o = S.o, all = FT.r.max || 20, u = 1 - M.max(0, FT.r.hp) / all, w; for (w in o.hot) (FT[w].glow || []).forEach(function (k) { if (!o.hot[w][k]) H.sfx('ember', 0.8, 0.8); o.hot[w][k] = true; });
     R.Engine.tween(o, 'fire', M.max(0.45, 0.55 + u * 0.4), 0.8, 'io');
     if (u >= 0.4 && !o.fallen.length) ROOM.drop(S, AX - 20, { lean: 1 }); if (u >= 0.7 && !o.broken) { H.sfx('door_burst', 0.6, 0.9); H.sfx('stone', 0.6, 0.8); S.kit.shake(5); S.flare(1, 1); S.jolt(1); R.Engine.tween(o, 'broken', 1, 0.5, 'out'); }

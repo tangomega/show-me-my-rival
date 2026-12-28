@@ -17,7 +17,7 @@
   // o: { S, K, L, st, run, num, word, sfx } as _altar.js has them.
   function create(o) {
     var E = R.Engine, A = R.Altar, T = R.Text.karma, S = o.S, K = o.K, L = o.L, st = o.st, k = st.kit, P = st.p, V = st.r, run = o.run, sfx = o.sfx, word = o.word, num = o.num;
-    var api = {}, hunt7 = o.hunt, view = null, asking = false, trustT = 0, found = null, foundT = 0;
+    var api = {}, hunt7 = o.hunt, lie7 = o.lie, view = null, asking = false, trustT = 0, found = null, foundT = 0;
 
     function kind() { var a = S.duel.altar; return a ? a.soul : null; }
     api.kind = kind;
@@ -30,7 +30,7 @@
       return Math.min(1, (a.stage - 1 + Math.min(1, x)) / 5);
     };
     api.read = function () {
-      view = A.soul(S.duel);
+      view = A.soul(S.duel); if (S.duel.altar.lie) { found = null; return; }
       if (view && view.k === 'F' && !view.code) { var l = view.all.filter(function (x) { return view.out.indexOf(x) < 0; }), f = l.length === 1 ? l[0] : null; if (f && f !== found) { foundT = 0.6; sfx('mind'); } found = f; }
     };
     api.plate = function (duel) { var a = duel.altar; if (a.hunt) return T.hunt.names[a.stage]; return T.names[a.soul][a.stage]; };
@@ -91,6 +91,7 @@
       var a = S.duel.altar;
       if (!a.soul || !view) return;
       if (st.red && st.red.show) { st.opts.karma = KA; KA.step = api.steps(a.stage); KA.heat = st.red.show.heat; KA.time = st.red.show.time; return; }      // red7: the row says what the place shows
+      if (a.lie) { st.opts.karma = KA; lie7.ka(KA); return; }      // the place of the one lie: scene7_lie.js draws it
       st.opts.karma = KA; KA.step = api.steps(a.stage); KA.stage = a.stage; KA.half = a.half && !turning ? 1 : 0;
       KA.share = view.shared ? S.hp.p / Math.max(1, S.hp.p + S.hp.r) : null; KA.wound = view.bleeds ? 1 - S.hp.r / S.duel.r.maxHp : null; KA.shown = view.k === 'B' ? view.word : null;
       if (KA.broken !== null) KA.broken += dt;
@@ -217,6 +218,7 @@ for (i = 0; i < view.breaths; i++) { n = i < view.breath; g.fillStyle = hex(n ? 
       var ev = res.events, e, i;
       api.read();
       if (S.duel.altar.hunt) { if (!res.over) yield* st.quick(hunt7.steps(res)); return; }
+      if (S.duel.altar.lie) { if (!res.over) yield* st.quick(lie7.steps(res)); return; }
       if ((e = has(ev, 'dmg', 'tie'))) word(T.tie2 + e.n, 19, true);
       if ((e = has(ev, 'dmg', 'crack'))) { word(T.crack + e.n, 21, true); E.buzz([40, 40, 90]); if (!res.over) yield* st.quick(st.stagger('r')); }
       if (has(ev, 'dmg', 'breath')) word(T.gasped, 19);

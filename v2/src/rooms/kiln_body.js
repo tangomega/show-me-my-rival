@@ -55,6 +55,7 @@
   function rim(C, K, px, py, ux, uy) {
     var D = C.D, h = K.hip, x0 = M.max(4, C.X0 + (h[0] - 50) * D | 0), x1 = M.min(C.W - 5, C.X0 + (h[0] + 50) * D | 0), y0 = M.max(4, C.Y0 - (h[1] + 60) * D | 0), y1 = M.min(C.H - 4, C.Y0 | 0), X, Y, c, L = [], i, x, w = D > 1.4 ? 3 : 2, F = R.Grit.fine, b = R.Grit.beat() % 4 * 37;
     for (Y = y0; Y <= y1; Y++) for (X = x0; X <= x1; X++) { c = C.at(X, Y); if (!c || !ROW[c]) continue; i = (X - C.X0) / D - px; x = (C.Y0 - Y) / D - py; if (i * ux + x * uy > 3.6 && i * i + x * x < 130) continue;      // not round the pipe on his back: with an edge it reads as a horn
+      if (LIT.wall) { if (!C.at(X, Y - 1) && F[((Y >> 1) + b & 127) * 128 + (X >> 1 & 127)] > 70) L.push(X, Y); continue; }      // before the lit wall he is black, with a torn thread of light along the top
       if (!C.at(X, Y - 1) || !C.at(X, Y - w) && F[((Y >> 1) + b & 127) * 128 + (X >> 1 & 127)] > 50 || !C.at(X - 1, Y) && F[((Y >> 1) + b & 127) * 128 + (X >> 1 & 127)] > 40 || !C.at(X + 1, Y) && (Y < C.Y0 - 16 * D || F[((Y >> 1) + b & 127) * 128 + (X >> 1 & 127)] > 90) || !C.at(X + w, Y) && Y < C.Y0 - 14 * D && F[((Y >> 1) + b & 127) * 128 + (X >> 1 & 127)] > 90) L.push(X, Y); }
     for (i = 0; i < L.length; i += 2) C.glow(L[i], L[i + 1], BN[4], true);
   }
@@ -70,6 +71,11 @@
     var p = G.posesOf('smith', 'idle')[0], i; NOW = s; ME = a;
     if (!IDLE) { IDLE = Array.prototype.slice.call(p); IDLE[11] += 1; IDLE[12] += 4; IDLE[14] -= 17; } WAS = Array.prototype.slice.call(p);
     for (i = 0; i < p.length; i++) p[i] = IDLE[i]; try { B.smith.live(Pz, s, a); } finally { for (i = 0; i < p.length; i++) p[i] = WAS[i]; }
+  };
+  // no pipe on his hump: at the size of the fight its two edges read as horns
+  q.draw = function (C, K) {
+    var f = C.poly; C.poly = function (a) { if (a.length === 16 && a[0] === -2.6 && a[1] === 0 || a.length === 8 && a[0] === -4.4 && a[5] === 14) return; return f.apply(C, arguments); };
+    try { B.smith.draw.call(this, C, K); } finally { C.poly = f; }
   };
   q.after = function (C, K) {
     var D = C.D, s = NOW, hx = s && s.hx7, hy = s && s.hy7, x0, x1, y0, X, Y, c, dx, dy, S = on('r', 'S'), GG = on('r', 'G'), FF = on('r', 'F'), bare = R.Art.smithBare7; R.Art.smith7.rim = 0;

@@ -1,15 +1,13 @@
 // SHOW ME MY RIVAL 2.0 - the end of the Feast: how he comes to his knees, and the three things you can do. Coroutines on the stage S (R.Fort.on). The place and its tools: feast_place.js.
-//   kneel   if his chair still stands, you put your foot against it and it goes over: what comes out of it is small. He wipes the cloth before you, lays knife and fork down, and pushes the last whole plate over
-//   break   red.    You go away. You come back under the great lid, and put it over him. It shakes, you sit on it, it stops. Then you pull his chair up on its feet, and nobody sits in it
-//   letup   gold.   You sit down opposite, break the bread and push him half. He turns his cup over, and one candle after the other lights again
-//   betray  violet. You reach for the plate and take the hand that holds it. His own fork goes through the sleeve into the table. The bottle in his coat runs out, along the cloth, to your feet
+//   kneel   the loser reaches for the third dish (K.serve), his chair goes over, he pushes you the last whole plate       break   red.    The great lid over him, and you sit on it
+//   letup   gold.   Bread for two; candles and chairs come back                    betray  violet. His own fork through his sleeve; the bottle in his coat runs out
 // What is seen here besides the two of you lives in Q = S.fd (plate, bread, cup, knife, fork, lid) and hangs on st.behind and st.front; the wine is painted into the place (paint). All of it leaves by itself with the fight.
 // Places are given from the middle between you: X(u), u > 0 is his side, u < 0 yours, whichever way round you stand.
 (function (R) {
   'use strict';
   if (!R.Fort || !R.Rig7 || !R.Grit || !R.Grit.stain || !R.Grit.kit || !R.FeastKit) return;
   var F = R.Fort, H = F.H, M = Math, PI = M.PI, RAD = PI / 180, G = R.Rig7, KT = R.Grit.kit, ST = R.Grit.stain, HUES = ST.HUES, V7 = G.POSE.rival, P7 = G.POSE.player, sfx = H.sfx, cl = H.cl, h = KT.h, K = R.FeastKit, KIND = ['S', 'G', 'F'];
-  var YOU = 30, HE = 26, LIVE = null;                                  // how far from the middle you stand and he kneels
+  var YOU = 30, HE = 26, LIVE = null;  // how far from the middle you stand and he kneels
 
   // this file is read before feast_place.js: its floor() gets the wine on top
   var make = R.Grit.place; R.Grit.place = function (D) { if (D.id === 'feast') { var fl = D.floor; R.Grit.place = make; D.floor = function (p) { fl(p); if (LIVE && LIVE.S.o === p.o) { if (LIVE.wine) paint(LIVE.S, LIVE.wine, p); if (LIVE.glow > 0) lights(LIVE, p); } }; } return make(D); };
@@ -69,7 +67,7 @@
   function rnd(a, b) { return a + M.random() * (b - a); }
   function buzz(a) { try { if (R.Engine.buzz) R.Engine.buzz(a); } catch (e) { /* no motor */ } }
   function cam(S, z, x, f) { var c = S.st.cam; c.zf = z; c.hold = x; c.fast = f || 5; }
-  function hand(a, i) { var q = G.stateOf(a).P; return [a.x + (a.flip ? -1 : 1) * q[i], a.y - q[i + 1]]; }                          // 11 the near hand, 16 the other
+  function hand(a, i) { var q = G.stateOf(a).P; return [a.x + (a.flip ? -1 : 1) * q[i], a.y - q[i + 1]]; }  // 11 the near hand, 16 the other
   function ramp() { return HUES[ST.k > 0.6 ? ST.hue : 0]; }
   function fill(g, c, x, yy, w, q) { g.fillStyle = R.Pal.hex[c]; g.fillRect(M.round(x * 2) / 2, M.round(yy * 2) / 2, M.max(0.5, M.round(w * 2) / 2), M.max(0.5, M.round(q * 2) / 2)); }
   function seg(g, c, x0, y0, x1, y1, w) { var i, q = M.max(1, M.ceil(M.max(M.abs(x1 - x0), M.abs(y1 - y0)) * 1.4)); for (i = 0; i <= q; i++) fill(g, c, x0 + (x1 - x0) * i / q - w / 2, y0 + (y1 - y0) * i / q - w / 2, w, w); }
@@ -86,7 +84,7 @@
   function plateAt(x, yy, f) { var a = M.abs(x); if (yy < 0 || yy > 5 || a > 13) return -1; if (yy > 3.4) return a > 12.4 || yy > 4.5 ? 0 : a > 10.6 ? 6 : f > 0.8 ? 4 : 5; if (yy > 1.4) return a > 11 - (3.4 - yy) * 1.6 ? 0 : x < -3 ? 5 : x > 5 ? 3 : 4; return a > 6 ? -1 : 0; }
   function loafAt(x, yy, f) { var r = x * x / 74 + yy * yy / 50; if (yy < 0 || r > 1) return -1; if (r > 0.78 || yy < 0.7) return 0; if (M.abs(x + 4.4 - yy * 0.4) < 0.8 || M.abs(x - yy * 0.4) < 0.8 || M.abs(x - 4.4 - yy * 0.4) < 0.8) return yy > 2 ? 1 : 3; return yy > 4.2 ? (f > 0.84 ? 4 : 5) : f > 0.6 ? 3 : 4; }
   function halfAt(x, yy, f) { var r = x * x / 56 + yy * yy / 36; if (x < -0.4 + f || M.abs(yy) > 6 || r > 1) return -1; if (r > 0.74) return 0; if (x < 2.4 + f) return 6; return M.abs(x - 5) < 0.6 ? 1 : yy > 1 ? 4 : 3; }
-  function lidAt(x, yy, f, st) {                                       // the great lid: 62 wide, 50 high with its knob. A silver hill with one long light and a band
+  function lidAt(x, yy, f, st) {  // the great lid: 62 wide, 50 high with its knob. A silver hill with one long light and a band
     var a = M.abs(x), r, e = f * 1.4; if (yy > 41) { r = x * x + (yy - 45.4) * (yy - 45.4); return r < 20 ? (r > 12 ? 0 : x < 0 && yy > 45 ? 6 : 4) : a < 3 && yy < 44 ? 0 : -1; }
     if (yy < 0) return -1; if (yy < 4) return a > 31 ? -1 : a > 29.8 || yy < 0.8 || yy > 3.2 ? 0 : x < 6 ? 6 : 4;
     r = x * x / (28.6 * 28.6) + yy * yy / (42 * 42); if (r > 1) return -1; if (r > 0.92 - f * 0.02) return x < 0 && f > 0.86 ? 4 : 0;
@@ -116,6 +114,7 @@
     st.behind = Q.back; st.front = Q.over; st.each = Q.each; bake(); return Q;
   }
   function put(g, sh, x, yy, w, q) { g.drawImage(sh.get(ST.k > 0.6 ? ST.hue : 0), M.round(x * 2) / 2, M.round(yy * 2) / 2, w, q); }
+  K.dome = function (g, x, y, a, t) { put(g, lidSheet(M.round(a / 6) * 6, M.floor(t * 6) % 3), x - 40, y - 62, 80, 80); };  // the great lid, standing on x, y
   function dome(S, q, g, ox, fy) { put(g, lidSheet(M.round(q.a / 6) * 6, M.floor(S.st.clock * 6) % 3), q.x - ox - 40, fy + 7 + q.y - 22 - 40, 80, 80); }
   function under(S, Q, g, ox, fy) { var L = Q.lid, m, i, w; if (L && L.shade > 0) { m = ramp(); for (i = 0; i < 9; i++) { w = 34 * L.shade * (0.86 + 0.2 * h(i, M.floor(S.st.clock * 6) % 3, 4)) * (1 - M.abs(i - 4) * 0.07); fill(g, m[1], L.x - ox - w, fy - 7 + i * 1.6, w * 2, 1.6); } } }
   function above(S, Q, g, ox, fy) {
@@ -127,7 +126,7 @@
     if ((q = Q.knife)) { seg(g, m[0], q.x - ox, fy + 6, q.x - ox + Q.d * 28, fy + 7, 3); seg(g, m[6], q.x - ox, fy + 6, q.x - ox + Q.d * 20, fy + 6.5, 1.5); }
     if ((q = Q.fork)) { if (q.hand) { a = hand(q.hand, 11); q.x = a[0]; q.y = a[1]; } forkOut(g, q.x - ox, fy + q.y, q.a + (q.shake || 0) * M.sin(S.st.clock * 60), m); }
     for (i = 0; i < Q.crumbs.length; i++) { q = Q.crumbs[i]; fill(g, q.y < 0 || i % 3 ? m[q.c] : m[0], q.x - ox, fy + q.y, q.r, q.r); }
-    if (Q.lid) { dome(S, Q.lid, g, ox, fy); if (Q.lid.back) R.Art.live7(g, S.P, S.P.x - ox, fy + S.P.y, S.st.clock, 3); }      // what is painted behind the bodies loses the pixels that look like the wall: so the lid comes after them, and you after the lid
+    if (Q.lid) { dome(S, Q.lid, g, ox, fy); if (Q.lid.back) R.Art.live7(g, S.P, S.P.x - ox, fy + S.P.y, S.st.clock, 3); }  // what is painted behind the bodies loses the pixels that look like the wall: so the lid comes after them, and you after the lid
   }
   function crumbs(Q, x, yy, k) { while (k-- > 0) Q.crumbs.push({ x: x + rnd(-2, 2), y: yy, vx: rnd(-34, 34), vy: rnd(-70, 10), r: rnd(0.6, 2), c: 4 + (M.random() * 2 | 0) }); if (Q.crumbs.length > 60) Q.crumbs.splice(0, Q.crumbs.length - 60); }
   // ---------------------------------------------------------------- the wine: it soaks into the cloth, goes over the edge and down the folds. W { x, l, r: how far to each side, hue, drip 0..1, thin }
@@ -142,7 +141,7 @@
   // letup: a light on the back of each empty chair (feast_place.js, rowBack: four chairs, 52 apart, 0.86 as fast as the table), from the middle outwards. And on the stumps of candles that broke
   var TOP = [68, 58, 72, 62], OFFX = [0, 0, 8, 0];
   function lights(Q, p) {
-    var i, x, yy, u, m = HUES[2], x0 = -KT.md(p.cx * 0.86 + 20, 208), L = p.o.ware; for (i = 0; i < 8; i++) { x = M.round(x0 + i * 52 + 26 + OFFX[i & 3]); if (x < -4 || x > 184) continue; u = Q.glow * 130 - M.abs(x - 90); if (u < 0) continue; yy = p.fy - 7 - TOP[i & 3]; KT.fill(p.g, KT.INK, x - 2, yy - 8, 5, 9); KT.fill(p.g, m[5], x - 1, yy - 7, 3, 7); if (u < 9) KT.flame(p.g, x, yy - 13, i + 3, p.t, p.wind); KT.flame(p.g, x, yy - 8, i, p.t, p.wind); }
+    var i, x, yy, u, m = HUES[2], x0 = -KT.md(p.cx * 0.86 + 20, 208), L = p.o.ware; for (i = 0; i < 8; i++) { x = M.round(x0 + i * 52 + 26 + OFFX[i & 3]); if (x < -4 || x > 184) continue; u = Q.glow * 130 - M.abs(x - 90); if (u < 0 || M.abs(K.fallen(p.o, M.round((x + p.cx * 0.86 - 6 - OFFX[i & 3]) / 52), x)) > 0.1) continue; yy = p.fy - 7 - TOP[i & 3]; KT.fill(p.g, KT.INK, x - 2, yy - 8, 5, 9); KT.fill(p.g, m[5], x - 1, yy - 7, 3, 7); if (u < 9) KT.flame(p.g, x, yy - 13, i + 3, p.t, p.wind); KT.flame(p.g, x, yy - 8, i, p.t, p.wind); }
     for (i = 0; i < L.length; i++) if (L[i].k === 'stump' && L[i].y === 0 && !(L[i].a % 360) && M.abs(L[i].x - Q.c) < Q.glow * 150) KT.flame(p.g, L[i].x - p.cx, p.fy + (L[i].z ? 3 : -9), i, p.t, p.wind);
   }
   function col(p, c, x, yy, q) { x -= p.cx; if (x < 0 || x > 179 || x + p.cx < 2 || x + p.cx > 357) return; KT.fill(p.g, c, x, p.fy + yy, 1, q); }
@@ -153,25 +152,25 @@
   function* kneel(S) {
     var k = S.kit, P = S.P, V = S.V, o = S.o, d = V.x >= P.x ? 1 : -1, c, Q, X, i, x, w; ST.set('', 0); P.y = V.y = 0; P.airborne = V.airborne = false; P.land = V.land = ''; P.flip = d < 0; V.flip = d > 0; if (o.tip) K.tip(S, 0, 0.3); if (o.ruck) K.ruck(S, o.ruck.x, 0, 0.5); o.hang = 0;
     KIND.forEach(function (a) { var l = K.lid(S, a); if (l.held || l.away) K.home(S, a, 0.4); });
+    yield* K.serve(S); o.run = 0;
     if (!K.small(S)) {
       // he hangs in his chair, high above you. If he sits too near the end of the table, he comes once more, chair and all, and stops short: nothing is left
       x = cl(V.x, 130, 230); cam(S, 1, x - d * 24, 5); k.play(V, 'kneel', 0.3, 0, 1);
       if (M.abs(x - V.x) > 8) { w = 0.3 + M.abs(x - V.x) / 260; k.play(V, 'dash'); k.go(V, x, w, k.eIO); sfx('draw', 0.4, 0.8); sfx('dash', 0.6, 0.6); if (d * (x - P.x) < 62) { k.play(P, 'leap', 0.1); P.land = 'land'; k.hop(P, x - d * 66, 12, 0.34); } yield w; K.lean(S, 12, 0.3); k.play(V, 'kneel', 0.3, 0, 1); sfx('stone', 0.6, 0.5); }
       if (M.abs(P.x - (x - d * 62)) > 5) { P.flip = x - d * 62 < P.x; w = walk(S, P, x - d * 62, 90); yield M.min(1.1, w); P.flip = d < 0; }
       // you look up. Then your foot
-      k.halt(P); k.play(P, 'fd_foot', 0.6); sfx('silence', 1, 0.8); yield 0.55; k.cut(P, 'kick', 0.16); k.go(P, x - d * 45, 0.16, k.eIn); yield 0.16; sfx('land', 0.6, 1); sfx('clank', 0.6, 0.6); k.hold(0.08); k.shake(3); k.punch(0.06); buzz([25]); k.spark(x - d * 19, -24, 8, -PI / 2, 3, 180, 23, 21); K.lean(S, 34, 0.5); k.play(V, 'stagger', 0.4); sfx('yank', 0.35, 1); yield 0.42;      // it stands on two legs, and thinks about it
-      K.chairDown(S, 6); k.play(P, 'guard', 0.3); k.go(P, x - d * 58, 0.4, k.eIO); yield 0.34; tw(o.seat, 'x', cl(o.seat.x + d * 40, 40, 320), 0.7, 'out'); yield 0.3;
+      k.halt(P); k.play(P, 'fd_foot', 0.6); sfx('silence', 1, 0.8); yield 0.55; k.cut(P, 'kick', 0.16); k.go(P, x - d * 45, 0.16, k.eIn); yield 0.16; sfx('land', 0.6, 1); sfx('clank', 0.6, 0.6); k.hold(0.08); k.shake(3); k.punch(0.06); buzz([25]); k.spark(x - d * 19, -24, 8, -PI / 2, 3, 180, 23, 21); K.lean(S, 34, 0.5); k.play(V, 'stagger', 0.4); sfx('yank', 0.35, 1); yield 0.42;  // it stands on two legs, and thinks about it
+      K.chairDown(S, 6); k.play(P, 'guard', 0.3); k.go(P, x - d * 58, 0.4, k.eIO); yield 0.34; yield 0.3;
     } else { k.play(V, 'fk_down', 0.7); sfx('step', 0.5); sfx('glass_clink', 0.6, 0.5); cam(S, 1.1, (P.x + V.x) / 2, 5); yield 0.3; }
     // what is left of him
-    c = cl(V.x - d * HE, 84, 276); Q = hang(S, c, d); X = function (u) { return c + d * u; }; k.halt(V); V.y = 0; V.airborne = false; V.land = ''; V.flip = d > 0; k.play(V, 'fk_down', 0.6); sfx('step', 0.45); sfx('clank', 1.3, 0.4); if (M.abs(V.x - X(HE)) > 2) k.go(V, X(HE), 0.4, k.eIO);
-    tw(R.Art.feastHost, 'level', 0.3, 0.6); K.snuff(S, X(90), 60); w = cl(M.abs(P.x - X(-YOU)) / 80, 0.2, 1); if (M.abs(P.x - X(-YOU)) > 6) { P.flip = X(-YOU) < P.x; k.play(P, 'walk'); k.go(P, X(-YOU), w, k.eLin); } cam(S, 1.22, c, 4); yield w; P.flip = d < 0; k.play(P, 'fd_look'); yield M.max(0.05, 0.5 - w);
+    c = cl(V.x - d * HE, 100, 260); tw(o.seat, 'x', c + d * (HE + 40), 0.5, 'out'); Q = hang(S, c, d); X = function (u) { return c + d * u; }; k.halt(V); V.y = 0; V.airborne = false; V.land = ''; V.flip = d > 0; k.play(V, 'fk_down', 0.6); sfx('step', 0.45); sfx('clank', 1.3, 0.4); if (M.abs(V.x - X(HE)) > 2) k.go(V, X(HE), 0.4, k.eIO);
+    tw(R.Art.feastHost, 'level', 0.3, 0.6); K.snuff(S, X(90), 60); w = cl(M.abs(P.x - X(-YOU)) / 80, 0.2, 1); if (M.abs(P.x - X(-YOU)) > 6) { P.flip = X(-YOU) < P.x; k.play(P, 'walk'); k.go(P, X(-YOU), w, k.eLin); } cam(S, 1.42, c, 4); yield w; P.flip = d < 0; k.play(P, 'fd_look'); yield M.max(0.05, 0.5 - w);
     Q.fork = { x: X(14), y: 6, a: d > 0 ? 0 : 180 }; Q.knife = { x: X(34) }; sfx('clank', 1.7, 0.4);
     // like a host: first the cloth. He wipes it clean with his sleeve, once to your side, once to his
-    k.play(V, 'fk_wipe', 0.95); yield 0.2;
-    for (i = 0; i < 2; i++) { sfx('curtain', 1.5 - i * 0.2, 0.5); sfx('glass_clink', 0.7 + i * 0.2, 0.5); clear(S, c, 46); KIND.forEach(function (a, j) { if ((K.dish(S, a).on === 'p') === (i === 0)) aside(S, a, X(i ? 58 + j * 17 : -56 - j * 17), 0.4); }); yield 0.34; }
+    k.play(V, 'fk_wipe', 0.8); yield 0.16; sfx('curtain', 1.4, 0.5); sfx('glass_clink', 0.8, 0.5); clear(S, c, 58); KIND.forEach(function (a, j) { var y = K.dish(S, a).on === 'p'; aside(S, a, X(y ? -58 - j * 17 : 60 + j * 17), 0.4); }); yield 0.5;
     // the last whole plate
     k.play(V, 'fk_back', 0.7); yield 0.34; Q.plate = { hand: V, dx: -d * 5, dy: 1, x: 0, y: 0 }; Q.loaf = {}; sfx('glass_clink', 0.6, 0.6); yield 0.36; Q.cup = { x: X(12), y: 0, a: 0 }; Q.plate.hand = null; tw(Q.plate, 'x', X(6), 0.14); tw(Q.plate, 'y', 0, 0.14, 'in'); yield 0.14; sfx('glass_clink', 0.8, 0.6);
-    k.play(V, 'fk_push', 0.8); yield 0.16; sfx('draw', 0.7, 0.4); sfx('shove', 1.3, 0.3); tw(Q.plate, 'x', X(-4), 0.6, 'io'); yield 0.66; k.play(V, 'fk_beg'); sfx('hunt_breath', 1.3, 0.3); cam(S, 1.3, c, 3); yield 0.5; S.fdt = 0;
+    k.play(V, 'fk_push', 0.8); yield 0.16; sfx('draw', 0.7, 0.4); sfx('shove', 1.3, 0.3); tw(Q.plate, 'x', X(-4), 0.6, 'io'); yield 0.66; k.play(V, 'fk_beg'); sfx('hunt_breath', 1.3, 0.3); cam(S, 1.55, c, 3); yield 0.5; S.fdt = 0;
   }
   // he pushes it one finger further, and then he only turns it a little
   function wait(S, dt) { var Q = S.fd, a = S.fdt || 0, i; if (!Q || !Q.plate) return; S.fdt = a + dt; i = M.floor(S.fdt / 2.2); if (i === M.floor(a / 2.2)) return; if (i < 4) { tw(Q.plate, 'x', Q.plate.x - Q.d * 1.4, 0.3); S.V.x -= Q.d * 0.5; sfx('draw', 0.8, 0.22); sfx('glass_clink', 1.5, 0.14); } else { sfx('glass_clink', 1.3, 0.16); tw(Q.plate, 'x', Q.plate.x + (i & 1 ? 1 : -1), 0.2); } }
@@ -217,7 +216,7 @@
     // enough, says the cup
     A.hand = null; A.x = X(HE - 21); A.y = -2; k.play(V, 'fk_cup', 1.4); yield 0.24; Q.cup.hand = V; sfx('glass_clink', 1.1, 0.4); yield 0.4; tw(Q.cup, 'a', 180, 0.3); sfx('whoosh_f', 1.6, 0.25); yield 0.42; Q.cup.hand = null; tw(Q.cup, 'x', X(11), 0.06); tw(Q.cup, 'y', 0, 0.06, 'in'); yield 0.07; sfx('glass_clink', 0.55, 0.9); sfx('bell', 1.2, 0.5); k.punch(0.03); K.hop(S, X(12), 40, 30);
     // and it goes along the table, from the cup outwards
-    tw(ST, 'k', 1, 3.0, 'in'); cam(S, 1, c, 1.8); L = o.ware.filter(function (w) { return (w.k === 'candle' || w.k === 'sticks') && !w.out; }).sort(function (a, b) { return M.abs(a.x - c) - M.abs(b.x - c); }); yield 0.2; o.dim = M.min(o.dim, 1); tw(Q, 'glow', 1, 2.1, 'lin');
+    tw(ST, 'k', 1, 3.0, 'in'); cam(S, 1, c, 1.8); L = o.ware.filter(function (w) { return (w.k === 'candle' || w.k === 'sticks') && !w.out; }).sort(function (a, b) { return M.abs(a.x - c) - M.abs(b.x - c); }); yield 0.2; o.dim = M.min(o.dim, 1); tw(Q, 'glow', 1, 2.1, 'lin'); tw(o, 'glow', 1, 2.1, 'lin');
     for (i = 0; i < M.min(9, M.max(5, L.length)); i++) { if (L[i]) { L[i].lit = true; k.burst('ember', L[i].x, -14, 3, -PI / 2, 1, 0.7); } sfx('ember', 1.1 + i * 0.05, 0.5); sfx('glass_clink', 0.8 + i * 0.11, 0.22); if (i === 1) { k.play(V, 'fk_sit'); k.play(P, 'fd_sit', 0, 1, 2); } if (i === 4) o.dim = 0; yield 0.24; }
     for (; i < L.length; i++) L[i].lit = true; if (o.chand && !o.chand.down) { o.chand.lit = true; sfx('ember', 0.8, 0.7); } sfx('bell', 0.9, 0.4); k.play(P, 'fd_eat', 1.3); yield 0.5; k.play(V, 'fk_eat', 1.3); A.hand = V; yield 0.8; k.play(V, 'fk_sit'); k.play(P, 'fd_sit'); ST.set('letup', 1);
   }

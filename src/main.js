@@ -171,6 +171,11 @@
       G.save();
       return true;
     },
+    burn: function (i) {                           // a page of what it wrote about you (R.Pages); before the door and the card
+      var p = G.run ? R.Pages.burn(G.run, G.meta, i) : null;
+      if (p) G.save();
+      return p;
+    },
     draft: function (boonId) {
       if (!G.run || !R.Run.pick(G.run, boonId, G.meta)) return false;
       G.save();

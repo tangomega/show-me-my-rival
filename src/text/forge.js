@@ -51,28 +51,26 @@
     feast: { toast: "You have never made me drink the last of my own cup.", hunger: "I have never died at that table with the cup still full." },
     stage: { curtain: "You have never brought the curtain down on me.", walkout: "I have never died in the middle of an act." }
   };
-  // What the last blow has settled, in the Rival's own ledger. o: { blow, n: the fight, stage: the movement of the seventh it called, met, gift: a key of GIFT }. Words: R.Text.karma.
+  // What the last blow has settled, in the Rival's own ledger. What it pays is told at the fire (paid). o: { blow, n: the fight, room }. Words: R.Text.karma.
   // only: how many endings of one kind there are, this one included, and none of another. Such a run leads to a fight of its own: it has none of the others' stages.
   function learn(o) {
-    var K = T.karma, d = K.done[o.n], l = [{ text: o.only >= 2 ? K.only(o.only, o.blow) : typeof d === 'string' ? d.replace('{stage}', K.place[o.stage] || 'its favourite') : d[o.blow] || '', hot: true }];
-    if (o.n < 6) l.push({ text: K[o.blow].back });
-    if (GIFT[o.gift] && GIFT[o.gift].line) l.push({ text: GIFT[o.gift].line(o.met ? 2 : 1) });
-    if (o.met) l.push({ text: 'Challenge met: doubled, and 2 max HP.', hot: true });
-    return { head: K[o.blow].name, lines: l };
+    var K = T.karma, l = o.only >= 2 ? [{ text: K.only(o.only, o.blow), hot: true }] : o.n === 1 ? [{ text: K.remembers, hot: true }] : [];
+    return { head: K.deed(o.room, o.blow), lines: l };
   }
 
-  // What a finishing blow gives. short: on the button's line; line: once it is done.
+  // What a finishing blow gives, told at the fire: right after the blow it would sound like a price.
   var GIFT = {
-    card: { short: function (x) { return x > 1 ? 'One card more, one rare' : 'One card more at the fire'; }, line: function () { return 'The fire will offer a wider choice.'; } },
-    heal: { short: function (x) { return 'Rest for ' + 3 * x + ' HP more'; }, line: function (x) { return 'You will rest for ' + 3 * x + ' HP more.'; } },
-    rare: { short: function () { return 'One card will be rare'; }, line: function () { return 'One of the cards at the fire will be rare.'; } },
-    vigor: { short: function (x) { return 2 * x + ' max HP'; }, line: function (x) { return 'You will carry ' + 2 * x + ' HP more from now on.'; } },
-    deny: { short: function (x) { return x > 1 ? 'No power for it, HP -2' : 'It gains no power'; }, line: function () { return 'It will gain no power at this fire.'; } },
-    edge: { short: function (x) { return 'Next fight: first hit +' + 2 * x; }, line: function (x) { return 'Your first hit next fight: ' + 2 * x + ' more.'; } },
-    weak: { short: function (x) { return 'Next fight: its HP -' + 2 * x; }, line: function (x) { return 'It begins the next fight ' + 2 * x + ' HP short.'; } },
-    block: { short: function (x) { return 'Next fight: first wound -' + 2 * x; }, line: function (x) { return 'Your first wound next fight: ' + 2 * x + ' less.'; } },
-    none: { short: null, line: null }
+    card: { line: function () { return 'One card more tonight.'; } },
+    heal: { line: function (x) { return 'You rested for ' + 3 * x + ' HP more.'; } },
+    rare: { line: function () { return 'One of these cards is rare.'; } },
+    vigor: { line: function (x) { return 'You carry ' + 2 * x + ' HP more from now on.'; } },
+    deny: { line: function () { return 'It will gain no power at this fire.'; } },
+    edge: { line: function (x) { return 'Your first hit next fight: ' + 2 * x + ' more.'; } },
+    weak: { line: function (x) { return 'It begins the next fight ' + 2 * x + ' HP short.'; } },
+    block: { line: function (x) { return 'Your first wound next fight: ' + 2 * x + ' less.'; } },
+    none: { line: null }
   };
+  function paid(gift, met) { return (met ? 'Challenge met: 2 max HP. ' : '') + (GIFT[gift] && GIFT[gift].line ? GIFT[gift].line(met ? 2 : 1) : ''); }
   // How it fights now, and why (R.Boons.byId.manner_*). {a}, {b}: the habit it knows.
   var MANNER = {
     trust: "It has seen that you trust its stances. Win without believing one, and you hit 1 harder.",
@@ -111,7 +109,7 @@
   }
 
   T.forge = {
-    BODY: BODY, TEMPER: TEMPER, WAYS: WAYS, TRY: TRY, learn: learn,
+    BODY: BODY, TEMPER: TEMPER, WAYS: WAYS, TRY: TRY, learn: learn, paid: paid,
     name: name, made: made, why: why, how: how, nudge: nudge, split: split,
     becoming: 'IT IS BECOMING', became: 'YOU MADE', wasBecoming: 'IT WAS BECOMING',
     carry: 'Reborn from your last {move}.', carryB: 'Reborn from an open wound.',

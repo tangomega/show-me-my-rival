@@ -16,7 +16,7 @@
     cards: function () { return [[['THE LEAK', 'CALL SAME, THEN THROW WHAT YOU THINK HE THROWS. IF YOU ARE RIGHT, HE SINKS.', 'IF YOU ARE WRONG, YOU SINK, AND HIS BLOW COUNTS.', 'WHOEVER SINKS THREE TIMES IS GONE.']]]; },
     options: function (F) { return [{ id: 'same', s: F.call ? 'SAME! NOW THROW HIS BLOW' : 'CALL SAME', on: F.call }]; },
     act: function (F, id) { if (id !== 'same') return false; F.call = !F.call; try { R.Audio.sfx('splash', { pitch: F.call ? 0.8 : 1.3, vol: 0.6 }); } catch (e) { /* silent */ } return true; },
-    fact: function (F, k) { return F.call ? F.r.hand[k] > 0 ? ['SINKS HIM', true] : ['HE HAS NONE', false] : ['HITS ' + N.weight(F, 'p', k), false]; },
+    fact: function (F, k) { return F.call ? F.r.hand[k] > 0 ? ['SINKS HIM', true] : ['HE IS OUT', false] : ['HITS ' + N.weight(F, 'p', k), false]; },
     same: function (F, k) { return F.call ? F.r.hand[k] > 0 ? ['IF HE DOES', false] : ['YOU SINK', false] : null; },
     told: function (r, F, head) {
       if (r.ev.indexOf('right') >= 0) return 'BOTH ' + WORD[r.p] + '. YOU SAID SO: HE SINKS';

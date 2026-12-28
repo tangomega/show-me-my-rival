@@ -60,12 +60,13 @@ function eq(a, b, msg) { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { fai
   Rule.resolve(F, 'S', 'S'); eq([Rule.weight(F, 'r', 2), Rule.weight(F, 'r', 1)], [1, 2], 'torn Guard hits 1 less');
   eq(Rule.mend(F, 'r'), 'G', 'mended'); eq(Rule.weight(F, 'r', 2), 2, 'whole again');
 })();
-// Kiln: two heavy blows of one kind in a row.
+// Kiln: a heavy blow makes its kind hot for good, the hot kind landed again wins.
 (function () {
-  const F = Rule.newFight({ sentence: 'kiln', cfg: { hpP: 99, hpR: 99, tearAt: 0 } });
-  Rule.resolve(F, 'S', 'F'); Rule.resolve(F, 'S', 'F'); eq(F.room.hot, { p: null, r: null }, 'kiln: 1 and 2 are light, no iron is hot');
-  Rule.resolve(F, 'G', 'S'); eq([F.room.hot.p, F.over], ['G', null], 'kiln: a Guard of 3 is hot');
-  Rule.resolve(F, 'G', 'S'); eq([F.over && F.over.winner, F.over && F.over.finisher, F.room.full, F.room.hp > 0], ['p', 'G', 'p', true], 'kiln: the second heavy Guard wins at once');
+  const F = Rule.newFight({ sentence: 'kiln', cfg: { hpP: 99, hpR: 99, tearAt: 0 } }), K = Rule.sentences.kiln;
+  Rule.resolve(F, 'S', 'F'); Rule.resolve(F, 'S', 'F'); eq(K.count(F, 'p'), 0, 'kiln: 1 and 2 are light, nothing is hot');
+  Rule.resolve(F, 'G', 'S'); eq([F.room.hot.p.G, K.count(F, 'p'), K.ends(F, 'p', 'G'), K.ends(F, 'p', 'F')], [1, 1, true, false], 'kiln: a Guard of 3 is hot');
+  Rule.resolve(F, 'F', 'G'); eq([F.room.hot.p.G, F.room.hot.p.F, F.over], [1, 1, null], 'kiln: another kind heats too and cools nothing');
+  Rule.resolve(F, 'G', 'S'); eq([F.over && F.over.winner, F.over && F.over.finisher, F.room.full, F.room.hp > 0], ['p', 'G', 'p', true], 'kiln: the hot kind landed again wins at once');
 })();
 // Hunt, the steps.
 (function () {

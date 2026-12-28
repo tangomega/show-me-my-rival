@@ -45,9 +45,10 @@
     var k = most(e, KINDS); return { id: FORM[k], kind: k };
   }
   // PUBLIC: the plan of the whole fight, or null for anything that is not six of S, G, F.
-  function of(e) {
+  // form: the fight's form where something else than the endings decides it (the fortress: the height you come out at)
+  function of(e, form) {
     if (!ok(e)) return null;
-    var f = formOf(e), stages = [], i, sl = [], step = 0, pure = e.every(function (k) { return k === e[0]; });
+    var f = form ? { id: form, kind: { hunt: 'S', duel: 'G', liar: 'F' }[form] || most(e, ['S', 'F']) || 'S' } : formOf(e), stages = [], i, sl = [], step = 0, pure = e.every(function (k) { return k === e[0]; }) && f.kind === e[0];
     for (i = 0; i < 5; i++) if (e[i] !== f.kind) sl.push(i);
     sl = sl.slice(Math.max(0, sl.length - TUNE.SLIPS));
     for (i = 0; i < 6; i++) {

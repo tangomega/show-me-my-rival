@@ -18,6 +18,7 @@
   function clip(n, dur, o, list) { o.quiet = true; G.clip(n, dur, o); PP[n] = list; }
   function mix(a, b) { var r = {}, k; for (k in a) r[k] = a[k]; for (k in b) r[k] = b[k]; return r; }
   var KN = { f: [-7.4, 0], g: [-9.4, 0], a: [8, 1.4], s: 0 };
+  var HI = { f: [-7.4, 0], g: [-9.4, 0], a: [1.4, 6], l: 0, s: -80, oe: 1, fg: 1 };
   // the knees give, one after the other
   clip('md_fold', [200, 160, 260], { fast: 0.06 }, [
     { h: [-1.6, 9.6], n: [-3.4, 17.6], b: 1.6, f: [5, 0], g: [-5, 0], a: [7, 9], s: -30, o: [5, 21], of: 1, oe: 1, fg: 1, r: 26 },
@@ -25,15 +26,15 @@
     mix(KN, { h: [-4, 4], n: [2.4, 10.6], b: -2.6, o: [7, 12.6], of: 1, oe: 1, r: -30 })]);
   // away from it, on his knees: a hand goes out, takes hold of the grass, and all of him comes after
   clip('md_creep', [180, 200], { loop: true, fast: 0.08 }, [
-    mix(KN, { h: [-5, 4.4], n: [2.6, 9.4], b: -2.4, a: [12, 1.4], s: 4, o: [5.6, 13], of: 1, oe: 1, r: -34 }),
-    mix(KN, { h: [-3, 5], n: [3, 10.6], b: -3, f: [-4, 0], g: [-10, 0], a: [6, 1.4], s: 4, o: [7, 13.8], of: 1, oe: 1, r: -20 })]);
-  // small, both knees under the cloak, the arm across the mask. He shakes
+    mix(KN, { h: [-5, 4.4], n: [2.6, 10.4], b: -2, a: [12, 1.4], l: 0, s: 4, o: [13, 19.6], oe: 1, r: -8 }),
+    mix(KN, { h: [-3, 5], n: [2.6, 11.8], b: -2.4, f: [-4, 0], g: [-10, 0], a: [6, 1.4], l: 0, s: 4, o: [13, 21], oe: 1, r: -4 })]);
+  // on both knees, upright enough to be a man: a hand held up against the light over the mask, the white of it always seen. He shakes. The sword is let go
   clip('md_hide', [700, 90, 80, 640, 90], { loop: true, fast: 0.12 }, [
-    mix(KN, { h: [-4.4, 4], n: [1.2, 11], b: -2.4, o: [8.4, 16.4], of: 1, oe: 1, r: -26 }),
-    mix(KN, { h: [-4.4, 3.8], n: [0.6, 10.6], b: -2.6, o: [7.8, 16.4], of: 1, oe: 1, r: -32 }),
-    mix(KN, { h: [-4.4, 4], n: [1.4, 10.8], b: -2.4, o: [8.6, 16], of: 1, oe: 1, r: -28 }),
-    mix(KN, { h: [-4.4, 3.8], n: [1, 10.5], b: -2.7, o: [8.2, 15.8], of: 1, oe: 1, r: -34 }),
-    mix(KN, { h: [-4.4, 4], n: [0.8, 10.9], b: -2.4, o: [8, 16.6], of: 1, oe: 1, r: -26 })]);
+    mix(HI, { h: [-4, 5], n: [-0.6, 13.6], b: -1.2, o: [11.4, 23.6], r: -4 }),
+    mix(HI, { h: [-4, 4.8], n: [-1, 13.2], b: -1.4, o: [11, 23.4], r: -9 }),
+    mix(HI, { h: [-4, 5], n: [-0.4, 13.4], b: -1.2, o: [11.6, 23.2], r: -5 }),
+    mix(HI, { h: [-4, 4.8], n: [-0.8, 13.1], b: -1.5, o: [11.2, 23], r: -11 }),
+    mix(HI, { h: [-4, 5], n: [-0.9, 13.5], b: -1.2, o: [11.2, 23.8], r: -4 })]);
   // his arm in your hand, his mask up into the light
   clip('md_bare', [160, 260, 900, 900], { loop: true, loopFrom: 2, fast: 0.08 }, [
     mix(KN, { h: [-4.4, 4.4], n: [0, 11.8], b: -1, o: [9.6, 13], of: 1, oe: -1, r: -6 }),
@@ -114,7 +115,7 @@
     var g = p.g, f = far, fy = p.fy, u = fy - 240, D = MK.disc || [90, fy - 78, 98], m = { x: D[0], y: D[1], r: D[2] }, L = S.o.line, i, q, X, x, y, y1, n, w, c, s, e, r = m.r, C = ST.HUES[1], len, a, b; if (!L) return; c = M.cos(L.a * RAD); s = M.sin(L.a * RAD);
     // it wells out as a sheet with a ragged hem; a few places give way, thick at the cut and thin below, each with a drop at its end. Column by column
     for (x = 0; x < 180; x++) {
-      a = (x - m.x + s * L.off) / (c * r); if (a < -1 || a > 1) continue; y = M.round(m.y + s * a * r + c * L.off + 1); X = x - m.x - c * (L.gap || 0); n = s * (L.gap || 0) + M.sqrt(M.max(0, r * r - X * X)); if (y > m.y + n) continue; e = cl(Q.runs * 1.2 - (a + 1) * 0.12); if (X * X + (y - m.y - s * (L.gap || 0)) * (y - m.y - s * (L.gap || 0)) > r * r) continue; len = r * e * (0.05 + 0.13 * KT.big(x * 3 + 40, 9, 26)) + KT.fl(x, 5) * 3 * e; b = 0;
+      a = (x - m.x + s * L.off) / (c * r); if (a < -1 || a > 1) continue; y = M.round(m.y + s * a * r + c * (L.off + MK.wide(L, r)) + 1); X = x - m.x - c * (L.gap || 0); n = s * (L.gap || 0) + M.sqrt(M.max(0, r * r - X * X)); if (y > m.y + n) continue; e = cl(Q.runs * 1.2 - (a + 1) * 0.12); if (X * X + (y - m.y - s * (L.gap || 0)) * (y - m.y - s * (L.gap || 0)) > r * r) continue; len = r * e * (0.05 + 0.13 * KT.big(x * 3 + 40, 9, 26)) + KT.fl(x, 5) * 3 * e; b = 0;
       for (i = 0; i < 14; i++) { u = (i + 0.2 + 0.6 * h(i, 1, 51)) / 14 * 1.9 - 0.95; w = M.abs((a - u) * c * r + M.sin(i * 3) * 0.4); e = Q.runs - 0.25 - 0.9 * h(i, 2, 51); if (e <= 0 || w > 9) continue; e = r * (0.2 + 1.15 * h(i, 3, 51) * h(i, 7, 51)) * (1 - M.exp(-e * e * 0.9)); q = 0.7 + 3 * h(i, 4, 51) * h(i, 8, 51); u = w <= q ? e - w * w * 0.8 : e * 0.16 * M.log(9 / (w - q + 1)); if (u > len) { len = u; b = w <= q ? 1 : 0; } }
       y1 = M.min(y + len, m.y + n, fy + 1); if (y1 <= y) continue; g.fillStyle = hx(C[2]); g.fillRect(x, y, 1, M.round(y1 - y)); g.fillStyle = hx(C[1]); g.fillRect(x, y, 1, M.min(M.round(y1 - y), 2 + (KT.fl(x, p.v) * 3 | 0))); if (b && len > 12) { g.fillStyle = hx(C[4]); g.fillRect(x, M.round(y + len * 0.3), 1, M.round(len * 0.3 * h(x, 6, 51))); } g.fillStyle = hx(C[1]); g.fillRect(x, M.round(y1) - 1, 1, 1);
     }
@@ -125,7 +126,7 @@
   function cast(a, L, sk, wide, keep) {
     var c, g, x, y, v, hid = a.hidden; if (!a.def || !a.def.hd) return null; if (!SC) { SC = document.createElement('canvas'); SC.width = 200; SC.height = 110; SG = [0, 1, 2].map(function (v) { var q = document.createElement('canvas'), z = q.getContext('2d'); q.width = 200; q.height = 110; for (y = 0; y < 110; y++) for (x = 0; x < 200; x++) if (KT.st(M.round(x * 0.7) + v * 37 + 60, y * 2 + v * 21) > 0.9 - y * 0.0032) z.fillRect(x, y, 1, 1); return q; }); }
     c = SC; if (keep) { c = document.createElement('canvas'); c.width = 200; c.height = 110; } g = c.getContext('2d'); v = M.floor(MK.t0 * 6) % 3; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 200, 110); a.hidden = false;
-    g.setTransform(wide, 0, sk, -L, 100, 0); try { R.Art.live7(g, a, 0, 0, MK.t0, 1, INK); } catch (e) { /* not there yet */ } a.hidden = hid; g.setTransform(1, 0, 0, 1, 0, 0); if (keep) return c; g.globalCompositeOperation = 'destination-out'; g.drawImage(SG[v], 0, 0); g.globalCompositeOperation = 'source-over'; return c;
+    g.setTransform(wide, 0, sk, -L, 100, 0); try { R.Art.live7(g, a, 0, 0, MK.t0, 1, keep ? INK : PR.stone[4]); } catch (e) { /* not there yet */ } a.hidden = hid; g.setTransform(1, 0, 0, 1, 0, 0); if (keep) return c; g.globalCompositeOperation = 'destination-out'; g.drawImage(SG[v], 0, 0); g.globalCompositeOperation = 'source-over'; return c;
   }
   function back(S, Q, g, ox, fy) {
     var P = S.P, V = S.V, far = S.o.far || 0, v = M.floor(S.st.clock * 6) % 3, i, a, c;

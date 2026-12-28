@@ -47,21 +47,6 @@
         snd('tick_low', 0.6); E.tween(o, 'turn', 1, 0.95, 'lin'); yield 0.26;
         o.hush = false; toll(NOTE[2] / 2, 1, d); snd('door_burst', 0.8); shake(5); k.burst('shard', B, -100, 12, PI / 2, 2.6, 1.3); yield 0.3; play(P, 'rise', 0.4); play(V, 'rise', 0.4); yield 0.55;
       },
-      sig: function* (d) {                    // driven under it, and up into it
-        var s = V.x < B ? 1 : -1;
-        if (Math.abs(V.x - B) < 14) s = d;
-        under(1.15); st.top = 'p';
-        if (s !== d) { k.dashTo(P, V.x - s * 30, 0.14); yield 0.15; } else { play(P, 'land', 0.1); yield 0.06; }
-        play(P, 'dash'); P.flip = s < 0; go(P, V.x - s * 22, 0.06); yield 0.06;
-        play(V, 'launch', 0.3); V.flip = s > 0; P.trail = V.trail = 0.3; snd('hit', 0.8); go(V, B, 0.18, k.eLin); go(P, B - s * 25, 0.18, k.eLin); hop(V, B, 5, 0.18); yield 0.18;
-        cut(P, 'slash2', 0.07); P.skid = 0.2; cam.zf = 1; yield 0.07; arc(P, 1, 36, 1); puff(B, 0, true); E.hitStop(0.05); V.white = 30; play(V, 'launch', 0.16); V.trail = 0.4; lift(V, -74, 0.16); yield 0.16;
-        V.white = 60; V.hurt = 0.3; toll(0.75, 1, s, -96); snd('final_blow', 1); k.silhouette(16); E.tween(o, 'end', 1, 0.6); spark(B, -96, 26, -PI / 2, 6, 300); shake(6); k.punch(0.1); E.hitStop(0.28); yield 0.03;
-        k.blood(V.x, -96, 12, PI / 2); V.trail = 0.6; lift(V, -66, 0.3, k.eLin); yield* k.slowmo(0.28, 0.8); play(V, 'fall'); go(V, B + s * 6, 0.24); lift(V, 0, 0.24, k.eIn); V.land = 'tumble'; go(P, B - s * 40, 0.24); play(P, 'land', 0.24); yield 0.25;
-        ring(V.x, 0, 90, 0.22, 0.5, 23, 5); shake(4); k.scar(V.x - 16, 32, s); toll(NOTE[1] / 2, 0.8, -s); yield 0.4;
-      },
-      plain: function* () {                   // the sword goes home; the bell says so
-        play(P, 'sheathe', 0.34); yield 0.32; snd('clang', 1.5, 0.5); toll(NOTE[0], 0.5, P.x < B ? 1 : -1); V.hurt = 0.1; yield 0.4;
-      },
       defeat: function* () {                  // it takes the rope, and rings you out
         var d = P.x < V.x ? 1 : -1, x = B + d * ROPE, i;
         k.reset(); st.top = 'r'; under(1); play(P, 'stagger', 0.4, 0, 3); go(P, B - d * 14, 0.4, k.eIO); k.dashTo(V, x, 0.24); yield 0.26; up(V, x, -46, 0.16); yield 0.2; play(V, 'air');
@@ -185,17 +170,6 @@
         k.black(1); yield 0.07; o.hush = 0; st.flipY = true; o.turn = 1; k.black(0); snd('water_rise', 1); kick(0, 12); shake(4); E.flash(28, 0.12); snd('plash', 0.5);
         play(P, 'fall'); play(V, 'fall'); yield 0.08; lift(P, 0, 0.24, k.eIn); lift(V, 0, 0.28, k.eIn); P.land = V.land = 'land'; yield 0.29;
         splash(P.x, 14, 210); splash(V.x, 14, 210); ring(90, 2, 120, 0.2, 1, 31, 3); yield 0.35;
-      },
-      sig: function* (d) {                    // he cuts the water. The reflection falls first. Then the rest of it understands
-        whole(); cam.hold = 90; cam.zf = 1.1; cam.fast = 8; want.water = 0; play(P, 'dash'); face(P, 90 - d * 24); P.trail = 0.2; go(P, 90 - d * 24, 0.2); play(V, 'rise', 0.24); go(V, 90 + d * 24, 0.24, k.eIO); yield 0.24;
-        face(P); face(V); play(V, 'idle'); play(P, 'tell_S', 0.2, 0, 3); E.tween(o, 'end', 1, 0.3); yield 0.28; cut(P, 'strike', 0.06); yield 0.06;
-        line(P.x + d * 12, -20, V.x + d * 12, 26, 4, 0.34, 28); snd('whoosh_s', 0.6); snd('plash', 0.6); splash(P.x + d * 22, 16, 240); k.punch(0.1); kick(0, 4); E.hitStop(0.14);
-        loose(V, 'death', 0); ripple(V.x, 60, 10); yield 0.42; ripple(V.x, 34); play(P, 'land', 0.3); go(P, 90 - d * 30, 0.4); yield 0.3;
-        k.silhouette(12); snd('final_blow', 1); V.white = 40; V.hurt = 0.2; shake(4); E.hitStop(0.16); k.blood(V.x, -24, 14, -PI / 2); play(V, 'death'); ripple(V.x, 110, 10); yield 0.3; ring(V.x, 2, 70, 0.2, 1, 19, 2); yield 0.5; o.lone = null;
-      },
-      plain: function* (d) {                  // red, spreading, until the water has none of it left to show
-        cut(P, 'slash2', 0.07); yield 0.07; spark(P.x + d * 20, -20, 14, d > 0 ? -0.7 : PI + 0.7, 0.7, 260, 28, 19); snd('plash', 1.3);
-        ring(V.x, 2, 40, 0.2, 0.7, 19, 3); yield 0.2; loose(V, 'death', 0); ring(V.x, 2, 80, 0.2, 0.9, 18, 3); yield 0.42;
       },
       defeat: function* () {                  // you go under. Your reflection does not. It walks through the light and stands under the Rival
         var d = P.x < V.x ? 1 : -1, i;

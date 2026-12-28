@@ -5,8 +5,8 @@ The person who owns the game chose this look on 26 December ("I REALLY rock with
 
 ## 1. What is fixed
 
-1. **The world has no colour.** Black soot and bone light, seven tones (`m[0]` ink to `m[6]` white). No blue water, no violet dusk, no green, no warm wood. A place is told apart by its **shapes, its light and its movement**, never by a hue. Colour names in older plans (teal, violet dusk, candle yellow) are void.
-2. **Only four things have colour:** his red scarf, blood, fire (candles, embers, a forge), and the worn brown of your hood. So the red scarf is always the easiest thing to find.
+1. **Black stays black; the light has the room's colour.** Everything is still drawn in seven tones (`m[0]` ink to `m[6]` near-white) with the same strokes and the same steps of light, but each room draws them in **its own two or three inks** (`v2/src/art/place7_grit_color.js`: `R.Grit.color(id, { back, floor, front, sheets, rim })`, inks in `INKS`). The darkest tone is nearly black and the lightest nearly bone in every ink. Neighbouring rooms on the path should not share a main ink. An ink `'night/rose'` takes its four dark tones from the first and its three light ones from the second. The last fights change ink with their place: the Duel by the hour of its day, the Liar by the set he stands in, the Cruel by its form (all in `place7_grit_color.js`, `by(o)`), and the Hunt in `hunt_brush.js` (`TINT` a place, `PAGE` a big picture). The Hunt's inks reach the place and never the two bodies; the Cruel's inks keep soot-black darks, so that fight stays the darkest. A place must still be told apart by its **shapes, its light and its movement** with the colour taken away.
+2. **Nothing in a room may compete with these:** his red scarf, blood, fire (candles, embers, a forge), and the worn brown of your hood. No room uses pure red, and brown or sand never stands right behind the player. So the red scarf is always the easiest thing to find.
 3. **Colour is what you do.** When he kneels, break pours red, let up gold, betray cold violet over the whole picture, out of the exact spot where it happens (`R.Grit.stain.pour`). Never use those floods for anything else: no red room because a room is dangerous.
 4. **One light shape, black shapes before it.** Each place has one big, simple, pale thing (window, moon, furnace mouth, tablecloth, water) and the bodies are read against it. At arm's length you must see three values: black, middle, bone.
 5. **Made by hand.** Torn edges, dry brush strokes, three drawings of everything that change 6 times a second. No smooth gradient, glow, blur, transparency or fine even texture. One pixel size in the whole picture (180 wide).
@@ -32,7 +32,7 @@ A start for each, change it if you have better. The staging ideas (entrance, big
 | Fight | Light | Space | Him |
 | --- | --- | --- | --- |
 | Nave (done) | tall windows in rows; the gate bursts white | along, towards his gate | tall, long sword, cloak |
-| Kiln | from one low mouth of fire; all else nearly black. Fire is the only colour here | on the spot, round the anvil | hunched smith, square hammer |
+| Kiln | from one low mouth of fire; all else nearly black. the vault is dark petrol, so the fire is the only warm thing | on the spot, round the anvil | hunched smith, square hammer |
 | Bell Tower | a shaft from high above, cut by the swinging bell | up and down the ropes | head down on a rope, two short blades |
 | Wake | a few candles at floor height; huge low ceiling | narrow, the coffin changes sides | bent under a box taller than he is |
 | Feast | the tablecloth is the light: a white floor in a black hall | along the table top, plates and cups in the air | towering seated host, knife and long fork |
@@ -79,7 +79,7 @@ One fight is only its own files: `v2/src/rooms/<id>_place.js`, `<id>_his.js`, `<
 
 1. Contact sheets of every move, looked at one by one, and the whole fight once at full rate.
 2. Shrink one still of the place to 90 pixels wide beside the Nave: is it plainly another place, and are both bodies found at once?
-3. Is anything coloured that is not scarf, blood, fire, your hood or a deed?
+3. Does any ink hide the scarf, blood, fire or your hood, or look like one of the three deed colours?
 4. A fresh, harsh critic (another agent, given only the film and this page) scores look, readability, variety, impact, camera, pacing, wow. Fix what is under 7.
 5. No page error in a scripted fight with each of the three deeds, and in one you lose.
 Then send the look's thread the commit and one film or a set of sheets in `/mnt/project-files/<your directory>/`. It checks the fight against this page and the other fights and answers with what has to change.

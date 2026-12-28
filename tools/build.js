@@ -11,14 +11,15 @@ const src = path.join(root, 'src');
 const MARK = '/*__CODE__*/';
 const HEADER = '<!--\n  SHOW ME MY RIVAL\n  Developed by tangoSHELL \u00b7 2026\n-->\n';
 
-let outArg = null;
+let outArg = null, demo = false;       // --demo: with the pieces that only the demo page has (src/scenes/_tale.js, tale_*, demo*)
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === '--out') {
     if (i + 1 >= argv.length || !argv[i + 1]) { console.error('build: --out needs a path'); process.exit(1); }
     outArg = argv[++i];
-  } else if (a.indexOf('--out=') === 0 && a.length > 6) outArg = a.slice(6);
+  } else if (a === '--demo') demo = true;
+  else if (a.indexOf('--out=') === 0 && a.length > 6) outArg = a.slice(6);
   else { console.error('build: unknown argument ' + a + ' (usage: node tools/build.js [--out <path>])'); process.exit(1); }
 }
 
@@ -33,16 +34,16 @@ const ORDER = [
   'art/place7_1.js', 'art/place7_2.js', 'art/place7_3.js', 'art/place7_4.js', 'art/place7_5.js', 'art/place7_6.js', 'art/place7_7.js', 'art/place7_8.js', 'art/place7_8b.js', 'art/place7_9.js', 'art/place7_9b.js', 'art/place7_10.js', 'art/place7_10b.js', 'art/place7_11.js', 'art/place7_12.js',
   'art/rig7.js', 'art/poses7.js', 'art/body7_ash.js', 'art/body7_wake.js', 'art/body7_1.js', 'art/body7_r1.js', 'art/body7_r1g.js', 'art/body7_2.js', 'art/body7_3.js', 'art/body7_4.js', 'art/body7_5.js', 'art/body7_6.js', 'art/body7_7.js', 'art/body7_8.js', 'art/body7_9.js', 'art/body7_10.js', 'art/body7_11.js', 'art/body7_12.js', 'art/fx7.js', 'art/hit7.js', 'art/hit7b.js',
   'audio/audio.js', 'audio/rooms.js', 'audio/rooms2.js', 'audio/fight.js', 'audio/impact.js', 'audio/hunt.js',
-  'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js',
+  'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js', 'text/pages.js',
   'ai/brain.js',
-  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js',
+  'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/pages.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/things7.js', 'game/press7.js', 'game/red7.js', 'game/hunt7.js', 'game/lie7.js', 'game/duel7.js', 'game/knot7.js', 'game/echo7.js', 'game/heave7.js', 'game/shape7.js', 'game/run.js',
   'core/engine.js'
 ];
 
 function sceneFiles() {
   const dir = path.join(src, 'scenes');
   if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort().map(f => 'scenes/' + f);
+  return fs.readdirSync(dir).filter(f => f.endsWith('.js') && (demo || !/^(_tale|tale_|demo)/.test(f))).sort().map(f => 'scenes/' + f);
 }
 
 // Whole-line comments and indentation stay in src/ and out of the page. A line is only touched outside template

@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/run.js']) require(path.join(src, f));
+for (const f of ['core/rng.js', 'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/pages.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/run.js']) require(path.join(src, f));
 const R = globalThis.RIVAL, C = R.Combat, B = R.Boons, F = R.Forge, RUN = R.Run;
 const MOVES = ['S', 'G', 'F'], BEATS = { S: 'F', G: 'S', F: 'G' }, LOSES_TO = R.LOSES_TO || { S: 'G', G: 'F', F: 'S' };
 const J = JSON.stringify, rt = o => JSON.parse(J(o));
@@ -291,7 +291,7 @@ section('6. the road and its doors');
       if (visited.some((x, i) => ALL.indexOf(x) < 0 || visited.indexOf(x) !== i) || visited.length !== 6 || J(run.scars.map(s => s.room)) !== J(visited)) badVisit++;
     }
     eq([badRoad, unstable, badDoors, refused, badVisit], [0, 0, 0, 0, 0], '300 later runs: road not a permutation, not from the seed, bad doors, a visited room taken, a room visited twice');
-    ok(Object.keys(orders).length > 100 && Object.keys(starts).length === ALL.length, 'the roads differ (' + Object.keys(orders).length + ' orders)');
+    ok(Object.keys(orders).length > 100 && Object.keys(starts).length === ALL.length - 1 && !starts.wake, 'the roads differ, and none starts in the wake (' + Object.keys(orders).length + ' orders)');
   } finally { if (had) R.Trials = real; else delete R.Trials; }
 }
 
@@ -424,11 +424,11 @@ console.log('== 10. the slip: a sign that comes with a lie');
   const count = (h, o, duel) => { const c = {}; for (let t = 1; t <= 4000; t++) { const k = F.slip(run, duel || d, t, seal(h, o)); c[k] = (c[k] || 0) + 1; } return c; };
   const lie = count(false), truth = count(true);
   ok(s.a !== s.b && F.SIGNS.indexOf(s.a) >= 0 && F.SIGNS.indexOf(s.b) >= 0, 'two different signs');
-  ok(!truth[s.a] && Math.abs(lie[s.a] / 4000 - F.SLIP.LIE) < 0.04, 'the first comes only with a lie, about as often as SLIP.LIE: ' + lie[s.a]);
+  ok(Math.abs(truth[s.a] / 4000 - F.SLIP.TRUE) < 0.02 && Math.abs(lie[s.a] / 4000 - F.SLIP.LIE) < 0.04, 'the first comes mostly with a lie, about as often as SLIP.LIE: ' + lie[s.a]);
   ok(Math.abs(truth[s.b] / 4000 - F.SLIP.IDLE) < 0.04 && lie[s.b] > 300, 'the second comes with anything');
   eq([{ mirror: 'F' }, { flurry: ['S'] }, { shown: false }, { beat: 1 }, { tell: null }].map(o => Object.keys(count(false, o)).join()), ['null', 'null', 'null', 'null', 'null'], 'no sign where there is no single plain claim');
   eq(F.slip(run, d, 5, seal(false)), F.slip(run, d, 5, seal(false, { move: 'F' })), 'it never tells which move the lie hides');
-  [[{ n: 3, phase: 1 }, F.SLIP.LIE, 0], [{ n: 5, phase: 1 }, F.SLIP.LIE, 0]].concat([1, 2, 3, 4, 5].map(k => [{ n: 7, phase: k, altar: { act: k === 5 ? 4 : k } }, F.SLIP.LIE7, 0])).forEach(function (c) {
+  [[{ n: 3, phase: 1 }, F.SLIP.LIE, F.SLIP.TRUE], [{ n: 5, phase: 1 }, F.SLIP.LIE, F.SLIP.TRUE]].concat([1, 2, 3, 4, 5].map(k => [{ n: 7, phase: k, altar: { act: k === 5 ? 4 : k } }, F.SLIP.LIE7, 0])).forEach(function (c) {
     const o = F.slipOdds(run, c[0]), l = (count(false, {}, c[0])[s.a] || 0) / 4000, h = (count(true, {}, c[0])[s.a] || 0) / 4000;
     ok(o.lie === c[1] && o.truth === c[2] && Math.abs(l - c[1]) < 0.04 && Math.abs(h - c[2]) < 0.04, 'fight ' + c[0].n + ', phase ' + c[0].phase + ': with a lie ' + l + ', with a truth ' + h);
   });

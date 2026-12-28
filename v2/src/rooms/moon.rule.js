@@ -21,12 +21,12 @@
       F.cut.push({ k: F.moon, side: w }); res.piece = { k: F.moon, side: w, n: has(F, w) }; res.ev.push('piece'); if (res.piece.n >= NEED) F.over = { winner: w, by: 'moon' };
     },
     after: function (F) { if (F.over) return; F.moon = F.next; F.next = draw(F, F.moon); },
-    tie: function (F) { var a = has(F, 'p'), b = has(F, 'r'); if (a === b) { a = F.p.hp; b = F.r.hp; } return a < b ? 'p' : b < a ? 'r' : F.took === 'p' ? 'r' : 'p'; },
+    tie: function (F) { var a = has(F, 'p'), b = has(F, 'r'); if (a === b) { a = R.Night.left(F, 'p'); b = R.Night.left(F, 'r'); } return a < b ? 'p' : b < a ? 'r' : F.took === 'p' ? 'r' : 'p'; },
     ends: function (F, s, k) { return k === F.moon && has(F, s) === NEED - 1; },
     worth: function (F, s, k) { return N.weight(F, s, k) / 6 + 0.4 + (k === F.moon || k === N.ANS[F.moon] && F[other(s)].hand[F.moon] > 0 ? 1.1 + 0.4 * has(F, s) : 0); },
-    cards: function () { return [[['THE BLOOD MOON', 'LAND THE KIND THE MOON SHOWS, OR BEAT IT, AND A PIECE OF THE MOON IS YOURS. THREE PIECES WIN.', 'BOTH THROW THE SAME: IT LANDS FOR THE ONE WITH FEWER PIECES.', 'NO HEALTH LEFT ENDS IT TOO.']]]; },
+    cards: function () { return [[['THE BLOOD MOON', 'THE MOON SHOWS ONE BLOW. LAND THAT BLOW, OR BEAT HIM WHEN HE THROWS IT: A PIECE OF THE MOON IS YOURS.', 'HE CAN DO THE SAME. THREE PIECES WIN.', 'BOTH THROW THE SAME: IT LANDS FOR THE ONE WITH FEWER PIECES.', 'NO HEALTH LEFT ENDS IT TOO.']]]; },
     fact: function (F, k) { return N.ends(F, 'p', k) ? ['ENDS IT', true] : k === F.moon ? ['A PIECE', true] : k === N.ANS[F.moon] && F.r.hand[F.moon] > 0 ? ['BEATS IT', false] : ['HITS ' + N.weight(F, 'p', k), false]; },
-    foot: function (F) { return 'HITS TAKE ' + N.weight(F, 'p') + '. NEXT MOON: ' + WORD[F.next]; },
+    foot: function (F) { return 'THE MOON NOW: ' + WORD[F.moon] + ', THEN ' + WORD[F.next]; },
     told: function (r, F, head) {
       var q = r.piece, me = r.won === 'p'; if (r.p === r.r) head = 'BOTH ' + WORD[r.p] + ', ' + (me ? 'YOURS' : 'HIS') + ' LANDS';
       return head + '. ' + (me ? 'HE LOSES ' : 'YOU LOSE ') + r.dmg + (!q ? '' : '. ' + (me ? 'YOU CUT' : 'HE CUTS') + ' PIECE ' + q.n + ' OF ' + NEED);
