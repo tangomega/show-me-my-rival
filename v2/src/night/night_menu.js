@@ -34,7 +34,7 @@
     var sc = R.Scenes[E.sceneName], n = E.sceneName, F = sc && sc.F, l = [{ l: ['THREE BLOWS'], p: function (g, x, y) { R.NightUI.ring(g, x, y); } }], add = function (c) { if (!l.some(function (q) { return q.l[0] === c[0] && q.l[1] === c[1]; })) l.push({ l: c }); };
     if (n === 'nfight' && F) {
       R.NightGame.rules(sc.o.room, F).forEach(function (c) { add(c[0]); });
-      if (F.watch) { add(['HIS BODY', 'HE LEANS BACK: A STRIKE. HE SINKS LOW: A GUARD. HE LEANS IN: A FEINT.', 'HIS SWORD CAN SHOW ANOTHER BLOW. BELIEVE HIS HIPS.', 'THE SOONER YOU ANSWER, THE DEEPER YOU CUT. BUT NEVER BEFORE HE BEGINS.']); if (toldOf === key()) told.forEach(add); return l; }
+      if (F.watch) { add(['HIS BODY', 'HE LEANS BACK: A STRIKE. HE SINKS LOW: A GUARD. HE LEANS IN: A FEINT.']); add(['HIS HIPS', 'HIS SWORD CAN SHOW ANOTHER BLOW. BELIEVE HIS HIPS.']); add(['THE MOMENT', 'THE SOONER YOU ANSWER, THE DEEPER YOU CUT. BUT NEVER BEFORE HE BEGINS.']); if (toldOf === key()) told.forEach(add); return l; }
       add(['THE CARDS', 'THE CUTS NEXT TO A SIGN ARE HOW MANY OF THAT BLOW ARE LEFT. ABOVE STANDS WHAT HE HAS LEFT.', 'WHEN ONE OF YOU HAS ONLY ONE KIND LEFT, YOU BOTH GET A NEW HAND.']);
     }
     if (n === 'npath' && R.First.of(sc.P) < R.First.L.ALL) { l = []; R.First.told(sc.P).forEach(add); if (!l.length) l.push({ l: ['TWO DOORS', 'TOUCH THE ONE YOU WANT.'] }); }      // only what has been told so far
@@ -46,7 +46,7 @@
   M.hide = function () { if (!M.open) return; M.open = false; pages = null; E.timeScale = scale; };
   function press(id) {
     if (id === 'go') { sfx('select'); M.hide(); } else if (id === 'how') { sfx('page'); pages = rules(); at = 0; }
-    else if (id === 'file') { sfx('page'); pages = [{ j: R.NightGame.journal() }, { j: Object.assign(R.NightGame.journal(), { self: true }) }]; at = 0; }
+    else if (id === 'file') { sfx('page'); pages = []; [false, true].forEach(function (you) { var q = R.NightGame.journal(), n = R.NightWatch.on && !q.apex ? R.Journal.leaves({ self: you }) : 1, i; for (i = 0; i < n; i++) pages.push({ j: Object.assign({}, q, { self: you, leaf: i, menu: true }) }); }); at = 0; }
     else if (id === 'mute') { var s = R.Save.data.settings; s.muted = !s.muted; R.NightGame.mute(); R.Save.commit(); sfx('select'); }
     else if (id === 'notes') { sfx('select'); msg = '...'; Notes.copy(function (ok) { msg = ok ? 'COPIED. PASTE THEM TO WHOEVER SENT YOU.' : 'COPY THEM OUT OF THE FIELD.'; }); }
     else if (id === 'out') { sfx('back'); M.hide(); E.timeScale = 1; R.NightGame.title(); }
@@ -54,7 +54,7 @@
   function away() { var s = R.Scenes.npath; return E.sceneName === 'npath' && !!(s.sheet || s.far && !s.o.far && !s.o.end || s.card && !s.o.far); }      // a sheet lies over the corner
   function draw(g) {
     var c = corner(), l, i, q; if (!M.open) { if (away()) return; S.paper(g, c.x + 1, c.y, W + 4, H, 77, { kind: held === 'corner' ? 2 : 3 }); for (i = 0; i < 3; i++) R.D.rect(g, c.x + 7, c.y + 5 + i * 3, 8, 1, S.BONE); return; }
-    if (pages) { q = pages[at]; if (q.j) { R.Journal.draw(g, q.j, 9, E.H - 18); T(g, at ? 'TAP TO CLOSE' : 'TAP FOR MY OWN FILE', 90, E.H - 12, S.BONE, 'center'); return; } g.globalAlpha = 0.75; R.D.rect(g, 0, 0, 180, E.H, S.INK); g.globalAlpha = 1; R.NightUI.card(g, q.l, { pic: q.p }); T(g, (at + 1) + ' OF ' + pages.length, 90, E.H - 16 - (E.safe.bottom || 0), S.BONE, 'center'); return; }
+    if (pages) { q = pages[at]; if (q.j) { R.Journal.draw(g, q.j, 9, E.H - 18); T(g, at + 1 >= pages.length ? 'TAP TO CLOSE' : pages[at + 1].j.self && !q.j.self ? 'TAP FOR MY OWN FILE' : (at + 1) + ' OF ' + pages.length, 90, E.H - 12, S.BONE, 'center'); return; } g.globalAlpha = 0.75; R.D.rect(g, 0, 0, 180, E.H, S.INK); g.globalAlpha = 1; R.NightUI.card(g, q.l, { pic: q.p }); T(g, (at + 1) + ' OF ' + pages.length, 90, E.H - 16 - (E.safe.bottom || 0), S.BONE, 'center'); return; }
     g.globalAlpha = 0.92; R.D.rect(g, 0, 0, 180, E.H, S.INK); g.globalAlpha = 1; l = rows(); S.big(g, 'STAND STILL', 90, l[0].y - 27, 16, S.WHITE, { align: 'center' }); for (i = 0; i < l.length; i++) R.NightMap.button(g, l[i], held === l[i].id);
     if (msg) T(g, msg, 90, l[l.length - 1].y + 28, S.BONE, 'center');
   }
