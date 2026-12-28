@@ -95,3 +95,10 @@ The place, his body and the ends of the hours are the older `v2/src/rooms/duel_*
 - `R.DuelFlow.breath(n)`: the music goes low while he stands and out when his weight moves, until steel lands (`R.Audio.still`). Noon's phrases stay loud.
 - The sign comes 0.13 s after the steel, smaller, over their heads (`late`, `small` in `R.Sign.hit`).
 - Open: what it costs to cut him while he has no sword; wounds that stay on him; noon's white blades on a white sky; one piece of music for the whole fight.
+
+## In the night, and three weak points (28 December)
+
+- The last door of the `--watch` build opens to the Duel: on the first night for whoever let him up most, later for whoever comes out at the peak. The Liar's door is still closed.
+- **Wounds** (`duelw_z_wounds.js`): read off his bar, nothing heals. Two cuts in the first hour, a shorter scarf in the second, a cracked mask from the end of it on, a ragged hem at noon, and at last light a piece of the mask is gone, with nothing behind it.
+- **Noon**: a dark edge goes round the blades, and round nothing else (`dark()` in `src/rooms/duel_body.js`).
+- **Music** (`src/audio/music_duel.js`): one tune, four ways. A far flute that waits, the slow three, great drums with horns, two strings in a round. The closer the end, for either of you, the more of it plays.
