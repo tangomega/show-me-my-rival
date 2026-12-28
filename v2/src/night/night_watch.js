@@ -25,7 +25,7 @@
 
   // ------------------------------------------------------------------ one blow
   var R0 = null;                                                     // its result, for the moment in which it lands
-  function landed(res) { if (sc.teach) return; var F = sc.F, r = R0; sc.view = N.clone(F); if (S.church) S.mid = R.NightSets.at(F); if (S.fort && S.fort.hit && r.won) S.fort.hit(S, F, r); tell(A.told(r, F), r.won === 'r' ? 18 : 0); res.done = true; }
+  function landed(res) { if (sc.teach) return; var F = sc.F, r = R0; sc.view = N.clone(F); if (S.church) S.mid = R.NightSets.at(F); if (S.fort && S.fort.hit && r.won) S.fort.hit(S, F, r); tell(A.told(r, F), r.won === 'r' ? 18 : 0); res.done = true; if (r.won && !r.graze) sc.near = { by: r.won, k: r.won === 'p' ? r.k || 'S' : r.real || 'S', heavy: r.deep || r.when === 'hips' || r.dmg > 2 ? 1 : 0.5 }; }
   function tell(s, c) { if (s) sc.told = { s: s, c: c, at: E.real, sec: 0.9 + s.length * 0.035 }; }
   function* exchange(blow) {
     var F = sc.F, q = F.watch, b, t0, t = -1, foot = false, up = false, cut = false, r, was, z;
@@ -39,7 +39,7 @@
     z = sc.press; sc.open = false; k.halt(P); k.halt(V); was = N.clone(F); r = R0 = X.answer(F, z ? z.k : null, z ? z.t : b.hit, R.Game.rng); r.was = was; if (sc.o.log) sc.o.log(r); R.NightGame.keep(F);
     if (F.over && r.won) { sc.b = null; stop(); try { R.Audio.music(null, 0.4); } catch (e) { /* silent */ } r.w = M.max(5, r.dmg || 0); sc.wide = 1; yield* blow(r, was); sc.wide = 0; return r; }
     if (r.won && S.fort && S.fort.before) S.fort.before(S, F, r);
-    yield* (r.won === 'p' ? D.yours : !r.won || r.graze ? D.aside : D.his)(r); if (!r.done) landed(r); sc.pressed = null;
+    yield* R.Brutal.weave(S, sc, (r.won === 'p' ? D.yours : !r.won || r.graze ? D.aside : D.his)(r)); if (!r.done) landed(r); sc.pressed = null;
     if (S.fort && S.fort.turn && (r.won || r.toll)) { if (r.toll && !r.won) S.fort.hit(S, F, r); z = S.fort.turn(S, F, r); if (z && z.next) { yield* z; } sc.wide = 0; sc.hud = true; on(); }
     if (F.over) { stop(); return r; }
     if (r.when === 'first' && r.k) { sc.line = 'YOU MOVED FIRST'; yield 0.5; sc.line = null; } else if (r.won === 'r' && !r.graze && (r.fooled || sc.replays < 2)) { q.chain = false; yield* D.again(r); R.Save.data.seen.nagain = sc.replays; }

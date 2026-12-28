@@ -108,12 +108,13 @@
     else { d = undefined; w = r.dmg || (r.ev.indexOf('sword') >= 0 ? 7 : 2); }
     S.finish = !!((church || S.fort) && F.over && F.over.winner === 'p' && r.won === 'p');            // the blow that puts him out of his gate may have moves of its own (flag 'z')
     if (S.fort && S.fort.before) S.fort.before(S, F, r);
-    yield* S.exchange({ p: r.p, r: r.r, won: r.won, w: w, dmg: r.dmg || r.push, last: !!(F.over && (F.room === 'kiln' || S.fort && F.over.winner === 'r' && r.won === 'r')) }, { push: d, hit: function () {
+    yield* (R.Brutal ? R.Brutal.weave : function (s, c, it) { return it; })(S, sc, S.exchange({ p: r.p, r: r.r, won: r.won, w: w, dmg: r.dmg || r.push, last: !!(F.over && (F.room === 'kiln' || S.fort && F.over.winner === 'r' && r.won === 'r')) }, { push: d, hit: function () {
       sc.view = N.clone(F); if (!F.over && F.fresh) { sc.view.p.hand = N.clone(was.p.hand); sc.view.r.hand = N.clone(was.r.hand); if (!F.free) { sc.view.p.hand[r.p]--; sc.view.r.hand[r.r]--; } }
       sc.view.now = null; sc.line = told(r, F) + (r.used || []).filter(function (u) { return u[1] === 'coal'; }).map(function (u) { return '. ' + (u[0] === 'p' ? 'YOUR ' : 'HIS ') + u[1].toUpperCase() + ': ONE USED'; }).join('') + (r.mind ? '. ' + r.mind : ''); sc.lineC = r.won === 'r' ? 18 : 0; if (r.won) buzz(r.won === 'r' ? [30 + Math.min(60, w * 7)] : [12]);
       if (church) { S.mid = R.NightSets.at(F); } if (S.fort && S.fort.hit) S.fort.hit(S, F, r);
       if (r.ev.indexOf('glow') >= 0 && S.flare) { S.flare(1, 0.9); sfx('clang', 0.8, 0.7); } if (r.ev.indexOf('white') >= 0 && S.flare) { S.flare(2, 1.6); S.jolt(1); sfx('deathblow'); }
-    } });
+      if (r.won && !sc.teach) sc.near = { by: r.won, k: r.won === 'p' ? r.p : r.r, heavy: F.over || w > 3 ? 1 : 0.5 };      // seen close (hunt_ways.js)
+    } }));
   }
   var PI2 = Math.PI / 2;
   // The point of the hunt, so it gets its own moment: you are on his back, and a sword comes out.

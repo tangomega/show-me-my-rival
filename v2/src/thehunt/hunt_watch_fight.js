@@ -28,7 +28,7 @@
     }
     z = sc.press; sc.open = false; k.halt(P); k.halt(V); r = X.answer(F, b, z ? z.k : null, z ? z.t : b.hit); if (sc.o.log) sc.o.log(r); R.HuntGame.keep(F); r.health = function () { landed(r); }; return r;
   }
-  function landed(r) { if (r.done) return; r.done = true; sc.view = R.Hunt.clone(sc.F); }
+  function landed(r) { if (r.done) return; r.done = true; sc.view = R.Hunt.clone(sc.F); if (r.won === 'r' || r.won === 'p' && !r.left) sc.near = { by: r.won, k: r.won === 'p' ? r.k || 'S' : r.real || 'S', heavy: r.won === 'p' || r.dmg > 2 || sc.F.over ? 1 : 0.5 }; }
   function has(r, q) { return r.ev.indexOf(q) >= 0; }
 
   // ------------------------------------------------------------------ what it looks like (the plain way; other files put their own in its place)
@@ -53,11 +53,11 @@
     r = seen('wcard' + sc.o.i); if (!sc.o.again || !r) yield* card([Q.name].concat(Q.watch));
     while (!F.over) {
       r = yield* safe(blow()); if (!r) continue; sc.dim = 0;
-      if (X.STAGES[F.i].turn) { yield* safe(r.won === 'p' ? HF.mine(S, sc, r) : HF.his(S, sc, r)); landed(r); if (r.won === 'r' && !F.over) F.rest = true; continue; }
+      if (X.STAGES[F.i].turn) { yield* safe(R.Brutal.weave(S, sc, r.won === 'p' ? HF.mine(S, sc, r) : HF.his(S, sc, r))); landed(r); if (r.won === 'r' && !F.over) F.rest = true; continue; }
       if (has(r, 'caught') && !F.over) { yield* safe(grab(r)); yield* caught(); sc.pressed = null; continue; }      // the beating is the hit: nobody pays for one mistake twice
-      if (r.won === 'r') { yield* safe(HF.hit(S, sc, r)); landed(r); }
+      if (r.won === 'r') { yield* safe(R.Brutal.weave(S, sc, HF.hit(S, sc, r))); landed(r); }
       else if (r.left) yield* safe(HF.turned(S, sc, r));
-      else { yield* safe(HF.reach(S, sc, r)); landed(r); off(); sc.wide = 1; sc.shed(); S.st.pace = 1.4; k.ts(1); yield* safe(MV.pull(S, sc, r.k, F.swords)); S.st.pace = 0; k.ts(1); sc.wide = 0; if (!F.over) on(); }
+      else { yield* safe(R.Brutal.weave(S, sc, HF.reach(S, sc, r))); landed(r); off(); sc.wide = 1; sc.shed(); S.st.pace = 1.4; k.ts(1); yield* safe(MV.pull(S, sc, r.k, F.swords)); S.st.pace = 0; k.ts(1); sc.wide = 0; if (!F.over) on(); }
       sc.pressed = null;
     }
     yield* finish(r);

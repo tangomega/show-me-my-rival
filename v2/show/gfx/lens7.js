@@ -237,6 +237,7 @@
   function snap(V) {
     var h = V.h, fy = look.fogY, st, f, x, y, l, m, k; FX[2] = 0;
     S.h = h; S.roll = Math.round(V.roll || 0); S.flip = V.flip;
+    if (look.wild) { S.sx = S.sy = 0; S.sw = W; S.sh = h; S.roll = 0; return S; }      // a picture of its own: shown whole at once, and the step of the place is as it was afterwards
     if (look.whole) { S.sx = S.sy = 0; S.sw = W; S.sh = h; S.roll = 0; return S; }
     l = held === 2 ? HALF : held && gl && !dead ? NEAR : LADDER; k = held === 2 ? 6 : 0; if (lv > l.length - 1) lv = l.length - 1;
     while (lv > 0 && V.sw > l[lv] + 0.6 + k) lv--; while (lv < l.length - 1 && V.sw < l[lv + 1] - 1 + k) lv++;      // a step only when it is due: an eye that hovers does not flutter
