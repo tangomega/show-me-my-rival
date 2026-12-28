@@ -37,8 +37,8 @@
   function shore(X, Y, v) { var y = 34 - Y, s = st(X + v * 17, Y + v * 9), t = 3 + 9 * K.big(md(X, W), 3, 24) * M.min(1, M.min(X, W - X) / 20) + (K.big(X, 7, 5) - 0.5) * 3; if (y > t) return -1; return t - y < 2 ? 6 : s > 0.6 ? 4 : s < 0.2 ? 1 : 3; }
   function bay(X, Y, v) { var s = st((X >> 1) + v * 5, Y * 3 + v * 3), e = M.min(1, M.min(X, 255 - X) / 14), b = K.big(md(X, 256) * 0.6, Y * 1.8, 15), c = M.abs(X - 66) < 10 + Y * 0.4; if (c && s > 0.42 + Y * 0.003) return s > 0.7 ? 6 : 5; if (Y < 70 && b * e > 0.62) return Y < 8 ? 4 : 5; return b * e > 0.56 && Y < 70 ? 0 : s > 0.8 ? 2 : s > 0.55 ? 1 : 0; }
   var lake = {
-    make: function () { return { night: D.sheets(W, 250, night), fort: D.sheets(364, 210, D.fort(1.4, [0, 4, 6, 0]), 'night/butter'), small: D.sheets(130, 75, D.fort(0.5, [0, 4, 6, 0]), 'night/butter'), shore: D.sheets(W, 34, shore), sea: D.sheets(256, 220, bay) }; },
-    paint: function (p) { var hz = line(p), y = p.fy - hz, x = -M.round(md(run(p) * 0.6 + p.sx * 0.35 + p.t * 2, W)); K.fill(p.g, p.m[1], 0, 0, 180, hz + 2); p.put(p.q.night, 90 - W / 2 + 14, y, 0.05); if (near()) p.put(p.q.small, 24, y - 13, 0.14); else p.put(p.q.fort, -128, y - 6, 0.14); p.put(p.q.shore, x, y, 0); p.put(p.q.shore, x + W, y, 0); },
+    make: function () { return { night: D.sheets(W, 250, night), fort: D.sheets(364, 210, D.fort(1.4, [0, 4, 6, 0]), 'night/butter'), small: D.sheets(260, 75, D.fort(0.5, [0, 4, 6, 0]), 'night/butter'), shore: D.sheets(W, 34, shore), sea: D.sheets(256, 220, bay) }; },
+    paint: function (p) { var hz = line(p), y = p.fy - hz, x = -M.round(md(run(p) * 0.6 + p.sx * 0.35 + p.t * 2, W)); K.fill(p.g, p.m[1], 0, 0, 180, hz + 2); p.put(p.q.night, 90 - W / 2 + 14, y, 0.05); if (near()) p.put(p.q.small, -40, y - 13, 0.14); else p.put(p.q.fort, -128, y - 6, 0.14); p.put(p.q.shore, x, y, 0); p.put(p.q.shore, x + W, y, 0); },
     over: function (p) { D.rain(p, 34, 1, -1.1, 0.13, 6, p.fy - 230); }, front: function (p) { D.rain(p, 14, 2, -1.8, 0.24, 6, p.fy - 210); }
   };
 

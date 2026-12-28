@@ -47,19 +47,25 @@
   // his mask, w wide, as a form in the wall: tone(x, y) or -1.  x, y from its middle, -1 .. 1
   D.mask = function (x, y) { var a = M.abs(x), w = y < -0.2 ? M.sqrt(M.max(0, 1 - M.pow((y + 0.2) / 0.8, 2))) * 0.72 : 0.72 - M.pow((y + 0.2) / 1.2, 2.2) * 0.5; if (y < -1 || y > 1 || a > w) return -1; if (M.abs(y + 0.08 + a * 0.14) < 0.055 - M.abs(a - 0.34) * 0.12 && a > 0.16 && a < 0.52) return 2; if (a < 0.05 && y > -0.05 && y < 0.36) return 1; if (M.abs(y - 0.56) < 0.025 && a < 0.17) return 2; return a > w - 0.07 ? 1 : 0; };
 
-  // THE FORTRESS from outside, the same from every room: a headland over the sea. The gate low at the left, roofs that climb to the right, the last tower highest of all; the moon stands at the upper left, so left edges are lit.
-  // [x, half its width, its height, what ends it: 0 battlements 1 spire 2 dome 3 chimney 4 open belfry, the room it is]
-  D.skyline = [[14, 9, 26, 0, 'gate'], [30, 5, 38, 1], [46, 13, 34, 0, 'nave'], [46, 4, 58, 1, 'nave'], [64, 7, 30, 3, 'kiln'], [73, 4, 38, 3, 'kiln'], [88, 10, 47, 0, 'scales'], [104, 5, 66, 1], [120, 16, 58, 2, 'oath'], [142, 8, 92, 4, 'bell'], [157, 6, 70, 1], [172, 12, 80, 0, 'moon'], [190, 7, 74, 1], [206, 6, 124, 1, 'last'], [221, 9, 62, 0], [236, 6, 44, 1]];
-  D.fort = function (big, tones) {      // -> a function for D.sheets, 260 * big wide, 150 * big high. tones: [the body, its lit edge, a window, the rock]
-    var T = tones || [1, 4, 6, 0]; return function (X, Y, v) {
-      var x = X / big, y = 150 - Y / big, i, q, d, t, e, f = K.fl(X + v * 31, Y), s = K.st(X + v * 17, Y + v * 7), rock = 12 + 20 * K.big(x + 40, 5, 34) + x * 0.07 + (K.big(x, 8, 6) - 0.5) * 6, best = -1;
-      for (i = 0; i < D.skyline.length; i++) {
-        q = D.skyline[i]; d = x - q[0]; e = M.abs(d); t = q[2]; if (e > q[1] + 1) continue;
-        if (q[3] === 0) t += K.md(d + 60, 5) < 2.4 ? 3 : 0; else if (q[3] === 1) t += (q[1] - e) * 3.2; else if (q[3] === 2) { t += M.sqrt(M.max(0, q[1] * q[1] - e * e)) * 0.95; if (e < 0.9) t += 7; } else if (q[3] === 3) { if (e > q[1] - (t - y > 0 ? 0 : 1)) t = -9; } else { if (y > t - 13 && y < t - 4 && e < q[1] - 2 && e > 1) continue; t += (q[1] - e) * 1.6; }
-        if (y > t || e > q[1]) continue; if (d < -q[1] + 1.4 / big + 0.6 || y > t - 1.2 / big - 0.3) best = M.max(best, f > 0.2 ? T[1] : T[0]);
-        else if (q[2] > 24 && K.md(d + 40.4, 4) < 1.05 && K.md(y + i * 3, 9) < 2 && h(M.floor(d / 4), M.floor((y + i * 3) / 9), 311 + i) > 0.62) best = M.max(best, T[2]); else if (best < 0) best = s > 0.9 ? M.min(T[1], T[0] + 1) : T[0];
+  // THE FORTRESS from outside, the same from every room: no castle but one structure of bare slabs that has no end, neither at the sides nor behind. Blocks that overhang, decks that run from one to the next,
+  // the same small opening again and again, a few of them lit. It climbs to the right; the moon stands at the upper left, so left edges and roofs are lit.
+  function block(c, k, x, y) {          // block c of row k at x, y: 0 outside, 1 body, 2 lit edge, 3 opening, 4 lit opening, 5 seam
+    var w = (k ? 20 : 15) + 11 * h(c, k, 331), X0 = c * (k ? 52 : 37) + 10 * h(c, k, 332), u = x - X0, t = (k ? 24 : 50) + x0(X0) + (k ? 40 : 62) * M.pow(h(c, k, 333), 1.4), o = t * (0.45 + 0.25 * h(c, k, 334)), s = h(c, k, 335), l = -w, r = w, a, b; t = M.min(t, 146);
+    if (y > o) { if (s < 0.36) l -= 7; else if (s < 0.7) r += 7; else { l += 5; r -= 4; } } if (u < l || u > r || y > t) return 0;                      // the upper part hangs over, or steps back
+    if (y > t - 1.3 || u < l + 1.2) return 2; if (y > o && y < o + 1.2) return 2; if (y > o - 4 && y <= o) return 5; if (M.abs(u - r + 6) < 0.6) return 5; if (s > 0.55 && M.abs(u - l - 6) < 1.8 && y < t - 8) return 3;      // a shaft without a window
+    a = M.floor((u - l) / 9); b = M.floor(y / 15); if (h(c, b >> 1, 337 + k) > 0.42 && K.md(u - l, 9) > 3.4 && K.md(y, 15) > 10.6 && u < r - 7 && u > l + 3) return h(a + c * 40, b, 336 + k) > 0.94 ? 4 : 3; return K.md(y, 30) < 1 ? 5 : 1;      // mostly bare wall: long slots, storeys apart
+  }
+  function x0(x) { return M.max(0, M.min(260, x)) * 0.17; }
+  D.fort = function (big, tones) {      // -> a function for D.sheets, 150 * big high, as wide as you like. tones: [the body, its lit edge, a lit opening, the rock]
+    var T = tones || [1, 4, 6, 0], far = T[0] + 1, dark = T[0] > 1 ? T[0] - 1 : T[0] + 1; return function (X, Y, v) {
+      var x = X / big, y = 150 - Y / big, k, c, i, q = 0, f = K.fl(X + v * 31, Y), s = K.st(X + v * 17, Y + v * 7), rock = 10 + 16 * K.big(x + 40, 5, 34) + (K.big(x, 8, 6) - 0.5) * 6;
+      if (y < rock) return y > rock - 1.4 ? (s > 0.4 ? T[1] : T[3]) : s > 0.93 ? T[0] : T[3];
+      for (k = 1; k >= 0; k--) {
+        c = M.floor(x / (k ? 52 : 37)); for (i = c + 1; i >= c - 1 && !q; i--) q = block(i, k, x, y);
+        if (q) return q === 2 ? (f > 0.2 ? (k ? T[1] : M.max(far + 1, T[1] - 1)) : T[0]) : q === 4 ? T[2] : q === 3 ? (k ? dark : T[0]) : q === 5 ? (k ? dark : T[0]) : k ? (s > 0.93 ? far : T[0]) : s > 0.8 ? T[0] : far;
+        i = 44 + 30 * k; if (M.abs(K.md(y - i, 46) - 2) < (k ? 1.8 : 1.3) && y < 100) return K.md(y - i, 46) > (k ? 2.6 : 2.3) ? T[1] : k ? T[0] : far;      // the decks between them go on and on
       }
-      if (y < rock) return y > rock - 1.4 ? (s > 0.4 ? T[1] : T[3]) : best > T[0] && y > rock - 4 ? best : s > 0.93 ? T[0] : T[3]; return best;
+      return -1;
     };
   };
 
