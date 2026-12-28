@@ -9,11 +9,11 @@
   'use strict';
   var Op = R.Opening = {}, S = R.Soot, M = Math, H1 = R.Grit.h, W = 180, RED = '0a0610 2c0a14 5a121c 8e1c22 c43028 e4503c ffe2cc', INK = '#04070f', WHITE = '#fbfaf0', SHADE = '#a2c4c4';
   Op.SHOTS = [['eye', 270], ['r:nave', 66, 1.4], ['r:kiln', 55, 1.4], ['wall', 56, 1.6], ['r:oath', 48, 1.45], ['r:stage', 44, 1.45], ['steps', 40, 1.7], ['r:feast', 36, 1.5], ['ball', 34, 1.8], ['r:draught', 32, 1.5], ['g_cruel', 28, 1.8], ['r:garden', 28, 1.6], ['high', 24, 1.8], ['r:ice', 28, 1.6], ['dam', 22, 1.9], ['r:organ', 22, 1.6],
-    ['hand', 22, 2], ['low', 22, 2], ['r:moon', 19, 1.6], ['ribs', 18, 2.1], ['hole', 20, 1.9], ['r:leak', 18, 1.65], ['g_duel', 16, 1.9], ['r:bell', 18, 1.5], ['r:wake', 14, 1.65], ['r:sleeper', 17, 1.7], ['g_liar', 17, 1.9], ['deep', 54, 2.6], ['r:quarry', 15, 1.7], ['well', 16, 2.1], ['in5', 14, 2.1], ['g_hunt', 18, 2.1],
+    ['hand', 22, 2], ['ribs', 18, 2.1], ['r:moon', 19, 1.6], ['low', 22, 2], ['hole', 20, 1.9], ['r:leak', 18, 1.65], ['g_duel', 16, 1.9], ['r:bell', 18, 1.5], ['g_liar', 17, 1.9], ['r:sleeper', 17, 1.7], ['r:wake', 14, 1.65], ['deep', 54, 2.6], ['well', 16, 2.1], ['in5', 14, 2.1], ['g_hunt', 33, 2.1],
     ['ribs', 8, 1.5], ['ball', 8, 1.5], ['r:kiln', 7, 1.5], ['g_cruel', 7, 1.5], ['g_duel', 7, 1.5], ['g_liar', 7, 1.5], ['hall', 6, 1.5], ['dam', 7, 1.5], ['hand', 6, 1.5], ['r:sleeper', 6, 1.5], ['wall', 6, 1.5], ['r:oath', 5, 1.5], ['r:nave', 5, 1.5], ['g_hunt', 6, 1.5], ['in5', 9, 1.8], ['black', 26], ['title', 420]];
   var AT = []; Op.CUT = 0; Op.SHOTS.forEach(function (s) { AT.push(Op.CUT / 60); if (s[0] !== 'title') Op.CUT += s[1]; }); Op.CUT /= 60;
   // the row that stays where it is while a room grows smaller: his mask and yours
-  var MID = { garden: 200, feast: 260, bell: 240, oath: 250, stage: 250, kiln: 270, nave: 150, quarry: 290, draught: 290, moon: 230, organ: 240, leak: 280, ice: 270, sleeper: 270, wake: 280 }, ALSO = { in5: 'i4', in6: 'i6' };
+  var MID = { garden: 200, feast: 260, bell: 240, oath: 250, stage: 250, kiln: 270, nave: 150, draught: 290, moon: 230, organ: 240, leak: 280, ice: 270, sleeper: 270, wake: 280 }, ALSO = { in5: 'i4', in6: 'i6' };
 
   // ------------------------------------------------------------------ the plates: tones 0 to 15, 16 more for every further ink
   var got = {};
@@ -70,7 +70,7 @@
     if (n === 'black') { q = R.OpeningArt.n1.eye; dot(g, q[0] - 2, q[1] - 3 + top(h), WHITE, 4, 6); return; }
     if (n === 'eye') { if (t >= 0.28) eye(g, h, M.exp(M.log(34) + M.log(900 / 34) * M.pow(M.max(0, (t - 0.35) / (D - 0.35)), 1.35)), t); return; }
     u = M.min(1, (t - AT[i]) * 60 / M.max(1, s[1] - 1)); P = load(file(n)); z = M.max(1, h / P.h) * M.exp(M.log(s[2]) * (1 - u)); if (!P.a) return;
-    if (n.slice(0, 2) === 'r:') { a = MID[n.slice(2)]; y = a * h / P.h; g.imageSmoothingEnabled = false; g.drawImage(P.img, 0, 0, W, P.h, M.round(90 - 90 * z), M.round(y - a * z), M.round(W * z), M.round(P.h * z)); return; }
+    if (n.slice(0, 2) === 'r:') { a = MID[n.slice(2)]; if (n === 'r:kiln') z *= 1.2; y = a * h / P.h; g.imageSmoothingEnabled = false; g.drawImage(P.img, 0, 0, W, P.h, M.round(90 - 90 * z), M.round(y - a * z), M.round(W * z), M.round(P.h * z)); return; }
     a = [90, P.h * (n === 'well' ? 0.5 : 0.52)]; y = [90, h * (n === 'well' ? 0.5 : 0.52)]; plate(g, h, P, z, a, y); q = P.q; if (!q.way || !q.way.length) return;
     k = function (e) { return [y[0] + (e[0] - a[0]) * z, y[1] + (e[1] - a[1]) * z]; };
     if (n.charAt(1) !== '_') { q.doors.forEach(function (d) { var b = d.box, e = k([b[0], b[1]]), f = k([b[2], b[3]]); lit(g, e[0], e[1], f[0], f[1]); }); p = k(way(q.way, 0.96)); R.Endless.him(g, p[0] + 2, p[1], t); }

@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), png = require('./png.js'), pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright');
 const [frames, ...only] = process.argv.slice(2), v2 = path.resolve(__dirname, '../../..'), out = path.join(v2, 'src/night/night_opening_art.js'), E = path.join(v2, 'tools/night/endless/');
-const NEAR = [900, 430, 200, 95, 45], ROOMS = { nave: 8, bell: 8, wake: 8, kiln: 14, oath: 20, stage: 18, feast: 14, draught: 10, quarry: 10, moon: 10, ice: 10, leak: 14, organ: 6, sleeper: 6 };
+const NEAR = [900, 430, 200, 95, 45], ROOMS = { nave: 8, bell: 8, wake: 8, kiln: 14, oath: 20, stage: 18, feast: 14, draught: 10, moon: 10, ice: 10, leak: 14, organ: 6, sleeper: 6 };
 (async () => {
   const b = await pw.chromium.launch(), old = {}; if (only.length && fs.existsSync(out)) Object.assign(old, JSON.parse(fs.readFileSync(out, 'utf8').match(/OpeningArt = (\{[\s\S]*\});/)[1]));
   const all = only.length ? only : ['n1', 'n2', 'n3', 'n4', 'n5', 'title', 'r_garden'].concat(Object.keys(ROOMS).map(r => 'r_' + r)), todo = all.slice();

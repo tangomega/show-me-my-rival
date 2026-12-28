@@ -12,7 +12,7 @@ L.him=(g,x,y,h,t)=>{const R=(a,b,w,hh,c)=>dot(g,a,b,c,w,hh);x=M.round(x);y=M.rou
 // an open door, far away: only its light
 L.lit=(g,a,b,c,d)=>{const w=M.max(2,M.round((c-a)*.62)),h=M.max(3,M.round((d-b)*.86)),x=M.round((a+c)/2-w/2),y=M.round(d-h);dot(g,x-1,y-1,C.I,w+2,h+1);dot(g,x,y,C.W,w,h);dot(g,x+w-M.max(1,w*.2),y,'#a2c4c4',M.max(1,w*.2),h)};
 const VW={wall:1,hall:1,steps:1,ball:1,stilts:1,ring:1,high:1,top:1,hole:1,dam:1,low:1,hand:1,ribs:1,deep:1};
-const zoom=(s,u)=>{const z0=s[2]||1;return M.exp(M.log(z0)*(1-u))*(1-.06*u)};
+const zoom=(s,u)=>{const z0=s[2]||1;return M.exp(M.log(z0)*(1-u))};
 const im={};window.RL=async l=>{for(const p of l)if(!im[p])im[p]=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=RF[p]})};
 const scaled=(g,img,z,ay)=>{const q=document.createElement('canvas');q.width=180;q.height=390;const e=q.getContext('2d',{willReadFrequently:true});e.drawImage(img,0,0);const A=new Uint32Array(e.getImageData(0,0,180,390).data.buffer),d=g.createImageData(180,390),B=new Uint32Array(d.data.buffer);for(let j=0;j<390;j++)for(let i=0;i<180;i++){const X=M.max(0,M.min(179,M.floor(90+(i-89.5)/z))),Y=M.max(0,M.min(389,M.floor(ay+(j-ay+.5)/z)));B[j*180+i]=A[Y*180+X]}g.putImageData(d,0,0)};
 const AT={feast:260,bell:240,oath:250,stage:250,kiln:270,nave:150,quarry:290,draught:290,moon:230,organ:240,leak:280,ice:270,sleeper:270,scales:250,wake:280,fever:280};
@@ -21,7 +21,7 @@ window.FR=(g,i)=>{let s=SHOTS[0];for(const q of SHOTS)if(q.at<=i)s=q;const f=i-s
  if(n==='title'){titleAt(g,f/60);return}
  if(n==='eye'){eye(g,f/60,s[1]/60);return}
  if(n==='r:garden'){ZZ.z=zoom(s,u);ZZ.ay=200;GATE.garden(g);return}
- if(n.slice(0,2)==='r:'){const r=n.slice(2),L0=RN[r],k=M.min(L0.length-1,f+(s[1]<9?10:0));scaled(g,im[L0[k]],zoom(s,u),AT[r]);return}
+ if(n.slice(0,2)==='r:'){const r=n.slice(2),L0=RN[r],k=M.min(L0.length-1,f+(s[1]<9?10:0));scaled(g,im[L0[k]],zoom(s,u)*(r==='kiln'?1.2:1),AT[r]);return}
  ZZ.z=zoom(s,u);
  if(VW[n]||n==='well'){ZZ.ay=n==='well'?195:205;const q=V[n](180,n==='well'?390:300,g);if(n!=='well'){for(const e of q.ds){const A=project(q.o,[e.x-e.s,e.y+(e.hh||e.s*2),e.z]),B=project(q.o,[e.x+e.s,e.y,e.z]);if(e.room)L.lit(g,A[0],A[1],B[0],B[1])}const a=q.a,J=q.J,P=k=>[a[0]+(J[0]-a[0])*k,a[1]+(J[1]-a[1])*k,a[2]+(J[2]-a[2])*k],m=project(q.o,P(.38+f*.0012)),h=project(q.o,P(.96));man(g,m,176*ZZ.z,t);E.him(g,h[0]+2,h[1],t)}else{Br.put(g,q.r,'petrol',0,0)}return}
  if(n.slice(0,2)==='g_'){ZZ.ay=200;GATE[n.slice(2)](g);return}

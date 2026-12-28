@@ -6,7 +6,7 @@ const CUT=(X,Y)=>X+.30+(Y-.10)*.34,SLIDE=(X,Y)=>CUT(X,Y)<0&&Y>-.98?Y+.07:Y;
 const FACE=(X,Y0)=>{const cut=CUT(X,Y0),Y=SLIDE(X,Y0);let d=mask2(X,Y);if(d<0&&M.abs(cut)<.018)return[-.6,0];if(d<0){if(eye(X,Y))return[-1,0];if(Y<.02&&Y>-.27&&X>.0-(Y+.27)*-.02&&X<.12-(Y+.27)*.30)return[2.7,0];if(M.abs(Y+.50+.02*M.cos(X*8))<.030&&M.abs(X)<.19)return[-.6,0];if(M.abs(Y+.60)<.03&&M.abs(X)<.09)return[3.8,0];
    const k=X-.20+Y*.16+(Y<-.1?.06*M.sin(Y*9):0),br=Y>.20&&Y<.27&&M.abs(M.abs(X)-.3)<.2?-1.1:0;return[(k<0?6.5:k<.17?5.3:k<.34?4.1:3.1)+br-(d>-.05?.9:0),0]}
  // the scarf: once round the neck, cloth with folds that hang, its left end torn, the other off into the wind
- const nx=X/.74,arc=-1.15-.13*M.sqrt(M.max(0,1-nx*nx)),tear=-.70-.10*M.sin(Y*23)-.07*M.sin(Y*51+1),hw=(.160+.018*M.sin(X*9+1))*(X<0?.55+.45*ss(-.80,-.35,X):1);if(X>tear&&nx<1&&M.abs(Y-arc)<hw){const q=(Y-arc)/hw,f=M.sin((X*3.6+q*.55)*2.3+M.sin(X*4)*.8);return[3.8+q*1.15+(f>.75?.5:f<-.72?-1.3:f<-.42?-.5:0)-(X>.42?.4:0),1]}
+ const nx=X/.74,arc=-1.15-.13*M.sqrt(M.max(0,1-nx*nx)),sag=.05*ss(-.30,-.95,X),tear=-.80+.13*M.abs(rm(Y+.04,.085))/.0425*(.6+.4*M.sin(M.floor((Y+2)/.085)*2.3)),hw=(.160+.018*M.sin(X*9+1))*(X<0?.62+.38*ss(-.80,-.25,X):1);if(X>tear&&nx<1&&M.abs(Y-arc+sag)<hw){const q=(Y-arc+sag)/hw,f=M.sin((X*3.6+q*.55)*2.3+M.sin(X*4)*.8);return[3.8+q*1.15+(f>.75?.5:f<-.72?-1.3:f<-.42?-.5:0)-(X>.42?.4:0),1]}
  const t=X-.50;if(t>0){const m=-1.17+.23*M.sin(t*2.5)+t*.05,w=.055+.11*ss(0,.25,t)+.03*M.sin(t*3+1),q=(Y-m)/w;if(M.abs(q)<1){const f=M.sin(t*6-q*.9+M.sin(t*3)*1.2);return[3.6+q*1.2+(f>.75?.5:f<-.72?-1.3:f<-.4?-.5:0),1]}}
  return 0};window.FACE=FACE;
 T.city=(g,w,h,k)=>{const O=window.CITY||{},land=w>h,sq=M.abs(w/h-1)<.35,u=1,f=176,HZ=land||sq?h-58:273,MH=land?87:86,CX=w/2-2,CY=HZ-129;
