@@ -21,7 +21,7 @@ window.FR=(g,i)=>{let s=SHOTS[0];for(const q of SHOTS)if(q.at<=i)s=q;const f=i-s
  if(n==='title'){titleAt(g,f/60);return}
  if(n==='eye'){eye(g,f/60,s[1]/60);return}
  if(n==='r:garden'){ZZ.z=zoom(s,u);ZZ.ay=200;GATE.garden(g);return}
- if(n.slice(0,2)==='r:'){const r=n.slice(2),L0=RN[r],k=M.min(L0.length-1,f+(s[1]<9?10:0));scaled(g,im[L0[k]],zoom(s,u)*(r==='kiln'?1.2:1),AT[r]);return}
+ if(n.slice(0,2)==='r:'){const r=n.slice(2),L0=RN[r],k=M.min(L0.length-1,r==='kiln'?14+M.floor(f*.45):r==='nave'?M.floor(f*.75):f+(s[1]<9?10:0));scaled(g,im[L0[k]],zoom(s,u)*(r==='kiln'?1.2:1),AT[r]);return}
  ZZ.z=zoom(s,u);
  if(VW[n]||n==='well'){ZZ.ay=n==='well'?195:205;const q=V[n](180,n==='well'?390:300,g);if(n!=='well'){for(const e of q.ds){const A=project(q.o,[e.x-e.s,e.y+(e.hh||e.s*2),e.z]),B=project(q.o,[e.x+e.s,e.y,e.z]);if(e.room)L.lit(g,A[0],A[1],B[0],B[1])}const a=q.a,J=q.J,P=k=>[a[0]+(J[0]-a[0])*k,a[1]+(J[1]-a[1])*k,a[2]+(J[2]-a[2])*k],m=project(q.o,P(.38+f*.0012)),h=project(q.o,P(.96));man(g,m,176*ZZ.z,t);E.him(g,h[0]+2,h[1],t)}else{Br.put(g,q.r,'petrol',0,0)}return}
  if(n.slice(0,2)==='g_'){ZZ.ay=200;GATE[n.slice(2)](g);return}
