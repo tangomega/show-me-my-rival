@@ -28,7 +28,7 @@
     }
     z = sc.press; sc.open = false; k.halt(P); k.halt(V); r = X.answer(F, b, z ? z.k : null, z ? z.t : b.hit); if (sc.o.log) sc.o.log(r); R.HuntGame.keep(F); r.health = function () { landed(r); }; return r;
   }
-  function landed(r) { if (r.done) return; r.done = true; sc.view = R.Hunt.clone(sc.F); }
+  function landed(r) { if (r.done) return; r.done = true; sc.view = R.Hunt.clone(sc.F); R.Sign.hit(sc, { by: r.won, k: r.k, real: r.real, big: r.won === 'p' && r.left ? 0.6 : 1 }); }
   function has(r, q) { return r.ev.indexOf(q) >= 0; }
 
   // ------------------------------------------------------------------ what it looks like (the plain way; other files put their own in its place)
@@ -88,15 +88,15 @@
     sides: true,
     enter: function (o) {
       E = R.Engine; U = R.HuntUI; MV = R.HuntMoves; sc = scene; sc.o = o; sc.F = o.F; sc.def = R.HuntStages[o.i]; sc.view = R.Hunt.clone(o.F); sc.lag = 0; sc.wide = 1; sc.wideK = 1; sc.hud = sc.eyes = sc.open = sc.hush = sc.teach = false; sc.taps = 0; sc.n = sc.at = 0; sc.replays = 9;
-      sc.cover = sc.line = sc.cardLines = sc.press = sc.pressed = sc.only = sc.ring = sc.choice = sc.b = null; sc.choosing = false; sc.films = 0; sc.stopT = 0; sc.slide = 0; sc.footAt = undefined;
-      var L = W.ui.layout(); sc.floors = [L.y - 22, Math.min(E.H - 60, L.y + 34)]; MV.opts.karma.step = o.i; sc.stage = S = R.Classic.stage(sc, sc.def.set); k = S.kit; P = S.P; V = S.V; sc.shed(o.F); MV.place(S);
+      sc.cover = sc.line = sc.cardLines = sc.press = sc.pressed = sc.only = sc.ring = sc.choice = sc.b = null; sc.choosing = false; sc.films = 0; sc.stopT = 0; sc.slide = 0; sc.footAt = undefined; sc.sign = null;
+      var L = W.ui.layout(); sc.floors = [L.y - 22, Math.min(E.H - 60, L.y + 34)]; MV.opts.karma.step = o.i; sc.stage = S = R.Classic.stage(sc, sc.def.set); k = S.kit; P = S.P; V = S.V; R.Sign.quiet(S, sc); sc.shed(o.F); MV.place(S);
       D = W.duel(sc, { mid: function () { return S.mid; }, span: [400, 400], gap: GAP, zoom: 1.55, health: landed }); sc.co = E.co(main);
     },
     shed: function (F) { F = F || sc.F; var i = sc.o.i, before = [0, 2, 5, 7, 9][i]; MV.opts.shed = i === 4 ? 6 : Math.min(6, Math.floor((before + F.all - F.swords) * 6 / 9)); },
     tapped: function () { if (sc.taps > 0) { sc.taps = 0; return true; } return false; },
     update: function (dt) { var w = sc.wide, u; if (sc.eyes) { S.busy = true; D.tick(dt); } S.update(dt); if (R.HuntSheets && (sc.cardLines || sc.b && sc.b.rest)) R.HuntSheets.warm(1); sc.wideK = w > sc.wideK ? Math.min(1, sc.wideK + dt * 5) : Math.max(w, sc.wideK - dt * 4); u = sc.wideK; sc.slide = Math.round(u * u * (3 - 2 * u) * 100); },
     draw: function (g) {
-      var L = W.ui.layout(); R.D.rect(g, 0, 0, E.W, E.H, 1); if (sc.cover) sc.cover(g, sc); else { try { S.draw(g); } catch (e) { console.error('the hunt, a picture: ' + (e && e.stack || e)); S.st.wild = null; } if (sc.over) sc.over(g, sc); if (sc.def.id === 'dark' && sc.eyes && !sc.cardLines) HF.dark(g, sc); if (sc.ring) D.ring(g); }
+      var L = W.ui.layout(); R.D.rect(g, 0, 0, E.W, E.H, 1); if (sc.cover) sc.cover(g, sc); else { try { S.draw(g); } catch (e) { console.error('the hunt, a picture: ' + (e && e.stack || e)); S.st.wild = null; } if (sc.over) sc.over(g, sc); if (sc.def.id === 'dark' && sc.eyes && !sc.cardLines) HF.dark(g, sc); if (sc.eyes) R.Sign.draw(g, sc); if (sc.ring) D.ring(g); }
       if (sc.hud && !sc.cover) { HF.top(g, sc); g.save(); g.translate(0, sc.slide); W.ui.hand(g, sc); g.restore(); }
       if (sc.choosing) U.ending(g, sc); if (sc.line && !sc.cardLines && !sc.cover) { if (sc.eyes) W.ui.line(g, sc.line, L.top + 34, R.Soot.BONE); else U.line(g, sc, E.H - 26, 10); } if (sc.cardLines) U.card(g, sc.cardLines);
     },

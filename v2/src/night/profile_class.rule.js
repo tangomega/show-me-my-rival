@@ -9,7 +9,7 @@
   'use strict';
   var A = R.Profile, KS = ['S', 'G', 'F'], NAME = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' };
   A.CLASS = { predatory: 'PREDATORY', restrained: 'RESTRAINED', deceptive: 'DECEPTIVE', sadistic: 'SADISTIC', principled: 'PRINCIPLED', aberrant: 'ABERRANT', unclassified: 'UNCLASSIFIED' };
-  A.SAYS = { deceptive: 'SHOWS A HABIT, THROWS SOMETHING ELSE' };
+  A.SAYS = { deceptive: 'SHOWS A HABIT, THROWS SOMETHING ELSE', aberrant: 'INJURED TWICE, STRIKES MORE THAN BEFORE' };
   function put(id, basis, trend, sure) { return { id: id, word: A.CLASS[id], basis: basis, trend: ['DECLINING', 'STABLE', 'ESCALATING'][trend + 1], sure: ['LOW', 'MODERATE', 'HIGH'][sure] }; }
   function sum(l, f) { var n = 0; l.forEach(function (x) { if (f(x)) n++; }); return n; }
   function blows(tale) { return tale.reduce(function (o, q) { return o.concat(q.b); }, []); }
@@ -19,7 +19,7 @@
   A.him = function (m, tale, old) {
     var n = blows(tale).length, w = KS.filter(function (k) { return m.hurt[k]; }).length, t = !old || old.mor === undefined || old.mor === m.mor ? 0 : old.mor > m.mor ? 1 : -1, s = n < 12 ? 0 : n < 36 ? 1 : 2;
     if (n < 4) return put('unclassified', 'NOT ENOUGH SEEN', 0, 0);
-    if (m.mor === -2 && m.agg === 3 && w > 1) return put('aberrant', 'INJURED TWICE, STRIKES MORE THAN BEFORE', t, s);
+    if (m.mor === -2 && m.agg === 3 && w > 1) return put('aberrant', A.SAYS.aberrant, t, s);
     if (m.lie) return put('deceptive', A.SAYS.deceptive, t, s);
     if (m.mor === -2) return put('sadistic', 'WHILE YOU ARE LOSING, HE HITS 1 HARDER', t, s);
     if (m.mor < 0) return put('predatory', 'BELOW HALF HEALTH, YOU TAKE 1 MORE', t, s);
