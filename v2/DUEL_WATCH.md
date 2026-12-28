@@ -55,6 +55,13 @@ Light and exact: half a step instead of a leap, one cut instead of five, a blade
 - **Subtle must not mean unclear.** Frank already finds blows and results hard to tell apart. So he is fast, but his three leans stay as large as in the rooms, and after each stroke both signs are shown, the winner standing and the loser struck through.
 - **Your stroke is a new thing to learn** at the very end of a night. It appears once, alone, in the first stage. If it still confuses, it can be taken out and the fight stands without it.
 
+- **The first stage is the closest to an ordinary room.** A player with good eyes who ignores the habit card meets single true strokes there, only faster. The other stages do not have this problem.
+
+## If mercy was mixed with something else
+
+- **Mercy and ruthlessness:** his body still never lies, but the courtesy is gone. If your sword is knocked away he cuts you, nobody holds out a hand, and the silences are half as long.
+- **Mercy and lies:** his strokes stay honest and he keeps every courtesy, but on your turn he shows a stance he does not mean to keep.
+
 ## What exists and what does not
 
 Drawn already: the four places, his body, the entrance, the ends of all stages, the loss, the three last choices, and about 35 blows of the older counting version. Still to build: the fight itself read from his body, his answers and yours, the long phrase, the empty-handed moment, the last crossing, and opening the last door for an honorable player.
