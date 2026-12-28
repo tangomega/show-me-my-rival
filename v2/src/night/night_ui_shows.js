@@ -25,7 +25,7 @@
   function word(g, s, x, y, c, al) { T(g, s, M.round(x), M.round(y), c || INK, al || 'center'); }
   // One of the two, 26 high, feet on y. o: { me: it is you, lean: -1 back .. 1 in, low: 0..1 how far he sinks, sword: 'S' | 'G' | 'F' | none, fall: 0..1, up: drawn on his head, bare: no sword, hue }
   function man(g, x, y, o) {
-    o = o || {}; var d = o.me ? 1 : -1, h = (o.lean || 0) * 5 * d, l = (o.low || 0) * 6, f = o.up ? -1 : 1, body = o.me ? YOU : INK, q = { S: [-3, -13], G: [6, -12], F: [-9, 6] }[o.sword] || [9, 8], hx, hy, sx, sy; x = M.round(x);
+    o = o || {}; var d = o.me ? 1 : -1, h = (o.lean || 0) * 5 * d, l = (o.low || 0) * 6, f = o.up ? -1 : 1, body = o.me ? YOU : INK, q = { S: [5, -15], G: [6, -12], F: [-9, 6] }[o.sword] || [9, 8], i, hx, hy, sx, sy; x = M.round(x);
     if (o.fall) { x += d * -4 * o.fall; h -= d * 9 * o.fall; l += 13 * o.fall; }
     function Y(v) { return y + v * f; }
     hx = x + h; hy = -11 + l * 0.8; sx = x + h * 1.7; sy = -20 + l * 1.15; if (sy > -4) sy = -4;
@@ -33,6 +33,7 @@
     if (!o.me) { D.line(g, sx, Y(sy + 1), sx - d * 9, Y(sy + 3 + M.sin((R.Engine.real || 0) * 5 + x) * 1.2), RED, 2); }
     D.disc(g, sx + d, Y(sy - 4), 4, o.me ? YOU : INK); rect(g, sx + (d > 0 ? 1 : -4), Y(sy - 4) - 2, 4, 5, WHITE); rect(g, sx + (d > 0 ? 3 : -3), Y(sy - 4) - 1, 1, 1, INK);
     if (!o.bare && !o.fall) { D.line(g, sx + d * 3, Y(sy + 5), sx + d * (3 + q[0]), Y(sy + 5 + q[1]), DEEP, 2); }
+    for (i = 0; i < (o.blades || 0); i++) { D.line(g, sx - d * 2, Y(sy + 6 + i * 3), sx - d * (10 + i * 2), Y(sy - 8 + i * 6), INK, 2); D.line(g, sx - d * (6 + i * 2), Y(sy - 4 + i * 5), sx - d * (11 + i), Y(sy - 3 + i * 6), RED, 1); }
   }
   // how he stands before a blow k, u: how far he has gone into it
   var LEAN = { S: { lean: -1.5 }, G: { low: 1 }, F: { lean: 1.5 } };
@@ -44,8 +45,8 @@
   // How he leans, what that is, and what beats it
   SHOW.body = function (g, t) {
     var q = part(t, [1.6, 1.6, 1.6]); ['S', 'G', 'F'].forEach(function (k, i) {
-      var x = 24 + i * 54, on = q[0] === i, u = on ? ease(q[1] * 2.6) : 1; if (on) rect(g, x - 24, 62, 48, 2, RED); him(g, x - 9, 32, k, u); floor(g, x - 22, 32, 30, SOFT); word(g, { S: 'BACK', G: 'LOW', F: 'IN' }[k], x - 8, 38); arrow(g, x - 8, 47, x - 2, 47, SOFT);
-      word(g, 'YOU', x - 20, 52, DEEP); if (!on || q[1] > 0.3) sign(g, BEAT[k], x + 11, 48, 18);
+      var x = 25 + i * 53, on = q[0] === i, u = on ? ease(q[1] * 2.6) : 1; if (on) rect(g, x - 22, 65, 44, 2, RED); him(g, x, 38, k, u); floor(g, x - 18, 38, 36, SOFT); word(g, { S: 'BACK', G: 'LOW', F: 'IN' }[k], x, 1, on ? RED : DEEP);
+      sign(g, k, x - 13, 53, 14, SOFT); if (!on || q[1] > 0.3) { arrow(g, x - 4, 53, x + 3, 53, SOFT); sign(g, BEAT[k], x + 13, 53, 18); }
     });
   };
   // The sword says one thing, the hips another
@@ -55,7 +56,7 @@
   };
   // The sooner the deeper: one blow as a line, a mark runs along it
   SHOW.when = function (g, t) {
-    var q = part(t, [2.4, 1]), u = q[0] ? 1 : q[1], x = 8 + u * 140, z = [[8, 'NOT YET', SOFT], [30, 'DEEP', RED], [76, 'A HIT', INK], [118, 'TURNED', DEEP]], i; him(g, 78, 30, 'S', ease((u - 0.16) * 3), { sword: u > 0.55 ? u > 0.86 ? 'F' : 'S' : null });
+    var q = part(t, [2.4, 1]), u = q[0] ? 1 : q[1], x = 8 + u * 140, z = [[8, 'EARLY', SOFT], [34, 'DEEP', RED], [76, 'A HIT', INK], [118, 'TURNED', DEEP]], i; him(g, 78, 30, 'S', ease((u - 0.19) * 3), { sword: u > 0.55 ? u > 0.86 ? 'F' : 'S' : null });
     for (i = 0; i < 4; i++) { rect(g, z[i][0], 38, (z[i + 1] || [148])[0] - z[i][0] - 2, i === 1 ? 9 : i === 2 ? 6 : 3, z[i][2]); word(g, z[i][1], (z[i][0] + (z[i + 1] || [148])[0]) / 2 - 1, 51, z[i][2] === SOFT ? DEEP : z[i][2]); } D.poly(g, [x, 37, x - 4, 31, x + 4, 31], INK);
   };
   SHOW.blows = function (g) { U.ring(g, 78, 2); };
@@ -63,7 +64,7 @@
   // ------------------------------------------------------------------ the rooms: how each is won
   SHOW.nave = function (g, t) {
     var q = part(t, [0.9, 0.9, 0.9, 1.5]), at = [64, 82, 100, 118], i = q[0], u = ease(q[1] * 3 - 1), hit = i < 3 && q[1] > 0.33 && q[1] < 0.7, x = i < 3 ? mix(at[i], at[i + 1], u) : 118 + 22 * ease(q[1] * 2), j; floor(g, 6, 48, 122); for (j = 0; j < 7; j++) rect(g, 10 + j * 18, 51, 1, 3, DEEP);
-    rect(g, 128, 8, 3, 42, INK); rect(g, 126, 6, 22, 3, INK); rect(g, 145, 8, 3, 56, INK); word(g, 'GATE', 137, 10, DEEP); man(g, x - 24, 48, { me: true, lean: hit ? 1.4 : 0.3, sword: hit ? 'F' : null });
+    rect(g, 128, 14, 3, 36, INK); rect(g, 126, 12, 26, 3, INK); rect(g, 148, 14, 3, 50, INK); word(g, 'GATE', 139, 1, DEEP); man(g, x - 24, 48, { me: true, lean: hit ? 1.4 : 0.3, sword: hit ? 'F' : null });
     if (i < 3) { man(g, x, 48, { lean: hit ? -1.2 : 0 }); if (hit) flash(g, x - 9, 32, (q[1] - 0.33) * 3); sign(g, ['G', 'S', 'F'][i], x - 24, 10, 14); arrow(g, x - 6, 58, x + 10, 58, RED); } else man(g, x, 48 + 26 * ease(q[1] * 2 - 0.5), { fall: ease(q[1] * 2) });
   };
   SHOW.kiln = function (g, t) {
@@ -77,8 +78,8 @@
     for (i = 0; i < 3; i++) if (i < n) D.disc(g, 104 + i * 16, 14, 6, RED); else { D.disc(g, 104 + i * 16, 14, 6, DEEP); D.disc(g, 104 + i * 16, 14, 5, WHITE); } word(g, n + ' OF 3', 120, 27); rect(g, 100, 40, 40, 1, SOFT); man(g, 120, 39, { up: true, low: r === 1 && q[0] < 3 ? 0.9 : 0 });
   };
   SHOW.moon = function (g, t) {
-    var q = part(t, [1.4, 1.4, 1.4, 1.2]), n = q[0] + (q[1] > 0.55 ? 1 : 0), k = ['S', 'G', 'F'][q[0] % 3], way = q[0] === 1, i, a; if (n > 3) n = 3; D.disc(g, 34, 32, 25, RED); D.disc(g, 34, 32, 22, WHITE);
-    for (i = 0; i < n; i++) { a = i * 2.094 - 1.57; D.poly(g, [34, 32, 34 + M.cos(a) * 40, 32 + M.sin(a) * 40, 34 + M.cos(a + 1.05) * 44, 32 + M.sin(a + 1.05) * 44, 34 + M.cos(a + 2.094) * 40, 32 + M.sin(a + 2.094) * 40], n === 3 && q[0] === 3 ? WHITE : INK); } if (q[0] < 3) { D.disc(g, 34, 32, 12, WHITE); sign(g, k, 34, 32, 18); }
+    var q = part(t, [1.4, 1.4, 1.4, 1.2]), n = q[0] + (q[1] > 0.55 ? 1 : 0), k = ['S', 'G', 'F'][q[0] % 3], way = q[0] === 1, x, y, c; if (n > 3) n = 3;
+    for (y = -26; y <= 26; y++) for (x = -26; x <= 26; x++) if (x * x + y * y <= 676) { c = M.floor(((M.atan2(x, -y) + 6.2832) % 6.2832) / 2.0944); rect(g, 34 + x, 32 + y, 1, 1, c >= n ? RED : x * x + y * y > 600 ? INK : S.ASH); } if (q[0] < 3) { D.disc(g, 34, 32, 12, WHITE); sign(g, k, 34, 32, 18); }
     if (q[0] < 3) { word(g, way ? 'HE THROWS IT' : 'YOU LAND IT', 112, 6, DEEP); if (way) { man(g, 84, 46, {}); sign(g, k, 84, 58, 11); word(g, 'YOU', 132, 22, DEEP); sign(g, BEAT[k], 132, 40, 20); arrow(g, 120, 40, 98, 40, RED); } else { man(g, 92, 50, { me: true, lean: q[1] > 0.4 ? 1.2 : 0, sword: 'F' }); sign(g, k, 124, 38, 20); } } else word(g, 'WON', 112, 28, RED);
   };
   SHOW.ice = function (g, t) {
@@ -111,12 +112,12 @@
     D.line(g, 34, 46, 82, 30, SOFT); D.line(g, 34, 52, 116, 58, SOFT); S.you(g, go ? up ? mix(26, 82, ease(q[1])) : mix(26, 112, ease(q[1])) : 26, go ? up ? mix(56, 38, ease(q[1])) : mix(56, 63, ease(q[1])) : 56, go ? M.floor(t * 8) : 0);
   };
   SHOW.thing = function (g, t) {
-    var q = part(t, [1.4, 0.8, 1.5]), x = q[0] ? 78 : mix(16, 78, ease(q[1])); door(g, 78, 56, true); floor(g, 6, 56, 144, SOFT); if (!q[0]) thing(g, 'bread', 78, 48); if (q[0] < 2) S.you(g, x, 56, q[0] ? 0 : M.floor(t * 8)); if (q[0] === 1) thing(g, 'bread', 78, mix(48, 34, ease(q[1])));
+    var q = part(t, [1.4, 0.8, 1.5]), x = q[0] ? 78 : mix(16, 78, ease(q[1])); floor(g, 6, 56, 144, SOFT); if (q[0] < 2) door(g, 78, 56, true); if (!q[0]) thing(g, 'bread', 78, 48); if (q[0] < 2) S.you(g, x, 56, q[0] ? 0 : M.floor(t * 8)); if (q[0] === 1) thing(g, 'bread', 78, mix(48, 34, ease(q[1])));
     if (q[0] === 2) { man(g, 74, 56, { me: true, sword: 'F' }); man(g, 114, 56, {}); thing(g, 'bread', 40, 34); word(g, 'YOURS', 40, 44, RED); }
   };
   SHOW.his = function (g, t) {
-    var q = part(t, [1.6, 1.8]), u = q[0] ? 1 : ease(q[1]); door(g, 74, 30, true, q[0] ? null : function (a, b) { thing(g, 'bread', a, b); }); door(g, 74, 63, true, q[0] ? null : function (a, b) { thing(g, 'whet', a, b); });
-    S.you(g, mix(14, q[0] ? 104 : 60, q[0] ? ease(q[1] * 2) : u), 30, M.floor(t * 8)); S.him(g, mix(14, q[0] ? 104 : 60, q[0] ? ease(q[1] * 2) : u), 63, true); if (q[0] && q[1] > 0.4) { thing(g, 'bread', 124, 20); word(g, 'YOURS', 130, 29); thing(g, 'whet', 124, 48); word(g, 'HIS', 130, 57, RED); }
+    var q = part(t, [1.6, 1.8]), u = q[0] ? 1 : ease(q[1]); door(g, 58, 36, true, q[0] ? null : function (a, b) { thing(g, 'bread', a, b); }); door(g, 92, 62, true, q[0] ? null : function (a, b) { thing(g, 'whet', a, b); });
+    S.you(g, q[0] ? mix(58, 24, ease(q[1] * 2)) : mix(12, 58, u), 36, M.floor(t * 8)); S.him(g, q[0] ? mix(92, 126, ease(q[1] * 2)) : mix(12, 92, u), 62, true); if (q[0] && q[1] > 0.4) { thing(g, 'bread', 24, 44); word(g, 'YOURS', 24, 53); thing(g, 'whet', 126, 24); word(g, 'HIS', 126, 33, RED); }
   };
   SHOW.danger = function (g, t) {
     var n = M.floor(t / 0.9) % 5, i, y; for (i = 0; i < 5; i++) { y = 1 + i * 13; rect(g, 14, y + 11, 62, 1, SOFT); if (i === n) rect(g, 8, y + 2, 3, 8, RED); cuts(g, 20, y + 2, i + 1, i === n ? RED : INK); thing(g, 'bread', 58, y + 6); if (i) thing(g, 'bread', 70, y + 6); }
@@ -124,7 +125,7 @@
   };
   SHOW.floor = function (g, t) {
     var q = part(t, [0.8, 0.8, 1.2, 0.8, 0.8, 1.2]), sink = q[0] < 3, n = q[0] % 3, u = n === 2 ? ease(q[1] * 1.6) : 0, y = 34 + (sink ? 20 : -20) * u, i; for (i = 0; i < 3; i++) { rect(g, 92, 16 + i * 20, 20, 1, SOFT); rect(g, 136, 16 + i * 20, 16, 1, SOFT); } S.you(g, 124, y + 1); floor(g, 112, y + 1, 24); if (n === 1 && sink) { D.line(g, 122, 35, 126, 41, RED, 2); D.line(g, 126, 41, 121, 46, RED, 2); }
-    for (i = 0; i < 2; i++) { box(g, 6 + i * 36, 8, 33, 30, SOFT); if (n >= i) { if (sink) man(g, 24 + i * 36, 36, { fall: 1 }); else man(g, 22 + i * 36, 36, {}); } } word(g, sink ? 'BREAK, BREAK' : 'LET UP, LET UP', 40, 44, sink ? RED : INK); if (n === 2) word(g, sink ? 'YOU SINK' : 'YOU RISE', 40, 55, sink ? RED : INK); arrow(g, 84, sink ? 24 : 44, 84, sink ? 44 : 24, n === 2 ? RED : SOFT);
+    for (i = 0; i < 2; i++) { box(g, 6 + i * 36, 8, 33, 30, SOFT); if (n >= i) { if (sink) man(g, 11 + i * 36, 36, { fall: 1 }); else man(g, 22 + i * 36, 36, {}); } } word(g, sink ? 'BREAK, BREAK' : 'LET UP, LET UP', 40, 44, sink ? RED : INK); if (n === 2) word(g, sink ? 'YOU SINK' : 'YOU RISE', 40, 55, sink ? RED : INK); arrow(g, 86, sink ? 24 : 44, 86, sink ? 44 : 24, n === 2 ? RED : SOFT);
   };
   SHOW.stays = function (g, t) {
     var q = part(t, [1, 1, 1, 1, 1.2]), i, x = 40 + q[0] * 24; word(g, 'FIGHTS', 14, 4, DEEP, 'left'); for (i = 0; i < 4; i++) { word(g, String(i + 1), 64 + i * 24, 4, q[0] === i ? RED : DEEP); rect(g, 52 + i * 24, 14, 1, 48, SOFT); }
@@ -139,27 +140,26 @@
 
   // ------------------------------------------------------------------ what you did to him comes back
   SHOW.broke = function (g, t) {
-    var q = part(t, [1.4, 1.8]), i; if (!q[0]) { man(g, 60, 50, { me: true, lean: 0.6, sword: 'S' }); man(g, 92, 50, { fall: 1 }); floor(g, 30, 50, 92, SOFT); word(g, 'YOU BROKE HIM', 78, 2, RED); } else { word(g, 'YOU', 26, 4, DEEP); for (i = 0; i < 6; i++) rect(g, 8 + i * 7, 16, 5, 9, i < 4 ? INK : RED); word(g, '+5', 26, 30, RED); rect(g, 58, 6, 1, 52, SOFT); word(g, 'WHEN YOU ARE DOWN', 107, 2, DEEP); man(g, 84, 56, { me: true, low: 1 }); man(g, 112, 56, { lean: 1.4, sword: 'F' }); rays(g, 95, 42, 4, 9, RED, q[1] * 3 % 1 * 2); }
+    var q = part(t, [1.4, 1.8]), i; if (!q[0]) { man(g, 60, 50, { me: true, lean: 0.6, sword: 'S' }); man(g, 92, 50, { fall: 1 }); floor(g, 30, 50, 92, SOFT); word(g, 'YOU BROKE HIM', 78, 2, RED); } else { word(g, 'YOU', 26, 4, DEEP); for (i = 0; i < 6; i++) rect(g, 8 + i * 7, 16, 5, 9, i < 4 ? INK : RED); word(g, '+5', 26, 30, RED); rect(g, 58, 6, 1, 52, SOFT); word(g, 'IF YOU ARE LOW', 109, 2, DEEP); man(g, 84, 56, { me: true, low: 1 }); man(g, 112, 56, { lean: 1.4, sword: 'F' }); rays(g, 95, 42, 4, 9, RED, q[1] * 3 % 1 * 2); }
   };
   SHOW.letup = function (g, t) {
     var q = part(t, [1.4, 2]), i; if (!q[0]) { man(g, 60, 50, { me: true }); man(g, 92, 50, { fall: 1 - ease(q[1] * 1.6) }); floor(g, 30, 50, 92, SOFT); word(g, 'YOU LET HIM UP', 78, 2); } else { word(g, 'HIS SWORD LIES', 78, 2, DEEP); for (i = 0; i < 4; i++) { him(g, 22 + i * 38, 44, 'G', 1, { sword: i === 1 || i === 3 ? 'S' : 'G' }); if (i === 1) { D.line(g, 48, 12, 72, 52, INK, 2); D.line(g, 72, 12, 48, 52, INK, 2); } } word(g, 'HALF AS OFTEN', 78, 54, RED); }
   };
   SHOW.betray = function (g, t) {
-    var q = part(t, [1.4, 0.8, 1.2]), i; if (!q[0]) { man(g, 66, 50, { me: true, lean: 1.4, sword: 'F' }); man(g, 88, 50, { lean: -1 }); flash(g, 80, 34, q[1]); floor(g, 30, 50, 92, SOFT); word(g, 'YOU BETRAYED HIM', 78, 2, RED); } else { word(g, 'HE COMES HURT', 38, 2, DEEP); for (i = 0; i < 6; i++) if (i < 4) rect(g, 18 + i * 7, 16, 5, 9, INK); else box(g, 18 + i * 7, 16, 5, 9, SOFT); him(g, 38, 60, null, 0); word(g, 'HIS HIPS CHANGE', 116, 2, DEEP); him(g, 118, 50, q[0] === 1 ? 'S' : 'G', q[0] === 1 ? ease(q[1] * 2) : 1, { sword: null }); floor(g, 92, 50, 50, SOFT); sign(g, 'S', 98, 28, 13, q[0] === 1 ? INK : SOFT); if (q[0] === 2) { no(g, 98, 28); sign(g, 'G', 142, 28, 13, RED); } }
+    var q = part(t, [1.4, 0.8, 1.2]), i; if (!q[0]) { man(g, 66, 50, { me: true, lean: 1.4, sword: 'F' }); man(g, 88, 50, { lean: -1 }); flash(g, 80, 34, q[1]); floor(g, 30, 50, 92, SOFT); word(g, 'YOU BETRAYED HIM', 78, 2, RED); } else { word(g, 'HE IS HURT', 38, 2, DEEP); for (i = 0; i < 6; i++) if (i < 4) rect(g, 18 + i * 7, 16, 5, 9, INK); else box(g, 18 + i * 7, 16, 5, 9, SOFT); him(g, 38, 60, null, 0); word(g, 'HIPS CHANGE', 118, 2, DEEP); him(g, 118, 50, q[0] === 1 ? 'S' : 'G', q[0] === 1 ? ease(q[1] * 2) : 1, { sword: null }); floor(g, 92, 50, 50, SOFT); sign(g, 'S', 98, 28, 13, q[0] === 1 ? INK : SOFT); if (q[0] === 2) { no(g, 98, 28); sign(g, 'G', 142, 28, 13, RED); } }
   };
   SHOW.were = function (g, t) { var q = part(t, [2.2, 1.4]), u = q[0] ? 1 : ease(q[1]); man(g, 34, 56, { me: true, lean: 0.6, sword: 'F' }); man(g, 122, 56, { lean: 0.6 * u, sword: 'F' }); arrow(g, 56, 40, 56 + 44 * u, 40, RED); D.poly(g, [64, 16, 78, 7, 92, 16, 78, 25], INK); D.disc(g, 78, 16, 6, WHITE); D.disc(g, 78 + M.sin(t * 2) * 2, 16, 3, RED); word(g, 'LAST NIGHT', 34, 6, DEEP); word(g, 'TONIGHT', 122, 6, DEEP); };
 
   // ------------------------------------------------------------------ the Hunt
   function road(g, n, of, x, y) { for (var i = 0; i < of; i++) if (i < n) rect(g, x + i * 9, y, 7, 4, INK); else box(g, x + i * 9, y, 7, 4, SOFT); }
-  function blades(g, x, y, n) { for (var i = 0; i < n; i++) { D.line(g, x + 3, y - 14, x + 9 + i * 4, y - 28 + i * 5, INK, 2); D.line(g, x + 5 + i * 3, y - 23 + i * 4, x + 9 + i * 3, y - 21 + i * 4, RED, 1); } }
   SHOW.road = function (g, t) {
-    var q = part(t, [0.7, 0.7, 0.7, 1.4, 0.9, 0.9, 1.3]), l = ['S', 'F', 'G'], i, late = q[0] > 3, r = late ? q[0] === 6 ? 0 : 5 - q[0] * 0 - (q[0] - 3) * 2 : 6; word(g, 'ROAD', 4, 1, DEEP, 'left'); road(g, r, 6, 32, 2); man(g, late ? 40 - (q[0] - 4) * 9 : 48, 58, { me: true, lean: -0.4, sword: 'G' }); blades(g, late ? 66 - (q[0] - 4) * 9 : 80, 58, q[0] === 3 ? 2 : 3);
-    him(g, late ? 66 - (q[0] - 4) * 9 : 80, 58, l[q[0] % 3], q[0] === 3 ? 0 : ease(q[1] * 2)); if (!late) { for (i = 0; i < 3; i++) { sign(g, BEAT[l[i]], 112 + i * 17, 24, 14, i < q[0] || q[0] === 3 ? INK : SOFT); if (i < q[0]) yes(g, 112 + i * 17, 38, RED); } if (q[0] === 3) { D.line(g, 100, 58, 100 + 16 * ease(q[1] * 2), 58 - 18 * M.sin(cl(q[1] * 1.6) * 3.14), INK, 3); word(g, 'A SWORD IS OUT', 118, 50, RED); } } else { word(g, q[0] === 6 ? 'HE HAS YOU' : 'TOO LATE', 122, 24, q[0] === 6 ? RED : INK); arrow(g, 134, 42, 108, 42, RED); }
+    var q = part(t, [0.7, 0.7, 0.7, 1.4, 0.9, 0.9, 1.3]), l = ['S', 'F', 'G'], i, late = q[0] > 3, r = late ? 6 - (q[0] - 3) * 2 : 6; word(g, 'ROAD', 4, 1, DEEP, 'left'); road(g, r, 6, 32, 2); man(g, late ? 40 - (q[0] - 4) * 9 : 48, 58, { me: true, lean: -0.4, sword: 'G' });
+    him(g, late ? 66 - (q[0] - 4) * 9 : 80, 58, l[q[0] % 3], q[0] === 3 ? 0 : ease(q[1] * 2), { blades: q[0] === 3 ? 2 : 3 }); if (!late) { for (i = 0; i < 3; i++) { sign(g, BEAT[l[i]], 112 + i * 17, 24, 14, i < q[0] || q[0] === 3 ? INK : SOFT); if (i < q[0]) yes(g, 112 + i * 17, 38, RED); } if (q[0] === 3) { D.line(g, 100, 58, 100 + 16 * ease(q[1] * 2), 58 - 18 * M.sin(cl(q[1] * 1.6) * 3.14), INK, 3); word(g, 'SWORD OUT', 128, 52, RED); } } else { word(g, q[0] === 6 ? 'HE HAS YOU' : 'TOO LATE', 122, 24, q[0] === 6 ? RED : INK); arrow(g, 134, 42, 108, 42, RED); }
   };
-  SHOW.city = function (g, t) { var n = M.floor(t / 0.5) % 7, l = ['S', 'F', 'G', 'S', 'G'], i, x = 66 - n * 4; man(g, x, 60, { me: true, lean: -0.6, sword: 'G' }); him(g, x + 28, 60, l[M.min(4, n)], 1); for (i = 0; i < 5; i++) sign(g, BEAT[l[i]], 40 + i * 20, 12, 15, i < n ? INK : SOFT); arrow(g, 140, 46, 112, 46, SOFT); word(g, 'NO PAUSE', 126, 54, RED); };
+  SHOW.city = function (g, t) { var n = M.floor(t / 0.5) % 7, l = ['S', 'F', 'G', 'S', 'G'], i, x = 56 - n * 4; man(g, x, 60, { me: true, lean: -0.6, sword: 'G' }); him(g, x + 28, 60, l[M.min(4, n)], 1, { blades: 3 }); for (i = 0; i < 5; i++) sign(g, BEAT[l[i]], 40 + i * 20, 12, 15, i < n ? INK : SOFT); arrow(g, 140, 46, 112, 46, SOFT); word(g, 'NO PAUSE', 126, 54, RED); };
   SHOW.hands = function (g, t) { var q = part(t, [1.3, 1.3, 1.3]), k = ['S', 'G', 'F'][q[0]], i, a; him(g, 44, 54, k, ease(q[1] * 2.5), { bare: true }); floor(g, 14, 54, 62, SOFT); for (i = 0; i < 40; i++) { a = i / 40 * 6.28; rect(g, 44 - (LEAN[k].lean || 0) * 5 * ease(q[1] * 2.5) + M.cos(a) * 13, 43 + M.sin(a) * 9, 2, 2, RED); } arrow(g, 80, 36, 98, 36); word(g, 'YOU', 122, 8, DEEP); sign(g, BEAT[k], 122, 36, 26); };
   SHOW.dark = function (g, t) {
-    var q = part(t, [1.4, 1.4, 1.4]), i, u = q[1]; rect(g, 2, 0, 152, 34, INK); ['F', 'G', 'S'].forEach(function (k, j) { var x = 32 + j * 46, on = q[0] === j; if (on && u < 0.8) { rays(g, x, 27, 2, 7, RED, u * 2); rect(g, x - 4, 28, 8, 2, WHITE); } else rect(g, x - 3, 28, 6, 1, DEEP); word(g, ['IN FRONT', 'UNDER HIM', 'BEHIND'][j], x, 38, on ? RED : DEEP); sign(g, k, x - 9, 56, 13, on ? INK : SOFT); arrow(g, x - 1, 56, x + 5, 56, SOFT); sign(g, BEAT[k], x + 13, 56, 13, on ? RED : SOFT); }); rect(g, 77, 6, 4, 5, WHITE); rect(g, 77, 8, 1, 1, INK);
+    var q = part(t, [1.4, 1.4, 1.4]), i, u = q[1]; rect(g, 2, 0, 152, 34, INK); ['F', 'G', 'S'].forEach(function (k, j) { var x = 32 + j * 46, on = q[0] === j; if (on && u < 0.8) { rays(g, x, 27, 2, 7, RED, u * 2); rect(g, x - 4, 28, 8, 2, WHITE); } else rect(g, x - 3, 28, 6, 1, DEEP); word(g, ['FRONT', 'UNDER', 'BEHIND'][j], x, 38, on ? RED : DEEP); sign(g, k, x - 9, 56, 13, on ? INK : SOFT); arrow(g, x - 1, 56, x + 5, 56, SOFT); sign(g, BEAT[k], x + 13, 56, 13, on ? RED : SOFT); }); rect(g, 77, 6, 4, 5, WHITE); rect(g, 77, 8, 1, 1, INK);
   };
   SHOW.turn = function (g, t) {
     var q = part(t, [0.8, 0.8, 0.8, 1.2, 1.2]), at = [84, 92, 100, 108, 76, 76], x = mix(at[q[0]], q[0] === 4 ? 84 : at[q[0] + 1], ease(q[1] * 2.4)), miss = q[0] === 3; floor(g, 6, 52, 144); rect(g, 6, 44, 2, 10, INK); rect(g, 148, 44, 2, 10, RED); man(g, x - 13, 52, { me: true, lean: miss ? -1 : 1, sword: 'F' }); man(g, x + 13, 52, { lean: miss ? 1.2 : -1 }); word(g, miss ? 'MISSED' : 'TURNED', x, 4, miss ? RED : INK); if (miss) arrow(g, x + 26, 16, x - 26, 16, RED); else arrow(g, x - 6, 16, x + 8, 16);
