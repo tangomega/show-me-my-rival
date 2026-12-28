@@ -17,7 +17,7 @@ async function night(b, form) {
     const at = b => tap(b.x + b.w / 2, b.y + b.h / 2), any = () => tap(20 + Math.random() * 120, E.H * (0.5 + Math.random() * 0.45));
     window.go = secs => {
       const until = B.sec + secs; while (B.sec < until && !B.end) {
-        tick(/^[nh]fight$/.test(E.sceneName) && R.Scenes[E.sceneName].F && R.Scenes[E.sceneName].F.watch && R.Scenes[E.sceneName].eyes ? 3 : 16); const n = E.sceneName, sc = R.Scenes[n], G = R.NightGame, st = G.state(), F = sc.F, sig = [n, F && F.turn, n === 'hfight' && sc.o.i, F && F.p && F.p.hp, F && F.t, sc.cardLines && sc.cardLines[0], st.step, st.P && st.P.at, R.SevenRun.n].join();
+        tick(E.sceneName === 'dwatch' && R.Scenes.dwatch.eyes ? 3 : /^[nh]fight$/.test(E.sceneName) && R.Scenes[E.sceneName].F && R.Scenes[E.sceneName].F.watch && R.Scenes[E.sceneName].eyes ? 3 : 16); const n = E.sceneName, sc = R.Scenes[n], G = R.NightGame, st = G.state(), F = sc.F, sig = [n, F && F.turn, (n === 'hfight' || n === 'dwatch') && sc.o.i, n === 'dwatch' && F && F.p + '/' + F.r + sc.cardId + sc.choosing, F && F.p && F.p.hp, F && F.t, sc.cardLines && sc.cardLines[0], st.step, st.P && st.P.at, R.SevenRun.n].join();
         if (n !== B.log[B.log.length - 1]) B.log.push(n); B.at = B.at2 || 0; B.at2 = B.sec; if (sig === B.sig) { if ((B.quiet = (B.quiet || 0) + B.sec - B.at) > 90) return 'STUCK ' + sig; } else { B.sig = sig; B.quiet = 0; } if (E.trans || E.fading) continue;
         if (R.NightMenu.open) return 'menu left open'; if (B.ask && B.ask(n, sc)) continue;
         if (n === 'title') { sc.t = Math.max(sc.t, 5); at(sc.bs[0]); }
@@ -38,6 +38,12 @@ async function night(b, form) {
           else tap([30, 90, 150][Math.floor(Math.random() * 3)], E.H - 70);
         }
         else if (n === 'hfight') { if (F && !F.over) { F.hp = Math.max(F.hp || 0, 8); if (F.p) F.p.hp = Math.max(F.p.hp || 0, 8); if (F.swords > 1) F.swords = 1; if (F.mine) F.mine = 6; } tap([30, 90, 150][Math.floor(Math.random() * 3)], E.H - 70); }
+        else if (n === 'dwatch') {                                         // the Duel read from his body: on his stroke once his foot is down, on yours at a stance he has stood in for a moment
+          const b = sc.b, q = sc.q, L = R.Watch.ui.layout(), btn = k => tap(31 + 'SGF'.indexOf(Math.random() < 0.92 ? R.Watch.ANSWER[k] : 'SGF'[Math.random() * 3 | 0]) * 59, L.cards + L.cardH / 2);
+          if (sc.choosing) { const l = R.DuelFlow.choices(), d = B.deeds[0]; at(l.find(c => c.id === (sc.choosing === 'deed' ? d : d === 'letup' ? 'wait' : 'cut'))); }
+          else if (sc.cardId || !sc.eyes) any();
+          else if (sc.open && !sc.press && !F.over) { if (F.p < 3 && F.i < 3) F.p += 3; if (sc.kind === 'yours') { const l = q && q.l[1]; if (l && sc.t > l.t + 0.42 && (!q.l[2] || sc.t < q.l[2].t)) btn(l.k); } else if (b && sc.t > b.plant + 0.05) btn(b.real); }
+        }
         else if (n === 'fight') { if (F && sc.picking && !sc.cardLines) { F.r.hp = Math.min(F.r.hp, 3); if (!F.over) F.p.hp = Math.max(F.p.hp, 12); tap([30, 90, 150][Math.floor(Math.random() * 3)], sc.handY + sc.handH / 2); } else if (Math.random() < 0.5) { const x = 20 + Math.random() * 130, y = E.H * (0.45 + Math.random() * 0.5); ev('pointerdown', x, y); tick(Math.random() < 0.3 ? 80 : 2); ev('pointerup', x, y); } }
         else if (n === 'njournal') { if (sc.t > 0.6) at(Math.random() < 0.15 ? sc.b[0] : sc.b[sc.b.length - 1]); }
         else if (n === 'nfile' || n === 'npage') { if (sc.t > 3) at(sc.b[0]); } else if (sc.up) any();
@@ -51,10 +57,10 @@ async function night(b, form) {
     r = await p.evaluate(() => go(20)); if (r && r !== 'END') { bad = r; break; } if (r) break;
     const s = await p.evaluate(() => ({ n: RIVAL.Engine.sceneName, way: (RIVAL.NightGame.state().P || { way: [] }).way.length, step: RIVAL.NightGame.state().step, busy: RIVAL.Engine.trans || RIVAL.Engine.fading }));
     if (s.busy) continue;
-    if (/fight/.test(s.n) && !did['how ' + s.n]) { did['how ' + s.n] = 1; bad = await p.evaluate(() => menu('how')) || (s.n === 'nfight' ? await p.evaluate(() => menu('file')) : ''); }
+    if (/fight|dwatch/.test(s.n) && !did['how ' + s.n]) { did['how ' + s.n] = 1; bad = await p.evaluate(() => menu('how')) || (s.n === 'nfight' ? await p.evaluate(() => menu('file')) : ''); }
     else if (s.n === 'nfight' && s.way >= 2 && !did.out) { did.out = 1; bad = await p.evaluate(() => menu('out')) || await p.evaluate(w => { let q = ''; const R = RIVAL; B.ask = (n, sc) => { if (n === 'title' && !window.listed) { window.listed = 1; sc.t = 5; const b = sc.bs.find(b => b.id === 'list'); const r = document.getElementById('game').getBoundingClientRect(), k = r.width / 180; ['pointerdown', 'pointerup'].forEach(t => window.dispatchEvent(new PointerEvent(t, { pointerId: 1, clientX: r.left + (b.x + 9) * k, clientY: r.top + (b.y + 9) * k }))); return true; } return false; }; q = go(8); if (!window.listed) q = q || 'never came to the title'; B.ask = null; q = q || go(3); const g = R.NightGame.state(); if (!q && (g.P || { way: [] }).way.length !== w) q = 'the night was lost at the title'; return q; }, s.way); }
     else if (s.n === 'nfight' && s.way >= 3 && !did.load) { did.load = 1; await load(); const w = await p.evaluate(() => { go(6); return RIVAL.NightGame.state().P.way.length; }); if (w !== s.way) bad = 'a reload lost the night: ' + w + ' rooms instead of ' + s.way; }
-    else if ((s.n === 'hfight' || s.n === 'fight') && !did.load7) { did.load7 = 1; await load(); const w = await p.evaluate(() => { go(14); return RIVAL.Engine.sceneName + ' ' + RIVAL.NightGame.state().step; }); if (!/seven$/.test(w)) bad = 'a reload lost the seventh fight: ' + w; }
+    else if ((s.n === 'hfight' || s.n === 'fight' || s.n === 'dwatch') && !did.load7) { did.load7 = 1; await load(); const w = await p.evaluate(() => { go(14); return RIVAL.Engine.sceneName + ' ' + RIVAL.NightGame.state().step; }); if (!/seven$/.test(w)) bad = 'a reload lost the seventh fight: ' + w; }
   }
   const q = await p.evaluate(() => ({ lesson: RIVAL.Save.data.seen.watch, log: B.log.join(' > ').slice(-300), notes: RIVAL.Notes.text().split('\n').slice(-26).join('\n     '), wait: Object.keys(RIVAL.Audio && RIVAL.Audio._silent || {}) })); await ctx.close();
   const ok = r === 'END' && !errs.length && !bad; console.log((ok ? 'ok    ' : 'WRONG ') + form + (q.lesson ? ', with the lesson' : '') + ' ' + Math.round((Date.now() - t0) / 1000) + ' s ' + (bad || (r ? '' : errs.length ? '' : 'out of time')) + '\n     ' + q.log + '\n     ' + q.notes + (errs.length ? '\n     ' + errs.join('\n     ') : '')); return ok;
