@@ -92,44 +92,44 @@
     k.play(c.P, 'flip', 0.17, 1, 5); k.hop(c.P, c.to, 9, 0.17); yield 0.05; on(c, 0.10); yield 0.11;
   };
   // flat and wide: you drop under your own blade, his runs up along it over your head
-  TURN.S.rail = function* (c) { var k = c.k, i; k.cut(c.V, 'slash2', c.lead); k.go(c.V, c.x + 41, c.lead, k.eIn); yield c.lead; k.cut(c.P, 'deflect', 0); steel(c, c.x + 18, -26); for (i = 0; i < 3; i++) { k.spark(c.x + 14 - i * 9, -30 - i * 7, 5, PI + 0.7, 0.8, 200); yield 0.025; } k.play(c.V, 'slash2', 0.09, 3, 4); k.go(c.P, c.to, 0.17, k.eOut); heels(c, 2); yield 0.05; on(c, 0.10); yield 0.11; };
+  TURN.S.rail = function* (c) { var k = c.k, i; k.cut(c.V, 'strike', c.lead); k.go(c.V, c.x + 41, c.lead, k.eIn); yield c.lead; k.cut(c.P, 'parry', 0); steel(c, c.x + 18, -26); for (i = 0; i < 3; i++) { k.spark(c.x + 14 - i * 9, -30 - i * 7, 5, PI + 0.7, 0.8, 200); yield 0.025; } k.play(c.V, 'slash2', 0.09, 3, 4); k.go(c.P, c.to, 0.17, k.eOut); heels(c, 2); yield 0.05; on(c, 0.10); yield 0.11; };
   // you are not there: it goes into the ground where you stood
-  TURN.S.earth = function* (c) { var k = c.k; k.cut(c.V, 'strike', c.lead); k.go(c.V, c.x + 34, c.lead, k.eIn); k.play(c.P, 'sway', c.lead + 0.04, 0, 1); k.go(c.P, c.x - 11, c.lead, k.eOut); yield c.lead; steel(c, c.x + 1, -3, 0.9, true); H.broken(c.S, c.x + 2, 20, 11); k.burst('dust', c.x, -2, 6, -PI / 2 - 0.5, 1.4, 1.3); sfx('stone', 0.8, 0.9); yield 0.06; k.play(c.P, 'dash', 0.14, 1, 3); k.hop(c.P, c.to, 6, 0.15); yield 0.05; on(c, 0.11); yield 0.12; };
+  TURN.S.earth = function* (c) { var k = c.k; k.cut(c.V, 'strike', c.lead); k.go(c.V, c.x + 34, c.lead, k.eIn); yield c.lead; k.cut(c.P, 'parry', 0); steel(c, c.x + 1, -3, 0.9, true); H.broken(c.S, c.x + 2, 20, 11); k.burst('dust', c.x, -2, 6, -PI / 2 - 0.5, 1.4, 1.3); sfx('stone', 0.8, 0.9); yield 0.06; k.play(c.P, 'dash', 0.14, 1, 3); k.hop(c.P, c.to, 6, 0.15); yield 0.05; on(c, 0.11); yield 0.12; };
   // it is held, but not by your feet
   TURN.S.stumble = function* (c) { var k = c.k; k.cut(c.V, 'strike', c.lead); k.go(c.V, c.x + 38, c.lead, k.eIn); yield c.lead; k.cut(c.P, 'parry', 0); steel(c, c.x + 16, -33, 1.1); c.P.hurt = 0.06; yield 0.02; k.play(c.P, 'stagger', 0.16, 0, 2); k.go(c.P, c.to + 6, 0.15, k.eOut); k.play(c.V, 'slash2', 0.1, 3, 4); k.puff(c.P.x, -40, true); yield 0.1; on(c, 0.13); k.play(c.P, 'crouchland', 0.16, 1, 4); k.go(c.P, c.to, 0.14, k.eOut); c.P.skid = 0.14; k.spark(c.to + 9, -1, 6, -0.6, 0.8, 170); yield 0.13; };
   // he comes over in the air, once round himself, and the blade with him
-  TURN.S.wheel = function* (c) { var k = c.k, l = M.max(0.08, c.lead); k.cut(c.V, 'spincut', l); k.hop(c.V, c.x + 38, 12, l + 0.06); c.V.trail = l; yield l; k.cut(c.P, 'guard', 0); steel(c, c.x + 14, -30, 1.15); yield 0.03; k.play(c.P, 'spin', 0.19); k.go(c.P, c.to, 0.19, k.eOut); heels(c, 2); yield 0.07; k.halt(c.V); c.V.y = 0; c.V.airborne = false; on(c, 0.11); yield 0.12; };
+  TURN.S.wheel = function* (c) { var k = c.k, l = M.max(0.08, c.lead); k.cut(c.V, 'strike', l); k.hop(c.V, c.x + 38, 12, l + 0.06); c.V.trail = l; yield l; k.cut(c.P, 'guard', 0); steel(c, c.x + 14, -30, 1.15); yield 0.03; k.play(c.P, 'spin', 0.19); k.go(c.P, c.to, 0.19, k.eOut); heels(c, 2); yield 0.07; k.halt(c.V); c.V.y = 0; c.V.airborne = false; on(c, 0.11); yield 0.12; };
 
   // ================================================================== his Feint, your Strike
   // long, for your throat: you go under it and it takes sparks off your hood
-  TURN.F.under = function* (c) { var k = c.k, i; k.cut(c.V, 'thrust', c.lead); k.go(c.V, c.x + 36, c.lead, k.eIn); k.play(c.P, 'low', c.lead, 0, 0); yield c.lead; steel(c, c.x + 9, -29, 0.9); for (i = 0; i < 3; i++) { k.spark(c.x + 5 - i * 8, -29, 5, PI + 0.25, 0.5, 260); yield 0.02; } k.cut(c.P, 'slash2', 0.05); k.go(c.P, c.x - 5, 0.05); yield 0.05; k.spark(c.x + 16, -24, 8, -PI / 2 - 0.6, 1.4, 220); sfx('parry', 1.3, 0.6); on(c, 0.12); k.go(c.P, c.to, 0.14, k.eOut); heels(c, 1); yield 0.13; };
+  TURN.F.under = function* (c) { var k = c.k, i; k.cut(c.V, 'feint', c.lead); k.go(c.V, c.x + 36, c.lead, k.eIn); k.cut(c.P, 'strike', c.lead); yield c.lead; steel(c, c.x + 9, -29, 0.9); for (i = 0; i < 3; i++) { k.spark(c.x + 5 - i * 8, -29, 5, PI + 0.25, 0.5, 260); yield 0.02; } k.cut(c.P, 'slash2', 0.05); k.go(c.P, c.x - 5, 0.05); yield 0.05; k.spark(c.x + 16, -24, 8, -PI / 2 - 0.6, 1.4, 220); sfx('parry', 1.3, 0.6); on(c, 0.12); k.go(c.P, c.to, 0.14, k.eOut); heels(c, 1); yield 0.13; };
   // you hit the blade, not him: it goes down between you
   TURN.F.beat = function* (c) { var k = c.k; k.cut(c.V, 'feint', c.lead); k.go(c.V, c.x + 40, c.lead, k.eIn); k.cut(c.P, 'strike', c.lead); yield c.lead; steel(c, c.x + 19, -19, 1.1); k.play(c.V, 'low', 0.09, 1, 1); k.spark(c.x + 16, -1, 8, -PI / 2 - 0.5, 1.2, 200); k.scar(c.x + 8, 14, -1); sfx('stone', 1.2, 0.5); yield 0.07; give(c, 'dash', 0.16, 1, 3); c.P.trail = 0.1; on(c, 0.13); yield 0.14; };
   // cut meets cut. Both of you turn with it, and he is round first
-  TURN.F.mirror = function* (c) { var k = c.k; k.cut(c.V, 'slash2', c.lead); k.cut(c.P, 'slash2', c.lead); k.go(c.V, c.x + 40, c.lead, k.eIn); k.go(c.P, c.x + 3, c.lead, k.eIn); yield c.lead; steel(c, c.x + 21, -30, 1.3); yield 0.02; k.play(c.V, 'spin', 0.12); k.play(c.P, 'spin', 0.18); k.go(c.P, c.to, 0.2, k.eOut); heels(c, 2); yield 0.1; on(c, 0.10); yield 0.11; };
+  TURN.F.mirror = function* (c) { var k = c.k; k.cut(c.V, 'feint', c.lead); k.cut(c.P, 'strike', c.lead); k.go(c.V, c.x + 40, c.lead, k.eIn); k.go(c.P, c.x + 3, c.lead, k.eIn); yield c.lead; steel(c, c.x + 21, -30, 1.3); yield 0.02; k.play(c.V, 'spin', 0.12); k.play(c.P, 'spin', 0.18); k.go(c.P, c.to, 0.2, k.eOut); heels(c, 2); yield 0.1; on(c, 0.10); yield 0.11; };
   // in, past the point, your shoulder in his ribs, and off him again
-  TURN.F.past = function* (c) { var k = c.k; k.cut(c.V, 'thrust', c.lead); k.go(c.V, c.x + 38, c.lead, k.eIn); k.play(c.P, 'dash', c.lead, 1, 3); k.go(c.P, c.x + 13, c.lead, k.eIn); yield c.lead; steel(c, c.x + 14, -33, 1); c.V.hurt = 0.05; yield 0.03; k.play(c.P, 'kickoff', 0.2, 2, 4); k.hop(c.P, c.to, 13, 0.2); sfx('kick', 1.2, 0.7); k.play(c.V, 'hit', 0.08, 1, 1); yield 0.07; on(c, 0.11); yield 0.12; };
+  TURN.F.past = function* (c) { var k = c.k; k.cut(c.V, 'feint', c.lead); k.go(c.V, c.x + 38, c.lead, k.eIn); k.cut(c.P, 'strike', c.lead); k.go(c.P, c.x + 13, c.lead, k.eIn); yield c.lead; steel(c, c.x + 14, -33, 1); c.V.hurt = 0.05; yield 0.03; k.play(c.P, 'kickoff', 0.2, 2, 4); k.hop(c.P, c.to, 13, 0.2); sfx('kick', 1.2, 0.7); k.play(c.V, 'hit', 0.08, 1, 1); yield 0.07; on(c, 0.11); yield 0.12; };
   // caught on the flat, and he goes on walking: you both go, blade in blade
-  TURN.F.flat = function* (c) { var k = c.k, i, e; k.cut(c.V, 'feint', c.lead); k.go(c.V, c.x + 36, c.lead, k.eIn); k.play(c.P, 'lock', c.lead); yield c.lead; steel(c, c.x + 16, -31, 1); k.play(c.V, 'clash', 0.12, 1, 2); k.play(c.P, 'swept', 0.1, 1, 1); e = c.to + (c.x - c.to) * 0.35; k.go(c.P, e, 0.13, k.eLin); k.go(c.V, e + 37, 0.13, k.eLin); for (i = 0; i < 4; i++) { k.spark(c.P.x + 16, -31, 4, PI + 0.6, 1.4, 190); k.spark(c.P.x - 4, -1, 3, -0.5, 0.7, 150); if (i % 2 === 0) sfx('clash_s', 0.8 + i * 0.1, 0.5); yield 0.032; } give(c, 'skid', 0.13); on(c, 0.11); yield 0.12; };
+  TURN.F.flat = function* (c) { var k = c.k, i, e; k.cut(c.V, 'feint', c.lead); k.go(c.V, c.x + 36, c.lead, k.eIn); k.cut(c.P, 'strike', c.lead); yield c.lead; steel(c, c.x + 16, -31, 1); k.play(c.V, 'clash', 0.12, 1, 2); k.play(c.P, 'swept', 0.1, 1, 1); e = c.to + (c.x - c.to) * 0.35; k.go(c.P, e, 0.13, k.eLin); k.go(c.V, e + 37, 0.13, k.eLin); for (i = 0; i < 4; i++) { k.spark(c.P.x + 16, -31, 4, PI + 0.6, 1.4, 190); k.spark(c.P.x - 4, -1, 3, -0.5, 0.7, 150); if (i % 2 === 0) sfx('clash_s', 0.8 + i * 0.1, 0.5); yield 0.032; } give(c, 'skid', 0.13); on(c, 0.11); yield 0.12; };
 
   // ================================================================== his Guard, your Feint
   // he puts his shoulder through you, and it was not you
-  TURN.G.husk = function* (c) { var k = c.k; k.cut(c.P, 'feint', c.lead + 0.05); k.cut(c.V, 'pommel', c.lead + 0.02); yield c.lead - 0.02; k.hole(c.P, S2, 0.14); c.P.trail = 0.15; k.play(c.P, 'dash', 0.14, 1, 3); k.go(c.P, c.to, 0.15, k.eOut); sfx('whoosh_f', 1.3, 0.9); k.go(c.V, c.x + 14, 0.07, k.eIn); yield 0.06; steel(c, c.x - 2, -24, 0.9, true); k.puff(c.x, -60, true); yield 0.06; on(c, 0.11); k.play(c.P, 'land', 0.12); yield 0.12; };
+  TURN.G.husk = function* (c) { var k = c.k; k.cut(c.P, 'feint', c.lead + 0.05); k.cut(c.V, 'guard', c.lead + 0.02); yield c.lead - 0.02; k.hole(c.P, S2, 0.14); c.P.trail = 0.15; k.play(c.P, 'dash', 0.14, 1, 3); k.go(c.P, c.to, 0.15, k.eOut); sfx('whoosh_f', 1.3, 0.9); k.go(c.V, c.x + 14, 0.07, k.eIn); yield 0.06; steel(c, c.x - 2, -24, 0.9, true); k.puff(c.x, -60, true); yield 0.06; on(c, 0.11); k.play(c.P, 'land', 0.12); yield 0.12; };
   // low, for your legs: over it, backwards
-  TURN.G.over = function* (c) { var k = c.k; k.cut(c.V, 'low', c.lead); k.go(c.V, c.x + 37, c.lead, k.eIn); k.play(c.P, 'feint', c.lead, 1, 2); yield c.lead - 0.02; k.play(c.P, 'flip', 0.25, 1, 5); k.hop(c.P, c.to, 26, 0.25); sfx('leap', 1.2, 0.6); yield 0.03; k.slash(c.x + 8, -8, 30, PI, 1, 7, 0.4, 1); steel(c, c.x + 2, -5, 0.7, true); k.puff(c.x + 6, -70, true); yield 0.09; on(c, 0.12); yield 0.13; };
+  TURN.G.over = function* (c) { var k = c.k; k.cut(c.V, 'guard', c.lead); k.go(c.V, c.x + 37, c.lead, k.eIn); k.play(c.P, 'feint', c.lead, 1, 2); yield c.lead - 0.02; k.play(c.P, 'flip', 0.25, 1, 5); k.hop(c.P, c.to, 26, 0.25); sfx('leap', 1.2, 0.6); yield 0.03; k.slash(c.x + 8, -8, 30, PI, 1, 7, 0.4, 1); steel(c, c.x + 2, -5, 0.7, true); k.puff(c.x + 6, -70, true); yield 0.09; on(c, 0.12); yield 0.13; };
   // you show him the one side, he covers it, and you scratch him on the other
-  TURN.G.sides = function* (c) { var k = c.k; k.cut(c.V, 'guard', c.lead); k.go(c.V, c.x + 38, c.lead, k.eIn); k.play(c.P, 'tell_S', c.lead, 1, 3); k.go(c.P, c.x + 6, c.lead); yield c.lead; k.cut(c.P, 'thrust', 0.05); yield 0.05; steel(c, c.x + 26, -20, 1); c.V.hurt = 0.04; k.play(c.V, 'clash', 0.08, 0, 1); yield 0.04; give(c, 'skid', 0.17); heels(c, 2); yield 0.04; on(c, 0.11); yield 0.12; };
+  TURN.G.sides = function* (c) { var k = c.k; k.cut(c.V, 'guard', c.lead); k.go(c.V, c.x + 38, c.lead, k.eIn); k.play(c.P, 'tell_S', c.lead, 1, 3); k.go(c.P, c.x + 6, c.lead); yield c.lead; k.cut(c.P, 'feint', 0.05); yield 0.05; steel(c, c.x + 26, -20, 1); c.V.hurt = 0.04; k.play(c.V, 'clash', 0.08, 0, 1); yield 0.04; give(c, 'skid', 0.17); heels(c, 2); yield 0.04; on(c, 0.11); yield 0.12; };
   // his sole: you ride on it
-  TURN.G.boot = function* (c) { var k = c.k; k.cut(c.V, 'bigboot', c.lead); k.go(c.V, c.x + 27, c.lead, k.eIn); k.cut(c.P, 'feint', c.lead + 0.1); yield c.lead; k.play(c.P, 'swept', 0.05); steel(c, c.x + 8, -20, 0.9, true); sfx('kick', 0.8, 0.8); c.P.hurt = 0.05; yield 0.02; k.play(c.P, 'undone', 0.16, 0, 1); k.hop(c.P, c.to, 15, 0.19); yield 0.08; on(c, 0.12); yield 0.11; k.play(c.P, 'crouchland', 0.12, 1, 3); c.P.skid = 0.1; k.puff(c.to, -40, true); yield 0.04; };
+  TURN.G.boot = function* (c) { var k = c.k; k.cut(c.V, 'guard', c.lead); k.go(c.V, c.x + 27, c.lead, k.eIn); k.cut(c.P, 'feint', c.lead + 0.1); yield c.lead; k.play(c.P, 'swept', 0.05); steel(c, c.x + 8, -20, 0.9, true); sfx('kick', 0.8, 0.8); c.P.hurt = 0.05; yield 0.02; k.play(c.P, 'undone', 0.16, 0, 1); k.hop(c.P, c.to, 15, 0.19); yield 0.08; on(c, 0.12); yield 0.11; k.play(c.P, 'crouchland', 0.12, 1, 3); c.P.skid = 0.1; k.puff(c.to, -40, true); yield 0.04; };
   // along the ground, in under his guard, a tap on the shin, and out
   TURN.G.shin = function* (c) { var k = c.k; k.cut(c.V, 'guard', c.lead); k.go(c.V, c.x + 40, c.lead, k.eIn); k.play(c.P, 'slide', c.lead + 0.05, 1, 2); k.go(c.P, c.x + 15, c.lead, k.eOut); k.spark(c.x + 6, -1, 5, PI + 0.4, 0.6, 170); yield c.lead; steel(c, c.x + 31, -8, 1); c.V.hurt = 0.05; k.play(c.V, 'knee', 0.09, 0, 1); yield 0.05; k.play(c.P, 'flip', 0.19, 1, 5); k.hop(c.P, c.to, 11, 0.19); yield 0.06; on(c, 0.11); yield 0.12; };
 
-  // Something stands behind you. You go over it backwards, and his blade goes through it a moment after. For a Strike and for a Feint, when there is enough ground to give
+  // Something stands behind you. You go over it backwards, and his blade goes through it a moment after. For a Strike, when there is enough ground to give
   function* vault(c) {
-    var k = c.k, x; c.to = M.min(c.to, c.x - 36); x = c.x - 21; thing(c, x, c.lead + 0.09); k.cut(c.V, c.res.real === 'F' ? 'thrust' : 'slash2', c.lead); k.go(c.V, c.x + 38, c.lead, k.eIn); yield c.lead; k.cut(c.P, 'parry', 0); steel(c, c.x + 16, -30, 1); k.play(c.P, 'flip', 0.24, 0, 5); k.hop(c.P, c.to, 25, 0.24); sfx('leap', 1.1, 0.6);
+    var k = c.k, x; c.to = M.min(c.to, c.x - 36); x = c.x - 21; thing(c, x, c.lead + 0.09); k.cut(c.V, 'strike', c.lead); k.go(c.V, c.x + 38, c.lead, k.eIn); yield c.lead; k.cut(c.P, 'parry', 0); steel(c, c.x + 16, -30, 1); k.play(c.P, 'flip', 0.24, 0, 5); k.hop(c.P, c.to, 25, 0.24); sfx('leap', 1.1, 0.6);
     yield 0.03; k.cut(c.V, 'strike', 0.06); k.go(c.V, c.x + 14, 0.06, k.eIn); yield 0.06; k.shake(2.5); k.kick(-3, 2); k.puff(x - 6, -60, true); k.puff(x + 6, 50, true); k.spark(x, -12, 9, PI + 0.8, 1.6, 230); sfx('door_burst', 1.25, 0.6); sfx('stone', 0.9, 0.8); yield 0.03; on(c, 0.12); yield 0.13;
   }
-  TURN.S.vault = vault; TURN.F.vaultf = vault;
+  TURN.S.vault = vault;
 
   HF.turned = wrap(HF.turned, function* (c) {
     yield* pick(TURN, 'turn', c.res.real, function (id) { return !/^vault/.test(id) || c.res.when !== 'hips' && c.x > -40; })(c); c.res.health(); close(c);
@@ -137,14 +137,14 @@
 
   // ================================================================== REACH: he has put all of himself into it
   // the page of a big blow; W wins it. Behind it the two of them go home
-  function page(c, W, L, y, dir, sec) { H.stamp(c.S, W, L.x, y, sec || (W === c.V ? 0.11 : 0.13), 2.2, dir); c.res.health(); L.white = 40; L.hurt = 0.14; HM.buzz(W === c.V ? [50] : [24]); home(c); }
+  function page(c, W, L, y, dir, sec) { c.res.health(); if (!R.Sign.shows()) H.stamp(c.S, W, L.x, y, sec || (W === c.V ? 0.11 : 0.13), 2.2, dir); L.white = 40; L.hurt = 0.14; HM.buzz(W === c.V ? [50] : [24]); home(c); }
   function heavy(c, L, x, y, r, dir, blood) { var k = c.k; H.star(c.S, x, y, r, dir, true); k.shake(7); k.kick(M.cos(dir) * 7, M.sin(dir) * 5); k.blood(x, y, blood || 9, dir); sfx('hit', 0.75, 1); sfx('cut_big', 0.8, 1); }
   // his knee, his hand on the ground, his breath: what is left of him when it is over
   function* sinks(c, dist, sec) { var k = c.k, V = c.V; k.halt(V); V.y = 0; V.airborne = false; k.play(V, 'crouchland', sec, 0, 3); k.go(V, V.x + dist, sec, k.eOut); V.skid = sec; k.puff(V.x, -40, true); k.shake(3); sfx('land', 0.6, 0.9); yield sec; }
 
   // It is so deep in the road that it does not come out again. You walk up his blade and put your foot in his face
   REACH.S.stuck = function* (c) {
-    var k = c.k, P = c.P, V = c.V, x = c.x, i; look(c.S, 1.5, x + 18, 9); k.play(V, 'axe', 0.1, 0, 1); k.lift(V, -16, 0.09); yield 0.09; k.cut(V, 'strike', 0.09); k.lift(V, 0, 0.09, k.eIn); k.go(V, x + 33, 0.09, k.eIn); V.trail = 0.1; k.play(P, 'sway', 0.12, 0, 1); k.go(P, x - 13, 0.1, k.eOut); sfx('whoosh_s', 0.5, 1); yield 0.09;
+    var k = c.k, P = c.P, V = c.V, x = c.x, i; look(c.S, 1.5, x + 18, 9); k.play(V, 'axe', 0.1, 0, 1); k.lift(V, -16, 0.09); yield 0.09; k.cut(V, 'strike', 0.09); k.lift(V, 0, 0.09, k.eIn); k.go(V, x + 33, 0.09, k.eIn); V.trail = 0.1; k.cut(P, 'parry', 0); k.go(P, x - 13, 0.1, k.eOut); sfx('whoosh_s', 0.5, 1); yield 0.09;
     V.y = 0; V.airborne = false; H.broken(c.S, x + 3, 54, 30); H.star(c.S, x + 3, -3, 34, -PI / 2); k.puff(x - 12, -90, true); k.puff(x + 12, 90, true); k.shake(8); k.kick(0, 8); k.hold(0.06); sfx('door_burst', 0.6, 1); sfx('stone', 0.6, 1); yield 0.04; for (i = 0; i < 2; i++) { k.go(V, V.x + (i ? -2 : 3), 0.05); V.hurt = 0.05; k.spark(x + 5, -3, 4, -PI / 2, 1.2, 120); sfx('clash_s', 0.5 + i * 0.1, 0.6); yield 0.055; }
     k.play(P, 'leap', 0.06, 1, 2); P.trail = 0.2; k.hop(P, x + 9, 9, 0.1, -13); sfx('leap', 1.1, 0.8); yield 0.1; k.halt(P); P.y = -13; k.spark(x + 8, -13, 5, -PI / 2, 1.4, 150); k.cut(P, 'kickoff', 0.08); k.go(P, V.x - 15, 0.08, k.eIn); k.lift(P, -22, 0.08); yield 0.08;
     page(c, P, V, -46, -0.3); yield 0.04; heavy(c, V, V.x - 5, -46, 40, -0.3); k.play(V, 'bentback', 0.24, 0, 2); k.go(V, V.x + 26, 0.3, k.eOut); V.skid = 0.3; k.play(P, 'flip', 0.28, 1, 5); k.hop(P, P.x - 14, 18, 0.28); look(c.S, 1.5, (P.x + V.x) / 2 + 12, 8); yield 0.27; yield* sinks(c, 5, 0.12);
@@ -156,8 +156,8 @@
     page(c, P, V, -30, 0); yield 0.04; heavy(c, V, V.x - 6, -30, 44, 0, 12); k.line(P.x - 6, -22, V.x + 46, -36, 4, 0.16, 23); k.play(V, 'launch', 0.3); V.trail = 0.3; k.hop(V, V.x + 40, 20, 0.32); k.play(P, 'iai', 0.4, 2, 2); P.skid = 0.2; k.go(P, P.x + 9, 0.3, k.eOut); look(c.S, 1.5, (P.x + V.x) / 2 + 24, 9); yield 0.32; yield* sinks(c, 12, 0.18);
   };
   // He comes as long as he is, and you are already under him. Behind him it goes across the backs of his knees
-  REACH.F.beneath = function* (c) {
-    var k = c.k, P = c.P, V = c.V, x = c.x, i; k.play(V, 'sprint'); k.go(V, x + 46, 0.09, k.eIn); yield 0.07; k.cut(V, 'thrust', 0.09); k.go(V, x - 2, 0.2, k.eOut); V.trail = 0.2; sfx('whoosh_s', 0.7, 1); k.play(P, 'slide', 0.3, 0, 2); k.go(P, x + 40, 0.26, k.eLin); c.S.st.top = 'p'; look(c.S, 1.5, x + 22, 8); yield 0.08; H.star(c.S, x + 12, -27, 20, PI); for (i = 0; i < 4; i++) { k.spark(P.x + 2, -1, 5, PI + 0.4, 0.7, 210); k.spark(P.x, -24, 4, PI + 0.3, 0.5, 240); yield 0.04; }
+  REACH.G.beneath = function* (c) {
+    var k = c.k, P = c.P, V = c.V, x = c.x, i; k.play(V, 'dash'); k.go(V, x + 46, 0.09, k.eIn); yield 0.07; k.cut(V, 'guard', 0.09); k.go(V, x - 2, 0.2, k.eOut); V.trail = 0.2; sfx('whoosh_s', 0.7, 1); k.play(P, 'slide', 0.3, 0, 2); k.go(P, x + 40, 0.26, k.eLin); c.S.st.top = 'p'; look(c.S, 1.5, x + 22, 8); yield 0.08; H.star(c.S, x + 12, -27, 20, PI); for (i = 0; i < 4; i++) { k.spark(P.x + 2, -1, 5, PI + 0.4, 0.7, 210); k.spark(P.x, -24, 4, PI + 0.3, 0.5, 240); yield 0.04; }
     P.flip = true; k.play(P, 'low', 0.06, 0, 0); P.skid = 0.1; yield 0.05; k.cut(P, 'slash2', 0.08); k.go(P, V.x + 27, 0.08, k.eIn); yield 0.08; k.slash(V.x + 6, -14, 40, PI, -1, 11, 0.4, 1);
     page(c, P, V, -16, PI); yield 0.04; heavy(c, V, V.x + 4, -16, 40, PI, 12); V.flip = true; k.play(V, 'stagger', 0.24, 0, 3); k.go(V, V.x - 26, 0.28, k.eOut); V.skid = 0.28; k.play(P, 'skid', 0.2); k.go(P, P.x + 8, 0.2, k.eOut); look(c.S, 1.5, (P.x + V.x) / 2, 8); yield 0.26; yield* sinks(c, -6, 0.24);
   };
@@ -168,8 +168,8 @@
     page(c, P, V, -34, PI, 0.17); yield 0.04; heavy(c, V, V.x, -34, 48, PI + 0.4, 16); k.play(V, 'gutted', 0.2, 0, 2); k.go(V, V.x - 10, 0.24, k.eOut); k.play(P, 'regard', 0.3, 0, 1); look(c.S, 1.5, (P.x + V.x) / 2, 8); yield 0.2; yield* sinks(c, -6, 0.2);
   };
   // He runs into what you left there. You come out of the sky, both feet and the sword, on to his shoulders
-  REACH.G.sky = function* (c) {
-    var k = c.k, P = c.P, V = c.V, x = c.x; k.cut(P, 'feint', 0.14); k.play(V, 'dash', 0.08); yield 0.06; k.hole(P, S2, 0.34); k.play(P, 'leap', 0.06, 1, 2); P.trail = 0.3; k.lift(P, -92, 0.22, k.eOut); k.go(P, x + 6, 0.3, k.eLin); sfx('leap', 0.9, 1); k.puff(x, -60, true); look(c.S, 1.25, x + 14, 10); k.cut(V, 'bigboot', 0.13); k.go(V, x + 22, 0.13, k.eIn); yield 0.13; k.shake(3); sfx('whoosh_f', 0.6, 1); k.go(V, x + 10, 0.2, k.eOut); V.skid = 0.2; yield 0.08; k.play(V, 'sway', 0.2, 2, 3); k.play(P, 'air'); k.ts(0.35); yield 0.03; k.ts(1);
+  REACH.F.sky = function* (c) {
+    var k = c.k, P = c.P, V = c.V, x = c.x; k.play(V, 'dash', 0.08); yield 0.06; k.hole(P, S2, 0.34); k.play(P, 'leap', 0.06, 1, 2); P.trail = 0.3; k.lift(P, -92, 0.22, k.eOut); k.go(P, x + 6, 0.3, k.eLin); sfx('leap', 0.9, 1); k.puff(x, -60, true); look(c.S, 1.25, x + 14, 10); k.cut(V, 'feint', 0.13); k.go(V, x + 22, 0.13, k.eIn); yield 0.13; k.shake(3); sfx('whoosh_f', 0.6, 1); k.go(V, x + 10, 0.2, k.eOut); V.skid = 0.2; yield 0.08; k.play(V, 'sway', 0.2, 2, 3); k.play(P, 'air'); k.ts(0.35); yield 0.03; k.ts(1);
     k.cut(P, 'aerial', 0.11); k.go(P, V.x - 7, 0.11, k.eIn); k.lift(P, -30, 0.11, k.eIn); yield 0.11; k.line(P.x, -120, V.x, -40, 4, 0.16, 23); page(c, P, V, -44, PI / 2); yield 0.04; heavy(c, V, V.x, -40, 46, PI / 2, 10); k.play(V, 'slam', 0.22, 1, 4); V.y = 0; H.broken(c.S, V.x - 6, 50, 24); k.kick(0, 8); sfx('slam', 0.6, 1); k.play(P, 'flip', 0.3, 1, 5); k.hop(P, V.x - 48, 24, 0.32); P.flip = false; look(c.S, 1.5, V.x - 20, 9); yield 0.33; k.play(P, 'land', 0.16); yield* sinks(c, 3, 0.16);
   };
   // His shoulder finds nothing. You go up his chest instead, over his head, and open him on the way down
@@ -197,12 +197,12 @@
   };
   // the first one only turns you round. The second one was the blow
   HIT.S.twice = function* (c) {
-    var k = c.k, P = c.P; yield* comes(c, 'slash2', 38); H.tap(c.S, P, P.x, -28, -1); k.blood(P.x, -28, 7, PI + 0.4); c.res.health(); k.play(P, 'twisted', 0.13); k.go(P, P.x - 9, 0.13, k.eOut); yield 0.05; k.cut(c.V, 'spin', 0.13); k.go(c.V, P.x + 24, 0.13, k.eIn); sfx('whoosh_f', 0.6, 1); yield 0.13;
+    var k = c.k, P = c.P; yield* comes(c, 'strike', 38); H.tap(c.S, P, P.x, -28, -1); k.blood(P.x, -28, 7, PI + 0.4); c.res.health(); k.play(P, 'twisted', 0.13); k.go(P, P.x - 9, 0.13, k.eOut); yield 0.05; k.cut(c.V, 'strike', 0.13); k.go(c.V, P.x + 24, 0.13, k.eIn); sfx('whoosh_f', 0.6, 1); yield 0.13;
     page(c, c.V, P, -26, PI); yield 0.03; k.slash(P.x + 6, -26, 46, PI, 1, 13, 0.4, 1); wound(c, -26, 46, PI + 0.2); yield* flies(c, 60, 21, 0.27, 'flung'); yield* H.onHand(c.S, P, -1, 22); P.flip = false; yield* up(c, 0.10);
   };
   // in, and it stays in while he runs. Then he takes you off it with his foot
   HIT.F.through = function* (c) {
-    var k = c.k, P = c.P, i; yield* comes(c, 'thrust', 32); H.tap(c.S, P, P.x, -22, -1, true); k.blood(P.x - 4, -22, 9, PI); c.res.health(); k.line(P.x + 20, -24, P.x - 52, -22, 3, 0.14, 23); k.play(P, 'gutted', 0.1, 0, 2); yield 0.05; k.go(P, P.x - 40, 0.2, k.eIn); k.go(c.V, c.V.x - 40, 0.2, k.eIn); look(c.S, 1.55, P.x - 14, 7); P.hurt = 0.26;
+    var k = c.k, P = c.P, i; yield* comes(c, 'feint', 32); H.tap(c.S, P, P.x, -22, -1, true); k.blood(P.x - 4, -22, 9, PI); c.res.health(); k.line(P.x + 20, -24, P.x - 52, -22, 3, 0.14, 23); k.play(P, 'gutted', 0.1, 0, 2); yield 0.05; k.go(P, P.x - 40, 0.2, k.eIn); k.go(c.V, c.V.x - 40, 0.2, k.eIn); look(c.S, 1.55, P.x - 14, 7); P.hurt = 0.26;
     for (i = 0; i < 4; i++) { k.spark(P.x + 4, -1, 5, -0.5, 0.7, 200); k.puff(P.x, 30, i & 1); if (i & 1) { H.step(c.S, c.V, 0.9); k.blood(P.x, -20, 3, -0.4); } yield 0.05; } k.cut(c.V, 'bigboot', 0.09); yield 0.09; page(c, c.V, P, -22, PI); yield 0.03; wound(c, -22, 44, PI); sfx('kick', 0.6, 1); yield* flies(c, 52, 11, 0.22, 'undone'); yield* lies(c, 20, 0.16, 0.6); yield* up(c, 0.11);
   };
   // your feet first. You are still in the air when the other foot comes
@@ -212,17 +212,16 @@
   };
   // the hilt in your belly, his knee under your chin, and both fists when you come down
   HIT.G.three = function* (c) {
-    var k = c.k, P = c.P; yield* comes(c, 'pommel', 28); H.tap(c.S, P, P.x + 4, -20, -1); c.res.health(); k.play(P, 'gutted', 0.14, 0, 2); k.go(P, P.x - 5, 0.08); yield 0.06; k.cut(c.V, 'knee', 0.09); k.go(c.V, P.x + 17, 0.09, k.eIn); yield 0.09; H.tap(c.S, P, P.x, -32, -1, true); k.kick(0, -7); k.play(P, 'bentback', 0.1, 1, 1); k.halt(P); k.lift(P, -20, 0.12, k.eOut); k.blood(P.x, -36, 6, -PI / 2); yield 0.05; k.cut(c.V, 'axe', 0.1); yield 0.1;
+    var k = c.k, P = c.P; yield* comes(c, 'guard', 28); H.tap(c.S, P, P.x + 4, -20, -1); c.res.health(); k.play(P, 'gutted', 0.14, 0, 2); k.go(P, P.x - 5, 0.08); yield 0.06; k.cut(c.V, 'knee', 0.09); k.go(c.V, P.x + 17, 0.09, k.eIn); yield 0.09; H.tap(c.S, P, P.x, -32, -1, true); k.kick(0, -7); k.play(P, 'bentback', 0.1, 1, 1); k.halt(P); k.lift(P, -20, 0.12, k.eOut); k.blood(P.x, -36, 6, -PI / 2); yield 0.05; k.cut(c.V, 'axe', 0.1); yield 0.1;
     page(c, c.V, P, P.y - 18, PI / 2); yield 0.03; k.halt(P); P.y = 0; P.airborne = false; k.play(P, 'slam', 0.12, 1, 1); wound(c, -12, 48, PI / 2); H.broken(c.S, P.x, 58, 30); k.kick(0, 9); sfx('slam', 0.5, 1); sfx('door_burst', 0.8, 0.8); yield 0.09; k.play(P, 'slam', 0.2, 2, 4); k.go(P, P.x - 22, 0.2, k.eOut); P.skid = 0.2; look(c.S, 1.5, P.x + 14, 10); yield 0.16; yield* up(c, 0.13);
   };
   // he has your sword arm, and with it he has you. Up, over, down, and away with you
   HIT.G.rag = function* (c) {
-    var k = c.k, P = c.P, V = c.V, u0; yield* comes(c, 'catch', 26); H.tap(c.S, P, P.x + 8, -28, -1); c.res.health(); k.play(P, 'caught', 0.1, 0, 2); k.halt(V); k.go(P, V.x - 21, 0.06); yield 0.05; k.play(V, 'heave', 0.24, 0, 2); k.play(P, 'undone', 0.24, 0, 1); k.halt(P); P.airborne = true; P.trail = 0.3; sfx('whoosh_f', 0.6, 1); u0 = V.x; look(c.S, 1.25, u0, 10);
+    var k = c.k, P = c.P, V = c.V, u0; yield* comes(c, 'guard', 26); H.tap(c.S, P, P.x + 8, -28, -1); c.res.health(); k.play(P, 'caught', 0.1, 0, 2); k.halt(V); k.go(P, V.x - 21, 0.06); yield 0.05; k.play(V, 'heave', 0.24, 0, 2); k.play(P, 'undone', 0.24, 0, 1); k.halt(P); P.airborne = true; P.trail = 0.3; sfx('whoosh_f', 0.6, 1); u0 = V.x; look(c.S, 1.25, u0, 10);
     yield* H.run(0.17, function (u) { var a = u * PI * 0.62; P.x = P.px = u0 - M.cos(a) * 30; P.y = -12 - M.sin(a) * 58; }); yield* H.run(0.11, function (u) { var a = (1 - u * u) * PI * 0.62; P.x = P.px = u0 - M.cos(a) * 34; P.y = -M.sin(a) * 66 - 12 * (1 - u); }); P.y = 0; P.airborne = false; k.play(P, 'slam', 0.1, 1, 1);
     page(c, V, P, -10, PI / 2); yield 0.03; wound(c, -10, 50, PI / 2); H.broken(c.S, P.x, 56, 32); k.kick(0, 10); sfx('slam', 0.5, 1); sfx('door_burst', 0.7, 0.8); yield 0.1; k.play(P, 'undone', 0.2, 1, 2); k.hop(P, P.x - 26, 14, 0.18); look(c.S, 1.5, P.x + 6, 11); yield 0.18; yield* lies(c, 14, 0.11, 0.4); yield* up(c, 0.11);
   };
-  // the two kinds lend each other one: so there are three for each
-  HIT.S.sweep = HIT.F.sweep; HIT.G.twice = HIT.S.twice; HIT.F.three = HIT.G.three;
+  // no kind lends another its movement: what he leant into is what hits you, and what you pressed is what you do
 
   HF.hit = wrap(HF.hit, function* (c) { look(c.S, 1.55, c.x + 36); try { yield* pick(HIT, 'hit', c.res.real)(c); } finally { rest(c); } });
 
