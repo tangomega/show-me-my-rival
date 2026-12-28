@@ -19,6 +19,32 @@
   X.eye = function (e) { var l = []; if (!e) return ['NOT YET. HE IS LEARNING YOU']; if (e.eye > 0.55) l.push('YOU GO WITH HIS HIPS: THEY CHANGE'); if (e.eye < 0.28) l.push('YOU WAIT FOR HIS SWORD: IT LIES'); if (e.wait > 0.5) l.push('YOU WAIT FOR HIS FOOT: HE RUSHES'); return l.length ? l : ['HE HAS NOT READ YOU YET']; };
   // when you answered, over the rooms of a tale: [words, how often, how often right]
   X.when = function (tale) { return [['hips', 'WHILE HE LEANS'], ['foot', 'AFTER HIS FOOT'], ['blow', 'AS THE SWORD FALLS'], ['none', 'NOT AT ALL']].map(function (q) { var n = 0, r = 0; tale.forEach(function (t) { var c = t.when && t.when[q[0]]; if (c) { n += c[0]; r += c[1]; } }); return [q[1], n, r]; }).filter(function (q) { return q[1]; }); };
+  // THE LINES OF HIS FILE (R.NightWatch.traits). name, the words mildest first (any of them can be swapped here), and what the line does in numbers, 31 letters at most
+  function ten(x) { var n = Math.round(x * 10); return !n ? 'NEVER' : n + ' IN 10'; }
+  function own(k) { return function (x, v) { return R.Profile.WORDS[k][v][1]; }; }
+  function words(k) { return R.Profile.WORDS[k].map(function (w) { return w[0]; }); }
+  X.TRAITS = {
+    tell: { name: 'TELL', w: ['PRONOUNCED', 'LEGIBLE', 'FAINT', 'VESTIGIAL'], does: function (x) { return x >= 1.2 ? 'LEANS AS FAR AS HE CAN' : 'LEANS ' + Math.round((1 - x / 1.2) * 100) + '% LESS THAN AT FIRST'; } },
+    tempo: { name: 'TEMPO', w: ['DELIBERATE', 'MEASURED', 'BRISK', 'ABRUPT'], does: function (x) { return 'LEAN TO HIT: ' + x.toFixed(1) + ' SECONDS'; } },
+    impulse: { name: 'IMPULSE', w: ['INHIBITED', 'LATENT', 'COMPULSIVE', 'UNCHECKED'], does: function (x) { return 'HITS AS HIS FOOT LANDS: ' + ten(x); } },
+    deceit: { name: 'DECEPTION', w: ['LITERAL', 'SUGGESTIVE', 'MISLEADING', 'FABRICATED'], does: function (x) { return 'HIS SWORD LIES: ' + ten(x); } },
+    intent: { name: 'INTENT', w: ['FIXED', 'WAVERING', 'DIVIDED', 'DISSOLVED'], does: function (x) { return 'HIS HIPS CHANGE: ' + ten(x); } },
+    ada: { name: 'ADAPTATION', w: words('ada'), does: own('ada') }, mem: { name: 'MEMORY', w: words('mem'), does: own('mem') },
+    com: { name: 'COMPOSURE', w: words('com'), does: function (x) { return x < 1 ? 'HURT TO HALF: ' + Math.round((1 - x) * 100) + '% QUICKER' : 'HURT TO HALF: NO QUICKER'; } },
+    agg: { name: 'AGGRESSION', w: words('agg'), does: function (x) { return 'AFTER A MISS, NO REST: ' + ten(x); } }, mor: { name: 'MORALITY', w: words('mor'), does: own('mor') }, pain: { name: 'PAIN', w: words('pain'), does: own('pain') }
+  };
+  // What your last deed bought, as the file says it. nave: the room is won in steps
+  X.DUE = { break: ['YOU BROKE HIM. YOU HAVE 5 MORE HEALTH.', 'YOU BROKE HIM. YOU HAVE 1 MORE STEP.'], letup: ['YOU LET HIM UP. HIS SWORD LIES HALF AS OFTEN.'], betray: ['YOU BETRAYED HIM. HE STARTS 4 LOWER, BUT HIS HIPS CHANGE MORE.', 'YOU BETRAYED HIM. HE STARTS A STEP BACK, BUT HIS HIPS CHANGE MORE.'] };
+  // YOU, counted from a tale the same way: [name, the words, which one or null, what it was counted from]
+  X.you = function (tale) {
+    var c = { hips: [0, 0], foot: [0, 0], blow: [0, 0], none: [0, 0], first: [0, 0] }, n, r, li = 0, fo = 0, f = R.Profile.file(tale), l = [], k;
+    tale.forEach(function (q) { for (k in q.when || {}) if (c[k]) { c[k][0] += q.when[k][0]; c[k][1] += q.when[k][1]; } if (q.lied) { li += q.lied[0] + q.lied[1] + q.lied[2]; fo += q.lied[3]; } });
+    n = c.hips[0] + c.foot[0] + c.blow[0]; r = c.hips[1] + c.foot[1] + c.blow[1]; k = n && c.hips[0] / n;
+    l.push(['EYE', ['BELATED', 'VERIFYING', 'ANTICIPATORY'], n < 4 ? null : k > 0.5 ? 2 : c.blow[0] / n > 0.4 ? 0 : 1, 'BEFORE HIS FOOT: ' + c.hips[0] + ' OF ' + n]);
+    l.push(['ACCURACY', ['ERRATIC', 'APPROXIMATE', 'RELIABLE', 'EXACT'], n < 4 ? null : r / n < 0.4 ? 0 : r / n < 0.65 ? 1 : r / n < 0.85 ? 2 : 3, 'RIGHT: ' + r + ' OF ' + n]);
+    l.push(['CREDULITY', ['SKEPTICAL', 'SUGGESTIBLE', 'CREDULOUS'], li < 3 ? null : fo / li < 0.2 ? 0 : fo / li < 0.5 ? 1 : 2, 'HE LIED ' + li + ', FOOLED YOU ' + fo]);
+    ['ada', 'com', 'agg', 'mor', 'pain'].forEach(function (q) { l.push([R.Profile.NAMES[q], words(q), f.m[q] === null ? null : f.m[q] - R.Profile.RANGE[q][0], f.does[q] || '', true]); }); return l;
+  };
   // Called once, before the first path is built
   X.words = function () {
     var A = R.Path, T = A.TWISTS, W = R.Profile.WORDS, H = A.THINGS, D = R.NightRooms.defs;
@@ -31,6 +57,6 @@
     Object.keys(A.ROOMS).forEach(function (r) { var d = A.ROOMS[r].gifts; if (d) delete d.coin; }); T.bare.short = ['YOUR GUARDS HIT +1']; T.bare.says = 'YOUR GUARDS HIT 1 HARDER';
     [['agg', ['BLOWS RARELY FOLLOW AT ONCE', 'SOME BLOWS FOLLOW AT ONCE', 'MORE BLOWS FOLLOW AT ONCE', 'BLOW AFTER BLOW']], ['ada', ['SLOW TO LEARN HOW YOU WATCH', 'LEARNS HOW YOU WATCH', 'QUICK TO LEARN HOW YOU WATCH']],
       ['mem', ['FORGETS HOW YOU WATCHED', 'KEEPS HALF OF WHAT HE LEARNED', 'KEEPS ALL THAT HE LEARNED']], ['com', ['HURT TO HALF: NO QUICKER', 'HURT TO HALF: QUICKER', 'HURT TO HALF: MUCH QUICKER']]].forEach(function (q) { W[q[0]] = W[q[0]].map(function (w, i) { return [w[0], q[1][i]]; }); });
-    W.lie = [['EXTENDED', 'HIS HIPS CHANGE AS EVER'], ['REVOKED', 'HIS HIPS CHANGE MORE OFTEN']]; R.Profile.SAYS.deceptive = 'HIS SWORD SHOWS ONE BLOW, HIS HIPS ANOTHER'; R.Profile.LIES = true;
+    W.lie = [['EXTENDED', 'HIS HIPS CHANGE AS EVER'], ['REVOKED', 'HIS HIPS CHANGE MORE OFTEN']]; R.Profile.SAYS.deceptive = 'HIS SWORD SHOWS ONE BLOW, HIS HIPS ANOTHER'; R.Profile.SAYS.aberrant = 'INJURED TWICE, AND RESTS LESS THAN BEFORE'; R.Profile.LIES = true;
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

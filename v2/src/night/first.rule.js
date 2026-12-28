@@ -34,6 +34,13 @@
   // Before he has a file he is nobody in particular: no line of his does anything yet
   A.blank = function () { return { agg: 1, ada: 0, mem: 0, com: 0, mor: 0, pain: 0, hurt: {}, lie: 0 }; };
 
+  // Which lines of his file stand open (R.NightWatch.traits), the others are blacked out: in the third room what you have already seen him do, then two or three more a room. What a deed of yours has moved is always open. m: his profile (null: as a room's own share)
+  A.LINES = [null, null, ['tell', 'tempo', 'deceit'], ['impulse', 'intent'], ['ada', 'mem', 'agg'], ['com', 'mor', 'pain']];
+  A.open = function (P, m) {
+    var o = {}, b = A.blank(), n = A.of(P) >= L.DANGER ? 5 : Math.min(5, P.way.length), i, k; for (i = 0; i <= n; i++) (A.LINES[i] || []).forEach(function (q) { o[q] = i; });
+    for (k in b) if (m && typeof b[k] === 'number' && m[k] !== b[k] && o[k] === undefined) o[k] = 1; return o;
+  };
+
   // ------------------------------------------------------------------ the words. A heading, and one or two short sentences
   A.NEW = {
     1: ['TWO DOORS', 'EVERY ROOM IS WON IN ITS OWN WAY.', 'TOUCH THE ONE YOU WANT.'],
