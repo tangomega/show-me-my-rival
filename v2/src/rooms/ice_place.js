@@ -195,7 +195,7 @@
   function arena(o) { var a = place(o), b = a.back, f = a.front; a.back = function (g, t, cam, op) { RAW = cam && cam.x || 0; b.call(a, g, t, cam, op); }; a.front = function (g, t, cam, op) { RAW = cam && cam.x || 0; f.call(a, g, t, cam, op); }; return a; }
 
   F.room('ice', {
-    phrases: false, name: 'THE ICEHOUSE', arena: arena, ink: 'rime', who: R.Rig7.BODY.ice ? 'ice' : 'r1', walk: R.Rig7.BODY.ice ? 'ic_glide' : 'walk', walkSpeed: 34, span: [60, 300], mid: 180,
+    phrases: false, name: 'THE ICEHOUSE', arena: arena, ink: 'rime', who: R.Rig7.BODY.ice ? 'ice' : 'r1', walk: R.Rig7.BODY.ice ? 'ic_glide' : 'walk', walkSpeed: 34, span: [60, 300], mid: 180, music: 'ice',
     options: function () { return { at: [0, 0], next: null, kind: null, tilt: 0, tip: 0, cracks: [], broken: 0, edge: null, splash: 0, splashX: null, splashY: 0, calm: 0, spin: 0, dx: 0, dy: 0 }; },
     text: {
       says: '"IT NEVER HELD ANYONE."',

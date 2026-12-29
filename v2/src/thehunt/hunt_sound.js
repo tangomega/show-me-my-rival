@@ -356,12 +356,12 @@
     g.gain.setValueAtTime(vol, t); if (len) g.gain.setTargetAtTime(0.0001, t + len, 0.008); s.connect(g); g.connect(dst); if (band) band.v.push(v);
     s.onended = function () { try { s.disconnect(); g.disconnect(); } catch (e) { /* gone */ } if (band) { var i = band.v.indexOf(v); if (i >= 0) band.v.splice(i, 1); } }; s.start(t); s.stop(t + (len ? M.min(len + 0.07, b.duration / (rate || 1)) : b.duration / (rate || 1))); return v;
   }
-  function silence(t, all) { if (band) band.v.forEach(function (v) { try { v.g.gain.cancelScheduledValues(t); if (v.t > t) { v.g.gain.setValueAtTime(0, t); v.s.stop(v.t); } else if (all) { v.g.gain.setTargetAtTime(0.0001, t, 0.007); v.s.stop(t + 0.07); } } catch (e) { /* it has ended */ } }); }
+  function silence(t, all) { if (band && band.orch) band.orch.hush(t); if (band) band.v.forEach(function (v) { try { v.g.gain.cancelScheduledValues(t); if (v.t > t) { v.g.gain.setValueAtTime(0, t); v.s.stop(v.t); } else if (all) { v.g.gain.setTargetAtTime(0.0001, t, 0.007); v.s.stop(t + 0.07); } } catch (e) { /* it has ended */ } }); }
 
   function begin(c, t, id) {
     var P = PART[id], e = 60 / P.bpm / 4, out = K.cg(c, P.vol, c.out), gt = K.cg(c, 0.62, out), low = K.cg(c, 0.34, out), dr = K.cg(c, 0.52, out), wet = K.cg(c, P.dark ? 0.7 : 0.12, c.send), L, D, far = K.cf(c, 'lowpass', 16000, 0.5, gt), ringing = [null, null], q, take = 0, me;
     function side(p) { var n = K.ctx().createStereoPanner ? K.ctx().createStereoPanner() : K.ctx().createGain(); if (n.pan) n.pan.value = p; n.connect(far); c.n.push(n); return n; } L = side(-0.86); D = side(0.86); out.connect(wet);
-    me = band = { id: +id, c: c, v: [], till: 0, line: 0, pos: 0, e: e, t0: t + 0.05, fresh: true, big: false };
+    me = band = { id: +id, c: c, v: [], till: 0, line: 0, pos: 0, e: e, t0: t + 0.05, fresh: true, big: false }; me.orch = A._score && A._score.hunt ? A._score.hunt(c, me) : null;      // the orchestra over the band (src/audio/night_score_finals.js)
     function choke(t, s) { [0, 1].forEach(function (k) { if (s !== undefined && s !== k) return; if (ringing[k]) ringing[k].forEach(function (v) { try { v.g.gain.setTargetAtTime(0.0001, t, 0.006); } catch (x) { /* ended */ } }); ringing[k] = null; }); }
     function drum(n, t, v, r) { var b = KIT[n]; note(b[(b.k = (b.k | 0) + 1) % b.length], t, v * (0.92 + 0.08 * die()), dr, r); }
     function guitar(u, t, s, up, v, left) {                // s: 0 left, 1 right
@@ -374,6 +374,7 @@
       if (me.fresh) { me.fresh = false; me.pos = 0; if (!beaten && me.id !== 4) { if (me.big) { drum('crash', tt, 0.8); drum('kick', tt, 1); } } me.t0 = tt; }
       if (beaten) { if (!me.off) { choke(tt); me.off = true; } if (!still && i % 16 === 0) note(KIT.bl[0], tt, 0.4, low, 1, e * 15); return; } if (me.off) { me.off = false; me.line = 0; me.pos = 0; me.t0 = tt; }
       W = P.lines[me.line]; s = me.pos & 15; bar = me.pos >> 4; last = bar === W.bars - 1; n = W.fig.length; m = W.fig[me.pos % n]; up = (P.up || 0) + (W.up || 0);
+      if (me.orch && s === 0) me.orch.bar(tt, bar, me.line, P.dark ? 0 : up, W.g || 0, !!W.solo);
       if (P.dark) { gloom(tt, s, bar, m, dg); step(W); return; }
       if (S.held && me.id === 3) {                         // he lies there. The guitars wait too: only the drums walk up and down, and they get closer
         if (!me.wait) { me.wait = 0; choke(tt); } me.wait++; if (!(s & 3)) drum('china', tt, 0.34); if (!(s & 1)) drum('tom', tt, M.min(0.9, 0.35 + me.wait * 0.012), st(-3 + (s >> 2))); if (s === 0) { drum('kick', tt, 0.9); note(KIT.bl[0], tt, 0.7, low, st(up), e * 15); } step(W); return;
@@ -391,7 +392,7 @@
           if (!(s & 3)) { if (me.pos === 0) drum('crash', tt, 0.6); else if (W.cy === 'c' || tense && me.id > 1) drum('china', tt, 0.42, s ? 1 : 0.94); else drum('hat', tt, me.id === 1 ? 0.62 : 0.55); } else if (W.cy === 'e' && !(s & 1)) drum('hat', tt, 0.3, 1.1); }
         if (tense && !W.solo && s === 0 && !(bar & 1)) { x = 0.2 + 0.25 * (dg - 0.6) / 0.4; note(KIT.sour[0], tt, x, L, st(7), e * 30); note(KIT.sour[1], tt, x, D, st(8), e * 30); }      // two notes that will not agree
         if (tense && me.id > 1 && !W.lead && !(s & 1)) note(KIT.lead[0], tt, 0.07 + 0.1 * dg * (s & 2 ? 0.5 : 1), out, st(s & 4 ? 1 : bar & 1 ? 6 : 0), 0.16);      // one high string that will not stop
-        if (W.lead && !(me.pos & 1)) { k = SONG[(me.pos >> 1) % SONG.length]; if (k !== null) { note(KIT.lead[0], tt, 0.17, out, st(k - 24)); note(KIT.lead[0], tt + 3 * e, 0.08, out, st(k - 24)); } }
+        if (W.lead && !me.orch && !(me.pos & 1)) { k = SONG[(me.pos >> 1) % SONG.length]; if (k !== null) { note(KIT.lead[0], tt, 0.17, out, st(k - 24)); note(KIT.lead[0], tt + 3 * e, 0.08, out, st(k - 24)); } }
       } step(W);
     });
     // The dark: a step is as long as a beat of the city. Of the germ only the long notes and the first are left; each stands alone until it is gone

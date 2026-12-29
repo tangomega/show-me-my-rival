@@ -5,6 +5,8 @@
   'use strict';
   var A = R.NightWatchShow = {}, W = R.Watch, X = R.NightWatch, M = Math, HIS = { S: 'strike', G: 'guard', F: 'feint' }, NAME = { S: 'STRIKE', G: 'GUARD', F: 'FEINT' }, E, U, N, S, D, sc, k, P, V, GAP = 58;
   function sfx(n, p, v) { try { R.Audio.sfx(n, { pitch: p || 1, vol: v === undefined ? 1 : v }); } catch (e) { /* silent */ } }
+  // The music hears how the fight stands (src/audio/night_score.js)
+  function sound(hit, tide, start) { var F = sc.F; try { R.Audio.fight({ p: F.p.hp / F.p.max, r: F.r.hp / F.r.max, hit: hit, tide: tide, start: start }); } catch (e) { /* silent */ } }
   function on() { S.busy = true; S.pace = null; S.st.breathe(false); P.free = V.free = false; }
 
   // ------------------------------------------------------------------ bodies that show it their own way
@@ -18,14 +20,14 @@
 
   A.open = function (scene) {
     var L, q; E = R.Engine; U = R.NightUI; N = R.Night; sc = scene; S = sc.stage; k = S.kit; P = S.P; V = S.V; L = U.layout(true); sc.press = sc.pressed = sc.only = sc.ring = sc.vow = null; sc.open = sc.teach = sc.hush = sc.eyes = false; sc.t = 0; sc.sign = null; R.Sign.quiet(S, sc); sc.replays = R.Save.data.seen.nagain || 0; sc.told = null;
-    q = X.BENDS[sc.F.room]; q = q && q.body || {}; D = W.duel(sc, { mid: function () { return S.mid; }, span: [12, 10], gap: GAP, zoom: q.zoom || 1.55, shift: q.shift, health: landed }); sc.floors = [S.fort && S.fort.floors ? S.fort.floors(L, E.H)[0] : L.y - 22, E.H - 52]; sc.way = q.way; sc.amp = q.amp || 1;
+    q = X.BENDS[sc.F.room]; q = q && q.body || {}; D = W.duel(sc, { mid: function () { return S.mid; }, span: [12, 10], gap: GAP, zoom: q.zoom || 1.55, shift: q.shift, health: landed }); sc.floors = [S.fort && S.fort.floors ? S.fort.floors(L, E.H)[0] : L.y - 22, E.H - 52]; sc.way = q.way; sc.amp = q.amp || 1; sound(null, null, true);
   };
   function start() { on(); D.start(sc.way === undefined ? sc.F.watch.level % W.WAYS.length : sc.way); sc.eyes = true; }
   function stop() { sc.eyes = false; V.slip = false; D.still(); S.busy = false; }
 
   // ------------------------------------------------------------------ one blow
   var R0 = null;                                                     // its result, for the moment in which it lands
-  function landed(res) { if (sc.teach) return; var F = sc.F, r = R0; sc.view = N.clone(F); if (S.church) S.mid = R.NightSets.at(F); if (S.fort && S.fort.hit && r.won) S.fort.hit(S, F, r); tell(A.told(r, F), r.won === 'r' ? 18 : 0); res.done = true; R.Sign.hit(sc, { by: r.graze ? 'r' : r.won, k: r.k, real: r.real, big: r.graze || !r.won ? 0.6 : 1 }); if (r.won && !r.graze && (F.over || R.NightWatch.calm(F))) sc.near = { by: r.won, k: r.won === 'p' ? r.k || 'S' : r.real || 'S', heavy: r.deep || r.when === 'hips' || r.dmg > 2 ? 1 : 0.5 }; }
+  function landed(res) { if (sc.teach) return; var F = sc.F, r = R0; sc.view = N.clone(F); if (!F.over) sound(r.graze ? null : r.won); if (S.church) S.mid = R.NightSets.at(F); if (S.fort && S.fort.hit && r.won) S.fort.hit(S, F, r); tell(A.told(r, F), r.won === 'r' ? 18 : 0); res.done = true; R.Sign.hit(sc, { by: r.graze ? 'r' : r.won, k: r.k, real: r.real, big: r.graze || !r.won ? 0.6 : 1 }); if (r.won && !r.graze && (F.over || R.NightWatch.calm(F))) sc.near = { by: r.won, k: r.won === 'p' ? r.k || 'S' : r.real || 'S', heavy: r.deep || r.when === 'hips' || r.dmg > 2 ? 1 : 0.5 }; }
   function tell(s, c) { if (s) sc.told = { s: s, c: c, at: E.real, sec: 0.9 + s.length * 0.035 }; }
   function* exchange(blow) {
     var F = sc.F, q = F.watch, b, t0, t = -1, foot = false, up = false, cut = false, r, was, z;
@@ -47,7 +49,7 @@
   }
   // Where the tide stands (night_watch.rule.js) is seen before he moves: in a lull he stands off from you, at the head of a surge he plants himself close with a stamp, within it he is back at once, and out of breath he heaves
   function* comes(b) {
-    var t = b.tide; if (t === 'surge' && !b.first) { yield* D.stand(0.16, 0, 1.05); return; }
+    var t = b.tide; if (!sc.teach) sound(null, t); if (t === 'surge' && !b.first) { yield* D.stand(0.16, 0, 1.05); return; }
     if (t === 'surge') { yield* D.stand(0.26, 0, 1.05); D.thud(1); k.shake(1.5); sfx('hunt_heart', 1, 0.7); return; }
     yield* D.stand(0.4, t === 'open' ? 6 : 16, 0.95); if (t === 'open') sfx('step', 0.4, 0.5);
   }

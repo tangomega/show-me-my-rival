@@ -250,7 +250,7 @@
 
   F.quarry = { loose: loose, fall: fall, lands: lands, hang: hang, near: near, nudge: nudge, drop: drop, pile: pile, sink: function () { A.sink = 0.001; }, take: take, crash: crash, eye: function (v, x) { A.eye = v; if (x !== undefined) A.ex = x; }, crumbs: function (S, x, n) { bits(x, EDGE, n || 4, 0.3); sfx(S.o, 'tick', 0.6, 0.4); }, block: block, state: function () { return A; }, EDGE: EDGE };
 
-  F.room('quarry', { phrases: false, name: 'THE QUARRY', arena: arena, who: R.Rig7.BODY && R.Rig7.BODY.quarry ? 'quarry' : 'r1', near: 68, far: 84, span: [160, 200], mid: MID, music: 'room_kiln',
+  F.room('quarry', { phrases: false, name: 'THE QUARRY', arena: arena, who: R.Rig7.BODY && R.Rig7.BODY.quarry ? 'quarry' : 'r1', near: 68, far: 84, span: [160, 200], mid: MID, music: 'quarry',
     options: function () { return { heap: 0, heapWas: 0, fell: 0, shiver: 0, dust: 0, rubble: 0, press: 0, look: 0, hole: 1, holeX: 250, tilt: 0, tiltX: MID, face: 0, quiet: 0 }; }, text: {
       says: '"IT IS HEAVY."',
       break: { act: 'BREAK THE STONE HE HOLDS UP.', after: ['IT COMES DOWN LIKE A LID.', 'HIS HAND STILL HOLDS THE PICK.'] },
