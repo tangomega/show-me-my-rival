@@ -1,9 +1,10 @@
 // SHOW ME MY RIVAL 2.0 - the way in (scene 'nenter'): the wall without an end, one door exactly your size, and from inside that door is one of thousands. The first night whole, later nights short, and a touch skips it once it has been seen.
+// Whoever has just watched the opening has already walked in (R.Opening.walked): then the first night goes on from inside.
 //   E.go('nenter', { first: true (the whole of it), seed: a number (later the wall stands the other way round every other night), skip: true (may be skipped the first time too), done() })
 // The pictures are plates (tools/night/endless/enter.js): e1 e2 e4 far away, e5 near, e6 looking up, e7 at the door, i0 to i6 from inside, each from further off.
 (function (R) {
   'use strict';
-  var S = R.Soot, M = Math, E, En = R.Endless, IN = ['i0', 'i1', 'i2', 'i3', 'i4', 'i5', 'i6'], LONG = [['e1', 2.6], ['e2', 2.2], ['e4', 2.2], ['e5', 1.7], ['e6', 1.9], ['e7', 3], ['', 0.6], ['in', 7.6]], SHORT = [['e4', 1.3], ['e7', 2.4], ['', 0.4], ['in', 4.6]];
+  var S = R.Soot, M = Math, E, En = R.Endless, IN = ['i0', 'i1', 'i2', 'i3', 'i4', 'i5', 'i6'], LONG = [['e1', 2.6], ['e2', 2.2], ['e4', 2.2], ['e5', 1.7], ['e6', 1.9], ['e7', 3], ['', 0.6], ['in', 7.6]], INSIDE = [['', 0.6], ['in', 7.6]], SHORT = [['e4', 1.3], ['e7', 2.4], ['', 0.4], ['in', 4.6]];
   function sfx(n, p, v) { try { R.Audio.sfx(n, { pitch: p || 1, vol: v === undefined ? 1 : v }); } catch (e) { /* silent */ } }
   function ss(a, b, x) { x = M.max(0, M.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
   // you, seen from behind, h pixels high: a hood, a cloak, two feet, a sword
@@ -16,7 +17,7 @@
     }
   }
   var sc = {
-    enter: function (o) { E = R.Engine; sc.o = o; sc.t = 0; sc.i = 0; sc.n = 0; sc.shut = false; sc.over = false; sc.list = o.first ? LONG : SHORT; sc.mir = !o.first && !!(o.seed & 1); En.load(sc.list.map(function (q) { return q[0]; }).filter(function (n) { return n && n !== 'in'; }).concat(IN)); try { R.Audio.music('bonfire', 2); } catch (e) { /* silent */ } sfx('gust', 0.5, 0.8); },
+    enter: function (o) { E = R.Engine; sc.o = o; sc.t = 0; sc.i = 0; sc.n = 0; sc.shut = false; sc.over = false; sc.list = o.first ? R.Opening && R.Opening.walked ? INSIDE : LONG : SHORT; if (R.Opening) R.Opening.walked = false; sc.mir = !o.first && !!(o.seed & 1); En.load(sc.list.map(function (q) { return q[0]; }).filter(function (n) { return n && n !== 'in'; }).concat(IN)); try { R.Audio.music('bonfire', 2); } catch (e) { /* silent */ } sfx('gust', 0.5, 0.8); },
     update: function (dt) {
       if (sc.over) return; var q = sc.list[sc.i], a = sc.t, inside = q[0] === 'in', step = inside ? 0.588 : 0.294; sc.t += dt;
       if (q[0] && q[0] !== 'e6' && M.floor(a / step) !== M.floor(sc.t / step) && !sc.shut) sfx('step', inside ? 1.1 : 0.8, inside ? M.max(0.1, 0.8 - sc.t / q[1]) : 0.5);

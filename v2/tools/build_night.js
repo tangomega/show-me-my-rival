@@ -44,6 +44,7 @@ for (const file of files) {
   if (!fs.existsSync(file)) { console.error('build: missing ' + file); process.exit(1); }
   let code = fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').replace(/<\/(script)/gi, '<\\/$1');
   code = code.replace(/^[ \t]*\/\/.*\n/gm, '');      // lines that are only a comment stay in the source: the page is near its limit
+  if (!process.env.WHOLE && !code.includes('`')) code = code.replace(/^[ \t]+/gm, '').replace(/([;{},]) {2,}\/\/ [^\n'"]*$/gm, '$1');      // so do the indents and the remarks at the ends of lines (WHOLE=1 keeps them)
   parts.push('// ---- ' + path.relative(path.resolve(v2, '..'), file) + ' ----\n' + code.replace(/\s+$/, '') + '\n');
 }
 if (watch) parts.splice(parts.length - 1, 0, "RIVAL.NightWatch.on = true; RIVAL.HuntWatch.use(); RIVAL.DuelWatch.use(); RIVAL.Save.KEY = 'rival2.watch.v1';\n");      // the switch, and a save of its own

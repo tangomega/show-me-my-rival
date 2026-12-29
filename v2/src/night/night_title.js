@@ -36,11 +36,11 @@
     update: function (dt) {
       ti.w += dt;
       if (ti.part === 'wait') { make(7); return; }
-      if (ti.part === 'film') { if (!ti.play) { if ((!make(14) || !Op.ready()) && ti.w < 8) return; ti.play = true; if (make(0)) play(); } ti.t = clock(ti.t + dt); if (ti.t >= Op.CUT) ti.end(false); return; }
+      if (ti.part === 'film') { if (!ti.play) { if ((!make(14) || !Op.ready()) && ti.w < 8) return; ti.play = true; if (make(0)) play(); } ti.t = clock(ti.t + dt); if (ti.t >= Op.WALK.T) Op.walked = true; if (ti.t >= Op.CUT) ti.end(false); return; }
       ti.t += dt; if (ti.n && ti.t > 5.4) { ti.n = null; music('title', 2.5); }      // the last chord of the opening goes over into the music of the title
     },
     draw: function (g) {
-      var i, e, o; if (ti.part === 'wait' || ti.part === 'film' && !ti.play) { R.D.rect(g, 0, 0, 180, E.H, S.INK); i = R.OpeningArt.n1.eye; e = ti.part === 'film' || M.sin(ti.w * 2.1) > -0.92; if (e) R.D.rect(g, i[0] - 2, i[1] - 3 + M.min(0, E.H - 390), 4, 6, S.WHITE); if (ti.part === 'wait' && ti.w > 1.2) T(g, 'TOUCH THE LIGHT', 90, E.H - 40, M.sin(ti.w * 2.1) > 0 ? S.WHITE : S.BONE, 'center'); return; }
+      var i, e, o; if (ti.part === 'wait' || ti.part === 'film' && !ti.play) { R.D.rect(g, 0, 0, 180, E.H, S.INK); i = Op.light(E.H); e = ti.part === 'film' || M.sin(ti.w * 2.1) > -0.92; if (e) R.D.rect(g, i[0] - 2, i[1] - 3, 4, 6, S.WHITE); if (ti.part === 'wait' && ti.w > 1.2) T(g, 'TOUCH THE LIGHT', 90, E.H - 40, M.sin(ti.w * 2.1) > 0 ? S.WHITE : S.BONE, 'center'); return; }
       if (ti.part === 'film') { Op.film(g, E.H, ti.t); if (ti.t > 0.6) { R.D.rect(g, 149, E.H - 21 - M.min(8, E.safe.bottom || 0), 28, 13, S.INK); T(g, 'SKIP', 163, E.H - 18 - M.min(8, E.safe.bottom || 0), S.BONE, 'center'); } return; }
       o = ti.lay(); Op.title(g, E.H, ti.t, o); if (ti.t < NAME) return;
       if (ti.ask) { S.slab(g, ti.bs[0].y - 25, 60, true); T(g, 'YOUR NIGHT IN THE FORTRESS WILL', 90, ti.bs[0].y - 21, S.WHITE, 'center'); T(g, 'BE GONE. START OVER?', 90, ti.bs[0].y - 11, S.WHITE, 'center'); }
