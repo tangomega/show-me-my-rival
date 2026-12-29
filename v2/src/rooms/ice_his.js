@@ -315,10 +315,6 @@
   function surf(x) { var a = I.state(); return (0.2 + a.tilt * 0.13) * (x - 180 - a.u); }
   function gone(s) { return R.Scenes.nfight && R.Scenes.nfight.stage !== s; }
   function* lost(s) {
-    var fc = R.Scenes.nfight, it, z, t = 0; if (fc) fc.taps = 0; lend(s); try { it = scene9(s); for (z = it.next(); !z.done && t < 3.4 && !(t > 0.5 && fc && fc.taps > 0); z = it.next()) { t += +z.value > 0 ? +z.value : 1 / 60; yield z.value; } } finally { if (fc) fc.taps = 0; }
-  }
-  // It takes 3.4 seconds at most, and a tap ends it: whoever has lost wants to fight again
-  function* scene9(s) {
     lend(s); var P = s.P, V = s.V, tk = st.tick, b0 = st.behind, f0 = st.front, fight = R.Scenes.nfight, water = !!(fight && fight.F && fight.F.over && fight.F.over.by === 'water'), W = { back: null, front: null, k: 0 };
     st.tick = function (dt) { if (tk) tk(dt); tick(dt); P.drift = V.drift = 0; if (W.ride) { W.k = M.min(1, W.k + dt * 4); V.y = surf(V.x) * W.k; if (!W.go) P.y = surf(P.x) * W.k; } };
     st.behind = function (g, ox, fy, h) { if (b0) b0(g, ox, fy, h); under(g, ox, fy); if (W.back) W.back(g, ox, fy); }; st.front = function (g, ox, fy, h) { if (gone(s)) { st.front = f0 || null; return; } if (W.front) W.front(g, ox, fy); drawSpray(g, ox, fy); if (f0) f0(g, ox, fy, h); };
