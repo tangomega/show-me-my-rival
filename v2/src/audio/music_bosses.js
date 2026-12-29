@@ -40,7 +40,7 @@
       S = { held: false, rel: false, pos: 0, bar: -1, barT: t + 0.05, at: t + 0.05, mute: 0, e: e };
     function bus(lvl, snd) { var g = cg(c, lvl, gate); if (snd) g.connect(cg(c, snd, rin)); return g; }
     for (k = 0; k < 4; k++) {                              // its own hall, four echoes that feed themselves: the engine's hall could not be made silent in time
-      d = x.createDelay(0.1); d.delayTime.value = COMB[k]; c.n.push(d); rin.connect(d); fb.push(cg(c, 0.84, cf(c, 'lowpass', 3000, 0.5, d))); d.connect(fb[k]);
+      d = x.createDelay(0.1); d.delayTime.value = COMB[k]; c.n.push(d); rin.connect(d); fb.push(cg(c, 0.62, cf(c, 'lowpass', 1300, 0.5, d))); d.connect(fb[k]);
       if (x.createStereoPanner) { p = x.createStereoPanner(); p.pan.value = k & 1 ? 0.7 : -0.7; c.n.push(p); d.connect(p); p.connect(cg(c, 0.2, gate)); } else d.connect(cg(c, 0.2, gate));
     }
     var lowB = bus(0.3, 0.3), melB = bus(0.36, 0.55), padB = bus(0, 0.6), upB = bus(0, 0.6), drB = bus(0.62, 0.22), snB = bus(0, 0.3),
@@ -54,7 +54,7 @@
       for (k = 0; k < envs.length; k++) { envs[k].cancelScheduledValues(S.mute); envs[k].setTargetAtTime(0.0001, S.mute, 0.01); }
       for (k = 0; k < 4; k++) fb[k].gain.setTargetAtTime(0, tt, 0.005);
     };
-    function open(tt) { var a = M.max(tt - 0.02, S.mute); gate.gain.cancelScheduledValues(a); gate.gain.setTargetAtTime(0.42, a, 0.003); for (k = 0; k < 4; k++) fb[k].gain.setTargetAtTime(0.84, a, 0.003); }
+    function open(tt) { var a = M.max(tt - 0.02, S.mute); gate.gain.cancelScheduledValues(a); gate.gain.setTargetAtTime(0.42, a, 0.003); for (k = 0; k < 4; k++) fb[k].gain.setTargetAtTime(0.62, a, 0.003); }
     K.cseq(c, e, t + 0.05, function (i, tt) {
       var s, bar, ch, q, n, len, v = K.level();
       S.at = tt; S.was = S.pos;
