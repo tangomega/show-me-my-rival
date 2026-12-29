@@ -9,7 +9,9 @@
 //   ctx = R.Combat.ctx(duel); payoff = R.Combat.payoff(duel)
 //   sealed = brain.commit({ ctx, payoff, legalR, legalP, exploit, honestyBase, rng })
 //   ... player picks pm ...
-//   brain.observe(ctx, sealed.tell, pm, sealed.move)   // the SAME pre-exchange ctx object
+//   brain.observe(ctx, sealed.tell, pm, sealed.move, legalP)   // the SAME pre-exchange ctx object
+// q.honest (true / false) fixes whether this one stance is true (R.Altar strings); the move is still its own choice.
+// observe's legalP is optional: a turn on which a move was stolen from the player teaches no habit.
 //
 // Where this departs from the letter of DESIGN §6 (each one measured in tools/test_brain.js):
 //   * Hedge treats an abstaining expert as asleep: the awake experts are rescaled to the mass
@@ -478,7 +480,8 @@
         if (!rng || typeof rng.next !== 'function') rng = fallbackRng;   // never Math.random
         var exploit = num(q.exploit, 0, 1, 0.5);
         var h = honesty(q.honestyBase);
-        var honest = rng.next() < h;
+        var honest = rng.next() < h, fixed = typeof q.honest === 'boolean' && !q.noTell;
+        if (fixed) honest = q.honest;                    // the dice are drawn all the same
         if (q.noTell) honest = true;                     // the stance is never seen, so it carries nothing
         if (q.mimic && typeof q.mimic === 'object') {
           // 'mimic': it plays the move the player would most likely play in its seat (q.mimic = that context),
@@ -515,6 +518,7 @@
             for (j = 0; j < lr.length; j++) {
               t = lr[j];
               if (honest && t !== r) continue;
+              if (fixed && !honest && t === r && lr.length > 1) continue;
               var pd = preds[t], x = 0;
               for (var p = 0; p < 3; p++) if (legalP[p]) x += pd[p] * V[r][p];
               pr.push(r); pt.push(t); ev.push(x);
@@ -540,7 +544,7 @@
 
     // --- learning ---
 
-    function observe(ctx, tell, pm, rm) {
+    function observe(ctx, tell, pm, rm, legalP) {
       var p = mi(pm);
       if (p < 0) return;
       ctx = ctx || {};
@@ -548,7 +552,9 @@
       var restricted = !!ctx.pBroken;                 // Guard was not on the menu
       var legal = restricted ? [true, false, true] : [true, true, true];
       if (!legal[p]) { legal = [true, true, true]; restricted = false; }
-      var n = restricted ? 2 : 3;
+      var lp = Array.isArray(legalP) ? maskOf(legalIdx(legalP, null)) : null, robbed = false;
+      if (lp && lp[p] && (!lp[0] || !lp[2] || (!lp[1] && !restricted))) { robbed = true; legal = lp; }   // sealed or stolen
+      var n = (legal[0] ? 1 : 0) + (legal[1] ? 1 : 0) + (legal[2] ? 1 : 0);
       var keys = habitKeys(ctx, []);
       var e, o, tmp = [0, 0, 0];
       for (e = NH; e < NE; e++) keys[e] = tellKey(e, t, ctx);
@@ -588,13 +594,13 @@
       //    Guard, so it teaches only the guard-state expert (E9) and the stats about that state;
       //    every other table (decayed and raw) learns from free choices only.
       for (e = 0; e < NH; e++) {
-        if (keys[e] < 0 || (restricted && e !== E_GUARD)) continue;
+        if (keys[e] < 0 || robbed || (restricted && e !== E_GUARD)) continue;
         o = keys[e] * 3;
         var c = s.c[e], lam = K.LAMBDA[e];
         c[o] *= lam; c[o + 1] *= lam; c[o + 2] *= lam; c[o + p] += 1;
         s.life[e][o + p]++; s.run[e][o + p]++;
       }
-      if (t >= 0 && !restricted) {
+      if (t >= 0 && !restricted && !robbed) {
         var cat = CAT_OF[t][p];
         for (e = NH; e < NE; e++) {
           o = keys[e] * 3;
@@ -613,7 +619,7 @@
       } else s.t2 = 0;
 
       s.n++;
-      trackPeaks(keys, restricted);
+      if (!robbed) trackPeaks(keys, restricted);
       quant(s);
     }
 

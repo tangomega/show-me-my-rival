@@ -38,7 +38,7 @@
   function layout() {
     var L = K.layout(), y = L.top + 24, tight = L.h < 300;
     S.top = L.top; S.bottom = L.bottom;
-    S.bMute.set(4, y, 84, 24); S.bHap.set(92, y, 84, 24); y += 28;
+    S.bMute.set(4, y, S.bHap.hidden ? 172 : 84, 24); S.bHap.set(92, y, 84, 24); y += 28;
     S.bMask.set(4, y, 172, 24); S.maskY = y + 26; y += tight ? 46 : 48;
     S.bArena.set(4, y, 172, 24); S.arenaY = y + 26; y += tight ? 46 : 48;
     S.bCred.set(4, y, 172, 24); if (!S.bCred.hidden) y += 28;
@@ -112,6 +112,7 @@
       // seenCredits is only set when the roll starts; a page closed on the first victory screen never gets there,
       // so anyone who has won may replay it.
       S.bCred.hidden = !(G.meta && (G.meta.seenCredits || (G.meta.memory && G.meta.memory.wins >= 1)));
+      S.bHap.hidden = typeof navigator === 'undefined' || !navigator.vibrate;      // iPhones cannot: no switch that does nothing
       S.btns = [S.bMute, S.bHap, S.bMask, S.bArena, S.bCred, S.bBack];
       labels();
       layout();
@@ -159,9 +160,9 @@
       S.bBack.draw(g);
     },
     down: function (x, y) {
-      if (!S || S.leaving) return;
-      if (S.bReset.hit(x, y)) { S.hold = 0.0001; S.warn = 3; K.sfx('tick'); labels(); return; }
-      K.press(S.btns, x, y);
+      if (!S || S.leaving) return false;
+      if (S.bReset.hit(x, y)) { S.hold = 0.0001; S.warn = 3; K.sfx('tick'); labels(); return true; }
+      return !!K.press(S.btns, x, y);
     },
     up: function (x, y) {
       if (!S) return;

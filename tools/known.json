@@ -10,39 +10,11 @@
       "description": "taunt lines filled from a fresh or first-death profile print a plural or zero-count slip, or claim a history the profile lacks (B09); fixed by the line gates in P1.3"
     },
     {
-      "id": "rule-unsaid-card",
-      "push": "P1.3",
-      "suite": "tools/test_rules.js",
-      "step": "test_rules",
-      "description": "B21: at stake 7 the Called Shot goes live from duel 1, but rule cards show only in duel 7, so no CALLED SHOT card comes first; fixed in P1.3"
-    },
-    {
-      "id": "rule-mirror-calls",
-      "push": "P1.2",
-      "suite": "tools/test_rules.js",
-      "step": "test_rules",
-      "description": "V2: a mimic phase makes calls at stake 7 (the Mirror Rule; light 7 adds calls without looking at mimic, run.js callsOn); fixed in P1.2"
-    },
-    {
       "id": "coin-stamp-every-phase",
       "push": "P1.2",
       "suite": "tools/test_combat.js",
       "step": "test_combat",
       "description": "feel-10 C3 / B08: Liar's Coin stamps turn 1 of every final-duel phase instead of once per final duel; fixed by the coinTurn1 gate in P1.2"
-    },
-    {
-      "id": "pause-tap-pointer",
-      "push": "P1.6",
-      "suite": "tools/test_flow.js",
-      "step": "test_flow",
-      "description": "O13: a pointer-down that only ends a pause reaches the scene and picks a move; fixed in the engine pause handling in P1.6"
-    },
-    {
-      "id": "pause-tap-key",
-      "push": "P1.6",
-      "suite": "tools/test_flow.js",
-      "step": "test_flow",
-      "description": "O13: a key press that only ends a pause reaches the scene and picks a move; fixed in the engine pause handling in P1.6"
     }
   ]
 }
