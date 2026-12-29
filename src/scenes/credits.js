@@ -57,6 +57,7 @@
     if (S.leaving) return;
     S.leaving = true;
     if (S.from === 'settings') E.go('settings', S.backArgs, 0.5);
+    else if (S.next === 'run') R.Game.startFlow();       // the first win, then AGAIN: straight on
     else E.go('title', null, 0.8);
   }
 
@@ -104,7 +105,7 @@
       E = R.Engine; G = R.Game; K = R.SceneKit;
       S = {
         clock: 0, roll: 0, phase: 0, pt: 0, hint: 0, leaving: false,
-        from: (args && args.from) || 'victory', backArgs: { from: (args && args.back) || 'title' },
+        from: (args && args.from) || 'victory', next: (args && args.next) || null, backArgs: { from: (args && args.back) || 'title' },
         top: 0, bottom: 320, h: 320, floorY: 200, speed: 30,
         items: [], contentH: 0, finalLine: '',
         credit: K.ui('credit', 'Developed by tangoSHELL · 2026'),

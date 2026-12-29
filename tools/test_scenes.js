@@ -4,9 +4,11 @@
 //   node tools/test_scenes.js
 'use strict';
 const p = require('path'), src = p.join(__dirname, '..', 'src');
-for (const f of ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/font.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js',
-  'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/run.js']) require(p.join(src, f));
+for (const f of ['core/rng.js', 'core/save.js', 'art/palette.js', 'art/font.js', 'text/strings.js', 'text/taunts.js', 'text/dossier.js', 'text/forge.js', 'text/karma.js', 'text/things7.js', 'text/trials.js',
+  'ai/brain.js', 'game/boons.js', 'game/combat.js', 'game/trials.js', 'game/altar.js', 'game/weigh7.js', 'game/lesson7.js', 'game/karma.js', 'game/forge.js', 'game/scenes7.js', 'game/run.js']) require(p.join(src, f));
 const R = globalThis.RIVAL;
+if (typeof navigator === 'undefined') globalThis.navigator = {};
+navigator.vibrate = () => true;
 
 // ---------------------------------------------------------------------------------------------- failures
 let fails = 0, checks = 0, where = '';
@@ -24,7 +26,7 @@ function fin(...a) { return a.every(v => typeof v === 'number' && isFinite(v)); 
 const SPRITES = new Set(('icon_S icon_G icon_F icon_S_big icon_G_big icon_F_big mini_S mini_G mini_F st_guardBroken st_bleed st_fortify st_focus st_sealed ' +
   'act_glimpse act_honesty act_coin tag_RIP tag_TEN tag_BLD tag_TRK tag_GMB tag_INF tag_CHA tag_EXE tag_relic rar_common rar_uncommon rar_rare ' +
   'title_mask logo bonfire_player bonfire_rival lock mask_porcelain mask_mourner mask_jester mask_kintsugi mask_blank').split(' '));
-const SFX = new Set('whoosh_s whoosh_f guard_up hit clang clash_s clash_g clash_f guard_break seal crack tick select back heal boon rival_draft deathblow final_blow you_died phase2 bell type unlock step ember'.split(' '));
+const SFX = new Set('whoosh_s whoosh_f guard_up hit clang clash_s clash_g clash_f guard_break seal crack tick select back heal boon rival_draft deathblow final_blow you_died phase2 bell type unlock step ember silence'.split(' '));
 const MUSIC = new Set(['title', 'drone', 'bonfire', 'boss', 'boss2', 'death', 'credits']);
 const BGS = new Set(['cathedral', 'bonfire', 'title']);
 
@@ -63,12 +65,13 @@ R.UI = {
     rec.panels.push({ kind: 'button', x, y, w, h, pad: 4 });
   },
   bubble(g, x, y, w, lines) {
+    if (curName === 'bonfire' && rec.hpY) ok(y + R.UI.bubbleH(lines.length) <= rec.hpY, 'the bubble covers the HP row: ' + y + ' + ' + lines.length + ' lines, HP at ' + rec.hpY);
     ok(lines.length <= 3, 'bubble with ' + lines.length + ' lines');
     for (const l of lines) ok(realWidth(l) <= w - 8, 'bubble line too wide: "' + l + '"');
     return Math.max(1, lines.length) * 9 + 5;
   },
   bubbleH(n) { return Math.max(1, n) * 9 + 5; },
-  bar(g, x, y, w, h, frac, lag) { ok(fin(x, y, w, h, frac, lag), 'bar NaN ' + [x, y, w, h, frac, lag]); },
+  bar(g, x, y, w, h, frac, lag) { ok(fin(x, y, w, h, frac, lag), 'bar NaN ' + [x, y, w, h, frac, lag]); rec.hpY = y; },
   hit(px, py, x, y, w, h) { return px >= x && py >= y && px < x + w && py < y + h; }
 };
 R.Art = {
@@ -181,7 +184,8 @@ function mkGame() {
     newRun(id) { game.calls.push(['newRun', id]); game.exit = 'newRun'; },
     resume() { game.calls.push(['resume']); game.exit = 'resume'; },
     duelOver() {},
-    draft(id) { game.calls.push(['draft', id]); game.exit = 'draft'; },
+    draft(id) { game.calls.push(['draft', id]); game.exit = 'draft'; return true; },
+    door(id) { return R.Run.takeDoor(game.run, id); },
     abandon() { game.calls.push(['abandon']); game.run = null; },
     save() { game.saves++; },
     vars(extra) {
@@ -217,7 +221,8 @@ function feed(brain, turns, seed) {                                  // a biased
 }
 function unlockAll() { for (const u of R.Run.UNLOCKS) G.meta.unlocked[u.id] = true; }
 // A real run advanced to the bonfire after duel `n` (R.Run does the healing, the Rival's draft and the offer).
-function runAtBonfire(n, seed, relicId) {
+// blow: the finishing blow of the last of them (the others alternate Guard and Strike, so the Rival always drafts).
+function runAtBonfire(n, seed, relicId, blow) {
   const run = R.Run.create(G.meta, { seed, relicId: relicId || null, now: 1.7e12 });
   G.brain.beginRun({ days: 0 });
   for (let d = 1; d <= n; d++) {
@@ -234,6 +239,7 @@ function runAtBonfire(n, seed, relicId) {
       R.Run.record(run, G.meta, res, { move: rm, tell: rm, honest: true, pred: { S: 1 / 3, G: 1 / 3, F: 1 / 3 }, top: 'S', confidence: 0, mode: 'mix' });
     }
     ok(duel.over === 'p', 'test run: duel ' + d + ' not won (' + duel.over + ')');
+    ok(R.Forge.endWith(run, blow && d === n ? blow : d & 1 ? 'G' : 'S'), 'test run: no finishing blow');
     R.Run.endDuel(run, G.meta, 'p', G.brain.dossier());
     ok(run.stage === 'bonfire' && run.offer, 'test run: no offer after duel ' + d);
     if (d < n) R.Run.pick(run, run.offer.choices[0], G.meta);
@@ -314,6 +320,10 @@ function sTitle() {
   }
   enter('title'); frames(5); tap(90, E.safe.top + 100);
   ok(!left(), 'returning title: a tap on the art must not start anything');
+  ok(cur.down(90, E.safe.top + 100) === false && cur.down(90, btn('BEGIN').y + 5) === true, 'title.down says whether a control is held'); cur.up(-9999, -9999);
+  // saving off is said in words, and only then
+  const said = on => { let n = 0; const d = R.Font.draw; R.Save.persistent = on; R.Font.draw = function (g2, t) { if (/SAVING IS OFF/.test(t)) n++; return d.apply(this, arguments); }; step(); R.Font.draw = d; return n; };
+  ok(said(false) === 1 && said(true) === 0, 'the title must say when saving is off, and only then'); R.Save.persistent = false;
   tapBtn('BEGIN'); ok(G.exit === 'startFlow', 'BEGIN -> startFlow');
   // run in progress
   mkGame(); G.meta.memory.runs = 3; runAtBonfire(1, 900 + E.H);
@@ -340,38 +350,48 @@ function sRelic() {
   for (let i = 0; i <= relics.length; i++) {
     enter('relic'); frames(3);
     const r = (i / 3) | 0, c = i % 3, inRow = Math.min(3, relics.length + 1 - r * 3), x0 = (180 - (inRow * 56 + (inRow - 1) * 2)) >> 1;
-    // mirrors relic.js layout(): the Vigil strip sits above the cards, and card height shrinks on short screens
-    const rows = Math.ceil((relics.length + 1) / 3), cardsY = E.safe.top + 50, btnY = E.H - E.safe.bottom - 42;
+    // mirrors relic.js layout(): card height shrinks on short screens
+    const rows = Math.ceil((relics.length + 1) / 3), cardsY = E.safe.top + 26, btnY = E.H - E.safe.bottom - 42;
     const ch = Math.max(30, Math.min(44, Math.floor((btnY - 4 - 64 - cardsY) / rows) - 4));
     tap(x0 + c * 58 + 28, cardsY + r * (ch + 4) + (ch >> 1)); frames(3);
     tapBtn('CONFIRM');
     const want = i < relics.length ? relics[i] : null;
     ok(G.calls[0] && G.calls[0][1] === want, 'relic card ' + i + ' -> newRun(' + want + '), got ' + JSON.stringify(G.calls));
   }
-  // the Vigil: light k is at x = 24 + (k - 1) * 22, just under the title strip
-  const lightX = k => 24 + (k - 1) * 22, lightY = () => E.safe.top + 23 + 8;
-  mkGame(); unlockAll(); enter('relic'); frames(3);
-  tap(lightX(1), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 0 && R.Scenes.relic.peek().focus === 'vigil', 'an unearned light was put out: sel ' + G.meta.vigil.sel);
-  G.meta.vigil.max = 4; enter('relic'); frames(3);
-  tap(lightX(3), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 3, 'tapping light 3 should put out 1-3, sel ' + G.meta.vigil.sel);
-  tap(lightX(6), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 3, 'a locked light changed the Vigil: sel ' + G.meta.vigil.sel);
-  tap(lightX(4), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 4, 'tapping light 4 should put out 1-4, sel ' + G.meta.vigil.sel);
-  tap(lightX(2), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 1, 'tapping an out light should relight it and those after it, sel ' + G.meta.vigil.sel);
-  tap(lightX(1), lightY()); frames(2);
-  ok(G.meta.vigil.sel === 0, 'all lights should be lit again, sel ' + G.meta.vigil.sel);
-  tap(lightX(4), lightY()); frames(600);
-  tapBtn('CONFIRM'); ok(G.exit === 'newRun' && G.meta.vigil.sel === 4, 'CONFIRM after setting the Vigil: ' + G.exit + ' sel ' + G.meta.vigil.sel);
-  G.meta.vigil.max = 7; G.meta.vigil.sel = 7; G.meta.vigil.wins = [3, 2, 1, 1, 1, 1, 1, 1]; enter('relic'); frames(3);
-  for (let k = 1; k <= 7; k++) { tap(lightX(k), lightY()); frames(40); }      // relights all, then puts them out one by one
-  ok(G.meta.vigil.sel === 7, 'tapping each light in turn should end lightless, sel ' + G.meta.vigil.sel);
+  // the last relic is chosen already; one that is gone is not
+  for (const last of [relics[3], '']) { G.meta.lastRelic = last; enter('relic'); frames(2); tapBtn('CONFIRM'); ok(G.calls[0] && G.calls[0][1] === (last || null) && G.meta.lastRelic === last, 'the last relic is preselected: ' + JSON.stringify([last, G.calls])); }
+  G.meta.lastRelic = 'relic_no_such'; enter('relic'); frames(2); tapBtn('CONFIRM'); ok(G.calls[0] && G.calls[0][1] === relics[0], 'an unknown last relic falls back to the first');
+  // the scar the new Rival starts with takes a line above the cards
+  for (const c of ['S', 'G', 'F', 'B']) { G.meta.forge.carry = c; enter('relic'); frames(60); }
+  tap(8 + 28, E.safe.top + 42 + 10); frames(3); tapBtn('CONFIRM');
+  ok(G.calls[0] && G.calls[0][1] === relics[0], 'the first card is under the carried scar: ' + JSON.stringify(G.calls));
   enter('relic'); frames(3); tapBtn('BACK'); ok(lastGo() && lastGo().name === 'title', 'relic BACK -> title');
   mkGame(); G.meta.unlocked.first_death = true; enter('relic'); frames(30); fuzz(600, 9);
   if (G.exit === 'newRun') ok(G.calls[0][1] === null || G.calls[0][1] === 'relic_ashen_flask', 'fuzzed relic pick invalid');
+}
+
+// The whole row is touchable: every column belongs to at most one icon, each zone holds its icon and is as wide as the
+// spacing allows, and reaches 4 px above the row. Counts from 0 + 1 to 7 + 7 icons.
+function stripTouch(run) {
+  const own = run.pBoons, its = run.rBoons, seen = run.offer.seen, all = R.Boons.list ? R.Boons.list.map(b => b.id) : Object.keys(R.Boons.byId);
+  for (let n = 0; n <= 7; n++) for (const m of [1, n, 7]) {
+    run.pBoons = all.slice(0, n); run.rBoons = all.slice(10, 10 + m); run.offer.rivalPick = run.rBoons[m - 1] || null; run.offer.seen = true;
+    enter('bonfire'); frames(3);
+    const st = cur.peek().strip, zone = {};
+    ok(4 + n * st.pitch + 4 + m * st.pitch <= 180, 'the two halves of the strip meet: ' + n + '+' + m);
+    for (let x = 0; x < 180; x += 1) {
+      tap(4 + 20, cur.peek().cards[0].y + 8); tap(x, st.y - 4);
+      const v = cur.peek().view, id = v && v.id; if (cur.peek().cards.some(c => c.info === v)) continue;
+      (zone[id] = zone[id] || []).push(x);
+    }
+    for (const [list, at] of [[run.pBoons, i => 4 + i * st.pitch], [run.rBoons, i => 164 - i * st.pitch]]) list.forEach((id, i) => {
+      const z = zone[id] || [];
+      if (i === 0) ok(z[0] === 0 || z[z.length - 1] === 179, 'the first icon reaches the edge: ' + n + '+' + m);
+      ok(z.length >= st.pitch - 1 && z.length === z[z.length - 1] - z[0] + 1 && z[0] <= at(i) && z[z.length - 1] >= at(i) + 11, 'touch zone of icon ' + i + ' of ' + n + '+' + m + ': ' + z[0] + '..' + z[z.length - 1] + ', icon at ' + at(i));
+    });
+    if (n + m <= 6) ok(st.pitch === 22, 'few boons: 22 px each, got ' + st.pitch);
+  }
+  run.pBoons = own; run.rBoons = its; run.offer.seen = seen;
 }
 
 function sBonfire() {
@@ -389,10 +409,10 @@ function sBonfire() {
   ok(btn('CONFIRM') && btn('CONFIRM').disabled, 'CONFIRM disabled until a card is selected');
   tapBtn('CONFIRM'); frames(120); ok(!left(), 'disabled CONFIRM must do nothing');
   // tap card 2, read the Rival's pick (CONFIRM locks), re-select, confirm
-  const cy = btn('CONFIRM').y - 3 - 66 - 2 - 46;
+  const cy = cur.peek().cards[0].y;
   tap(62 + 28, cy + 20); frames(2);
   ok(!btn('CONFIRM').disabled, 'CONFIRM enabled after selecting a card');
-  tap(40, Math.max(E.safe.top + 2, cy - 3 - 20 - 36 - 78) + 20); frames(2);
+  tap(40, cur.peek().pickY + 20); frames(2);
   ok(btn('CONFIRM').disabled, 'CONFIRM must lock while the Rival pick is in the detail panel');
   tap(8, cy - 3 - 20 + 10); frames(2);                               // strip (the player has no boons yet: nothing)
   tap(170, cy - 3 - 20 + 10); frames(2);                             // strip: the Rival's boon
@@ -409,7 +429,9 @@ function sBonfire() {
   delete run.offer.seen;                                             // the module memo alone must be enough
   enter('bonfire'); frames(3);
   ok(btn('DOSSIER') && !btn('DOSSIER').disabled, 're-entered bonfire should be at the card choice at once');
-  tap(120 + 28, btn('CONFIRM').y - 3 - 66 - 2 - 46 + 20); frames(2); tapBtn('CONFIRM'); frames(600);
+  const cy3 = cur.peek().cards[0].y;                    // a new blow deals a fourth card, and four make a grid
+  if (choices.length > 3) tap(4 + 40, cy3 + 24 + 11); else tap(120 + 28, cy3 + 20);
+  frames(2); tapBtn('CONFIRM'); frames(600);
   ok(G.exit === 'draft' && G.calls[0][1] === choices[2], 'draft(choice 2) after the dossier round trip: ' + JSON.stringify(G.calls));
 
   // bonfire 5 with Dealer's Thumb: a 4-card offer, and both strips are populated
@@ -418,12 +440,60 @@ function sBonfire() {
   ok(choices.length === 4, 'Dealer\'s Thumb should give 4 choices, got ' + choices.length);
   ok(run.pBoons.length === 5 && run.rBoons.length === 5, 'bonfire 5 boon counts ' + run.pBoons.length + '/' + run.rBoons.length);
   enter('bonfire'); frames(900);
-  const cy4 = btn('CONFIRM').y - 3 - 66 - 2 - 46;
+  const cy4 = cur.peek().cards[0].y, st = cur.peek().strip, shown = () => cur.peek().view.id;
+  ok(st.own === 5 && st.its === 5 && cy4 === st.y + st.h + 3, 'the strip sits on the cards');
   for (let i = 0; i < 4; i++) { tap(4 + (i & 1) * 87 + 40, cy4 + (i >> 1) * 24 + 11); frames(2); ok(!btn('CONFIRM').disabled, '4-card grid: card ' + i + ' not selectable'); }
-  for (let i = 0; i < 5; i++) { tap(4 + i * 13 + 6, cy4 - 3 - 20 + 10); frames(2); ok(btn('CONFIRM').disabled, 'viewing own boon ' + i + ' should lock CONFIRM'); }
-  for (let i = 0; i < 5; i++) { tap(164 - i * 13 + 6, cy4 - 3 - 20 + 10); frames(2); }
+  for (let i = 0; i < 5; i++) { tap(4 + i * st.pitch + 6, st.y + 10); frames(2); ok(btn('CONFIRM').disabled && shown() === run.pBoons[i], 'viewing own boon ' + i + ' should lock CONFIRM'); }
+  for (let i = 0; i < 5; i++) { tap(164 - i * st.pitch + 6, st.y + 10); frames(2); ok(shown() === run.rBoons[i], 'its boon ' + i + ' opens'); }
+  stripTouch(run);
   tap(4 + 87 + 40, cy4 + 24 + 11); frames(2); tapBtn('CONFIRM'); frames(600);
   ok(G.exit === 'draft' && G.calls[0][1] === choices[3], 'draft(choice 3) from the grid: ' + JSON.stringify(G.calls));
+
+  // the doors: from the second run on, before the Rival drafts
+  for (const n of [1, 3, 4]) for (const which of [0, 1]) {
+    mkGame(); unlockAll(); G.meta.memory.runs = 9; G.meta.memory.deaths = 8; G.meta.seenTutorial = true; G.meta.forge.ways = { 'nave.doors': 1, 'leak.drowned': 2, 'leak.shallow': 1, 'moon.blind': 1 };
+    run = runAtBonfire(n, 5000 + E.H + n); choices = run.offer.choices.slice(); const doors = run.offer.doors, takes = [run.offer.rivalPick, run.offer.other && run.offer.other.id];
+    ok(doors && doors.length === 2 && takes[1] && takes[0] !== takes[1] && choices.indexOf(takes[1]) < 0, 'bonfire ' + n + ' offers two doors with a boon behind each: ' + JSON.stringify([doors, takes]));
+    enter('bonfire'); frames(500);
+    const y5 = cur.peek().doors[0].y;
+    ok(!left() && btn('ENTER').disabled, 'the doors come first, ENTER waits for one');
+    tapBtn('ENTER'); frames(5); ok(!left() && run.offer.doors, 'disabled ENTER must do nothing');
+    tap(which ? 40 : 130, y5 + 20); frames(20); tap(which ? 130 : 40, y5 + 20); frames(20); ok(!btn('ENTER').disabled, 'a door can be entered once chosen');
+    tapBtn('ENTER');
+    ok(run.offer.doors === null && run.rooms[n] === doors[which] && run.rBoons.indexOf(takes[which]) >= 0 && run.rBoons.indexOf(takes[1 - which]) < 0, 'door ' + which + ': its room and its boon, stored at once');
+    frames(900); ok(!left() && btn('CONFIRM') && btn('CONFIRM').disabled, 'then the cards');
+    const c0 = cur.peek().cards[0]; tap(c0.x + 20, c0.y + 10); frames(2); tapBtn('CONFIRM');
+    ok(G.exit === 'draft' && G.calls[G.calls.length - 1][1] === choices[0], 'the card is stored in the moment of CONFIRM: ' + JSON.stringify(G.calls));
+    frames(600); ok(E.gone === 'duel', 'and the scene goes to the duel');
+  }
+
+  // ended with a Feint in a room that pays with it (R.Forge.PAY): it takes nothing, with doors and without
+  for (const n of [2, 6]) {
+    mkGame(); G.meta.memory.runs = 9; G.meta.memory.deaths = 8; G.meta.seenTutorial = true; { let sd = 5200 + E.H + n; do run = runAtBonfire(n, sd++, null, 'F'); while (run.offer.gift !== 'deny' && sd < 5400 + E.H + n); }
+    ok(run.offer.gift === 'deny' && run.offer.rivalPick === null && !run.offer.other, 'a Feint denies its draft'); choices = run.offer.choices.slice();
+    enter('bonfire'); frames(500);
+    if (n === 2) { tap(40, cur.peek().doors[0].y + 20); frames(20); tapBtn('ENTER'); frames(900); }
+    const c0 = cur.peek().cards[0]; tap(c0.x + 20, c0.y + 10); frames(2); tapBtn('CONFIRM'); frames(600);
+    ok(G.exit === 'draft' && G.calls[G.calls.length - 1][1] === choices[0] && E.gone === 'duel', 'the fire works without its draft');
+  }
+
+  // pace: from the second run on every fire can be answered within 1.5 s, untouched; news plays over a screen that works
+  let changed = 0, same = 0;
+  for (let n = 1; n <= 6; n++) for (let k = 0; k < 3; k++) {
+    mkGame(); G.meta.memory.runs = 5; G.meta.memory.deaths = 4; G.meta.seenTutorial = true; run = runAtBonfire(n, 7000 + E.H + n * 10 + k);
+    const until = f => { let t = 0; while (!f() && t < 1000) { step(); t++; } return t / 60; };
+    if (k === 1 && n > 2) run.scars[n - 1].blow = 'S', run.scars[n - 1].used = { S: 9, G: 0, F: 0 };
+    enter('bonfire');
+    const fresh = cur.peek().news.fresh, had = !!run.offer.doors; let t = until(() => cur.peek().step === (had ? 5 : 1));
+    ok(t <= 1.5, 'fire ' + n + ' can be answered after ' + t.toFixed(2) + ' s');
+    rec.sfx.length = 0; let told = 0; for (let i = 0; i < 180; i++) { step(); if (cur.peek().news.t >= 0 && cur.peek().news.t < 9) told++; }
+    ok(fresh ? told > 60 && rec.sfx.includes('bell') : told === 0 && !rec.sfx.includes('bell'), 'fire ' + n + ': a changed name is news, the same name is not (' + fresh + ', ' + told + ')');
+    if (fresh) changed++; else same++;
+    if (had) { cur.key('S'); cur.key('OK'); t = until(() => cur.peek().step === 1); ok(t <= 1.5, 'fire ' + n + ': the cards come ' + t.toFixed(2) + ' s after the door'); }
+    frames(240); ok(cur.peek().cards.every(c => c.shown && c.h >= 26), 'cards shown, tall enough for two lines');
+    cur.key('S'); cur.key('OK'); t = until(() => E.gone === 'duel'); ok(t <= 1.5, 'fire ' + n + ': left after ' + t.toFixed(2) + ' s');
+  }
+  ok(changed > 0 && same > 0, 'both kinds of fire were seen: ' + changed + ' / ' + same);
 
   // every rivalWhy category speaks
   for (const why of [null, 'G', 'S', 'F', 'repeat', 'predictable', 'trust', 'tags']) {
@@ -523,13 +593,47 @@ function sVictory() {
     insights: G.brain.runInsights(), boons: ['relic_ashen_flask', 'resonance', 'paper_cuts', 'spite', 'cornered', 'first_blood', 'three_faces'], rivalBoons: [] };
   enter('victory'); frames(1200);
   ok(!left(), 'victory must wait for a tap');
-  tap(90, 200); ok(lastGo() && lastGo().name === 'credits', 'first win -> credits');
-  G.last.firstWin = false; G.last.unlocks = []; G.last.boons = []; G.last.finishingMove = null;
-  enter('victory'); frames(10); tap(5, 5); ok(!left(), 'victory: first tap fast-forwards'); frames(20); tap(5, 5); ok(!left(), 'victory: too early to leave');
-  frames(90); tap(5, 5); ok(lastGo() && lastGo().name === 'title', 'later win -> title');
+  tapBtn('TITLE'); ok(lastGo() && lastGo().name === 'credits' && lastGo().args.next === 'title', 'first win, TITLE -> credits, then the title');
+  // the Rival of six fights, its wounds, and AGAIN: always straight into the next run (TITLE rolls the credits after a first win)
+  const rng = R.RNG.create(E.H + 5), blows = R.Forge.BLOWS;
+  for (let k = 0; k < 24; k++) {
+    const scars = [1, 2, 3, 4, 5, 6].map(n => { const b = rng.pick(blows), w = { S: rng.int(4), G: rng.int(4), F: rng.int(4) }, room = R.Trials.IDS[n - 1];
+      return { n, room, way: rng.pick(R.Trials.byId[room].ways), blow: b, lean: 'S', how: rng.pick(['clean', 'plain']), won: w, used: w, turns: 2 + rng.int(12), lost: rng.int(9), told: 6, trust: rng.int(7), read: rng.int(3) }; });
+    const rec7 = R.Forge.of({ scars, carry: null, pairs: {}, seed: k });
+    G.meta.forge.carry = blows[k & 3]; G.meta.forge.last = { key: rec7.key, won: true, run: 1, done: true, scars: scars.map(c => c.blow), carry: null };
+    G.meta.forge.made[rec7.key] = { n: 1, won: 1, run: 1 };
+    Object.assign(G.last, { rec: rec7, made: { key: rec7.key, first: k % 2 === 0 }, nudge: R.Text.forge.nudge(rec7, G.meta), firstWin: k === 0, unlocks: plainUnlocks(k % 3 ? [] : ['first_win', 'ghost_win']) });
+    G.meta.memory.runs = 31 + k;
+    enter('victory'); frames(k < 4 ? 900 : 60); if (!btn('AGAIN')) { tap(90, 60); frames(100); }
+    tapBtn('AGAIN');
+    ok(G.exit === 'startFlow' && !E.gone, 'AGAIN -> straight into the next run (win ' + k + '): ' + JSON.stringify(G.calls));
+    // the Rival one fight away is really that: change the fight it names and the Forge makes that one
+    const q = R.SceneAfter.near(rec7, G.meta), one = { S: 0, G: 0, F: 0 };
+    ok(q && q.key !== rec7.key, 'no neighbour for ' + rec7.key);
+    if (q) {
+      one[q.move] = 1;
+      const alt = scars.map((c, i) => i >= q.n - 1 && i < q.n - 1 + q.k ? Object.assign({}, c, q.whole ? { blow: q.move, used: one, won: one } : { blow: q.move }) : c);
+      ok(R.Forge.of({ scars: alt, carry: null }).key === q.key, 'the neighbour ' + q.key + ' of ' + rec7.key + ' is not what the Forge makes');
+      ok(q.met === !!G.meta.forge.made[q.key], 'met flag of ' + q.key);
+    }
+    enter('title'); frames(240);
+  }
+  G.last.rec = null; G.last.made = null; G.last.firstWin = false; G.last.unlocks = []; G.last.nudge = '';
+  enter('victory'); frames(10); tap(5, 5); ok(!left(), 'victory: first tap fast-forwards'); frames(20); ok(!btn('AGAIN'), 'victory: too early to leave');
+  frames(110); tapBtn('TITLE'); ok(lastGo() && lastGo().name === 'title', 'later win -> title');
+  // how long until AGAIN: 12 unlocks untouched, and hurried; taps from the first frame on never skip the landing
+  for (const taps of [false, true]) {
+    G.last.unlocks = R.Run.UNLOCKS.slice(0, 12); rec.sfx.length = 0;
+    enter('victory'); let n = 1;
+    while (!btn('AGAIN') && n < 900) { if (taps) { down(90, 30); up(90, 30); } step(); n++; }
+    ok(n / 60 <= (taps ? 3 : 5.5), 'AGAIN after ' + (n / 60).toFixed(1) + ' s' + (taps ? ' of tapping' : ''));
+    ok(!left() && rec.sfx.includes('final_blow') && rec.sfx.includes('bell'), 'the landing must play before AGAIN');
+    frames(100); ok(rec.sfx.filter(s => s === 'unlock').length === 4, 'four of 12 unlocks fall in within 1.7 s of AGAIN');
+    console.log('victory: AGAIN after ' + (n / 60).toFixed(2) + ' s' + (taps ? ', tapping' : ''));
+  }
   G.last.firstWin = true; G.last.unlocks = plainUnlocks(['win_3']);
-  enter('victory'); fuzz(900, 12); frames(200); if (!left()) tap(9, 9);
-  ok(lastGo() && lastGo().name === 'credits', 'victory (fuzz) -> credits');
+  enter('victory'); fuzz(900, 12); frames(200); if (!left()) tapBtn('AGAIN');
+  ok(G.exit === 'startFlow' || lastGo() && lastGo().name === 'credits', 'victory (fuzz) -> the next run or the credits');
 }
 
 function sCredits() {
@@ -554,6 +658,10 @@ function sCredits() {
 }
 
 function sSettings() {
+  navigator.vibrate = null; mkGame(); G.meta.memory.wins = 1; enter('settings', { from: 'title' }); frames(10);     // iPhone
+  ok(!btn(/^HAPTICS/) && btn(/^MUTE/).w === 172, 'no HAPTICS switch where the browser cannot vibrate');
+  const was = R.Save.data.settings.muted; tap(150, btn(/^MUTE/).y + 5); ok(R.Save.data.settings.haptics !== false && R.Save.data.settings.muted === !was, 'MUTE takes the whole row'); tap(150, btn(/^MUTE/).y + 5);
+  navigator.vibrate = () => true;
   mkGame(); enter('settings', { from: 'title' }); frames(60);
   ok(!btn('REPLAY CREDITS'), 'REPLAY CREDITS hidden until the credits were seen');
   mkGame(); G.meta.memory.wins = 1; enter('settings', { from: 'title' }); frames(10);     // won, but the page closed before the roll started
@@ -607,7 +715,7 @@ function sUnlocks() {
 
 // ---------------------------------------------------------------------------------------------- run
 const SCEN = [['title', sTitle], ['relic', sRelic], ['bonfire', sBonfire], ['dossier', sDossier], ['death', sDeath], ['victory', sVictory], ['credits', sCredits], ['settings', sSettings], ['unlocks', sUnlocks]];
-const files = ['_common.js', 'title.js', 'relic.js', 'bonfire.js', 'dossier.js', 'death.js', 'victory.js', 'credits.js', 'settings.js', 'unlocks.js'];
+const files = ['_after.js', '_common.js', '_company.js', '_forge.js', 'title.js', 'relic.js', 'bonfire.js', 'dossier.js', 'where.js', 'death.js', 'victory.js', 'credits.js', 'settings.js', 'unlocks.js'];
 E = R.Engine = mkEngine(320, 0, 0);
 for (const f of files) require(p.join(src, 'scenes', f));
 {                                                                  // cards are panels too, for the text-fits check
@@ -621,7 +729,7 @@ for (const f of files) require(p.join(src, 'scenes', f));
 mkGame();
 staticChecks();
 scrollProbe();
-for (const [H, top, bottom] of [[320, 0, 0], [320, 14, 10], [400, 0, 0], [400, 14, 10], [356, 22, 16]]) {
+for (const [H, top, bottom] of [[276, 0, 0], [320, 0, 0], [320, 14, 10], [400, 0, 0], [400, 14, 10], [356, 22, 16]]) {
   for (const [name, fn] of SCEN) {
     E = R.Engine = mkEngine(H, top, bottom);
     mkGame();
