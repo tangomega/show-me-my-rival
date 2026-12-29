@@ -1,0 +1,35 @@
+// Dev-only: films chosen exchanges of a Watch Him room, every picture, with the calls of its sound. The same cases on two builds give a before and after.
+// node v2/tools/watch/blows_film.js page=/tmp/x.html out=/tmp/b [room=nave] [cases=F:S:foot,S:G:foot] [tail=0.95] [lead=0.45] [karma=0: quiet | 4: cruel | -3: honest] [film=1|0] [sheet=0.05: a row of pictures per case, one each so many seconds, from=-0.1] [crop=1.35: only the fight, so many times as high as wide; 0: the whole page]
+//   a case is his blow : your answer (- none) : when (hips | foot | blow). Writes film.mkv, plan.json (for v2/tools/night/film_audio.js), marks.json (picture of each contact), sheet.png
+'use strict';
+const cp = require('child_process'), pw = require(cp.execSync('npm root -g').toString().trim() + '/playwright'), fs = require('fs'), path = require('path');
+const o = { page: path.resolve(__dirname, '../../watch-night.html'), out: '/tmp/b', room: 'nave', cases: 'F:S:foot,S:G:foot,S:G:blow,G:S:foot,S:F:foot', tail: 0.95, lead: 0.45, karma: 0, film: 1, sheet: 0, from: -0.1, to: 0.7, crop: 1.35, seed: 7, w: 390, h: 844 }; for (const a of process.argv.slice(2)) { const i = a.indexOf('='); if (!(a.slice(0, i) in o)) { console.error('unknown: ' + a); process.exit(1); } o[a.slice(0, i)] = a.slice(i + 1); }
+(async () => {
+  const b = await pw.chromium.launch(), err = [], p = await b.newPage({ viewport: { width: +o.w, height: +o.h } }); p.on('pageerror', e => err.push(e.stack)); p.on('console', m => m.type() === 'error' && err.push(m.text())); fs.rmSync(o.out, { recursive: true, force: true }); fs.mkdirSync(o.out, { recursive: true });
+  await p.addInitScript(seed => { let s = seed; window.__now = 1000; window.AudioContext = window.webkitAudioContext = undefined; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.now = () => window.__now; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }, +o.seed);
+  await p.goto('file://' + path.resolve(o.page) + '?seed=' + o.seed); await p.waitForTimeout(200);
+  await p.evaluate(o => {
+    const R = RIVAL, W = R.Watch, blow0 = W.blow, sc = R.Scenes.nfight; R.Save.data.seen.watch = true; window.Q = null; window.AU = []; window.K = 0; window.REC = false; window.HIT = [];
+    let deep = 0; for (const f in R.Audio) if (typeof R.Audio[f] === 'function' && f[0] !== '_') { const g = R.Audio[f]; R.Audio[f] = function (...a) { if (!deep && REC) { try { AU.push([K, f, ...JSON.parse(JSON.stringify(a.map(x => x === undefined ? null : x)))]); } catch (e) { /* not a scene's call */ } } deep++; try { return g.apply(this, a); } finally { deep--; } }; }
+    window.step = () => { window.__now += 1000 / 60; const f = window.__raf; window.__raf = null; R.Engine.paused = false; f && f(window.__now); if (REC) K++; if (sc.cardLines) sc.key('x'); if (sc.vow && !sc.press) sc.key('G'); };
+    W.blow = (m, d, x) => blow0(m, d, Q ? { real: Q[0] } : x);
+    const seal = R.Night.seal; R.Night.seal = (F, g) => { const b = seal(F, g); if (Q) { F.now.k = Q[0]; F.now.w = Object.assign(F.now.w || {}, blow0(F.watch.m, Math.random, { real: Q[0] }), { rest: 0.3 }); } F.p.hp = F.p.max; F.r.hp = F.r.max; if (F.p.steps) { F.p.steps = F.p.max; F.r.steps = F.r.max; } return b; };
+    if (R.Brutal && R.Brutal.fury) { const k = +o.karma; R.Brutal.fury = () => k > 0 ? Math.min(1, k / 4) : 0; R.Brutal.honor = () => k < 0 ? Math.min(1, -k / 2) : 0; }
+    const hit = R.Sign.hit; R.Sign.hit = function (s, q) { HIT.push(K); return hit.apply(this, arguments); };
+    for (let i = 0; i < 20; i++) step(); R.NightGame.room(o.room, { back() {}, intro: 'none' }); for (let i = 0; i < 60; i++) step(); sc.replays = 9;
+    window.grab = () => { const c = document.getElementById('game'); if (!+o.crop) return c.toDataURL('image/jpeg', 0.95); const q = window.CC || (window.CC = document.createElement('canvas')), z = c.width / 180, y1 = Math.round((sc.stage.floor + 34) * z), y0 = Math.max(0, y1 - Math.round(c.width * +o.crop)); q.width = c.width; q.height = Math.round(c.width * +o.crop / 2) * 2; q.getContext('2d').drawImage(c, 0, -y0); return q.toDataURL('image/jpeg', 0.95); };
+  }, o);
+  const marks = [], rows = []; let ff = null, shut = null, k = 0;
+  const put = async u => { if (!ff) { ff = cp.spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', '60', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '6', '-pix_fmt', 'yuv420p', path.join(o.out, 'film.mkv')], { stdio: ['pipe', 'inherit', 'inherit'] }); shut = new Promise(ok => ff.on('close', ok)); } if (!ff.stdin.write(u)) await new Promise(ok => ff.stdin.once('drain', ok)); };
+  for (const c of o.cases.split(',').map(q => q.split(':'))) {
+    const at = await p.evaluate(([c, lead]) => { const s = RIVAL.Scenes.nfight; Q = c; let i = 0; const old = s.b; s.replays = 9; while (i++ < 2400 && !(s.open && s.b && s.b !== old && s.b.real === c[0])) step(); if (i >= 2400) return null; const b = s.b; window.WHEN = { hips: b.start + 0.3 * b.s, foot: b.plant + 0.08, blow: b.swing + 0.05 }[c[2]]; while (s.t < WHEN - lead && i++ < 3000) step(); return WHEN; }, [c, +o.lead]);
+    if (at === null) { console.log(c.join(':'), 'never came'); continue; }
+    const start = k, r = [], n = Math.round((+o.lead + +o.tail + 0.2) * 60); await p.evaluate(() => { REC = true; HIT = []; window.DONE = false; });
+    for (let i = 0; i < n; i += 10) { const l = await p.evaluate(c => { const l = [], s = RIVAL.Scenes.nfight; for (let j = 0; j < 10; j++) { if (!DONE && s.open && s.t >= WHEN) { DONE = true; if (c[1] !== '-') s.key(c[1]); } step(); l.push(grab().split(',')[1]); } return l; }, c); for (const u of l) { const v = Buffer.from(u, 'base64'); if (+o.film) await put(v); r.push(v); k++; } }
+    const hit = await p.evaluate(() => { REC = false; return HIT[0]; }); marks.push({ c: c.join(':'), start, end: k, hit }); console.log(c.join(':'), 'contact at', hit === undefined ? '-' : ((hit - start) / 60).toFixed(2));
+    if (+o.sheet) for (let t = +o.from, i = 0; t < +o.to; t += +o.sheet, i++) { const v = r[Math.max(0, Math.min(r.length - 1, (hit === undefined ? start + 30 : hit) - start + Math.round(t * 60)))]; fs.writeFileSync(path.join(o.out, `s_${String(rows.length).padStart(2, '0')}_${String(i).padStart(2, '0')}.jpg`), v); rows.n = i + 1; }
+    rows.push(c);
+  }
+  if (ff) { ff.stdin.end(); await shut; } if (+o.sheet) { cp.execSync(`ffmpeg -v error -y -framerate 1 -pattern_type glob -i '${o.out}/s_*.jpg' -vf "scale=${Math.floor(1980 / rows.n)}:-1:flags=area,tile=${rows.n}x${rows.length}:padding=2" -frames:v 1 ${o.out}/sheet.png`); fs.readdirSync(o.out).filter(f => f.startsWith('s_')).forEach(f => fs.unlinkSync(path.join(o.out, f))); }
+  const au = await p.evaluate(() => AU); fs.writeFileSync(path.join(o.out, 'plan.json'), JSON.stringify({ n: k, audio: au })); fs.writeFileSync(path.join(o.out, 'marks.json'), JSON.stringify(marks)); console.log(k, 'pictures', au.length, 'sounds', [...new Set(err)].slice(0, 3).join('\n') || 'no page error'); await b.close();
+})();

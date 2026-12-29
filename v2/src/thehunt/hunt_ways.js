@@ -214,7 +214,7 @@
     try { if (o.k === 'G' || o.k === 'F') yield* X.before(o.k, o.fine ? 0.42 : 0.3); for (i = 0; i < l.length; i++) yield* X.strike(l[i][0], l[i][1], l[i][2]); } finally { st.still = was; st.beat.pen.gone(); }
   };
   // Runs a choreography, and puts a close picture into it in the moment in which its blow has landed. sc.near: what to show, set by whoever knows that it landed
-  // First you see it as it is, for a quarter of a second: SEE
+  // First you see it as it is, for a quarter of a second: SEE, or as long as sc.near.see says
   var SEE = 0.25;
-  B.weave = function* (S, sc, it) { var r, q = null, w = 0, v; sc.near = null; try { for (;;) { r = it.next(); if (sc.near) { if (q) yield* B.cut(S, sc, q); q = sc.near; w = SEE; } sc.near = null; v = r.done ? 0 : +r.value > 0 ? +r.value : 1 / 60; if (q && (r.done || v >= w)) { if (w > 0) yield w; v -= w; yield* B.cut(S, sc, q); q = null; if (!r.done && v > 0.001) yield v; } else { if (q) w -= v; if (!r.done) yield r.value; } if (r.done) return r.value; } } finally { sc.near = null; if (it.return) it.return(); } };
+  B.weave = function* (S, sc, it) { var r, q = null, w = 0, v; sc.near = null; try { for (;;) { r = it.next(); if (sc.near) { if (q) yield* B.cut(S, sc, q); q = sc.near; w = q.see || SEE; } sc.near = null; v = r.done ? 0 : +r.value > 0 ? +r.value : 1 / 60; if (q && (r.done || v >= w)) { if (w > 0) yield w; v -= w; yield* B.cut(S, sc, q); q = null; if (!r.done && v > 0.001) yield v; } else { if (q) w -= v; if (!r.done) yield r.value; } if (r.done) return r.value; } } finally { sc.near = null; if (it.return) it.return(); } };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

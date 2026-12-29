@@ -1,5 +1,5 @@
 // SHOW ME MY RIVAL 2.0 - "Watch him": how two bodies fight a blow that is read from his body, on any detailed stage. The prototype's scene (watch_fight.js) and the rooms of the night (src/night/night_watch.js) play the same one.
-//   var D = R.Watch.duel(sc, { mid: () -> x of the room they stand around, span: how far they may leave it, shift: how far the picture stands to his side, gap, zoom, health(res): a blow has landed, show it })
+//   var D = R.Watch.duel(sc, { mid: () -> x of the room they stand around, span: how far they may leave it, shift: how far the picture stands to his side, gap, zoom, raw: true for the heavy way to land them (watch_raw.js), health(res): a blow has landed, show it })
 //   sc: a scene with stage; read and written here: line, ring, hush, only, press, pressed, open, teach, taps, replays
 //   *D.stand(t)  *D.yours(res)  *D.aside(res)  *D.his(res)  *D.clash(res)  *D.again(res)  *D.lesson()      D.show(b, t)  D.thud(v)  D.look(zoom, x)  D.still()  D.tick(dt)  D.ring(g)  D.start(way)
 //   res: { k: your blow or null, real, when, t, b: the blow (watch.rule.js), dmg, graze, fooled, deep }
@@ -83,6 +83,7 @@
       var q = sc.ring, st = sc.stage.st, z = M.abs(st.screenX(P) - st.screenX(V)) / M.max(4, M.abs(P.x - V.x)), x = st.screenX(V) + (V.watch.hip.S - V.watch.hip.F) * 8.7 * z, y = sc.stage.floor, r = (q.foot ? 9 : 13) * z, X = q.foot ? x - 14 * z : x, Y = q.foot ? y - 4 * z : y - 20 * z, i, a;
       for (i = 0; i < 74; i++) { a = -2 + i / 74 * 6.6; R.D.rect(g, M.round(X + M.cos(a) * r * 1.2), M.round(Y + M.sin(a) * r * 0.8), i < 50 ? 2 : 1, i < 50 ? 2 : 1, R.Soot.HIS); }
     }
-    return { stand: stand, show: show, thud: thud, look: look, still: still, start: start, tick: tick, yours: yours, aside: aside, his: his, clash: clash, again: again, lesson: lesson, ring: ring };
+    var X = null; if (o.raw && W.raw) { X = W.raw(sc, o, { look: look, still: still }); yours = X.yours; his = X.his; aside = X.aside; }      // heavy, close, ugly: watch_raw.js
+    return { last: X && X.last, stand: stand, show: show, thud: thud, look: look, still: still, start: start, tick: tick, yours: yours, aside: aside, his: his, clash: clash, again: again, lesson: lesson, ring: ring };
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});
