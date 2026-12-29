@@ -280,6 +280,10 @@
     out = b - a > 3 ? 2 : 1; do { k = a + (die() * (b - a) | 0); } while (l.slice(-out).indexOf(k) >= 0 && i++ < 40); l.push(k); if (l.length > 4) l.shift(); return k;
   }
   var QUIET = { h_peel: 1, h_drop: 1, h_ring: 1, h_rage: 1, h_drag: 1, h_step: 1, h_run: 1, h_breath: 1, h_air: 1, h_guard: 1, h_throw: 1, h_hush: 1 }, ONCE = { h_air: 0.02, h_step: 0.02, h_run: 0.02 };
+  // How loud each is in the Hunt, beside its own level: what falls and breaks stays behind the blows, the blows stay beside the music. In a beating every blow keeps its full force, only the rubble goes back. Outside the Hunt nothing changes.
+  // H.EVEN = false gives back the levels of before
+  var RUBBLE = { h_stone: 0.32, h_glass: 0.32, h_boom: 0.45, h_tower: 0.5 }, BLOWS = { h_cut: 0.44, h_fist: 0.5, h_slam: 0.44, h_land: 0.48, h_crack: 0.5, h_clash: 0.65, h_blow: 0.6, h_stab: 0.65, h_out: 0.75 }; H.EVEN = true;
+  function even(name) { return !H.EVEN || !H.ON ? 1 : RUBBLE[name] || !beaten && BLOWS[name] || 1; }
   function play(name, o, at) {
     var m = MAKE[name], c = K.ctx(), b, t, p, w, vol, v, s, g, n, f, i, pan, hr, near, low; o = o || NO; if (!m || !c || A.muted || !K.graph() || (c.state && c.state !== 'running')) return false; b = takes(name); if (!b || !wire()) return false;
     t = at === undefined ? c.currentTime : at; if (at === undefined && t - num(lastAt[name], -9) < (ONCE[name] || 0.034)) return true; if (at === undefined) lastAt[name] = t;      // two callers in one picture are one blow
@@ -289,7 +293,7 @@
     if (VO.length >= MOST + 6) return true; low = { t: 1e9 }; if (VO.filter(function (q) { return q.pri >= 0; }).length >= MOST) { VO.forEach(function (q) { if (q.pri >= 0 && (q.pri < (low.pri === undefined ? 9 : low.pri) || q.pri === low.pri && q.t < low.t)) low = q; }); if (low.pri > w + (QUIET[name] ? 0 : 0.5)) return true; drop(low, t); }
     v = { name: name, n: [], t: t, pri: w + (QUIET[name] ? 0 : 0.5) }; i = pick(name, b.length, w, o); near = name === 'h_step' || name === 'h_drag' ? clamp(num(o.near, 2), 0, 3) / 3 : 1;
     s = c.createBufferSource(); s.buffer = b[i]; s.playbackRate.value = M.pow(p, 0.55) * (0.965 + 0.07 * die());      // half of a pitch is weight, and that is not made by slowing down
-    g = c.createGain(); g.gain.setValueAtTime(m[2] * vol * (0.62 + 0.5 * w) * (0.93 + 0.14 * die()) * (0.22 + 0.78 * near), t); s.connect(g); n = g; v.n.push(s, g); v.s = s; v.g = g;
+    g = c.createGain(); g.gain.setValueAtTime(m[2] * even(name) * vol * (0.62 + 0.5 * w) * (0.93 + 0.14 * die()) * (0.22 + 0.78 * near), t); s.connect(g); n = g; v.n.push(s, g); v.s = s; v.g = g;
     if (near < 0.95 || p < 0.62) { f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = near < 0.95 ? 420 + 8000 * near * near : 12000 * M.max(0.3, p); n.connect(f); n = f; v.n.push(f); }
     pan = clamp(num(o.pan, 0), -1, 1); if ((pan || o.to !== undefined && typeof o.to === 'number') && c.createStereoPanner) { f = c.createStereoPanner(); f.pan.setValueAtTime(pan * 0.85, t); if (typeof o.to === 'number') f.pan.linearRampToValueAtTime(clamp(o.to, -1, 1) * 0.85, t + num(o.sec, 1.6)); n.connect(f); n = f; v.n.push(f); }
     n.connect(bus); if (m[4]) { hr = c.createGain(); hr.gain.value = m[4] * (0.5 + 0.7 * w) * (near < 1 ? 1.8 - 0.8 * near : 1); n.connect(hr); hr.connect(hall); v.n.push(hr); }
@@ -301,7 +305,7 @@
   // What a blow does to everything else
   function weight(name, m, t, w, vol, near, o) {
     var d = m[3] * (0.35 + 0.65 * w) * M.min(1, vol) * (name === 'h_step' ? near * near : 1);
-    if (d > 0.08 && name !== 'h_hush') K.dip(t, M.max(0.06, 1 - 1.05 * d), 0.003, 0.06 + 0.2 * d, 0.07 + 0.13 * d);
+    if (d > 0.08 && name !== 'h_hush') K.dip(t, H.EVEN && H.ON && !beaten ? 1 - 0.5 * M.min(1, d) : M.max(0.06, 1 - 1.05 * d), 0.003, 0.06 + 0.2 * d, 0.07 + 0.13 * d);
     if (o.to === 'p' && d > 0.5) { K.lpTo(480, t + 0.01, 0.012); K.lpTo(18000, t + 0.3 + 0.3 * d, 0.25); }      // it was you: for a moment you hear the band through a wall
     if (!QUIET[name] && name !== 'h_dull' && name !== 'h_boom' && w >= 0.6 && vol > 0.5 && m[3] >= 0.7 && t - num(lastAt.sub, -9) > 0.3) { lastAt.sub = t; play('h_boom', { vol: 0.5 * w, w: w, pitch: 1.15 }, t + 0.004); }
     if (name === 'h_out' && num(o.stop, 1.15) > 0) H.breath(num(o.stop, 1.15)); if (beaten && !QUIET[name] && name !== 'h_dull') strike(t, num(o.pitch, 1), name === 'h_blow', w);
