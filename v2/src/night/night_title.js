@@ -20,7 +20,7 @@
   var ti = {
     enter: function (o) {
       E = R.Engine; T = R.NightUI.T; ti.o = o; ti.pressed = null; ti.ask = false; ti.gone = false; ti.t = 0; ti.w = 0; Op.load();
-      if (R.Save.data.seen.opening) { ti.part = 'title'; if (ti.seen) ti.t = NAME; else sfx('big_bell', 0.5, 0.7); music('title'); } else { ti.part = 'wait'; music(null, 0.3); } ti.seen = true; ti.make();
+      if (R.Save.data.seen.walkin) { ti.part = 'title'; if (ti.seen) ti.t = NAME; else sfx('big_bell', 0.5, 0.7); music('title'); } else { ti.part = 'wait'; music(null, 0.3); } ti.seen = true; ti.make();
     },
     exit: function () { hush(0.3); },
     make: function () {
@@ -32,7 +32,7 @@
     lay: function () { return { safe: E.safe.top || 0, foot: E.H - 48 - M.min(8, E.safe.bottom || 0) }; },
     start: function () { ti.part = 'film'; ti.t = 0; ti.play = false; ti.w = 0; music(null, 0.3); },
     // the opening is over, or somebody had enough of it
-    end: function (cut) { if (ti.part === 'title') return; R.Save.data.seen.opening = true; R.Save.commit(); ti.part = 'title'; ti.t = 0; ti.w = 0; if (cut) { hush(0.12); sfx('big_bell', 0.5, 0.7); music('title'); } },
+    end: function (cut) { if (ti.part === 'title') return; R.Save.data.seen.walkin = true; R.Save.commit(); ti.part = 'title'; ti.t = 0; ti.w = 0; if (cut) { hush(0.12); sfx('big_bell', 0.5, 0.7); music('title'); } },
     update: function (dt) {
       ti.w += dt;
       if (ti.part === 'wait') { make(7); return; }
