@@ -56,7 +56,7 @@
   });
 
   // ---------------------------------------------------------------- his ink changes with the room; yours never does
-  G.INKS.liar = function (c, l, f, s, e, w, him) { var d = him && now && rd(now.room), q = d && d.ink ? d.ink(c, l, f, s, e, w, now) : null; return q === null || q === undefined ? G.INKS.ash(c, l, f, s, e, w, him) : q; };
+  G.INKS.liar = function (c, l, f, s, e, w, him) { var d = him && now && rd(now.room), q; if (d && now.thread && w === 'cloth') w = 'bone'; q = d && d.ink ? d.ink(c, l, f, s, e, w, now) : null; return q === null || q === undefined ? G.INKS.ash(c, l, f, s, e, w, him) : q; };
   G.TEAR.liar = G.TEAR.ash; G.PLAIN.liar = 1;
 
   function ready(S) {

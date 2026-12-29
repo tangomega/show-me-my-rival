@@ -107,17 +107,18 @@
 
   // ------------------------------------------------------------------ the way through the fortress
   function door(g, x, y, on, k) { var c = on ? INK : SOFT, i; for (i = 0; i < 12; i++) { var w = 13 * M.sqrt(1 - i * i / 170); rect(g, x - w, y - 24 - i, w * 2, 1, c); } rect(g, x - 13, y - 24, 26, 24, c); rect(g, x - 10, y - 22, 20, 22, on ? S.BONE : S.ASH); if (k) k(x, y - 11); }
+  // Two doors stand as they stand on the map: left the upper one, right the lower one
   SHOW.doors = function (g, t) {
-    var q = part(t, [1.2, 1.6, 1.2, 1.6]), up = q[0] < 2, go = q[0] % 2, x = go ? mix(26, 82, ease(q[1])) : 26, i; door(g, 100, 36, up && go, function (a, b) { D.disc(g, a, b, 6, RED); }); door(g, 134, 62, !up && go, function (a, b) { D.poly(g, [a - 5, b + 5, a, b - 7, a + 5, b + 5], INK); });
-    D.line(g, 34, 46, 82, 30, SOFT); D.line(g, 34, 52, 116, 58, SOFT); S.you(g, go ? up ? mix(26, 82, ease(q[1])) : mix(26, 112, ease(q[1])) : 26, go ? up ? mix(56, 38, ease(q[1])) : mix(56, 63, ease(q[1])) : 56, go ? M.floor(t * 8) : 0);
+    var q = part(t, [1.2, 1.6, 1.2, 1.6]), left = q[0] < 2, go = q[0] % 2, u = go ? ease(q[1]) : 0; door(g, 34, 40, left && go, function (a, b) { D.disc(g, a, b, 6, RED); }); door(g, 122, 40, !left && go, function (a, b) { D.poly(g, [a - 5, b + 5, a, b - 7, a + 5, b + 5], INK); });
+    D.line(g, 68, 54, 48, 42, SOFT); D.line(g, 88, 54, 108, 42, SOFT); S.you(g, mix(78, left ? 38 : 118, u), mix(62, 40, u), go ? M.floor(t * 8) : 0);
   };
   SHOW.thing = function (g, t) {
     var q = part(t, [1.4, 0.8, 1.5]), x = q[0] ? 78 : mix(16, 78, ease(q[1])); floor(g, 6, 56, 144, SOFT); if (q[0] < 2) door(g, 78, 56, true); if (!q[0]) thing(g, 'bread', 78, 48); if (q[0] < 2) S.you(g, x, 56, q[0] ? 0 : M.floor(t * 8)); if (q[0] === 1) thing(g, 'bread', 78, mix(48, 34, ease(q[1])));
     if (q[0] === 2) { man(g, 74, 56, { me: true, sword: 'F' }); man(g, 114, 56, {}); thing(g, 'bread', 40, 34); word(g, 'YOURS', 40, 44, RED); }
   };
   SHOW.his = function (g, t) {
-    var q = part(t, [1.6, 1.8]), u = q[0] ? 1 : ease(q[1]); door(g, 58, 36, true, q[0] ? null : function (a, b) { thing(g, 'bread', a, b); }); door(g, 92, 62, true, q[0] ? null : function (a, b) { thing(g, 'whet', a, b); });
-    S.you(g, q[0] ? mix(58, 24, ease(q[1] * 2)) : mix(12, 58, u), 36, M.floor(t * 8)); S.him(g, q[0] ? mix(92, 126, ease(q[1] * 2)) : mix(12, 92, u), 62, true); if (q[0] && q[1] > 0.4) { thing(g, 'bread', 24, 44); word(g, 'YOURS', 24, 53); thing(g, 'whet', 126, 24); word(g, 'HIS', 126, 33, RED); }
+    var q = part(t, [1.6, 1.8]), u = q[0] ? ease(q[1] * 2) : ease(q[1]), f = M.floor(t * 8); floor(g, 6, 40, 144, SOFT); door(g, 46, 40, true, q[0] ? null : function (a, b) { thing(g, 'bread', a, b); }); door(g, 110, 40, true, q[0] ? null : function (a, b) { thing(g, 'whet', a, b); });
+    S.you(g, q[0] ? mix(46, 20, u) : mix(12, 46, u), 40, f); S.him(g, q[0] ? mix(110, 136, u) : mix(144, 110, u), 40, true); if (q[0] && q[1] > 0.4) { thing(g, 'bread', 20, 48); word(g, 'YOURS', 20, 55); thing(g, 'whet', 136, 48); word(g, 'HIS', 136, 55, RED); }
   };
   SHOW.danger = function (g, t) {
     var n = M.floor(t / 0.9) % 5, i, y; for (i = 0; i < 5; i++) { y = 1 + i * 13; rect(g, 14, y + 11, 62, 1, SOFT); if (i === n) rect(g, 8, y + 2, 3, 8, RED); cuts(g, 20, y + 2, i + 1, i === n ? RED : INK); thing(g, 'bread', 58, y + 6); if (i) thing(g, 'bread', 70, y + 6); }
