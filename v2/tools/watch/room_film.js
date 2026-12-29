@@ -1,8 +1,8 @@
-// Dev-only: films one fight of a room of the night on a stepped clock, for hearing music under it. node v2/tools/watch/room_film.js room=kiln out=/tmp/f [level=2] [seed=7] [skill=0.8] [secs=75] [deed=1|2|3] [w=390 h=780] [log=1: no pictures]
+// Dev-only: films one fight of a room of the night on a stepped clock, for hearing music under it. node v2/tools/watch/room_film.js room=kiln out=/tmp/f [level=2] [seed=7] [skill=0.8] [secs=75] [deed=1|2|3] [w=390 h=780] [from=0: no pictures before that second, secs counts from the start] [log=1: no pictures]
 // Writes <out>/film.mkv, and <out>/run.json: { k: pictures, au: every sound call [picture, name, ...arguments], ev: [picture, what, ...] of the fight (state, blow, end) }. v2/tools/night/film_audio.js makes the sound of a plan.json out of au
 'use strict';
 const cp = require('child_process'), fs = require('fs'), path = require('path'), pw = require(cp.execSync('npm root -g').toString().trim() + '/playwright');
-const o = { room: 'kiln', out: '/tmp/f', level: 2, seed: 7, skill: 0.8, secs: 75, deed: '1', w: 390, h: 780, log: '', page: path.resolve(__dirname, '../../watch-night.html') };
+const o = { room: 'kiln', out: '/tmp/f', level: 2, seed: 7, skill: 0.8, secs: 75, from: 0, deed: '1', w: 390, h: 780, log: '', page: path.resolve(__dirname, '../../watch-night.html') };
 for (const a of process.argv.slice(2)) { const i = a.indexOf('='); if (!(a.slice(0, i) in o)) { console.error('unknown: ' + a); process.exit(1); } o[a.slice(0, i)] = a.slice(i + 1); }
 (async () => {
   const b = await pw.chromium.launch(), p = await b.newPage({ viewport: { width: +o.w, height: +o.h } }), err = []; p.on('pageerror', e => err.push(e.stack));
@@ -22,7 +22,7 @@ for (const a of process.argv.slice(2)) { const i = a.indexOf('='); if (!(a.slice
   let k = 0, over = false; const max = o.secs * 60;
   const ff = o.log ? null : cp.spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', '60', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '12', path.join(o.out, 'film.mkv')], { stdio: ['pipe', 'inherit', 'inherit'] }), shut = ff && new Promise(ok => ff.on('close', ok));
   while (k < max && !over) {
-    const l = await p.evaluate(([m, pic]) => { const c = document.getElementById('game'), l = []; let e = 0, n = 0; while (m-- && e >= 0) { e = step(); n++; if (pic) l.push(c.toDataURL('image/jpeg', 0.92).split(',')[1]); } return [l, e < 0, n]; }, [o.log ? 300 : 20, !o.log]);
+    const l = await p.evaluate(([m, pic]) => { const c = document.getElementById('game'), l = []; let e = 0, n = 0; while (m-- && e >= 0) { e = step(); n++; if (pic) l.push(c.toDataURL('image/jpeg', 0.92).split(',')[1]); } return [l, e < 0, n]; }, k < o.from * 60 ? [Math.min(300, o.from * 60 - k), false] : [o.log ? 300 : 20, !o.log]);
     k += l[2]; over = l[1]; if (ff) for (const u of l[0]) if (!ff.stdin.write(Buffer.from(u, 'base64'))) await new Promise(ok => ff.stdin.once('drain', ok));
   }
   if (ff) { ff.stdin.end(); await shut; }
