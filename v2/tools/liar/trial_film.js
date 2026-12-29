@@ -1,0 +1,21 @@
+// Dev-only: plays the trial of the new Liar on a stepped clock and lays its pictures on sheets. node v2/tools/liar/trial_film.js page=<liartrial.html> out=/tmp/t [at=fight|lesson|great|tear|seen|kneel] [seed=7] [every=6] [secs=30] [from=0] [skill=1] [touch=1: 0 never presses in the great sequence] [when=mix|early|late] [lie=0] [deed=break] [w=390 h=780] [cols=12]
+'use strict';
+const cp = require('child_process'), fs = require('fs'), path = require('path'), pw = require(cp.execSync('npm root -g').toString().trim() + '/playwright');
+const o = { page: path.resolve(__dirname, '../../liartrial.html'), out: '/tmp/t', at: 'fight', seed: 7, every: 6, secs: 30, from: 0, skill: 1, touch: 1, when: 'mix', lie: 0, deed: 'break', w: 390, h: 780, cols: 12, keep: '' }; for (const a of process.argv.slice(2)) { const i = a.indexOf('='); if (!(a.slice(0, i) in o)) { console.error('unknown: ' + a); process.exit(1); } o[a.slice(0, i)] = a.slice(i + 1); }
+(async () => {
+  const b = await pw.chromium.launch(), p = await b.newPage({ viewport: { width: +o.w, height: +o.h } }), err = []; p.on('pageerror', e => err.push(e.stack)); p.on('console', m => { if (m.type() === 'error') err.push(m.text()); });
+  await p.addInitScript(seed => { let s = seed; window.__now = 1000; window.AudioContext = window.webkitAudioContext = undefined; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; performance.real = performance.now.bind(performance); performance.now = () => window.__now; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }, +o.seed);
+  await p.goto('file://' + path.resolve(o.page) + '?at=' + o.at); await p.waitForTimeout(200); fs.rmSync(o.out, { recursive: true, force: true }); fs.mkdirSync(o.out, { recursive: true });
+  await p.evaluate(o => {
+    const R = RIVAL, sc = R.Scenes.ltrial, E = R.Engine, W = R.Watch; let k = 0, last = null, plan = null, seed = +o.seed + 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; window.MS = [];
+    window.step = n => { while (n--) { window.__now += 1000 / 60; const f = window.__raf; window.__raf = null; E.paused = false; const t0 = performance.real(); f && f(window.__now); MS.push(performance.real() - t0); k++; if (E.sceneName !== 'ltrial') continue;
+      if (sc.choose) { if (k % 60 === 0) sc.choose(o.deed); continue; } if (!sc.open || sc.press) continue; const b = sc.b; if (sc.only) { if (k % 40 === 0) sc.key(sc.only); continue; } if (!b) { if (+o.touch && k % 30 === 0) sc.key('S'); continue; }
+      if (b !== last) { last = b; plan = { ok: rnd() < +o.skill, when: o.when === 'mix' ? (rnd() < 0.55 ? 'early' : 'late') : o.when, lie: !sc.great && sc.t < 0 && rnd() < +o.lie, tell: rnd() }; }
+      if (sc.great) { if (+o.touch && sc.t > 0.36 * b.s) sc.key(plan.ok ? W.ANSWER[b.real] : b.real); continue; } if (plan.lie) { if (sc.t > -0.35 && sc.t < 0) sc.key('SGF'[rnd() * 3 | 0]); continue; }
+      if (sc.t < 0) continue; const at = plan.when === 'early' ? 0.4 * b.s : b.plant + 0.12; if (sc.t > at) { if (b.pic && at > b.plant) continue; sc.key(plan.ok ? W.ANSWER[b.real] : b.real); }
+    } return k / 60; };
+  }, o);
+  let n = 0, t = 0; if (+o.from) await p.evaluate(m => step(m), Math.round(o.from * 60)); while (t < +o.secs + +o.from) { t = await p.evaluate(m => step(m), +o.every); const u = await p.evaluate(() => document.getElementById('game').toDataURL('image/jpeg', 0.92)); fs.writeFileSync(path.join(o.out, 'a' + String(n++).padStart(4, '0') + '.jpg'), Buffer.from(u.split(',')[1], 'base64')); }
+  for (let i = 0, j = 0; i < n; i += o.cols * 3, j++) cp.execSync(`ffmpeg -v error -y -framerate 1 -start_number ${i} -i ${o.out}/a%04d.jpg -vf "scale=${Math.floor(1960 / o.cols)}:-1:flags=area,tile=${o.cols}x3:padding=2" -frames:v 1 ${o.out}/sheet${j}.jpg`); if (!o.keep) fs.readdirSync(o.out).filter(f => /^a\d/.test(f)).forEach(f => fs.unlinkSync(path.join(o.out, f)));
+  console.log(await p.evaluate(() => (RIVAL.Scenes.ltrial.stage && RIVAL.Engine.sceneName + '\n') + (window.LASTF || []).join('\n'))); console.log(n, 'pictures; slowest ms', await p.evaluate(() => MS.sort((a, b) => b - a).slice(0, 5).map(Math.round).join(' ') + ', middle ' + MS[MS.length >> 1].toFixed(1)), [...new Set(err)].slice(0, 5).join('\n') || 'no page error'); await b.close();
+})();
