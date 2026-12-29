@@ -8,7 +8,7 @@
   function on() { S.busy = true; S.pace = null; S.st.breathe(false); P.free = V.free = false; }
 
   // ------------------------------------------------------------------ bodies that show it their own way
-  X.bend('kiln', { body: { amp: 1.4, zoom: 1.42, shift: 6 } }); X.bend('quarry', { body: { amp: 1.2, shift: 4 } });      // broad and bent: he has to lean further to be read as clearly
+  X.bend('kiln', { body: { amp: 1.4, zoom: 1.42, shift: 6 } }); X.bend('quarry', { body: { amp: 1.2, shift: 4 } }); ['nave', 'moon'].forEach(function (q) { var b = X.BENDS[q] || {}; b.body = b.body || {}; b.body.raw = true; X.bend(q, b); });      // broad and bent: he has to lean further to be read as clearly
   // THE RINGER hangs head down by one ankle. Away from you and towards you are what they were; for a GUARD he cannot sink, so he draws himself up
   if (R.Ringer) R.Ringer.set('rk_watch', W.poses({
     N: { h: [0, 56], n: [0.6, 37.4], r: 180, g: [-4.6, 66] }, S: { h: [-5, 57], n: [-15, 41], b: 1, r: 152, g: [-13, 68] }, G: { h: [-2, 68], n: [2, 53], b: -3, r: 196, g: [-9, 74] }, F: { h: [5, 57], n: [16, 41], b: -1, r: 214, g: [4, 67] }
@@ -18,14 +18,15 @@
 
   A.open = function (scene) {
     var L, q; E = R.Engine; U = R.NightUI; N = R.Night; sc = scene; S = sc.stage; k = S.kit; P = S.P; V = S.V; L = U.layout(true); sc.press = sc.pressed = sc.only = sc.ring = sc.vow = null; sc.open = sc.teach = sc.hush = sc.eyes = false; sc.t = 0; sc.sign = null; R.Sign.quiet(S, sc); sc.replays = R.Save.data.seen.nagain || 0; sc.told = null;
-    q = X.BENDS[sc.F.room]; q = q && q.body || {}; D = W.duel(sc, { mid: function () { return S.mid; }, span: [12, 10], gap: GAP, zoom: q.zoom || 1.55, shift: q.shift, health: landed }); sc.floors = [S.fort && S.fort.floors ? S.fort.floors(L, E.H)[0] : L.y - 22, E.H - 52]; sc.way = q.way; sc.amp = q.amp || 1;
+    q = X.BENDS[sc.F.room]; q = q && q.body || {}; D = W.duel(sc, { mid: function () { return S.mid; }, span: [12, 10], gap: GAP, zoom: q.zoom || 1.55, shift: q.shift, raw: q.raw, said: said, health: landed }); sc.floors = [S.fort && S.fort.floors ? S.fort.floors(L, E.H)[0] : L.y - 22, E.H - 52]; sc.way = q.way; sc.raw = !!q.raw; sc.amp = q.amp || 1;
   };
   function start() { on(); D.start(sc.way === undefined ? sc.F.watch.level % W.WAYS.length : sc.way); sc.eyes = true; }
   function stop() { sc.eyes = false; V.slip = false; D.still(); S.busy = false; }
 
   // ------------------------------------------------------------------ one blow
   var R0 = null;                                                     // its result, for the moment in which it lands
-  function landed(res) { if (sc.teach) return; var F = sc.F, r = R0; sc.view = N.clone(F); if (S.church) S.mid = R.NightSets.at(F); if (S.fort && S.fort.hit && r.won) S.fort.hit(S, F, r); tell(A.told(r, F), r.won === 'r' ? 18 : 0); res.done = true; R.Sign.hit(sc, { by: r.graze ? 'r' : r.won, k: r.k, real: r.real, big: r.graze || !r.won ? 0.6 : 1 }); if (r.won && !r.graze && (F.over || R.NightWatch.calm(F))) sc.near = { by: r.won, k: r.won === 'p' ? r.k || 'S' : r.real || 'S', heavy: r.deep || r.when === 'hips' || r.dmg > 2 ? 1 : 0.5 }; }
+  function landed(res) { if (sc.teach) return; var F = sc.F, r = R0; sc.view = N.clone(F); if (S.church) S.mid = R.NightSets.at(F); if (S.fort && S.fort.hit && r.won) S.fort.hit(S, F, r); tell(A.told(r, F), r.won === 'r' ? 18 : 0); res.done = true; R.Sign.hit(sc, { by: r.graze ? 'r' : r.won, k: r.k, real: r.real, big: r.graze || !r.won ? 0.6 : 1, late: sc.raw ? 0.13 : 0, small: sc.raw ? 0.62 : 1, dull: sc.raw }); if (r.won && !r.graze && (F.over || R.NightWatch.calm(F))) sc.near = { by: r.won, k: r.won === 'p' ? r.k || 'S' : r.real || 'S', heavy: r.deep || r.when === 'hips' || r.dmg > 2 ? 1 : 0.5, see: sc.raw ? (r.won === 'p' ? r.k : r.real) === 'G' ? 0.5 : 0.28 : 0 }; }
+  function said(r) { R.Sign.hit(sc, { by: r.won, k: r.k, real: r.real, big: 1, late: 0.1, small: 0.62, dull: true }); }
   function tell(s, c) { if (s) sc.told = { s: s, c: c, at: E.real, sec: 0.9 + s.length * 0.035 }; }
   function* exchange(blow) {
     var F = sc.F, q = F.watch, b, t0, t = -1, foot = false, up = false, cut = false, r, was, z;
@@ -52,7 +53,7 @@
     yield* D.stand(0.4, t === 'open' ? 6 : 16, 0.95); if (t === 'open') sfx('step', 0.4, 0.5);
   }
   // The blow that ends it says what it was too, before the room's great picture of it begins
-  function* last(r) { var p = r.won === 'p', u = 0.12; if (r.k) k.cut(P, r.k === 'G' ? 'parry' : HIS[r.k], u); k.cut(V, HIS[r.real], u); k.go(p ? P : V, p ? V.x - 40 : P.x + 40, u, k.eIn); yield u; S.st.top = r.won; R.Sign.hit(sc, { by: r.won, k: r.k, real: r.real, big: 1 }); (p ? V : P).white = 40; k.hold(0.1); k.shake(5); k.play(p ? V : P, 'hit', 0.2); yield R.Sign.SEEN; }
+  function* last(r) { if (D.last) { yield* D.last(r); return; } var p = r.won === 'p', u = 0.12; if (r.k) k.cut(P, r.k === 'G' ? 'parry' : HIS[r.k], u); k.cut(V, HIS[r.real], u); k.go(p ? P : V, p ? V.x - 40 : P.x + 40, u, k.eIn); yield u; S.st.top = r.won; R.Sign.hit(sc, { by: r.won, k: r.k, real: r.real, big: 1 }); (p ? V : P).white = 40; k.hold(0.1); k.shake(5); k.play(p ? V : P, 'hit', 0.2); yield R.Sign.SEEN; }
   // The Oath Hall: he waits until you have sworn
   function* vow() { var F = sc.F; sc.view = N.clone(F); sc.vow = true; sc.press = null; sc.line = 'HOW MANY OF THE NEXT FIVE WILL YOU LAND?'; sc.open = true; yield function () { return !!sc.press; }; sc.open = false; sc.vow = null; R.NightRooms.defs.oath.swear(F, { S: 1, G: 2, F: 3 }[sc.press.k]); sc.press = sc.pressed = null; sfx('seal'); sc.view = N.clone(F); sc.line = null; if (S.fort.start) { S.o.py = F.oath.p; S.o.fingers = F.oath.r; S.o.pc = S.o.rc = S.o.paid = 0; } tell('HE SWEARS ' + F.oath.r, 18); }
 

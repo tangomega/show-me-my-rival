@@ -3,7 +3,7 @@
 //   STRIKE  one straight cut from high to low       GUARD  a shield, and what hit it flies off       FEINT  a hook that goes under him and comes up behind his back
 // What beats what is seen in how the losing shape breaks: the cut snaps on the shield, the hook goes round the shield, the cut goes through the hook.
 // Yours are white, his are red, always. The buttons say it once more where your thumb is: the one you pressed lights up, or it is broken in red and the one that would have been right is framed.
-//   R.Sign.hit(sc, { by: 'p' | 'r' | null: turned aside (your shape holds, nobody is hurt), k: your blow or null, real: his, big: 0..1, late: seconds the steel is seen alone before the shape comes, small: how large it is then, over their heads instead of over their bodies })
+//   R.Sign.hit(sc, { by: 'p' | 'r' | null: turned aside (your shape holds, nobody is hurt), k: your blow or null, real: his, big: 0..1, late: seconds the steel is seen alone before the shape comes, small: how large it is then, over their heads instead of over their bodies, dull: the blow brings its own sounds (watch_raw.js), only who won is told by ear })
 //   R.Sign.draw(g, sc)  over the stage     R.Sign.button(g, sc, b, z)  over a button b { k, x, y, w, h }, true if it drew it     R.Sign.fresh(sc) seconds since the last one     R.Sign.quiet(S)  no full page of any kind before the shape has been seen
 (function (R) {
   'use strict';
@@ -17,13 +17,13 @@
 
   // A sound for each blow, the same for you and for him, and under it one for how it went: up for you, down for him
   function sound(q) {
-    var k = q.by === 'r' ? q.real : q.k, v = 0.6 + 0.4 * q.big, d = q.by === 'r' ? 0.8 : 1;
+    var k = q.by === 'r' ? q.real : q.k, v = 0.6 + 0.4 * q.big, d = q.by === 'r' ? 0.8 : 1; if (q.dull) { if (q.by === 'p') sfx('bell', 1.9, 0.16 * v); else if (q.by === 'r') sfx('hunt_heart', 0.7, 0.8 * v); return; }
     if (k === 'S') { sfx('whoosh_s', 0.7 * d, v); sfx('cut_big', 1.05 * d, v); } else if (k === 'G') { sfx('clang', 0.9 * d, v); sfx('clash_g', 0.8 * d, v); } else { sfx('whoosh_f', 1.35 * d, v); sfx('kick', 1.25 * d, v); }
     if (q.by === 'p') sfx('bell', 1.9, 0.4 * v); else if (q.by === 'r') { sfx('hunt_heart', 0.7, v); sfx('slam', 0.7, 0.7 * v); }
   }
   G.hit = function (sc, o) {
     var S = sc.stage, st = S.st, P = S.P, V = S.V, px = st.screenX(P), vx = st.screenX(V), z = clamp(M.abs(vx - px) / M.max(6, M.abs(V.x - P.x)), 0.9, 1.8), d = vx >= px ? 1 : -1; if (!o.k && !o.real) return; G.last = R.Engine.real;
-    var q = sc.sign = { at: R.Engine.real, by: o.by === undefined ? 'p' : o.by, k: o.k, real: o.real, big: o.big === undefined ? 1 : o.big, late: o.late || 0, small: o.small || 1, z: z, d: d, px: px, vx: vx, n: ((sc.sign && sc.sign.n) || 0) + 1 };
+    var q = sc.sign = { at: R.Engine.real, by: o.by === undefined ? 'p' : o.by, k: o.k, real: o.real, big: o.big === undefined ? 1 : o.big, late: o.late || 0, small: o.small || 1, dull: o.dull, z: z, d: d, px: px, vx: vx, n: ((sc.sign && sc.sign.n) || 0) + 1 };
     q.right = W.ANSWER[o.real]; sound(q);
   };
 
