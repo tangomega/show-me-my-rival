@@ -18,7 +18,7 @@
 
   A.open = function (scene) {
     var L, q; E = R.Engine; U = R.NightUI; N = R.Night; sc = scene; S = sc.stage; k = S.kit; P = S.P; V = S.V; L = U.layout(true); sc.press = sc.pressed = sc.only = sc.ring = sc.vow = null; sc.open = sc.teach = sc.hush = sc.eyes = false; sc.t = 0; sc.sign = null; R.Sign.quiet(S, sc); sc.replays = R.Save.data.seen.nagain || 0; sc.told = null;
-    q = X.BENDS[sc.F.room]; q = q && q.body || {}; D = W.duel(sc, { mid: function () { return S.mid; }, span: [12, 10], gap: GAP, zoom: q.zoom || 1.55, shift: q.shift, health: landed }); sc.floors = [S.fort && S.fort.floors ? S.fort.floors(L, E.H)[0] : L.y - 22, E.H - 52]; sc.way = q.way; sc.amp = q.amp || 1;
+    q = X.BENDS[sc.F.room]; q = q && q.body || {}; D = W.duel(sc, { mid: function () { return S.mid; }, span: q.span || [12, 10], gap: GAP, zoom: q.zoom || 1.55, shift: q.shift && q.shift.call ? function () { return q.shift(S); } : q.shift, health: landed, far: q.far, walk: q.walk, idle: q.idle && function (w) { return q.idle(S, w); }, tail: S.fort && S.fort.thrown && function (res, L, d) { return S.fort.thrown(S, sc.F, res, L, d); } }); sc.floors = [S.fort && S.fort.floors ? S.fort.floors(L, E.H)[0] : L.y - 22, E.H - 52]; sc.way = q.way; sc.amp = q.amp || 1;
   };
   function start() { on(); D.start(sc.way === undefined ? sc.F.watch.level % W.WAYS.length : sc.way); sc.eyes = true; }
   function stop() { sc.eyes = false; V.slip = false; D.still(); S.busy = false; }
@@ -39,7 +39,7 @@
     z = sc.press; sc.open = false; k.halt(P); k.halt(V); was = N.clone(F); r = R0 = X.answer(F, z ? z.k : null, z ? z.t : b.hit, R.Game.rng); r.was = was; if (sc.o.log) sc.o.log(r); R.NightGame.keep(F);
     if (F.over && r.won) { sc.b = null; yield* last(r); stop(); try { R.Audio.music(null, 0.4); } catch (e) { /* silent */ } r.w = M.max(5, r.dmg || 0); sc.wide = 1; yield* blow(r, was); sc.wide = 0; return r; }
     if (r.won && S.fort && S.fort.before) S.fort.before(S, F, r);
-    yield* R.Brutal.weave(S, sc, (r.won === 'p' ? D.yours : !r.won || r.graze ? D.aside : D.his)(r)); if (!r.done) landed(r); sc.pressed = null;
+    yield* R.Brutal.weave(S, sc, S.fort && S.fort.passed && r.slid && r.slid.swap ? S.fort.passed(S, F, r, landed) : (r.won === 'p' ? D.yours : !r.won || r.graze ? D.aside : D.his)(r)); if (!r.done) landed(r); sc.pressed = null;
     if (S.fort && S.fort.turn && (r.won || r.toll)) { if (r.toll && !r.won) S.fort.hit(S, F, r); z = S.fort.turn(S, F, r); if (z && z.next) { yield* z; } sc.wide = 0; sc.hud = true; on(); }
     if (F.over) { stop(); return r; }
     if (r.when === 'first' && r.k) { sc.line = 'YOU MOVED FIRST'; yield 0.5; sc.line = null; } else if (r.won === 'r' && !r.graze && sc.replays < 4 && !q.chain) { yield* D.again(r); R.Save.data.seen.nagain = sc.replays; }

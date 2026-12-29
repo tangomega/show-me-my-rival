@@ -1,5 +1,5 @@
 // SHOW ME MY RIVAL 2.0 - the Icehouse: how he comes over the black water, the blows he wins, and the two ways you lose. See v2/LOOK.md, ice_place.js for the options.
-// A = him, L = you, d the way from him to you (-1: you have the left end). e = the way this kind slides you both (R.IceRoom.OUT): Strike right, Guard left and away, Feint left and towards us.
+// A = him, L = you, d the way from him to you (-1: you have the left end). e = the way you slide (R.IceRoom.OUT): back, towards the water behind you. How you fall into it: ice_slip.js
 // He skates, you do not. Nobody takes a step. Every blow ends in out(): both of them glide one field the way of its kind.
 (function (R) {
   'use strict';
@@ -103,7 +103,7 @@
     F.add(ID, cell, id, 'r', flags, function* (c, A, L, d, s) {
       lend(s); var tk = st.tick; st.tick = function (dt) { if (tk) tk(dt); tick(dt); A.drift = L.drift = 0; };
       S.fx.back.push(under); S.fx.front.push(drawSpray); S.fx.front.push(drawStars); trace(A, 1.5);
-      try { yield* fn(c, A, L, d, H.sgn(R.IceRoom.OUT(cell)[0])); } finally { st.tick = tk; A.airborne = L.airborne = false; A.land = L.land = ''; A.y = L.y = 0; o.splashX = null; o.splashY = 0; }
+      try { yield* fn(c, A, L, d, H.sgn(R.IceRoom.OUT(cell, 'r')[0])); } finally { st.tick = tk; A.airborne = L.airborne = false; A.land = L.land = ''; A.y = L.y = 0; o.splashX = null; o.splashY = 0; }
     });
   }
   function off(a) { k.halt(a); a.land = ''; a.airborne = false; a.sink = false; a.y = 0; }
@@ -315,29 +315,28 @@
   function surf(x) { var a = I.state(); return (0.2 + a.tilt * 0.13) * (x - 180 - a.u); }
   function gone(s) { return R.Scenes.nfight && R.Scenes.nfight.stage !== s; }
   function* lost(s) {
+    var fc = R.Scenes.nfight, it, z, t = 0; if (fc) fc.taps = 0; lend(s); try { it = scene9(s); for (z = it.next(); !z.done && t < 3.4 && !(t > 0.5 && fc && fc.taps > 0); z = it.next()) { t += +z.value > 0 ? +z.value : 1 / 60; yield z.value; } } finally { if (fc) fc.taps = 0; }
+  }
+  // It takes 3.4 seconds at most, and a tap ends it: whoever has lost wants to fight again
+  function* scene9(s) {
     lend(s); var P = s.P, V = s.V, tk = st.tick, b0 = st.behind, f0 = st.front, fight = R.Scenes.nfight, water = !!(fight && fight.F && fight.F.over && fight.F.over.by === 'water'), W = { back: null, front: null, k: 0 };
     st.tick = function (dt) { if (tk) tk(dt); tick(dt); P.drift = V.drift = 0; if (W.ride) { W.k = M.min(1, W.k + dt * 4); V.y = surf(V.x) * W.k; if (!W.go) P.y = surf(P.x) * W.k; } };
     st.behind = function (g, ox, fy, h) { if (b0) b0(g, ox, fy, h); under(g, ox, fy); if (W.back) W.back(g, ox, fy); }; st.front = function (g, ox, fy, h) { if (gone(s)) { st.front = f0 || null; return; } if (W.front) W.front(g, ox, fy); drawSpray(g, ox, fy); if (f0) f0(g, ox, fy, h); };
     if (R.Art.hit7) R.Art.hit7.clear(); P.free = V.free = true; k.halt(P); k.halt(V); P.y = V.y = 0; P.hidden = V.hidden = false; st.top = 'r'; if (fight) fight.line = null; trace(V, 1.8);
     yield* (water ? drown : adrift)(s, P, V, W); st.tick = tk;
   }
-  // Ten fingers, and ten lines in the ice. Then the floe tips back, lighter. The water freezes shut over you; he tries it with one skate, and goes home across it.
+  // The water freezes shut over you; he tries it with one skate, and goes home across it.
   function* drown(s, P, V, W) {
-    var hy = 0, F9 = R.Scenes.nfight.F, e = F9.over.k ? H.sgn(I.OUT(F9.over.k)[0]) : P.x > 180 ? 1 : -1, rx = I.rim(o, e), i, j, u, n, nails = [], q = { ice: 0, on: false, x: 0, y: 0, z: 1, p: [] }, hx = rx + e * 13;
+    var hy = 0, F9 = R.Scenes.nfight.F, e = -1, rx = I.rim(o, e), i, j, u, n, q = { ice: 0, on: false, x: 0, y: 0, z: 1, p: [] }, hx = rx + e * 13;
     W.back = function (g, ox, fy) {
-      nails.forEach(function (p) { for (var h = 0; h < 4; h++) dots(g, INK, p[0] + (rn(h, p[2] | 0) - 0.5) * 7 - ox, fy + p[2] + h * 2.4 - 4, p[1] - ox, fy + p[2] + h * 2.4 - 4 + e * (p[1] - p[0]) * 0.2, 1); });
       if (q.ice > 0) for (var a = 0; a < 17; a++) { var r = (12 + 22 * rn(a, 2)) * M.min(1, q.ice * (0.7 + rn(a, 6))), an = a / 17 * PI * 2, x1 = hx + M.cos(an) * r, y1 = 8 + M.sin(an) * r * 0.42; dots(g, MT[a % 3 ? 4 : 6], hx - ox, fy + 8, x1 - ox, fy + y1, 1); if (q.ice > 0.5) { dots(g, MT[3], hx + (x1 - hx) * 0.6 - ox, fy + 8 + (y1 - 8) * 0.6, hx + M.cos(an + 0.5) * r * 0.8 - ox, fy + 8 + M.sin(an + 0.5) * r * 0.36, 1); } }
       for (var b = 0; b + 1 < q.p.length; b++) dots(g, MT[b % 9 ? 6 : 4], q.p[b][0] - ox, fy + q.p[b][1], q.p[b + 1][0] - ox, fy + q.p[b + 1][1], M.max(1, q.p[b][2] * 1.8)); if (q.on) far(g, q.x - ox, fy + q.y, q.z, q.d, T);
     };
-    if (M.abs(P.x - (rx - e * 6)) > 14) { k.play(P, 'ih_belly'); P.flip = e > 0; u = M.max(0.4, M.abs(rx - P.x) / 170); k.go(P, rx - e * 6, u, k.eIn); near(1.1); scrape(0.7); k.play(V, 'ih_skate'); V.flip = e < 0; k.go(V, rx - e * 78, u, k.eIO); for (i = 0; i < 4; i++) { spray(P.x + e * 10, 0, e, 12, 0.3); yield u / 4; } }
-    // the legs go over first
-    o.edge = null; o.next = null; W.ride = true;
-    P.flip = e > 0; near(1.4, rx - e * 24); k.play(V, 'ih_calm'); V.flip = e < 0; k.go(V, rx - e * 58, 0.6, k.eOut); st.each = function () { o.tip = e * 0.5; }; k.play(P, 'ih_claw'); k.go(P, rx + e * 2, 0.2); sfx('plash', 0.9); spray(rx + e * 8, surf(rx) + 6, e, 18); yield 0.24;
-    for (j = 0; j < 3; j++) { sfx('yank', 1.4 + j * 0.1, 0.4); k.go(P, P.x - e * (13 - j * 4), 0.18, k.eOut); yield 0.24; n = [P.x - e * 17, P.x - e * 17, j * 3]; n[2] += surf(P.x) - 2; nails.push(n); u = P.x; scrape(1.7 - j * 0.2, 0.6); k.go(P, u + e * (15 + j * 2), 0.42, k.eIn); for (i = 0; i < 7; i++) { n[1] = P.x - e * 17; yield 0.06; } }
-    sfx('silence', 1, 1); yield 0.14; W.go = true; k.lift(P, 44, 0.34, k.eIn); k.go(P, P.x + e * 9, 0.3); n[1] += e * 8; yield 0.26; P.hidden = true; o.splash = 1; o.splashX = hx; o.splashY = 8; sfx('splash', 0.55); sfx('tide', 0.8, 0.6); near(1.12, rx - e * 14); cam.fast = 4;
-    st.each = null; o.tip = -e * 1.6; k.play(V, 'ih_brake', 0.4, 0, 1); k.go(V, V.x - e * 9, 0.4); sfx('stone', 0.5); yield 0.5; o.tip = -e * 0.4; k.play(V, 'ih_calm'); k.go(V, V.x + e * 9, 0.5, k.eIO); yield 0.5; sfx('hunt_heart', 0.6, 0.5); yield 0.55;
-    for (i = 1; i <= 26; i++) { q.ice = i / 26; if (i % 5 === 1) sfx('crack', 1.7 + i * 0.02, 0.35); if (i % 7 === 2) sfx('glass_clink', 1.4 + i * 0.03, 0.4); yield 0.036; }
-    k.play(V, 'ih_skate', 0.3, 0, 1); k.go(V, rx - e * 12, 0.7, k.eIO); yield 0.7; k.play(V, 'ih_stamp', 0.4, 0, 1); yield 0.36; sfx('clank', 1.5, 0.7); sfx('glass_clink', 0.7, 0.7); yield 0.34;      // it holds
+    // you are under already (ice_slip.js). The floe tips back, lighter
+    o.edge = null; o.next = null; W.ride = W.go = true; P.hidden = true; off(P); near(1.12, rx - e * 14); cam.fast = 4; V.flip = e < 0; k.play(V, 'ih_calm'); if (M.abs(V.x - (rx - e * 58)) > 6) k.go(V, rx - e * 58, 0.5, k.eIO);
+    st.each = null; o.tip = -e * 1.6; k.play(V, 'ih_brake', 0.4, 0, 1); k.go(V, V.x - e * 9, 0.4); sfx('stone', 0.5); yield 0.36; o.tip = -e * 0.4; k.play(V, 'ih_calm'); sfx('hunt_heart', 0.6, 0.5); yield 0.3;
+    for (i = 1; i <= 26; i++) { q.ice = i / 26; if (i % 5 === 1) sfx('crack', 1.7 + i * 0.02, 0.35); if (i % 7 === 2) sfx('glass_clink', 1.4 + i * 0.03, 0.4); yield 0.026; }
+    k.play(V, 'ih_skate', 0.3, 0, 1); k.go(V, rx - e * 12, 0.4, k.eIO); yield 0.4; k.play(V, 'ih_stamp', 0.4, 0, 1); yield 0.36; sfx('clank', 1.5, 0.7); sfx('glass_clink', 0.7, 0.7); yield 0.34;      // it holds
     near(1, rx - e * 10); cam.fast = 2; k.play(V, 'ih_skate'); k.go(V, hx + e * 6, 0.24, k.eIn); scrape(0.8); yield 0.22;
     if (F9.over.k === 'F') {                                                      // on our side of the floe: he comes by before it, large, and leaves the picture
       u = V.x; hy = V.y; n = 40; W.ride = false; V.airborne = false; V.trail = 1.4; for (i = 0; i <= n; i++) { j = i / n; q.x = u + e * (M.sin(M.min(1, j * 2) * PI) * 16 - 260 * M.pow(j, 1.6)); V.flip = i > 0 ? q.x < V.x : V.flip; V.x = V.px = q.x; V.y = hy + 74 * M.pow(j, 0.7); q.p.push([V.x, V.y + 1, 1 + j * 0.3]); if (i % 5 === 1) spray(V.x, V.y, V.flip ? 1 : -1, 12, 0.3); if (i % 10 === 0) scrape(1 - j * 0.3, 0.6); if (i === 9) k.play(V, 'ih_carve'); if (i === 20) k.play(V, 'ih_skate'); yield 0.036; }

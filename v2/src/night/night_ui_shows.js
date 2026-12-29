@@ -82,10 +82,17 @@
     for (y = -26; y <= 26; y++) for (x = -26; x <= 26; x++) if (x * x + y * y <= 676) { c = M.floor(((M.atan2(x, -y) + 6.2832) % 6.2832) / 2.0944); rect(g, 34 + x, 32 + y, 1, 1, c >= n ? RED : x * x + y * y > 600 ? INK : S.ASH); } if (q[0] < 3) { D.disc(g, 34, 32, 12, WHITE); sign(g, k, 34, 32, 18); }
     if (q[0] < 3) { word(g, way ? 'HE THROWS IT' : 'YOU LAND IT', 112, 6, DEEP); if (way) { man(g, 84, 46, {}); sign(g, k, 84, 58, 11); word(g, 'YOU', 132, 22, DEEP); sign(g, BEAT[k], 132, 40, 20); arrow(g, 120, 40, 98, 40, RED); } else { man(g, 92, 50, { me: true, lean: q[1] > 0.4 ? 1.2 : 0, sword: 'F' }); sign(g, k, 124, 38, 20); } } else word(g, 'WON', 112, 28, RED);
   };
+  // he slides back, his heels go over, he goes in. Then you, with the water behind you: a late answer, and it is behind him
   SHOW.ice = function (g, t) {
-    var q = part(t, [1, 1, 1, 1.5]), i = q[0], at = [66, 82, 98, 114], u = ease(q[1] * 2.4 - 0.8), x = i < 3 ? mix(at[i], at[i + 1], u) : 114 + 18 * ease(q[1] * 3), hit = i < 3 && q[1] > 0.3 && q[1] < 0.65, j; D.poly(g, [24, 44, 122, 44, 116, 52, 32, 52], S.ASH); rect(g, 24, 43, 98, 2, INK); for (j = 0; j < 13; j++) rect(g, j * 12 + (M.floor(t * 3) % 2) * 3, 55 + j % 2 * 3, 7, 1, INK);
-    man(g, x - 22, 43, { me: true, lean: hit ? 1.4 : 0, sword: 'F' }); if (i < 3) { man(g, x, 43, { lean: hit ? -1.4 : 0 }); if (hit) flash(g, x - 9, 27, (q[1] - 0.3) * 3); if (u > 0 && u < 1) { D.line(g, x - 36, 40, x - 30, 40, SOFT); D.line(g, x - 14, 40, x - 9, 40, SOFT); } arrow(g, x - 28, 5, x - 4, 5, RED); }
-    else { if (q[1] < 0.35) man(g, x, 43 + 20 * ease(q[1] * 3), { fall: q[1] * 2 }); else for (j = 0; j < 6; j++) D.line(g, 136 + (j - 2.5) * 3, 54, 136 + (j - 2.5) * 5, 54 - 14 * M.sin(cl((q[1] - 0.35) * 1.8) * 3.14) * (1 - M.abs(j - 2.5) / 5), INK, 2); }
+    var late = R.NightWatch.on, q = part(t, late ? [1, 1.1, 1.5, 0.9, 1.5] : [1, 1.1, 1.5]), i = q[0], u = ease(q[1] * 2.4 - 0.8), hit = i < 3 && q[1] > 0.3 && q[1] < 0.6, x, a, j; D.poly(g, [24, 44, 122, 44, 116, 52, 32, 52], S.ASH); rect(g, 24, 43, 98, 2, INK); for (j = 0; j < 13; j++) rect(g, j * 12 + (M.floor(t * 3) % 2) * 3, 55 + j % 2 * 3, 7, 1, INK);
+    if (i < 3) {
+      x = i === 0 ? mix(72, 95, u) : i === 1 ? mix(95, 118, u) : 118 + 20 * ease(q[1] * 3 - 0.9); a = i === 2 && q[1] > 0.4; man(g, (i === 2 ? 118 : x) - 24, 43, { me: true, lean: hit ? 1.4 : 0, sword: 'F' });
+      if (!a) { man(g, x, 43, { lean: hit ? -1.4 : i === 1 && u >= 1 ? 0.9 * M.sin(t * 14) : 0 }); if (hit) flash(g, x - 9, 27, (q[1] - 0.3) * 3); if (i < 2 && u > 0 && u < 1) { D.line(g, x - 14, 40, x - 9, 40, SOFT); arrow(g, x - 24, 8, x, 8, RED); } if (i === 1 && u >= 1) word(g, 'HEELS OVER', 104, 4, RED); }
+      else for (j = 0; j < 6; j++) D.line(g, 136 + (j - 2.5) * 3, 54, 136 + (j - 2.5) * 5, 54 - 14 * M.sin(cl((q[1] - 0.4) * 1.8) * 3.14) * (1 - M.abs(j - 2.5) / 5), INK, 2);
+      if (a) word(g, 'IN', 136, 26, RED); return;
+    }
+    if (i === 3) { man(g, 29, 43, { me: true, lean: 0.6 * M.sin(t * 14), sword: 'F' }); man(g, 54, 43, { lean: q[1] > 0.6 ? 1.2 : 0 }); word(g, 'ANSWER LATE', 104, 10, DEEP); return; }
+    a = 3.1416 * ease(q[1] * 2.6); man(g, 41 + 13 * M.cos(a), 43 - 3 * M.sin(a), { lean: a > 3.1 ? 1 * M.sin(t * 14) : 0 }); man(g, 41 - 13 * M.cos(a), 43 + 3 * M.sin(a), { me: true, sword: 'F' }); word(g, 'YOU CHANGE PLACES', 106, 4, RED); if (a > 3.1) word(g, 'NOW IT IS HIS EDGE', 104, 26, DEEP);
   };
   SHOW.scales = function (g, t) {
     var q = part(t, [0.5, 0.9, 0.9, 1.7, 1.1, 1.7]), a = [[], ['S'], ['S', 'G'], ['S', 'G', 'G'], ['S', 'S'], ['S', 'S', 'S']][q[0]], w = { S: 3, G: 2, F: 1 }, n = 0, over, ti; a.forEach(function (k) { n += w[k]; }); over = n > 7; ti = over ? ease(q[1] * 3) : 0; var dy = n * 1.6;
