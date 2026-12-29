@@ -46,10 +46,30 @@ const MIN = {
   duel_intro: 12, final_duel_intro: 6, phase2: 6, called_shot_call: 3, called_shot_right: 3, called_shot_wrong: 3,
   idle: 6, learned_lines: 10, victory_summary: 4, credits_footnotes: 8, dossier_headers: 12
 };
+// The seventh fight (SEVENTH.md): category -> least lines.
+const SEVENTH = {
+  intro_1: 6, m2: 6, m3: 6, m4: 6, m5: 6, m6: 6, m7: 6, m11: 6, m12: 6, mem_S: 4, mem_G: 4, mem_F: 4, string: 8,
+  lesson_SS: 2, lesson_SG: 2, lesson_SF: 2, lesson_GS: 2, lesson_GG: 2, lesson_GF: 2, lesson_FS: 2, lesson_FG: 2, lesson_FF: 2, lesson_tb: 2, lesson_tc: 2, lesson_tl: 2, lesson_none: 2, lesson_hit: 4, lesson_drop: 3,
+  lie_hit: 6, deduced: 8, string_clean: 5,
+  balance_p: 6, balance_r: 6, steal_S: 4, steal_G: 4, steal_F: 4, return: 5, mind: 6, mind_right: 5, mind_wrong: 5, clash4: 4,
+  fin_S: 5, fin_G: 5, fin_F: 5, closed_S: 4, closed_G: 4, closed_F: 4, end_S: 4, end_G: 4, end_F: 4,
+  death_1: 4, death_2: 4, death_3: 4, death_4: 4, false_1: 3, false_cut: 5, false_again: 5, false_fire: 4, false_roll: 4, false_dead: 4, false_next: 4, false_photo: 4, false_hud: 3, false_pause: 3,
+  law_one_truth: 3, law_no_repeat: 3, law_echo: 3,
+  arm: 6, arm_S: 4, arm_G: 4, arm_F: 4, arm_even: 4, turn: 8, resist: 8, resist_S: 3, resist_G: 3, resist_F: 3, unlearned: 6, learn: 6, burn: 4, burned: 4, returns_2: 3, returns_5: 3, returns_6: 3, returns_7: 3,
+  toll_3: 3, toll_2: 3, toll_1: 3, toll_hit: 5, toll_miss: 5, hold: 4,
+  bet_S: 4, bet_G: 4, bet_F: 4, bet_up: 5, bet_won: 6, bet_lost: 6,
+  late_win: 6, late_lose: 6, false_title: 4, death_5: 4, death_6: 4, death_7: 4,
+  m8: 6, six_in: 6, six_none: 4, death_8: 4
+};
+// Old names of the same arrays: checked for identity here, then skipped (their lines are not duplicates).
+const ALIAS = { seventh_p2: 'seventh_m2', seventh_p3: 'seventh_m3', seventh_p4: 'seventh_m4' };
+for (const k of Object.keys(ALIAS)) ok(Array.isArray(T.taunts[k]) && T.taunts[k] === T.taunts[ALIAS[k]], `${k} is not the same array as ${ALIAS[k]}`);
+const CATS = Object.keys(T.taunts).filter(k => !ALIAS[k]);
+for (const k of Object.keys(SEVENTH)) MIN['seventh_' + k] = SEVENTH[k];
 const counts = {};
 let total = 0, totalAll = 0;
 for (const k of Object.keys(MIN)) ok(Array.isArray(T.taunts[k]) && T.taunts[k].length >= MIN[k], `category ${k}: ${T.taunts[k] ? T.taunts[k].length : 'MISSING'} < ${MIN[k]}`);
-for (const k of Object.keys(T.taunts)) {
+for (const k of CATS) {
   counts[k] = T.taunts[k].length; totalAll += counts[k];
   if (k !== 'first_run_tutorial' && k !== 'dossier_headers') total += counts[k];
 }
@@ -107,7 +127,7 @@ const boonNames = Object.keys(T.boon).map(k => T.boon[k].name);
 const seen = new Map();
 let ohAh = 0;
 const tight = [];
-for (const cat of Object.keys(T.taunts)) {
+for (const cat of CATS) {
   if (cat === 'dossier_headers') continue;
   for (const line of T.taunts[cat]) {
     const id = cat + ': ' + JSON.stringify(line);
@@ -153,6 +173,88 @@ for (const cat of Object.keys(T.taunts)) {
   }
 }
 ok(ohAh <= 2, 'too many Oh/Ah openers: ' + ohAh);
+
+// --- the seventh fight: lines land mid-swing, so they are short; the last act is nearly silent; no stock phrasing
+require(path.join(root, 'art', 'font.js'));
+const Font = globalThis.RIVAL.Font;
+{
+  const QUIET = /^seventh_(m4|mind|mind_right|mind_wrong|clash4|returns_\d|end_[SGF]|death_4)$/;
+  // the voices of the other movements: the Toll and the Late Mirror never raise theirs, the showman mostly does
+  const HUSHED = /^seventh_(m5|toll_\w+|hold|death_5|m7|late_\w+|false_title|death_7)$/, LOUD = /^seventh_(m6|bet_\w+|death_6)$/;
+  // the order of movements varies: an entry or death line may not point at the one before or after it
+  const PLACED = /^seventh_(m\d|death_\d|intro_1)$/;
+  const loud = [];
+  const all = [];
+  for (const cat of CATS) {
+    if (!/^seventh_/.test(cat)) continue;
+    ok(MIN[cat] !== undefined, 'seventh category not in the SEVENTH table: ' + cat);
+    for (const line of T.taunts[cat]) {
+      const id = cat + ': ' + JSON.stringify(line), w = worst(line);
+      all.push(w.length);
+      ok(w.length <= (QUIET.test(cat) ? 42 : 60), `seventh line too long (${w.length}) ` + id);
+      if (QUIET.test(cat)) ok(!line.includes('!'), 'act IV raises its voice ' + id);
+      if (HUSHED.test(cat)) ok(!line.includes('!'), 'the Toll or the Late Mirror raises its voice ' + id);
+      if (/^seventh_toll_\d$/.test(cat)) ok(line.length <= 26 && line.startsWith({ 3: 'Three', 2: 'Two', 1: 'One' }[cat.slice(-1)] + '.'), 'a toll count is one row and starts with its number ' + id);
+      if (LOUD.test(cat)) loud.push(line.includes('!'));
+      if (PLACED.test(cat)) ok(!/\bwindow\b|\bnext (act|room|movement)\b|\bfirst act\b/i.test(line), 'line depends on the order of movements ' + id);
+      ok(!/so different|[.] Not [^.]+[.] [A-Z][^.]*[.]$/i.test(line), 'stock phrasing ' + id);
+      for (const v of line.match(/\{\w+\}/g) || []) ok(/^\{(runs|deaths)\}$/.test(v), 'seventh line uses a variable besides runs / deaths ' + id);
+    }
+  }
+  ok(loud.filter(Boolean).length >= loud.length * 0.7, 'the Wager is too quiet: ' + loud.filter(Boolean).length + '/' + loud.length);
+  const short = all.filter(n => n < 45).length;
+  ok(short >= all.length * 0.9, `seventh lines under 45 characters: ${short}/${all.length} (want 90%)`);
+  console.log('seventh: ' + all.length + ' lines, ' + short + ' under 45 characters, longest ' + Math.max(...all));
+
+  // rule cards as the scene draws them: name on one line, at most three lines of 140 px
+  for (const k of ['balance', 'stagger', 'law_one_lie', 'law_one_truth', 'law_no_repeat', 'law_echo', 'thief', 'open_mind', 'wheel', 'wheel_2', 'wheel_3', 'learn', 'edge', 'scars', 'bulwark', 'burn', 'returns', 'toll', 'toll_2', 'wager', 'wager_2', 'late', 'late_2', 'habit', 'hand_S', 'hand_G', 'hand_F', 'hand_B']) ok(!!T.rules[k], 'rule card missing: ' + k);
+  for (const k of Object.keys(T.rules)) {
+    const r = T.rules[k], n = Font.wrap(r.line, 140).length;
+    ok(Font.width(r.name) <= 140, 'rule card name too wide: ' + k);
+    ok(n <= 3, `rule card ${k} wraps to ${n} lines at 140 px: ${r.line}`);
+  }
+  ok(/Win or clash to take it back\.$/.test(T.rules.thief.line), 'rule card thief: a clash returns the move too');
+  // a card is exact: it says the number the rules use
+  require(path.join(root, 'game', 'altar.js'));
+  require(path.join(root, 'game', 'lesson7.js'));
+  const TU = globalThis.RIVAL.Altar.TUNE, says = (k, re, m) => ok(re.test(T.rules[k].line), `rule card ${k}: ${m}: ${T.rules[k].line}`);
+  says('learn', new RegExp('\\+' + TU.UNLEARNED + ', once'), 'TUNE.UNLEARNED');
+  says('burn', new RegExp('\\+' + TU.BURN + '\\b'), 'TUNE.BURN');
+  ok(TU.TURN.S === 1 && TU.TURN.F === 2 && TU.TURN.G === -1, 'rule card wheel_2: TUNE.TURN changed');
+  ok(TU.EDGE[2] === 0 && TU.EDGE[3] > 0, 'rule card edge: three blades alike');
+  ok(TU.SCAR[4] === 0 && TU.SCAR[5] === 1 && TU.SCAR[6] === 2, 'rule card scars: TUNE.SCAR changed');
+  ok(TU.B_STRAIN === 0, 'rule card wheel_3: TUNE.B_STRAIN changed');
+  says('hand_S', new RegExp('\\+' + TU.HAND_S + '\\.'), 'TUNE.HAND_S');
+  says('hand_G', new RegExp('heals you ' + TU.HAND_G + '\\.'), 'TUNE.HAND_G');
+  says('hand_F', new RegExp('by ' + TU.HAND_F + ' more'), 'TUNE.HAND_F');
+  says('hand_B', new RegExp(' ' + TU.HAND_B + ' HP down'), 'TUNE.HAND_B');
+  ok(TU.HAND === 3 && TU.HABIT === 1, 'rule cards hand_*, habit: three blades, one win');
+  says('wheel', new RegExp('costs you ' + TU.COVER + '\\.'), 'TUNE.COVER');
+  ok(new RegExp('by ' + TU.CLASH_P + ',').test(T.rules.stagger.line), 'rule card stagger: TUNE.CLASH_P');
+  says('six_2', new RegExp('Land ' + TU.SWEEP + ' '), 'TUNE.SWEEP'); says('six_3', new RegExp(TU.LEND + ' at most'), 'TUNE.LEND'); says('six_3', new RegExp('hit ' + TU.GRUDGE + ' harder'), 'TUNE.GRUDGE');
+  says('stagger', new RegExp(': ' + TU.STAGGER + ' damage'), 'TUNE.STAGGER');
+  ok(new RegExp('by ' + TU.CUT_POISE + '$').test(T.ui.seventh_fin_F_line) && new RegExp(' ' + TU.CUT_HP + ' ').test(T.ui.seventh_fin_S_line), 'the finishers say what they do');
+  // the duel 1 card and the last bonfire say what the wheel will be; no text may promise one of the retired faces
+  ok(T.bosses.omenName && Font.width(T.bosses.omenName) <= 140 && Font.wrap(T.bosses.omen, 140).length <= 2, 'omen card');
+  for (const k of ['S', 'G', 'F', 'B', 'even']) ok(!!T.bosses['lastFire_' + k] && Font.width(T.bosses['lastFire_' + k]) <= 166, 'bosses.lastFire_' + k);
+  for (const k of ['unmasked', 'three_faced', 'hours', 'reflection']) ok(T.bosses[k] && T.bosses[k].name && T.bosses[k].icon && !/^It opens/.test(T.bosses[k].line), 'bosses.' + k);
+  // ui: one line each. The scene draws them in capitals, so a template is measured with the widest upper-case move.
+  const UI7 = ('act_1 act_2 act_3 act_4 law_one_lie law_one_truth law_no_repeat law_echo choose fin_S fin_S_line fin_G fin_G_line fin_G_none ' +
+    'fin_F fin_F_line fin_closed end_S end_G end_F posture posture_r posture_p holds cannot returned reads ' +
+    'act_5 act_6 act_7 act_8 act_11 act_12 six_law six_none six_one six_two six_break six_gone wheel_S wheel_G wheel_F wheel_B wheel_next wheel_never learned burning brink hold_clash toll toll_0 double bet stake bet_line late habit_c habit_r habit_p habit_drop lesson_waits lesson_hit lesson_less lesson_drop ' +
+    'over over_line over_turns over_score over_move over_hp over_tap').split(' ');
+  for (const k of UI7) {
+    const v = T.ui['seventh_' + k];
+    if (typeof v !== 'string' || !v) { ok(false, 'ui.seventh_' + k + ' missing'); continue; }
+    for (const m of ['STRIKE', 'GUARD', 'FEINT']) {
+      const px = Font.width(v.replace('{move}', m).replace('{n}', '12'));
+      ok(px <= (/_line$/.test(k) || /^fin_|^end_/.test(k) ? 160 : 172), `ui.seventh_${k} is ${px} px: ${v}`);
+    }
+    for (const ch of v.replace(/\{\w+\}/g, '')) ok(Font.has(ch), 'ui.seventh_' + k + ': no glyph for ' + JSON.stringify(ch));
+    if (VERBOSE) console.log('  ui.seventh_' + k + ' ' + Font.width(v.replace('{move}', 'STRIKE')) + ' px');
+  }
+  for (const k of Object.keys(T.ui)) if (/^seventh_/.test(k)) ok(UI7.includes(k.slice(8)), 'ui key not in the checker: ' + k);
+}
 
 // --- fill
 ok(T.fill('{ctxPhrase}, you {moveLower}.', { ctxPhrase: 'on the first turn', moveLower: 'guard' }) === 'On the first turn, you guard.', 'fill basic');
@@ -299,8 +401,8 @@ for (const h of T.dossierHeaders) ok(h.length <= 26 && h === h.toUpperCase(), 'h
 ok(T.dossierEmpty.length === 4 && T.dossierEmpty.every(l => l.length <= 78), 'dossierEmpty');
 
 // boons / unlocks
-const BOONS = 'coiled_riposte thorned_guard stone_patience iron_oath resonance ash_veil deathblow_creed mirror_etiquette serrated_edge paper_cuts salt_the_wound carrion_comfort vampires_curtsy long_con turtle_cracker debt_collector cornered spite three_faces first_blood headsman no_encores painted_smile mourning_veil hungry_mask sealing_wax spare_mask keyhole truth_candle stolen_ledger liars_tally coin_of_fools broken_pattern ash_of_forgetting last_candle ember_hoard relic_ashen_flask relic_dented_buckler relic_rusty_nail relic_cracked_mirror relic_dealers_thumb relic_liars_coin'.split(' ');
-ok(BOONS.length === 42 && Object.keys(T.boon).length === 42, 'boon count ' + Object.keys(T.boon).length);
+const BOONS = 'coiled_riposte thorned_guard stone_patience iron_oath resonance ash_veil deathblow_creed mirror_etiquette serrated_edge paper_cuts salt_the_wound carrion_comfort vampires_curtsy long_con turtle_cracker debt_collector cornered spite three_faces first_blood headsman no_encores painted_smile mourning_veil hungry_mask sealing_wax spare_mask keyhole truth_candle stolen_ledger liars_tally coin_of_fools broken_pattern ash_of_forgetting last_candle ember_hoard oath_S oath_G oath_F open_vein glass_heart held_breath long_fall restless_hands relic_ashen_flask relic_dented_buckler relic_rusty_nail relic_cracked_mirror relic_dealers_thumb relic_liars_coin'.split(' ');
+ok(BOONS.length === 50 && Object.keys(T.boon).length === 50, 'boon count ' + Object.keys(T.boon).length);
 const fl = new Set();
 for (const id of BOONS) {
   const b = T.boon[id];
@@ -350,6 +452,9 @@ const FRESH_POOLS = [
   ['low hp', ['player_low_hp', 'rival_low_hp'], ['run1', 'run2'], { duel: 3, turns: 20, score: 70, hp: 4, rivalHp: 3 }],
   ['final duel (the first face)', ['final_duel_intro', 'phase2'], ['run1', 'run2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
   ['final duel (later faces)', bossCats, ['face1', 'face2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
+  ['the seventh fight', Object.keys(SEVENTH).filter(k => !/^(mem_|closed_|false_again|law_|lesson_|death_)/.test(k)).map(k => 'seventh_' + k), ['run1', 'run2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
+  ['the seventh fight, laws after a win', ['seventh_law_one_truth', 'seventh_law_no_repeat', 'seventh_law_echo'], ['face1', 'face2'], { duel: 7, turns: 80, score: 70, hp: 9, rivalHp: 9 }],
+  ['the seventh fight, death', ['seventh_death_1', 'seventh_death_2', 'seventh_death_3', 'seventh_death_4', 'seventh_death_5', 'seventh_death_6', 'seventh_death_7', 'seventh_death_8'], ['death1'], { duel: 7, turns: 80, score: 70, hp: 0, rivalHp: 3 }],
   ['final blow', ['rival_defeated_final'], ['run1', 'run2'], { duel: 7, turns: 90, score: 70, hp: 5, rivalHp: 0 }],
   ['victory screen', ['victory_summary'], ['win1', 'win2'], { duel: 7, turns: 120, score: 70, hp: 5 }],
   ['credits', ['credits_footnotes'], ['win1', 'win2'], { duel: 7, turns: 120, score: 70, hp: 5, rivalHp: 0 }]
@@ -417,8 +522,6 @@ const FRESH_KNOWN = [
   "player_death: Until next time. There's always a next time with you.",
   "player_low_hp: {hp} left. I've seen you lose from better.",
   "rival_low_hp: Enjoy this. I've watched you waste better leads.",
-  "rival_low_hp: Cornered? I've been cornered since before your first death.",
-  "final_duel_intro: Seven. The altar. You know every stone by now; you've died on most of them.",
   "final_duel_intro: {deaths} deaths to stand here. Was it worth it? Don't answer.",
   "phase2: Every death of yours, I kept. They are all in HERE.",
   "rival_defeated_final: All those deaths. You were studying. I thought I was.",
@@ -432,17 +535,44 @@ const FRESH_KNOWN = [
 // Lines a new player can meet that use a history marker but claim nothing the profile lacks (reviewed at P1.0): they
 // speak of this run, this fight, a rule, or invite a return.
 const FRESH_OK = [
+  "seventh_six_in: Remember me?",
+  "seventh_six_none: Not that. I've had that one.",
   "player_death: Was that the plan? It looked like the plan. It always does.",
-  "player_death_final: At the altar, of all places. Fitting. Come again.",
-  "player_death_final: All that way, to die on the last step. Walk it again.",
+  "player_death_final: All that way, to lie down here. Walk it again.",
   "player_low_hp: {hp} health left. I'd say 'careful', but you never are.",
   "player_low_hp: Careful. This floor remembers everyone who fell on it.",
   "phase2: Embers, now. The tension never leaves. NEITHER DO I.",
   "phase2: I will name your move before you make it. And be RIGHT.",
-  "boss_hours_intro: Listen for the bell. Each time, the air gets sharper.",
   "boss_hours_p3: Matins. The dead of night. Two pips, always.",
   "boss_reflection_intro: I kept a copy of everything you drafted. It suits me.",
   "boss_three_faced_intro: Tonight I am several people. All of them know you.",
+  "seventh_intro_1: I've kept the evening free. All of it.",
+  "seventh_string_clean: I meant every one of those.",
+  "seventh_mind_right: I still know you.",
+  "seventh_mind_right: Good. I haven't lost all of you.",
+  "seventh_mind_wrong: Do that again. I want to know it.",
+  "seventh_false_fire: There was never a seventh fire.",
+  "seventh_false_next: It was only ever painted on.",
+  "seventh_false_photo: I blinked. We'll take another.",
+  "seventh_false_photo: Hold still. No? Good.",
+  "seventh_end_S: I saw it coming. I stood still.",
+  "seventh_end_G: Put it up before I ask you why.",
+  "seventh_arm_S: I've been cut so often I have seams.",
+  "seventh_arm_G: You killed me by standing still. Rude.",
+  "seventh_arm_G: Blue, mostly. I kept running at walls.",
+  "seventh_turn: Do that again and see who's here.",
+  "seventh_resist_G: Your Guard again. I came in softly.",
+  "seventh_unlearned: Six duels and you never mentioned it.",
+  "seventh_bet_S: Another Strike! My money's on Strike!",
+  "seventh_bet_S: I'll put the altar on another Strike!",
+  "seventh_bet_G: Another Guard! They can't help it, folks!",
+  "seventh_bet_G: Hide again, friend. I've got money on it!",
+  "seventh_bet_F: Another Feint! It's basically a signature!",
+  "seventh_bet_F: Once more with the wiggle!",
+  "seventh_bet_won: Never change! I've got a mortgage!",
+  "seventh_late_win: It didn't breathe before it did that.",
+  "seventh_death_7: Please lie still. It's copying you.",
+  "seventh_death_7: The other one is still standing.",
   "rival_defeated_final: You learned me. I never thought to guard against that.",
   "rival_defeated_final: Keep the mask. I never knew what was under it either.",
   "rival_defeated_final: Well fought. No joke this time. I can't find one.",
@@ -552,7 +682,18 @@ try {
 } catch (e) { warn.push('could not cross-check R.Boons: ' + e.message); }
 
 // --- report
-console.log(Object.keys(T.taunts).map(k => k + ' ' + counts[k]).join(' | '));
+console.log(CATS.map(k => k + ' ' + counts[k]).join(' | '));
+// The end of a fight, room by room (R.SceneForge.drawFinisher): 56 px over a button, 136 px for a gain or a price, one row for the question.
+{
+  T.rules = T.rules || {}; for (const f of ['forge.js', 'karma.js']) if (!T[f.slice(0, -3)]) require(path.join(root, 'text', f));
+  const K = T.karma, G = T.forge.GIFT, wide = s => s.length * 6;       // no letter is wider than 6 px
+  for (const id of ['nave', 'vespers', 'leak', 'draught', 'wake', 'moon', 'kiln', 'feast', 'stage']) {
+    const q = K.rooms[id]; ok(q && q.ask && wide(q.ask) <= 180, 'the question of ' + id);
+    for (const m of ['S', 'G', 'F']) ok(q && q[m].length === 2 && q[m].every(l => l.length <= 11), 'the act ' + id + ' ' + m);
+  }
+  for (const k of Object.keys(G)) if (G[k].short) for (const x of [1, 2]) ok(G[k].short(x).length <= 26 && G[k].line(x).length <= 42, 'gift ' + k);
+  for (const m of ['S', 'G', 'F']) ok(K[m].price.length <= 26 && K.five[m].strip.length <= 36 && [1, 2, 3, 4, 5].every(n => T.taunts['five_' + m + n] && T.rules['half_' + m + n]) && T.taunts['five_end_' + m], 'fight 5 in fight 7 ' + m);
+}
 console.log('TOTAL taunt lines (excl. tutorial + headers):', total, '| incl.:', totalAll, '| longest dossier line:', maxD);
 if (warn.length) console.log('WARN:\n  ' + warn.join('\n  '));
 if (fails.length) {

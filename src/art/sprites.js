@@ -4,7 +4,7 @@
 //   part   = a small indexed image (R.Pix.parse rows) with a home position inside the 48x48 frame
 //   pose   = an explicit set of slots, each { variant, dx, dy } (see ORDER for the layer order), plus optional
 //            per-frame extras: under / over (extra body parts), fx (drawn after the outline: arcs, glints)
-//   frame  = pose composited into a 48x48 image (48x56 for rival2), feet-centre anchor at x = 24, y = bottom row,
+//   frame  = pose composited into a 48x48 image (48x56 for rival2), feet-centre anchor at x = 24 (width / 2), y = bottom row,
 //            then a selective 1-px void outline (broken on candle-lit edges), then the fx layer
 // Only R.Art.fighter() touches canvas; R.Art.frameImg() is pure so tools/render_fighters.js can render from Node.
 // Fighters are authored facing RIGHT; the candle (arena centre) is therefore on their right.
@@ -49,10 +49,29 @@
     return t;
   }
   // 'mirror' = The Reflection: the player's own poses and timings, redrawn in the Rival's colours (see MIRROR_MAP).
-  var ANIMS = { player: table('player'), rival: table('rival'), rival2: table('rival2'), mirror: table('player') };
+  var ANIMS = { player: table('player'), rival: table('rival'), rival2: table('rival2'), mirror: table('player'), ash: table('player'), drowned: table('player') };
   // umber cloak -> the Rival's reds; bandages -> porcelain. Steel is left alone.
   var MIRROR_MAP = {};
   MIRROR_MAP[13] = 18; MIRROR_MAP[14] = 17; MIRROR_MAP[15] = 16; MIRROR_MAP[12] = 9; MIRROR_MAP[11] = 10;
+  // two more of the player's dead, for the Wake: the oldest is ash, the second was drowned.
+  var DEAD = { ash: { 13: 8, 14: 6, 15: 4, 12: 9, 11: 10 }, drowned: { 13: 28, 14: 27, 15: 26, 12: 8, 11: 9 } };
+
+  // the seventh fight's clips: [durations, loop, loopFrom, contact]; sizes: 112x72 (iai 144x72), feet centre = the middle column
+  var ACRO = {
+    dash: [[50, 50, 70, 70], true, 2], leap: [[90, 50, 100]], air: [[130, 130], true], fall: [[70, 70], true], land: [[70, 90, 150]],
+    spin: [[60, 50, 50, 80], false, 0, 2], slash2: [[70, 50, 80, 90, 110], false, 0, 2], thrust: [[80, 80, 90, 120], false, 0, 1],
+    parry: [[90, 90, 130], false, 0, 0], lock: [[160, 160], true], launch: [[70, 130]], tumble: [[70, 70, 70, 130]], skid: [[90, 90], true],
+    kneel: [[560, 560], true], rise: [[160, 130, 130, 170]], bow: [[160, 180, 460, 220]], sheathe: [[130, 130, 140, 260]],
+    iai: [[130, 140, 260], false, 0, 0]
+  };
+  (function () {
+    var w, k, d, t;
+    for (w in ANIMS) {
+      t = ANIMS[w];
+      for (k in ACRO) { d = ACRO[k]; t[k] = A(d[0], d[1], d[2], d[3]); t[k].w = k === 'iai' ? 144 : 112; t[k].h = 72; }
+    }
+    t = ANIMS.rival2.unmask = A([220, 200, 160, 180, 130, 130, 180, 420]); t.w = 112; t.h = 72;
+  })();
 
   function anim(who, name) { var t = ANIMS[who]; return (t && t[name]) || null; }
 
@@ -1554,17 +1573,441 @@
     { floor: true, dx: -2, capeF: ['heapC'], over: [['r.maskfloor', 23, 43]] }];
 
   // =============================================================================================
+  // THE SEVENTH FIGHT — acrobatic clips. The hand-placed parts above only know a standing body, so these frames
+  // are drawn from KEY POSES instead: hip, neck, feet, hands, blade angle and the cloak's line, rasterised once
+  // into the same palette indices, outline and fx passes (then cached like every other frame).
+  //   Pose coordinates: x from the feet centre (forward = +), y = height above the floor row.
+  //   h hip   n neck   b spine bow (+ = arched back)   f / g near / far foot   k [near, far] knee side (-1 = bent back)   deep = knees folded all the way
+  //   a sword hand   e elbow side   s blade angle (0 forward, 90 up, 180 back)   l blade length   sb blade behind body
+  //   o off hand (of = in front)   c cloak line, relative to the neck   w its half widths   cf cloak over the body
+  //   v head variant   r head turn in degrees (+ = chin up)   q [x, y] head nudge   fx see FXD   mir = drawn as The Reflection
+  // =============================================================================================
+  var RAD = Math.PI / 180;
+  var BODY = {
+    player: { leg: 6.3, arm: 5.6, head: [4.2, 1.6], blade: 17, spine: [3.3, 3.5, 3.4], belt: [0.7, 0.84],
+              tor: [15, 14, 14, 13], sash: 2, near: [14, 13, 12], far: [15, 15, 14], lr: [1.7, 1.35], far2: [14, 14, 13],
+              armN: [12, 11, 11], armF: [15, 14, 14], ar: 1.45, hand: 13, handF: 12, skirt: 3.6, cloak: [2, 15, 14], w: [3, 4.4], sh: [0.8, 1.6] },
+    rival: { leg: 8.7, arm: 6.6, head: [6.2, 0.4], blade: 20, spine: [3.5, 3.1, 2.7], belt: [0.76, 0.88],
+             tor: [16, 17, 17, 18], sash: 1, near: [5, 5, 6], far: [4, 4, 5], lr: [1.6, 1.1], far2: [4, 4, 5],
+             armN: [16, 17, 18], armF: [16, 16, 17], ar: 1.6, hand: 7, handF: 6, skirt: 6, cloak: [2, 16, 17], w: [3, 5.2], sh: [0.6, 1.8] }
+  };
+  function len(x, y) { return Math.sqrt(x * x + y * y) || 0.001; }
+
+  // smooth line through the points (Catmull-Rom), as [x, y, tx, ty, t] samples
+  function line(p) {
+    var out = [], n = p.length - 1, i, j, u, a, b, c, d, x, y, dx, dy, L, m;
+    for (i = 0; i < n; i++) for (j = i ? 1 : 0, m = Math.max(6, Math.ceil(2.5 * len(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]))); j <= m; j++) {
+      u = j / m; b = p[i]; c = p[i + 1]; a = p[i - 1] || [2 * b[0] - c[0], 2 * b[1] - c[1]]; d = p[i + 2] || [2 * c[0] - b[0], 2 * c[1] - b[1]];
+      x = 0.5 * (2 * b[0] + (c[0] - a[0]) * u + (2 * a[0] - 5 * b[0] + 4 * c[0] - d[0]) * u * u + (3 * b[0] - a[0] - 3 * c[0] + d[0]) * u * u * u);
+      y = 0.5 * (2 * b[1] + (c[1] - a[1]) * u + (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1]) * u * u + (3 * b[1] - a[1] - 3 * c[1] + d[1]) * u * u * u);
+      dx = 0.5 * ((c[0] - a[0]) + 2 * (2 * a[0] - 5 * b[0] + 4 * c[0] - d[0]) * u + 3 * (3 * b[0] - a[0] - 3 * c[0] + d[0]) * u * u);
+      dy = 0.5 * ((c[1] - a[1]) + 2 * (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1]) * u + 3 * (3 * b[1] - a[1] - 3 * c[1] + d[1]) * u * u);
+      L = len(dx, dy);
+      out.push([x, y, dx / L, dy / L, (i + u) / n]);
+    }
+    return out;
+  }
+  // the one brush: every pixel within rad(t) of the line gets col(t, v, l, x, y); v = side (-1..1), l = side towards the candle
+  function tube(img, p, rad, col) {
+    var s = line(p), W2 = img.w >> 1, H1 = img.h - 1, x0 = 999, x1 = -999, y0 = 999, y1 = -999, R0 = 0, i, x, y, q, d, bd, bq, r, v, c;
+    for (i = 0; i < s.length; i++) {
+      q = s[i]; r = rad(q[4]); if (r > R0) R0 = r;
+      if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1];
+    }
+    for (y = Math.floor(y0 - R0); y <= y1 + R0 + 1; y++) for (x = Math.floor(x0 - R0); x <= x1 + R0 + 1; x++) {
+      bd = 1e9;
+      for (i = 0; i < s.length; i++) { q = s[i]; d = (x - q[0]) * (x - q[0]) + (y - q[1]) * (y - q[1]); if (d < bd) { bd = d; bq = q; } }
+      r = rad(bq[4]); if (bd > r * r) continue;
+      v = ((y - bq[1]) * bq[2] - (x - bq[0]) * bq[3]) / r;
+      c = col(bq[4], v, bq[2] * 0.6 - bq[3] * 0.8 >= 0 ? v : -v, x, y);
+      if (c) Pix.set(img, W2 + x, H1 - y, c);
+    }
+  }
+  function taper(a, b) { return function (t) { return a + (b - a) * t; }; }
+  function shade(c) { return function (t, v, l) { return l < -0.3 ? c[0] : l > 0.35 ? c[2] : c[1]; }; }
+  function joint(a, b, L, side) {                          // two equal bones from a to b; side = which way the middle goes
+    var dx = b[0] - a[0], dy = b[1] - a[1], d = len(dx, dy), k = d < 2 * L ? Math.sqrt(L * L - d * d / 4) : 0;
+    return [(a[0] + b[0]) / 2 - side * dy / d * k, (a[1] + b[1]) / 2 + side * dx / d * k];
+  }
+  function limb(img, a, m, b, r0, r1, c, c2) {
+    tube(img, [a, m], taper(r0, (r0 + r1) / 2), shade(c)); tube(img, [m, b], taper((r0 + r1) / 2, r1), shade(c2 || c));
+  }
+  function dot(img, x, y, c, w, h) { Pix.fill(img, (img.w >> 1) + Math.round(x), img.h - 1 - Math.round(y) - (h || 1) + 1, w || 1, h || 1, c); }
+
+  function legOf(img, B, hip, foot, side, near, deep) {
+    var y = Math.max(foot[1], 0), an = [foot[0], y + 1.4], r = len(an[0] - hip[0], an[1] - hip[1]) / 2, kn = joint(hip, an, deep || y > 1 ? B.leg : Math.min(B.leg, r * (near ? 1.14 : 1.04)), side), c = near ? B.near : B.far, c2 = near && B.leg < 7 ? [13, 13, 12] : near ? c : B.far2, d, L;
+    limb(img, hip, kn, an, near ? B.lr[0] : B.lr[0] - 0.2, B.lr[1], c, c2);
+    if (y < 2) {                                            // planted: a flat foot, toe forward
+      dot(img, an[0] - 1, y, c2[1], 4); dot(img, an[0] + 2, y, c2[2], near ? 2 : 1); dot(img, an[0] - 1, y + 1, c2[1], 3);
+    } else {                                                // in the air: the foot follows the shin
+      d = [an[0] - kn[0], an[1] - kn[1]]; L = len(d[0], d[1]);
+      tube(img, [an, [an[0] + d[0] / L * 1.5 + 1.6, an[1] + d[1] / L * 1.5]], taper(B.lr[1], 0.7), shade(c2));
+    }
+  }
+  // the Unmasked has no legs: tendrils reach for where the feet would be, whipping behind them
+  function tendrils(img, hip, S, f) {
+    var i, t, w, e, m;
+    for (i = 0; i < 4; i++) {
+      t = i < 2 ? S.g : S.f; w = ((i + f) & 1 ? 1 : -1) * 2.4; m = i & 1 ? 0.72 : 1;
+      e = [hip[0] + (t[0] - hip[0]) * m + (i - 1.5) * 2.2 - 1, hip[1] + (Math.max(t[1], 0) - hip[1]) * m];
+      tube(img, [[hip[0] + (i - 1.5) * 1.3, hip[1]], [(hip[0] * 2 + e[0]) / 3 + w, (hip[1] * 2 + e[1]) / 3], [(hip[0] + e[0] * 2) / 3 - w, (hip[1] + e[1] * 2) / 3], e],
+        taper(2.3, 0.45), (function (k) { return function (t, v, l) { return t > 0.88 ? 29 : l < -0.2 ? 2 : l > 0.4 && t < 0.6 && k ? 17 : 16; }; })(i & 1));
+    }
+  }
+  function cloakOf(img, B, S, n) {
+    var p = S.c.map(function (q) { return [n[0] + q[0], n[1] + q[1]]; }), w = S.w || B.w, C = B.cloak, rag = S.rag === undefined ? 0.3 : S.rag;
+    tube(img, p, function (t) { return w[0] + (w[1] - w[0]) * Math.min(1, t * 1.35); }, function (t, v, l, x, y) {
+      var u = (v + 1) * 1.5 + 0.1, i = Math.floor(u), k = Math.abs(u - i - 0.5) * 2, z = (v * 1.15 + 1.35 + 0.3 * Math.sin(t * 5)) % 1;
+      if (t > 1 - rag * k - [0, 0.13, 0.05, 0.1][i]) return 0;
+      return l < -0.72 ? C[0] : (z < 0.3 && t > 0.1) || l > 0.8 ? C[2] : C[1];
+    });
+  }
+  function bladeOf(img, B, S, r2) {
+    var a = S.s * RAD, dx = Math.cos(a), dy = Math.sin(a), m = Math.max(Math.abs(dx), Math.abs(dy)), L = (S.l || B.blade), i, x, y, st = Math.abs(dy) > Math.abs(dx);
+    dx /= m; dy /= m; L = Math.round(L * m);
+    var X = Math.round(S.a[0]), Y = Math.round(S.a[1]), pl = B.leg < 7, gx = st ? 1 : 0, gy = st ? 0 : 1;
+    if (S.l === 0) return;
+    for (i = -2; i <= L; i++) {
+      x = X + Math.round(dx * i); y = Y + Math.round(dy * i);
+      if (i < 0) { dot(img, x, y, pl ? 13 : i < -1 ? 25 : 24); continue; }
+      if (i < 2) continue;
+      if (pl) {
+        if (i < L && i !== 12) dot(img, x - gx, y - gy, 8);
+        dot(img, x, y, 9);
+      } else {
+        if (r2) dot(img, x - gx, y - gy, 31);
+        dot(img, x, y, 9);
+      }
+    }
+    x = X + Math.round(dx); y = Y + Math.round(dy);
+    for (i = -1; i <= 1; i++) dot(img, x + gx * i * (pl ? 1 : 1), y + gy * i, pl ? (i < 0 ? 6 : 7) : i ? 24 : 25);
+    if (pl) dot(img, x - gx * 2, y - gy * 2, 6);
+  }
+
+  // heads: the existing hood / cowl + mask, turned to any angle (three-shot scale2x first, so the pixels stay clean)
+  function twice(s) {
+    var o = Pix.make(s.w * 2, s.h * 2), x, y, a, b, c, d, p, k;
+    for (y = 0; y < s.h; y++) for (x = 0; x < s.w; x++) {
+      p = Pix.get(s, x, y); a = Pix.get(s, x, y - 1); b = Pix.get(s, x + 1, y); c = Pix.get(s, x - 1, y); d = Pix.get(s, x, y + 1);
+      k = y * 2 * o.w + x * 2;
+      o.d[k] = c === a && c !== d && a !== b ? a : p; o.d[k + 1] = a === b && a !== c && b !== d ? b : p;
+      o.d[k + o.w] = d === c && d !== b && c !== a ? c : p; o.d[k + o.w + 1] = b === d && b !== a && d !== c ? d : p;
+    }
+    return o;
+  }
+  var TURN = {};
+  function turned(img, deg, key) {
+    var k = key + '|' + deg, s, o, x, y, u, v, c = Math.cos(deg * RAD), n = Math.sin(deg * RAD);
+    if (TURN[k]) return TURN[k];
+    s = twice(twice(img)); o = Pix.make(17, 17);
+    for (y = -8; y <= 8; y++) for (x = -8; x <= 8; x++) {
+      u = x * c - y * n; v = x * n + y * c;
+      Pix.set(o, x + 8, y + 8, Pix.get(s, Math.floor((u + img.w / 2) * 4), Math.floor((v + img.h / 2) * 4)));
+    }
+    return (TURN[k] = o);
+  }
+  var REAR = { 1: 14, 8: 14 };
+  function headOf(img, who, S, at, mask, r2) {
+    var v = S.v || 'level', p, key;
+    if (who === 'player') {
+      p = PART['p.head.' + (v === 'rear' ? 'level' : v)].img;
+      if (v === 'rear') p = Pix.remapped(p, REAR);
+      key = 'p' + v;
+    } else if (v === 'rear') { p = PART['r.head.b'].img; key = 'rr'; }
+    else if (v === 'hood') { p = Pix.remapped(PART['p.head.level'].img, MIRROR_MAP); key = 'rh'; }   // under the mask: the player's own hood
+    else if (v === 'void') { p = Pix.fill(Pix.clone(PART['r.head.b'].img), 5, 3, 5, 6, 1); key = 'rv'; }
+    else { p = headPart(v, mask, r2 && !S.whole).img; key = 'r' + v + mask + (r2 && !S.whole); }
+    p = turned(p, S.r || 0, key);
+    Pix.blit(img, p, (img.w >> 1) + Math.round(at[0]) - 8, img.h - 1 - Math.round(at[1]) - 8);
+  }
+
+  // fx, drawn after the outline. arc: [ 'arc', cx, cy, rx, ry, from, to, width, tilt ] swept from -> to (degrees); the bright head is at `to`
+  var FXD = {
+    arc: function (img, a, r2) {
+      var p = [], i, u, c = Math.cos((a[8] || 0) * RAD), n = Math.sin((a[8] || 0) * RAD), x, y;
+      for (i = 0; i <= 8; i++) { u = (a[5] + (a[6] - a[5]) * i / 8) * RAD; x = Math.cos(u) * a[3]; y = Math.sin(u) * a[4]; p.push([a[1] + x * c - y * n, a[2] + x * n + y * c]); }
+      tube(img, p, function (t) { return 0.35 + a[7] * Math.pow(Math.sin(Math.PI * Math.pow(t, 1.5)), 0.8); }, function (t, v, l, x, y) {
+        if (t < 0.12 && ((x + y) & 1)) return 0;
+        return Math.abs(v) > 0.62 && a[7] > 1 ? (r2 ? 31 : t > 0.8 ? 19 : 9) : t < 0.2 ? 9 : 23;
+      });
+    },
+    wisp: function (img, a, r2) {                            // what is left of an arc a frame later
+      var i, u, x, y, c = Math.cos((a[7] || 0) * RAD), n = Math.sin((a[7] || 0) * RAD), k = Math.ceil(Math.abs(a[6] - a[5]) * a[3] / 60);
+      for (i = 0; i < k; i++) {
+        if (i % 7 > 2 + 4 * i / k) continue;
+        u = (a[5] + (a[6] - a[5]) * i / k) * RAD; x = Math.cos(u) * a[3]; y = Math.sin(u) * a[4];
+        dot(img, a[1] + x * c - y * n, a[2] + x * n + y * c, i > k * 0.7 ? (r2 ? 31 : 9) : 8);
+      }
+    },
+    streak: function (img, a) {                              // [x0, y0, x1, y1, w] a level lance of light
+      tube(img, [[a[1], a[2]], [a[3], a[4]]], function (t) { return 0.75 + a[5] * Math.sin(Math.PI * Math.pow(t, 2)); }, function (t, v) { return t < 0.35 ? 8 : Math.abs(v) > 0.6 ? 9 : 23; });
+    },
+    back: function (img, a, r2) {                            // the same arc, passing behind the body
+      var o = Pix.make(img.w, img.h); FXD.arc(o, a, r2); Pix.blit(o, img, 0, 0); img.d = o.d;
+    },
+    p: function (img, a) { put(img, a[1], (img.w >> 1) + a[2], img.h - 1 - a[3]); },
+    dust: function (img, a) {                                // [x, dir, size] kicked up from the floor
+      var i, d = [[0, 0, 7], [2, 1, 6], [4, 0, 7], [5, 2, 6], [7, 1, 7], [9, 3, 6], [10, 0, 6], [12, 2, 5], [3, 3, 5]];
+      for (i = 0; i < a[3]; i++) dot(img, a[1] + a[2] * d[i][0], d[i][1], d[i][2], i < 3 ? 2 : 1);
+    },
+    lines: function (img, a) { for (var i = 1; i < a.length; i++) dot(img, a[i][0], a[i][1], a[i][3] || 7, a[i][2]); }   // speed lines
+  };
+  DA('fx.ring', 6, 6, [                                      // a deflection: white cross with thrown sparks
+    '......n......', '......n...m..', '..m...n......', '.......n.....', '....n.nn.n...', '.....nnnn....', 'nnnnnnnnnnnnn',
+    '....nnnn.....', '...n.nn.n....', '.....n.......', '......n...m..', '..m...n......', '......n......']);
+  DA('fx.glW', 3, 3, ['...9...', '...n...', '...n...', '9nnnnn9', '...n...', '...n...', '...9...']);
+  DA('fx.sparkB', 4, 4, ['m......m.', '..n......', '......n..', '.n..n....', '....nn..m', '..n......', '......n..', 'm...m....', '.......m.']);
+
+  function draw(who, S, mask, f, W, H) {
+    var r2 = who === 'rival2', id = who === 'player' || S.mir ? 'player' : 'rival', B = BODY[id], img = Pix.make(W, H), up = r2 && !S.floor && !S.mir ? HOVER : 0;
+    function P(q) { return [q[0], q[1] + up]; }
+    var h = P(S.h), n = P(S.n), dx = n[0] - h[0], dy = n[1] - h[1], L = len(dx, dy), U = [dx / L, dy / L], F = [U[1], -U[0]], b = S.b || 0;
+    var mid = [(h[0] + n[0]) / 2 + F[0] * b, (h[1] + n[1]) / 2 + F[1] * b], sh = [n[0] - U[0] * B.sh[1] + F[0] * B.sh[0], n[1] - U[1] * B.sh[1] + F[1] * B.sh[0]];
+    var T = mod(S, { f: P(S.f), g: P(S.g), a: S.a && P(S.a) }), k = S.k || [1, 1], q, o, fx, i, sk, d;
+    if (S.under) S.under.forEach(function (e) { put(img, e[0], (W >> 1) + e[1], H - 1 - e[2] - up); });
+    if (S.c && !S.cf) cloakOf(img, B, S, n);
+    if (id === 'rival' && !S.nc) {                          // the high collar wing
+      q = [n[0] - F[0] * 2, n[1] - F[1] * 2];
+      tube(img, [q, [q[0] + U[0] * 5 - F[0] * 2, q[1] + U[1] * 5 - F[1] * 2], [q[0] + U[0] * 10 - F[0] * 4, q[1] + U[1] * 10 - F[1] * 4]], taper(2, 0.6), function (t, v, l) { return t > 0.8 || l > 0.4 ? 18 : l < -0.4 ? 16 : 17; });
+    }
+    if (S.sb && S.a) bladeOf(img, B, T, r2);
+    if (S.o && !S.of) offArm();
+    if (r2 && !S.mir) tendrils(img, h, T, f);
+    else { legOf(img, B, [h[0] - 0.8, h[1]], T.g, k[1], false, S.deep); legOf(img, B, [h[0] + 0.9, h[1]], T.f, k[0], true, S.deep); }
+    d = [(T.f[0] + T.g[0]) / 2 - h[0], (T.f[1] + T.g[1]) / 2 - h[1]]; q = len(d[0], d[1]); d = [d[0] / q - U[0], d[1] / q - U[1]]; q = len(d[0], d[1]);
+    sk = S.sk ? [h[0] + S.sk[0], h[1] + S.sk[1]] : [h[0] + d[0] / q * B.skirt, h[1] + d[1] / q * B.skirt];
+    tube(img, [h, sk], taper(B.spine[2], B.spine[2] + 1), function (t, v, l) { return t > 0.93 - 0.4 * (Math.abs(((v + 1) * 1.5) % 1 - 0.5)) ? 0 : l < -0.4 ? B.tor[0] : l > 0.72 ? B.tor[3] : B.tor[1]; });
+    tube(img, [n, mid, h], function (t) { return t < 0.5 ? B.spine[0] + (B.spine[1] - B.spine[0]) * t * 2 : B.spine[1] + (B.spine[2] - B.spine[1]) * (t * 2 - 1); }, function (t, v, l) {
+      if (t > B.belt[0] && t < B.belt[1]) return B.sash;
+      return l < -0.45 ? B.tor[0] : l > 0.66 ? B.tor[3] : B.tor[1];
+    });
+    if (id === 'rival' && S.v !== 'rear') dot(img, n[0] + F[0] * 2.4 - U[0], n[1] + F[1] * 2.4 - U[1], 25);
+    headOf(img, id, S, [n[0] + U[0] * B.head[0] + F[0] * B.head[1] + (S.q ? S.q[0] : 0), n[1] + U[1] * B.head[0] + F[1] * B.head[1] + (S.q ? S.q[1] : 0)], mask, r2);
+    if (S.c && S.cf) cloakOf(img, B, S, n);
+    if (S.o && S.of) offArm();
+    if (S.a) {
+      if (!S.sb) bladeOf(img, B, T, r2);
+      o = joint(sh, T.a, B.arm, S.e || -1);
+      if (id === 'rival') limb(img, sh, o, T.a, B.ar + 0.8, B.ar + 0.3, [16, 16, 16]);
+      limb(img, sh, o, T.a, B.ar, B.ar - 0.2, B.armN);
+      dot(img, T.a[0], T.a[1], B.hand, 2, 2); if (id === 'rival') dot(img, T.a[0], T.a[1], 5, 1, 2);
+    }
+    if (S.over) S.over.forEach(function (e) { put(img, e[0], (W >> 1) + e[1], H - 1 - e[2] - up); });
+    outline(img);
+    fx = S.fx || [];
+    for (i = 0; i < fx.length; i++) { q = fx[i].slice();
+      if (up && q[0] === 'p') q[3] += up; else if (up && q[0] === 'streak') { q[2] += up; q[4] += up; } else if (up && q[0] !== 'dust' && q[0] !== 'lines') q[2] += up;
+      FXD[q[0]](img, q, r2 && !S.mir); }
+    if (S.white) img = Pix.solid(img, 23);
+    return S.mir && who === 'rival2' ? Pix.remapped(img, MIRROR_MAP) : img;
+
+    function offArm() {
+      var s = [n[0] - U[0] * 2 + F[0] * 1.5, n[1] - U[1] * 2 + F[1] * 1.5], t = P(S.o), m = joint(s, t, B.arm, S.oe || -1);
+      limb(img, s, m, t, B.ar - 0.1, B.ar - 0.3, B.armF); dot(img, t[0], t[1], B.handF, 2, 2);
+      if (S.fingers) { dot(img, t[0] + 2, t[1] + 2, 7); dot(img, t[0] + 3, t[1], 7); dot(img, t[0] + 2, t[1] - 1, 5); }
+    }
+  }
+
+  // ---- The Ashen: small, heavy, stubborn. He throws his whole weight at everything. ----
+  var V = {};                                               // V[who][clip] = [key pose per frame]
+  var pDrop = [[-2, 1], [-5, -7], [-8, -15]], pFly = [[-2, 1], [-9, 1], [-17, 5], [-25, 4]], pFly2 = [[-2, 1], [-9, 3], [-17, 2], [-25, 7]];
+  V.player = {
+    dash: [
+      { h: [-3, 8], n: [3, 14], f: [5, 0], g: [-10, 0], a: [-5, 10], s: 200, c: [[-2, 1], [-7, -4], [-13, -8]], r: -5 },
+      { h: [1, 9], n: [9, 14], f: [13, 4], g: [-11, 1], a: [-1, 9], s: 188, c: [[-2, 1], [-9, -1], [-18, -1], [-24, -4]], fx: [['dust', -10, -1, 6], ['lines', [-34, 6, 9], [-30, 18, 7, 8]]] },
+      { h: [1, 9], n: [10, 13], f: [12, 6], g: [-11, 4], a: [0, 8], s: 184, c: pFly, fx: [['lines', [-38, 8, 10], [-40, 21, 6, 8]]] },
+      { h: [1, 9], n: [10, 14], f: [9, 2], g: [-8, 6], a: [0, 9], s: 186, c: pFly2, fx: [['lines', [-40, 11, 7, 8], [-36, 4, 9]]] }],
+    leap: [
+      { deep: 1, h: [-3, 5], n: [2, 11], f: [4, 0], g: [-6, 0], a: [-7, 8], s: 205, c: [[-2, 1], [-6, -3], [-12, -8]], v: 'bowed' },
+      { h: [2, 14], n: [6, 22], f: [2, 5], g: [-7, 1], a: [-1, 15], s: 235, c: [[-2, 1], [-5, -9], [-10, -20]], r: 15, fx: [['dust', -6, -1, 7], ['dust', -4, 1, 4]] },
+      { h: [1, 15], n: [4, 24], f: [6, 9], g: [-6, 4], a: [-3, 32], s: 150, c: [[-2, 1], [-6, -9], [-10, -20], [-11, -26]], r: 10 }],
+    air: [
+      { h: [-1, 14], n: [2, 22], f: [5, 9], g: [-9, 8], sk: [1, -2], a: [0, 32], s: 108, o: [2, 31], c: [[-2, 1], [-10, 3], [-17, 11], [-20, 19]] },
+      { h: [-1, 15], n: [3, 22], f: [4, 10], g: [-10, 10], sk: [1, -2], a: [-1, 32], s: 116, o: [1, 31], c: [[-2, 1], [-11, 4], [-19, 9], [-24, 17]], r: -8 }],
+    fall: [
+      { h: [-4, 19], n: [3, 23], f: [-6, 9], g: [-11, 14], a: [9, 15], s: -62, o: [8, 17], of: 1, c: [[-2, 1], [-7, 9], [-9, 18], [-13, 26]], r: -20 },
+      { h: [-4, 19], n: [3, 23], f: [-7, 10], g: [-12, 15], a: [9, 15], s: -62, o: [8, 17], of: 1, c: [[-2, 1], [-6, 9], [-11, 17], [-11, 27]], r: -20, fx: [['lines', [16, 24, 1, 8], [16, 25, 1, 8], [16, 26, 1, 8], [-16, 6, 1], [-16, 7, 1], [-16, 8, 1]]] }],
+    land: [
+      { deep: 1, h: [-3, 5], n: [4, 9], f: [8, 0], g: [-9, 0], a: [12, 4], s: -8, c: [[-2, 1], [-6, 8], [-8, 17], [-13, 23]], v: 'bowed', fx: [['dust', 12, 1, 8], ['dust', -10, -1, 8]] },
+      { deep: 1, h: [-3, 5], n: [3, 10], f: [8, 0], g: [-9, 0], a: [10, 3], s: 2, o: [5, 1], c: [[-2, 1], [-8, 3], [-14, 2], [-19, -4]], fx: [['dust', -13, -1, 7]] },
+      { h: [-1, 8], n: [2, 16], f: [6, 0], g: [-6, 0], a: [8, 9], s: -30, c: [[-2, 1], [-6, -5], [-11, -12]] }],
+    spin: [
+      { h: [0, 9], n: [-1, 17], f: [6, 0], g: [-6, 0], a: [-10, 14], s: 182, e: 1, c: [[1, 1], [5, -6], [9, -11]], q: [-1, 0] },
+      { h: [1, 9], n: [2, 17], f: [-3, 0], g: [5, 0], a: [9, 17], s: 14, sb: 1, v: 'rear', cf: 1, c: [[0, 1], [-2, -7], [-7, -14]], w: [3.6, 6], fx: [['back', 1, 14, 25, 7, 175, 20, 1.2, 4]] },
+      { h: [1, 8], n: [3, 16], f: [7, 0], g: [-6, 0], a: [11, 12], s: -12, c: [[-2, 1], [-9, 1], [-17, -3], [-22, 0]], fx: [['arc', 2, 15, 29, 7, 200, 345, 2.1, 2]] },
+      { h: [1, 8], n: [4, 16], f: [8, 0], g: [-7, 0], a: [12, 17], s: 15, c: [[-2, 1], [-7, -3], [-13, -9], [-19, -9]], fx: [['wisp', 2, 14, 29, 8, 215, 365, 2]] }],
+    slash2: [
+      { h: [-3, 7], n: [1, 13], f: [6, 0], g: [-8, 0], a: [-8, 8], s: 208, c: [[-2, 1], [-7, -4], [-12, -9]], v: 'bowed' },
+      { h: [1, 8], n: [6, 14], f: [9, 0], g: [-8, 0], a: [8, 5], s: -28, c: [[-2, 1], [-9, -1], [-17, -4]], fx: [['arc', 5, 13, 20, 11, 205, 322, 1.3]] },
+      { h: [4, 12], n: [5, 21], b: 1, f: [9, 0], g: [-6, 0], a: [12, 27], s: 52, c: [[-2, 1], [-7, -7], [-13, -15]], r: 14, fx: [['arc', 5, 18, 24, 23, 272, 412, 2.4]] },
+      { h: [4, 13], n: [3, 22], b: 1.5, f: [8, 0], g: [-4, 1], a: [9, 31], s: 112, c: [[-2, 1], [-4, -8], [-6, -17]], r: 20, fx: [['wisp', 5, 18, 24, 24, 290, 460]] },
+      { h: [1, 10], n: [2, 19], f: [6, 0], g: [-5, 0], a: [10, 21], s: 60, c: [[-2, 1], [-7, -3], [-10, -12]] }],
+    thrust: [
+      { h: [-5, 8], n: [-3, 16], f: [4, 0], g: [-9, 0], a: [-11, 13], s: 2, e: 1, o: [5, 16], c: [[-2, 1], [-5, -6], [-7, -13]] },
+      { h: [3, 6], n: [11, 11], f: [13, 0], g: [-13, 0], a: [21, 12], s: 0, l: 19, c: [[-2, 1], [-10, 2], [-19, 2], [-28, 6]], fx: [['streak', 24, 12, 45, 12, 0.9], ['dust', -13, -1, 6]] },
+      { h: [3, 6], n: [11, 11], f: [13, 0], g: [-13, 0], a: [20, 11], s: 0, l: 18, c: [[-2, 1], [-10, 4], [-18, 7], [-26, 5]], fx: [['lines', [16, 15, 9, 8], [22, 8, 12, 7]]] },
+      { h: [0, 8], n: [5, 15], f: [9, 0], g: [-8, 0], a: [13, 11], s: -14, c: [[-2, 1], [-8, -1], [-15, -4]] }],
+    parry: [
+      { h: [-3, 9], n: [-3, 18], b: 1, f: [6, 0], g: [-9, 0], a: [6, 25], s: -58, o: [10, 15], of: 1, c: [[-1, 1], [-2, -7], [-1, -15]], fx: [['p', 'fx.ring', 13, 17]] },
+      { h: [-4, 9], n: [-5, 18], b: 1, f: [6, 0], g: [-10, 0], a: [4, 24], s: -35, c: [[-1, 1], [-4, -7], [-3, -15]], fx: [['p', 'fx.sparkB', 15, 22], ['dust', -8, 1, 4]] },
+      { h: [-2, 9], n: [-1, 18], f: [5, 0], g: [-7, 0], a: [8, 17], s: 35, c: [[-2, 1], [-6, -7], [-9, -14]] }],
+    lock: [
+      { h: [-3, 8], n: [4, 15], f: [6, 0], g: [-12, 0], a: [12, 17], s: 68, o: [11, 15], c: [[-2, 1], [-7, -5], [-12, -12]], fx: [['p', 'fx.glW', 17, 27]] },
+      { h: [-2, 8], n: [5, 15], f: [6, 0], g: [-12, 0], a: [13, 18], s: 72, o: [12, 16], c: [[-2, 1], [-7, -6], [-13, -12]], r: -6, fx: [['p', 'fx.spark', 18, 28]] }],
+    launch: [
+      { h: [1, 13], n: [-6, 19], b: 2, f: [7, 3], g: [3, 1], a: [4, 25], s: 48, e: 1, o: [3, 21], c: [[0, 0], [4, -4], [8, -3], [15, -6]], v: 'back', r: 25, fx: [['dust', 4, 1, 5]] },
+      { h: [2, 17], n: [-7, 14], b: 3, f: [13, 13], g: [12, 8], k: [1, 1], a: [-5, 25], s: 40, e: 1, o: [-10, 22], c: [[0, -1], [6, -6], [13, -5], [20, -9]], v: 'back', r: 70 }],
+    tumble: [
+      { h: [2, 5], n: [-6, 4], b: -2, f: [7, 11], g: [4, 13], a: [-1, 11], s: 60, l: 14, c: [[0, -1], [6, -3], [14, -2]], w: [2.5, 3], r: 80, fx: [['dust', -8, -1, 6]] },
+      { h: [-4, 13], n: [-1, 7], b: -2.5, f: [3, 16], g: [-1, 19], a: [6, 9], s: 20, l: 14, sb: 1, c: [[0, 2], [-6, 1], [-9, 6], [-6, 12]], w: [2.5, 3], r: 165, q: [3, 2], fx: [['wisp', 0, 11, 15, 12, 20, 200]] },
+      { h: [-3, 10], n: [4, 7], b: -2.5, f: [-7, 3], g: [-10, 6], a: [8, 3], s: -5, l: 15, c: [[0, 2], [-6, 9], [-13, 8], [-17, 2]], w: [2.5, 3.4], r: -75, q: [0, 0], fx: [['wisp', 0, 9, 16, 12, 60, 200], ['dust', 10, 1, 5]] },
+      { deep: 1, h: [-4, 5], n: [2, 11], f: [6, 0], g: [-9, 0], a: [8, 6], s: 6, o: [6, 1], c: [[-2, 1], [-8, 1], [-14, -4]], fx: [['dust', -9, -1, 6]] }],
+    skid: [
+      { deep: 1, h: [-4, 6], n: [2, 11], f: [11, 0], g: [-8, 0], a: [-7, 14], s: 155, e: 1, o: [6, 1], of: 1, c: [[-3, 0], [-3, 10], [6, 15], [17, 11]], w: [3, 4], fx: [['dust', 13, 1, 9], ['lines', [16, 5, 12, 6]]] },
+      { deep: 1, h: [-4, 6], n: [2, 11], f: [11, 0], g: [-8, 0], a: [-7, 15], s: 152, e: 1, o: [6, 1], of: 1, c: [[-3, 0], [-4, 9], [5, 16], [17, 14]], w: [3, 4], fx: [['dust', 15, 1, 8], ['lines', [20, 7, 10, 6]]] }],
+    kneel: [
+      { deep: 1, h: [-3, 6], n: [2, 13], b: -1, f: [5, 0], g: [-9, 0], k: [1, 1], a: [13, 14], s: -90, l: 13, c: [[-2, 1], [-6, -5], [-10, -12]], v: 'bowed', r: -8 },
+      { deep: 1, h: [-3, 6], n: [2, 14], b: -1.5, f: [5, 0], g: [-9, 0], a: [13, 14], s: -90, l: 13, c: [[-2, 1], [-6, -6], [-11, -13]], v: 'bowed' }],
+    rise: [
+      { deep: 1, h: [-3, 6], n: [4, 12], b: -1, f: [6, 0], g: [-8, 0], a: [13, 14], s: -90, l: 13, o: [13, 15], c: [[-2, 1], [-7, -4], [-12, -11]], v: 'bowed' },
+      { h: [-1, 9], n: [5, 15], b: -1, f: [6, 0], g: [-5, 0], a: [13, 16], s: -90, l: 15, c: [[-2, 1], [-7, -5], [-11, -14]], v: 'bowed' },
+      { h: [0, 11], n: [2, 19], f: [5, 0], g: [-3, 0], a: [11, 14], s: -62, c: [[-2, 1], [-5, -8], [-9, -17]], r: -6 },
+      { h: [0, 11], n: [0, 20], f: [4, 0], g: [-2, 0], a: [6, 13], s: -45, c: pDrop }],
+    bow: [
+      { h: [0, 11], n: [2, 19], f: [3, 0], g: [-2, 0], a: [4, 11], s: -60, c: pDrop },
+      { h: [-2, 11], n: [5, 17], f: [3, 0], g: [-2, 0], a: [-3, 9], s: 200, e: 1, o: [6, 12], c: [[-2, 1], [-7, -4], [-10, -12]], v: 'bowed' },
+      { h: [-4, 11], n: [6, 14], b: -1, f: [3, 0], g: [-2, 0], a: [-4, 8], s: 192, e: 1, o: [6, 8], c: [[-2, 1], [-8, 0], [-13, -7]], v: 'bowed', r: -25 },
+      { h: [-1, 11], n: [3, 18], f: [3, 0], g: [-2, 0], a: [5, 11], s: -70, c: [[-2, 1], [-6, -6], [-9, -15]] }],
+    sheathe: [
+      { h: [0, 10], n: [1, 19], f: [5, 0], g: [-4, 0], a: [8, 17], s: 88, c: pDrop },
+      { h: [-1, 9], n: [1, 18], f: [6, 0], g: [-5, 0], a: [10, 12], s: 165, o: [5, 11], of: 1, c: [[-2, 1], [-6, -7], [-9, -15]] },
+      { h: [-2, 8], n: [2, 15], f: [7, 0], g: [-7, 0], a: [7, 9], s: 188, l: 19, o: [3, 8], c: [[-2, 1], [-7, -4], [-13, -7]] },
+      { h: [-3, 7], n: [2, 13], b: -1, f: [9, 0], g: [-9, 0], a: [5, 8], s: 190, l: 21, o: [2, 7], c: [[-2, 1], [-8, -2], [-16, -3]], v: 'bowed', fx: [['p', 'fx.glW', 6, 9]] }],
+    iai: [
+      { h: [5, 6], n: [12, 12], f: [15, 0], g: [-12, 0], a: [22, 14], s: 4, l: 20, c: [[-2, 1], [-10, 1], [-20, 1], [-29, 4]], fx: [['arc', -5, 13, 48, 5, 170, 356, 1.7, 2], ['dust', -12, -1, 8]] },
+      { h: [5, 7], n: [11, 14], f: [15, 0], g: [-12, 0], a: [21, 17], s: 20, c: [[-2, 1], [-9, 5], [-18, 7], [-26, 4]], fx: [['wisp', -5, 13, 50, 6, 180, 366, 2]] },
+      { h: [4, 7], n: [9, 14], f: [14, 0], g: [-11, 0], a: [17, 10], s: -25, c: [[-2, 1], [-8, -1], [-15, -6]] }]
+  };
+
+  // ---- The Rival: long, elegant, cruel. The body arrives after the blade; one hand is always for show. ----
+  var rDrop = [[-2, 1], [-4, -9], [-8, -21]], rFly = [[-2, 1], [-11, 3], [-21, 9], [-32, 8]], rFly2 = [[-2, 1], [-11, 6], [-21, 6], [-32, 12]];
+  V.rival = {
+    dash: [
+      { h: [-2, 12], n: [4, 21], f: [6, 0], g: [-12, 0], a: [-6, 14], s: 205, c: [[-2, 1], [-8, -7], [-15, -14]], v: 'tiltF' },
+      { h: [2, 11], n: [11, 18], f: [18, 6], g: [-15, 1], a: [0, 13], s: 192, o: [19, 20], c: [[-2, 1], [-11, 0], [-21, 0], [-30, -4]], fx: [['dust', -14, -1, 6], ['lines', [-40, 8, 12], [-38, 25, 9, 8]]] },
+      { h: [2, 11], n: [12, 17], f: [17, 8], g: [-14, 5], a: [1, 12], s: 186, o: [20, 19], c: rFly, fx: [['lines', [-44, 10, 12], [-46, 28, 8, 8]]] },
+      { h: [2, 11], n: [12, 18], f: [14, 3], g: [-11, 7], a: [1, 13], s: 188, o: [20, 20], c: rFly2, fx: [['lines', [-46, 14, 9, 8], [-42, 5, 11]]] }],
+    leap: [
+      { deep: 1, h: [-3, 8], n: [2, 17], f: [6, 0], g: [-7, 0], a: [-8, 12], s: 208, c: [[-2, 1], [-8, -6], [-15, -14]], v: 'tiltF' },
+      { h: [2, 19], n: [6, 30], f: [4, 7], g: [-8, 1], a: [-3, 21], s: 238, c: [[-2, 1], [-6, -12], [-13, -26]], r: 12, fx: [['dust', -7, -1, 7], ['dust', -5, 1, 4]] },
+      { h: [0, 20], n: [4, 31], b: 1, f: [8, 13], g: [-7, 6], a: [-5, 38], s: 155, o: [12, 34], c: [[-2, 1], [-7, -11], [-11, -24], [-11, -31]], r: 8 }],
+    air: [
+      { h: [-1, 19], n: [3, 29], b: 1.5, f: [6, 12], g: [-13, 12], sk: [0, -4], a: [-1, 41], s: 108, o: [12, 31], fingers: 1, c: [[-2, 1], [-12, 3], [-21, 12], [-25, 22]] },
+      { h: [-1, 20], n: [3, 30], b: 1.5, f: [5, 13], g: [-14, 14], sk: [0, -4], a: [-2, 41], s: 116, o: [12, 33], fingers: 1, c: [[-2, 1], [-12, 3], [-22, 9], [-28, 19]], v: 'tiltF' }],
+    fall: [
+      { h: [-6, 25], n: [3, 30], f: [-7, 12], g: [-15, 19], a: [11, 21], s: -64, c: [[-2, 1], [-9, 9], [-12, 19], [-18, 28]], r: -18 },
+      { h: [-6, 25], n: [3, 30], f: [-8, 13], g: [-16, 20], a: [11, 21], s: -64, c: [[-2, 1], [-8, 9], [-14, 18], [-15, 30]], r: -18, fx: [['lines', [18, 32, 1, 8], [18, 33, 1, 8], [18, 34, 1, 8], [18, 35, 1, 8], [-20, 10, 1], [-20, 11, 1], [-20, 12, 1]]] }],
+    land: [
+      { deep: 1, h: [-4, 6], n: [4, 13], f: [10, 0], g: [-12, 0], a: [14, 5], s: -10, c: [[-2, 1], [-7, 9], [-10, 19], [-16, 28]], v: 'tiltF', fx: [['dust', 14, 1, 8], ['dust', -13, -1, 8]] },
+      { deep: 1, h: [-4, 7], n: [3, 15], f: [10, 0], g: [-12, 0], a: [13, 8], s: -14, c: [[-2, 1], [-10, 5], [-18, 5], [-26, -1]], fx: [['dust', -15, -1, 7]] },
+      { h: [-1, 12], n: [2, 22], f: [7, 0], g: [-7, 0], a: [11, 15], s: -50, c: [[-2, 1], [-7, -7], [-14, -16]] }],
+    spin: [
+      { h: [0, 14], n: [-1, 25], f: [7, 0], g: [-6, 0], a: [-13, 21], s: 184, e: 1, c: [[1, 1], [7, -8], [13, -14]], q: [-1, 0] },
+      { h: [1, 14], n: [2, 25], f: [-3, 0], g: [5, 0], a: [11, 25], s: 14, sb: 1, v: 'rear', cf: 1, c: [[0, 1], [-1, -10], [-8, -21]], w: [3.8, 8], fx: [['back', 1, 20, 30, 8, 175, 20, 1.2, 4]] },
+      { h: [1, 12], n: [3, 23], f: [9, 0], g: [-7, 0], a: [14, 18], s: -12, c: [[-2, 1], [-11, 2], [-21, -3], [-29, 1]], fx: [['arc', 2, 21, 35, 8, 200, 346, 2.1, 2]] },
+      { h: [1, 13], n: [3, 24], f: [9, 0], g: [-8, 0], a: [14, 25], s: 20, c: [[-2, 1], [-9, -3], [-17, -11], [-25, -12]], fx: [['wisp', 2, 20, 35, 9, 215, 366, 2]] }],
+    slash2: [
+      { h: [-3, 11], n: [1, 21], f: [8, 0], g: [-9, 0], a: [-10, 13], s: 212, c: [[-2, 1], [-8, -7], [-14, -16]], v: 'tiltF' },
+      { h: [1, 11], n: [7, 20], f: [11, 0], g: [-10, 0], a: [11, 9], s: -30, c: [[-2, 1], [-10, -2], [-20, -7]], fx: [['arc', 6, 17, 25, 16, 212, 320, 1.3]] },
+      { h: [4, 17], n: [5, 28], b: 1.5, f: [11, 0], g: [-6, 0], a: [14, 34], s: 54, c: [[-2, 1], [-9, -8], [-17, -20]], r: 10, fx: [['arc', 5, 24, 29, 27, 272, 412, 2.4]] },
+      { h: [4, 17], n: [3, 28], b: 2, f: [9, 0], g: [-5, 1], a: [11, 38], s: 112, c: [[-2, 1], [-6, -11], [-9, -24]], r: 14, fx: [['wisp', 5, 24, 29, 30, 290, 460]] },
+      { h: [1, 15], n: [2, 26], f: [7, 0], g: [-5, 0], a: [13, 29], s: 58, c: [[-2, 1], [-9, -5], [-13, -19]] }],
+    thrust: [
+      { h: [-5, 12], n: [-4, 23], f: [5, 0], g: [-10, 0], a: [-14, 20], s: 2, e: 1, o: [6, 24], fingers: 1, c: [[-2, 1], [-6, -9], [-9, -20]] },
+      { h: [3, 8], n: [12, 15], f: [17, 0], g: [-17, 0], a: [25, 16], s: 0, l: 21, o: [2, 25], oe: 1, c: [[-2, 1], [-12, -1], [-22, -3], [-33, 1]], fx: [['streak', 28, 16, 47, 16, 0.7], ['dust', -17, -1, 6]] },
+      { h: [3, 8], n: [12, 15], f: [17, 0], g: [-17, 0], a: [24, 15], s: 0, l: 20, o: [2, 26], oe: 1, c: [[-2, 1], [-12, 1], [-22, 2], [-32, -2]], fx: [['lines', [20, 20, 10, 8], [28, 12, 12, 7]]] },
+      { h: [0, 12], n: [5, 22], f: [10, 0], g: [-9, 0], a: [16, 17], s: -20, c: [[-2, 1], [-9, -3], [-17, -9]] }],
+    parry: [
+      { h: [-2, 14], n: [-3, 25], b: 1, f: [6, 0], g: [-9, 0], a: [8, 32], s: -62, c: [[-1, 1], [-3, -10], [-1, -21]], r: 8, fx: [['p', 'fx.ring', 14, 21]] },
+      { h: [-3, 14], n: [-5, 25], b: 1, f: [6, 0], g: [-10, 0], a: [6, 32], s: -35, c: [[-1, 1], [-5, -10], [-4, -21]], r: 8, fx: [['p', 'fx.sparkB', 17, 27]] },
+      { h: [-1, 15], n: [-1, 26], f: [5, 0], g: [-6, 0], a: [11, 24], s: 30, c: [[-2, 1], [-7, -9], [-10, -20]] }],
+    lock: [
+      { h: [-3, 13], n: [4, 22], f: [7, 0], g: [-14, 0], a: [14, 20], s: 66, o: [13, 18], c: [[-2, 1], [-8, -7], [-15, -17]], v: 'tiltF' },
+      { h: [-2, 13], n: [5, 22], f: [7, 0], g: [-14, 0], a: [15, 21], s: 70, o: [14, 19], c: [[-2, 1], [-8, -8], [-16, -17]], v: 'tiltF', r: -6, fx: [['p', 'fx.glW', 21, 33]] }],
+    launch: [
+      { h: [1, 18], n: [-7, 26], b: 2, f: [9, 4], g: [4, 1], a: [5, 34], s: 45, e: 1, o: [4, 28], c: [[0, 0], [5, -6], [11, -4], [20, -9]], r: 40, fx: [['dust', 5, 1, 5]] },
+      { h: [3, 22], n: [-8, 18], b: 3.5, f: [19, 17], g: [17, 10], a: [-6, 32], s: 40, e: 1, o: [-13, 28], oe: 1, c: [[0, -1], [7, -8], [16, -6], [26, -11]], r: 85 }],
+    tumble: [
+      { h: [3, 6], n: [-7, 5], b: -2.5, f: [9, 15], g: [5, 18], a: [-1, 15], s: 60, l: 16, c: [[0, -1], [8, -3], [18, -2]], w: [2.5, 3.4], r: 80, fx: [['dust', -10, -1, 6]] },
+      { h: [-5, 17], n: [-1, 9], b: -3, f: [3, 21], g: [-3, 25], a: [8, 12], s: 20, l: 16, sb: 1, c: [[0, 2], [-9, 1], [-13, 9], [-9, 18]], w: [2.5, 3.6], r: 165, q: [4, 3], fx: [['wisp', 0, 15, 19, 15, 20, 200]] },
+      { h: [-4, 13], n: [4, 10], b: -3, f: [-10, 4], g: [-14, 8], a: [10, 4], s: -5, l: 17, c: [[0, 2], [-8, 12], [-18, 12], [-24, 4]], w: [2.5, 4], r: -80, q: [0, 1], fx: [['wisp', -2, 12, 21, 16, 60, 190], ['dust', 12, 1, 5]] },
+      { deep: 1, h: [-4, 7], n: [2, 16], f: [8, 0], g: [-11, 0], a: [10, 10], s: 8, o: [7, 1], c: [[-2, 1], [-10, 1], [-19, -5]], fx: [['dust', -11, -1, 6]] }],
+    skid: [
+      { deep: 1, h: [-5, 8], n: [2, 16], f: [13, 0], g: [-10, 0], a: [-9, 21], s: 155, e: 1, o: [8, 1], of: 1, c: [[-3, 0], [-5, 13], [6, 21], [20, 16]], w: [3, 5], fx: [['dust', 15, 1, 9], ['lines', [20, 6, 14, 6]]] },
+      { deep: 1, h: [-5, 8], n: [2, 16], f: [13, 0], g: [-10, 0], a: [-9, 22], s: 152, e: 1, o: [8, 1], of: 1, c: [[-3, 0], [-6, 12], [5, 22], [20, 20]], w: [3, 5], fx: [['dust', 17, 1, 8], ['lines', [24, 8, 12, 6]]] }],
+    kneel: [
+      { deep: 1, h: [-3, 8], n: [2, 18], b: -1, f: [6, 0], g: [-11, 0], a: [12, 18], s: -90, l: 17, c: [[-2, 1], [-7, -7], [-12, -17]], v: 'tiltF', r: -22 },
+      { deep: 1, h: [-3, 8], n: [2, 19], b: -1.5, f: [6, 0], g: [-11, 0], a: [12, 18], s: -90, l: 17, c: [[-2, 1], [-7, -8], [-13, -18]], v: 'tiltF', r: -15 }],
+    rise: [
+      { deep: 1, h: [-3, 9], n: [4, 18], b: -1, f: [7, 0], g: [-9, 0], a: [12, 18], s: -90, l: 17, c: [[-2, 1], [-8, -6], [-14, -16]], v: 'tiltF', r: -15 },
+      { h: [-1, 13], n: [4, 22], f: [6, 0], g: [-6, 0], a: [12, 20], s: -90, l: 19, c: [[-2, 1], [-8, -7], [-13, -20]], v: 'tiltF' },
+      { h: [0, 15], n: [2, 26], f: [5, 0], g: [-4, 0], a: [11, 18], s: -86, l: 17, c: [[-2, 1], [-6, -10], [-10, -22]] },
+      { h: [0, 16], n: [0, 27], f: [5, 0], g: [-3, 0], a: [9, 19], s: -80, l: 18, c: rDrop, v: 'tiltB' }],
+    bow: [
+      { h: [0, 16], n: [1, 26], f: [5, 0], g: [-3, 0], a: [10, 24], s: 70, c: rDrop, v: 'tiltF' },
+      { h: [-3, 15], n: [6, 22], f: [7, 0], g: [-6, 0], a: [-6, 20], s: 160, e: 1, o: [6, 14], of: 1, c: [[-2, 1], [-9, -5], [-15, -15]], v: 'tiltF', r: -20 },
+      { h: [-4, 14], n: [7, 18], b: -1, f: [8, 0], g: [-6, 0], a: [-6, 21], s: 145, e: 1, o: [5, 11], of: 1, c: [[-2, 1], [-11, -2], [-19, -12]], v: 'tiltF', r: -35 },
+      { h: [-3, 14], n: [6, 20], f: [8, 0], g: [-6, 0], a: [-6, 19], s: 165, e: 1, o: [5, 12], of: 1, c: [[-2, 1], [-9, -4], [-15, -14]], v: 'tiltB', r: 6 }],
+    sheathe: [
+      { h: [0, 15], n: [0, 26], f: [5, 0], g: [-4, 0], a: [11, 23], s: 88, c: rDrop, v: 'tiltB' },
+      { h: [-1, 14], n: [1, 25], f: [7, 0], g: [-6, 0], a: [13, 17], s: 168, o: [6, 15], of: 1, c: [[-2, 1], [-7, -9], [-11, -20]] },
+      { h: [-2, 12], n: [2, 22], f: [9, 0], g: [-9, 0], a: [9, 13], s: 188, l: 22, o: [4, 11], c: [[-2, 1], [-8, -6], [-16, -14]], v: 'tiltF' },
+      { h: [-3, 9], n: [3, 18], b: -1, f: [12, 0], g: [-12, 0], a: [7, 10], s: 189, l: 25, o: [3, 9], c: [[-2, 1], [-10, -3], [-21, -3]], v: 'tiltF', r: -10, fx: [['p', 'fx.glW', 8, 11]] }],
+    iai: [
+      { h: [5, 8], n: [13, 16], f: [19, 0], g: [-15, 0], a: [26, 18], s: 4, l: 22, c: [[-2, 1], [-12, 2], [-24, 3], [-36, 8]], fx: [['arc', -8, 17, 56, 5, 170, 356, 1.7, 2], ['dust', -15, -1, 8]] },
+      { h: [5, 9], n: [12, 18], f: [19, 0], g: [-15, 0], a: [25, 21], s: 20, c: [[-2, 1], [-11, 7], [-22, 9], [-32, 5]], fx: [['wisp', -8, 17, 58, 6, 180, 366, 2]] },
+      { h: [4, 11], n: [9, 21], f: [17, 0], g: [-12, 0], a: [21, 17], s: -28, c: [[-2, 1], [-9, -4], [-18, -11]] }]
+  };
+
+  // The Unmasked: the Rival's poses on tendrils (see draw). The unmasking: the shard comes off, what is under it is small.
+  V.rival2 = {};
+  DA('r.shard', 4, 4, ['...1..', '.baa1.', 'baaa..', '1a11..', 'baaaa.', 'biaaai', '.biii.', '.cba..']);
+  (function () {
+    var U0 = { h: [0, 16], n: [0, 27], f: [5, 0], g: [-3, 0], a: [9, 19], s: -80, l: 18, c: rDrop };
+    var M0 = { mir: true, h: [0, 11], n: [0, 20], f: [4, 0], g: [-2, 0], a: [6, 13], s: -45, c: pDrop };
+    V.rival2.unmask = [
+      mod(U0, { o: [6, 31], of: 1, v: 'tiltF' }),
+      mod(U0, { n: [1, 26], b: -1, o: [6, 30], of: 1, v: 'tiltF', r: -14, c: [[-2, 1], [-5, -9], [-10, -20]] }),
+      mod(U0, { n: [-1, 27], b: 1, o: [9, 30], of: 1, over: [['r.shard', 10, 32]], v: 'void', r: 8, fx: [['p', 'fx.shardA', 7, 33]] }),
+      mod(U0, { n: [2, 25], b: -1, h: [0, 15], o: [14, 25], of: 1, over: [['r.shard', 15, 26]], v: 'void', r: -18, c: [[-2, 1], [-6, -9], [-10, -20]] }),
+      mod(U0, { n: [4, 21], b: -2, h: [-1, 12], o: [13, 14], a: [8, 13], s: -60, over: [['r.shard', 15, 12]], v: 'hood', nc: 1, r: -25, floor: true, c: [[-2, 3], [-8, -4], [-11, -16]] }),
+      mod(M0, { h: [-2, 8], n: [3, 14], b: -1.5, a: [8, 11], s: -65, v: 'bowed', r: -20, w: [3.4, 6], c: [[-2, 2], [-7, -3], [-11, -11]], under: [['r.maskfloor', 19, 3]] }),
+      mod(M0, { h: [-1, 10], n: [2, 18], b: -1, a: [8, 12], v: 'bowed', c: [[-2, 1], [-6, -6], [-9, -15]], fx: [['p', 'fx.ashA', 17, 9]] }),
+      { idle: true }];
+  })();
+
+  // =============================================================================================
   // Frames, caches, public API
   // =============================================================================================
   function poseOf(who, name, f) {
     var src = who === 'mirror' ? 'player' : who;
-    var list = FR[src][name] || (who === 'rival2' && FR.rival[name]) || FR[src].idle || FR.rival.idle;
+    var list = ANIMS[who][name].w ? V[src][name] || V.rival[name] : FR[src][name] || (who === 'rival2' && FR.rival[name]) || FR[src].idle || FR.rival.idle;
     return list[f < list.length ? f : list.length - 1];
+  }
+
+  // a key-posed frame (a.w x a.h). { idle: true } = The Reflection's own first idle frame, so the unmasking lands on it exactly
+  function acro(who, S, mask, f, a) {
+    var img;
+    if (S.idle) { img = frameImg('mirror', 'idle', 0); return Pix.blit(Pix.make(a.w, a.h), img, (a.w >> 1) - AX, a.h - img.h); }
+    img = draw(who === 'mirror' ? 'player' : who, S, mask, f, a.w, a.h);
+    return who === 'mirror' ? Pix.remapped(img, MIRROR_MAP) : img;
   }
 
   function rawImg(who, name, f, mi) {
     var a = ANIMS[who][name], row = a.raw[mi] || (a.raw[mi] = []);
     if (row[f]) return row[f];
+    if (DEAD[who]) return (row[f] = Pix.remapped(rawImg('player', name, f, 0), DEAD[who]));
+    if (a.w) return (row[f] = acro(who, poseOf(who, name, f), MASKS[mi], f, a));
     if (who === 'mirror') return (row[f] = Pix.remapped(compose('player', poseOf(who, name, f), MASKS[0], f), MIRROR_MAP));
     return (row[f] = compose(who, poseOf(who, name, f), MASKS[mi], f));
   }
@@ -1575,13 +2018,14 @@
     return o;
   }
 
-  // Pure and cached: the composed frame as an indexed image (48x48; 48x56 for rival2). Feet centre = (24, bottom row).
+  // Pure and cached: the composed frame as an indexed image (48x48; 48x56 for rival2; anim.w x anim.h for the
+  // seventh fight's clips). Feet centre = (width / 2, bottom row).
   function frameImg(who, name, f, mask) {
     var t = ANIMS[who], a, mi, row, img, cur, prev, S;
     if (!t) { who = 'player'; t = ANIMS.player; }
     a = t[name]; if (!a) { name = 'idle'; a = t.idle; }
     f = f | 0; if (f < 0) f = 0; else if (f >= a.n) f = a.n - 1;
-    mi = who === 'player' || who === 'mirror' ? 0 : (MASK_IX[mask] || 0);
+    mi = who === 'player' || who === 'mirror' || DEAD[who] ? 0 : (MASK_IX[mask] || 0);
     row = a.im[mi] || (a.im[mi] = []);
     img = row[f];
     if (img) return img;
@@ -1589,8 +2033,8 @@
     if (who !== 'rival2') return (row[f] = cur);
     // the Unmasked drags a 2-px-offset afterimage of its previous frame (hold frames trail themselves, so they never jitter)
     S = poseOf(who, name, f);
-    prev = a.loopFrom && f >= a.loopFrom ? f : f > 0 ? f - 1 : a.loop ? a.n - 1 : -1;
-    if (S.none || (prev < 0 && !S.blink)) return (row[f] = cur);
+    prev = a.loopFrom && f >= a.loopFrom ? f : f > 0 ? f - 1 : a.loop && !(a.w && a.loopFrom) ? a.n - 1 : -1;
+    if (S.none || S.mir || S.idle || (prev < 0 && !S.blink)) return (row[f] = cur);
     img = Pix.make(cur.w, cur.h);
     if (prev >= 0) Pix.blit(img, trail(rawImg(who, name, prev, mi), S.blink), S.blink ? 0 : -2, 0);
     if (!S.blink) Pix.blit(img, cur, 0, 0);
@@ -1604,7 +2048,7 @@
     if (!t) { who = 'player'; t = ANIMS.player; }
     a = t[name]; if (!a) { name = 'idle'; a = t.idle; }
     frame = frame | 0; if (frame < 0) frame = 0; else if (frame >= a.n) frame = a.n - 1;
-    if (opts && opts.mask && who !== 'player' && who !== 'mirror') mi = MASK_IX[opts.mask] || 0;
+    if (opts && opts.mask && who !== 'player' && who !== 'mirror' && !DEAD[who]) mi = MASK_IX[opts.mask] || 0;
     k = frame * 4 + (opts && opts.flip ? 2 : 0) + (opts && opts.white ? 1 : 0);
     row = a.cv[mi] || (a.cv[mi] = []);
     cv = row[k];
@@ -1618,7 +2062,7 @@
     al = opts && opts.alpha !== undefined ? opts.alpha : 1;
     if (al <= 0.02) return;
     if (al < 1) g.globalAlpha = al;
-    g.drawImage(cv, Math.round(x) - AX, Math.round(y) - cv.height);
+    g.drawImage(cv, Math.round(x) - (cv.width >> 1), Math.round(y) - cv.height);
     if (al < 1) g.globalAlpha = 1;
   }
 
