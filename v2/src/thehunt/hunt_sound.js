@@ -362,6 +362,7 @@
     var P = PART[id], e = 60 / P.bpm / 4, out = K.cg(c, P.vol, c.out), gt = K.cg(c, 0.62, out), low = K.cg(c, 0.34, out), dr = K.cg(c, 0.52, out), wet = K.cg(c, P.dark ? 0.7 : 0.12, c.send), L, D, far = K.cf(c, 'lowpass', 16000, 0.5, gt), ringing = [null, null], q, take = 0, me;
     function side(p) { var n = K.ctx().createStereoPanner ? K.ctx().createStereoPanner() : K.ctx().createGain(); if (n.pan) n.pan.value = p; n.connect(far); c.n.push(n); return n; } L = side(-0.86); D = side(0.86); out.connect(wet);
     me = band = { id: +id, c: c, v: [], till: 0, line: 0, pos: 0, e: e, t0: t + 0.05, fresh: true, big: false }; me.orch = A._score && A._score.hunt ? A._score.hunt(c, me) : null;      // the orchestra over the band (src/audio/night_score_finals.js)
+    if (me.orch && !P.dark) { gt.gain.value = 0.58; q = K.cf(c, 'peaking', 850, 0.8, gt); q.gain.value = -3; far.disconnect(); far.connect(q); dr.gain.value = 0.5; }      // the guitars make room where the horns are
     function choke(t, s) { [0, 1].forEach(function (k) { if (s !== undefined && s !== k) return; if (ringing[k]) ringing[k].forEach(function (v) { try { v.g.gain.setTargetAtTime(0.0001, t, 0.006); } catch (x) { /* ended */ } }); ringing[k] = null; }); }
     function drum(n, t, v, r) { var b = KIT[n]; note(b[(b.k = (b.k | 0) + 1) % b.length], t, v * (0.92 + 0.08 * die()), dr, r); }
     function guitar(u, t, s, up, v, left) {                // s: 0 left, 1 right

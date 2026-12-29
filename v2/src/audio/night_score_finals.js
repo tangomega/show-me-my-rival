@@ -62,7 +62,7 @@
     return {
       hush: function (t) { if (!S) return; S.dead = true; [S.out, S.hall].forEach(function (g) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.008); }); S = null; },
       bar: function (t, bar, line, up, g, solo) {
-        var b = bar % 8, id = me.id, u = me.e * 16 / 6, n = TH[b], j; if (!S) S = H.room(c, 0.9);
+        var b = bar % 8, id = me.id, u = me.e * 16 / 6, n = TH[b], j; if (!S) S = H.room(c, id === 4 ? 0.9 : 1.1);
         if (id === 4) { if (bar % 4 === 0) H.floor(S, t, 0, 24 * u, 0.9); if (bar % 8 < 2) sing(S, bar & 8 ? 'fl' : 'vn', n, t, u, 0.4, 0, null, { a: 0.15, r: 1 }); return; }
         if (solo) { H.pad(S, 8 + bar % 2, up, t, 6 * u, 0.4); return; }
         if (id === 1 && line === 0) { sing(S, 'str', n, t, u, 0.55 + 0.3 * g, up - 12, HARD, { a: 0.06 }); if (b > 3) H.pad(S, b, up, t, 6 * u, 0.22); return; }
