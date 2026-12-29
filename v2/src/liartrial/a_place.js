@@ -25,13 +25,14 @@
       [-1, 1].forEach(function (d) { for (i = 0; i < 3; i++) { x = 90 + d * (66 + i * 40) - c * 0.3; g.drawImage(p.q.far[p.v].get(p.hue), M.round(x - 13), y - 329); } });
       [-1, 1].forEach(function (d) { for (i = 0; i < 3; i++) { x = 90 + d * (104 + i * 74) - c * 0.6; g.drawImage(p.q.mid[p.v].get(p.hue), M.round(x - 20), y - 328); } });
       R.Trial.PIER.forEach(function (X) { x = X - p.cx; if (x > -30 && x < 210) g.drawImage(p.q.near[p.v].get(p.hue), M.round(x - 17), y - 327); });
+      if (o.lit) { x = M.round(o.lit - p.cx); p.K.fill(g, p.m[4], x - 15, 0, 30, y); p.K.fill(g, p.m[6], x - 15, 0, 2, y); p.K.fill(g, p.m[2], x + 11, 0, 4, y); for (i = 0; i < 40; i++) { c = h(i, p.v, 21) * y; p.K.fill(g, p.m[i % 3 ? 3 : 5], x - 12 + h(i, p.v, 22) * 18, c, 5, 2); } for (c = y - 58; c > 0; c -= 58) p.K.fill(g, p.m[1], x - 15, c, 30, 2); }      // the one he is against stands in the light
       g.save(); g.beginPath(); R.Trial.PIER.forEach(function (X) { g.rect(M.round(X - p.cx) - 15, 0, 30, y); }); g.clip(); (o.web || []).forEach(function (q) { if (q.y < -8) { jag(p, q, q.x - p.cx + 1, y + q.y + 1, 1, p.m[0]); jag(p, q, q.x - p.cx, y + q.y, 1, p.m[4]); } }); g.restore();
     },
     floor: function (p) {
       var g = p.g, K = p.K, m = p.m, y, i, u, c = 90 + 26 - (p.cx - 90) * 0.1, w, X, o = p.o, k; K.fill(g, m[1], 0, p.fy, 180, 230); K.fill(g, m[4], 0, p.fy, 180, 1);
       for (y = 1; y < 100; y += 1) { u = y / 60; w = 9 + y * 0.8; X = c - (p.cx - 90) * u * 0.5; k = h(y, p.v, 5) * 5; K.fill(g, y % 5 === p.v ? m[2] : m[3], X - w - k, p.fy + y, w * 2 + k * 1.5, 1); if (h(y, p.v, 8) > 0.6) K.fill(g, m[4], X - w * 0.5, p.fy + y, w * h(y, p.v, 9), 1); if (h(y, p.v, 12) > 0.5) K.fill(g, m[2], h(y, p.v, 13) * 180, p.fy + y, 14, 1); }
       [5, 14, 29, 52, 86].forEach(function (q) { K.fill(g, m[0], 0, p.fy + q, 180, q > 20 ? 2 : 1); }); for (i = -5; i < 12; i++) { X = i * 52 - p.cx; ray(p, m[0], X + (X - 90) * 0.02, p.fy + 1, X + (X - 90) * 1.1, p.fy + 100, 1); }
-      (o.cracks || []).forEach(function (q) { X = q.x - p.cx; if (X < -50 || X > 230) return; k = R.Engine.time - q.t; if (k < 1.5 && k >= 0) { jag(p, q, X, p.fy + q.y + 1, 0.3, m[k < 0.7 ? 6 : 4], 1); } jag(p, q, X, p.fy + q.y, 0.3, m[0]); K.fill(g, m[0], X - 5 * q.v, p.fy + q.y - 1, 10 * q.v, 3); });
+      (o.cracks || []).forEach(function (q) { X = q.x - p.cx; if (X < -50 || X > 230) return; k = R.Engine.time - q.t; if (k < 1.6 && k >= 0) { jag(p, q, X, p.fy + q.y + 1, 0.34, m[k < 0.9 ? 6 : 4], 1); jag(p, q, X, p.fy + q.y, 0.34, m[0], 1); K.fill(g, m[0], X - 7 * q.v, p.fy + q.y - 1, 14 * q.v, 4); } else jag(p, { x: q.x, y: q.y, s: q.s, v: q.v * 0.55 }, X, p.fy + q.y, 0.26, m[k < 3 ? 0 : 1]); });
       
     }
   });

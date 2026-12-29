@@ -40,25 +40,25 @@
       [[-6, 26], [168, 24], [28, 13], [142, 13]].forEach(function (a, i) { for (y = 0; y < fy; y += 3) rect(g, m[i < 2 ? 0 : 1], a[0] + h1(y, i, 1) * 1.5, y, a[1], 3); rect(g, m[i < 2 ? 1 : 2], a[0] + (a[0] < 90 ? a[1] - 2 : 0), 0, 2, fy); });
       rect(g, m[1], 0, fy, 180, h - fy); for (y = 0; y < h - fy; y++) { w = 8 + y * 0.55; rect(g, m[y % 4 ? 3 : 2], 97 - w + h1(y, 1, 1) * 5 - y * 0.12, fy + y, w * 2, 1); if (h1(y, 6, 1) > 0.5) rect(g, m[4], 97 - w * 0.5, fy + y, w * h1(y, 7, 1), 1); } [3, 9, 19, 35, 60, 98].forEach(function (a) { rect(g, m[0], 0, fy + a, 180, 1); });
       function body(a, x, y, z) { s = T.shot(a, q.clock); g.drawImage(s.c, 0, 0, 130, 96, M.round(x - 65 * z), M.round(y - 78 * z), M.round(130 * z), M.round(96 * z)); }
-      y = fy + 24; q.six.forEach(function (a, i) { x = 90 + [-74, -56, -40, 44, 60, 76][i % 6]; body(a, x, fy + 6 + (i % 2) * 2, 0.5); });
-      rect(g, m[0], q.x - 9, y, 18, 2); rect(g, m[0], q.x + q.d * -42 - 9, y + 1, 18, 2); body(q.V, q.x - q.d * 42, y + 2, 0.75); body(q.P, q.x, y + 1, 0.75); return true;
+      y = fy + 24; q.six.forEach(function (a, i) { x = 90 + [-74, -56, -40, 44, 60, 76][i % 6]; g.globalAlpha = 0.5; body(a, x, fy + 6 + (i % 2) * 2, 0.5); g.globalAlpha = 1; });
+      rect(g, m[0], q.x - 11, y, 22, 2); rect(g, m[0], q.x + q.d * -56 - 11, y + 1, 18, 2); body(q.V, q.x - q.d * 56, y + 2, 1); body(q.P, q.x, y + 1, 1); return true;
     };
   }
   T.tear = function* (sc, X) {
     var S = X.S, k = X.k, P = X.P, V = X.V, E = R.Engine, F = sc.F, d = X.dir(), q, i, a, c, W; T.set(sc, X); X.flat(P); X.flat(V);
     // the hit of the whole evening; and then no sound at all
-    V.white = 60; k.pose(P, 'lt_both', 2); k.play(V, 'lt_head', 0.4); k.pose(V, 'lt_head', 0); sfx('final_blow', 0.9, 1); sfx('h_face', 0.8, 1); sfx('h_slam', 0.8, 1); T.buzz([70]); T.scraps(S, V.x, -24, 16, d); k.shake(8); k.kick(d * 9, 5); k.punch(0.3); k.hold(0.1); if (E.real - sc.flash > 0.4) { sc.flash = E.real; k.impact(1, 1, 23, 18); } yield 0.05; k.halt(V); yield 0.02; X.music(null); sfx('h_hush', 1, 1); try { R.Audio.sfx('h_hush', { sec: 0.55 }); } catch (e) { /* silent */ }
+    V.white = 60; k.pose(P, 'lt_both', 2); k.pose(V, 'lt_kneeled', 0); sfx('final_blow', 0.9, 1); sfx('h_face', 0.8, 1); sfx('h_slam', 0.8, 1); T.buzz([70]); T.scraps(S, V.x, -24, 16, d); k.shake(8); k.kick(d * 9, 5); k.punch(0.3); k.hold(0.1); if (E.real - sc.flash > 0.4) { sc.flash = E.real; k.impact(1, 1, 23, 18); } yield 0.05; k.halt(V); yield 0.02; X.music(null); sfx('h_hush', 1, 1); try { R.Audio.sfx('h_hush', { sec: 0.55 }); } catch (e) { /* silent */ }
     yield 0.6; c = E.snapshot(2); q = sc.tear = { c: c, t: 0, rip: 0.02, x: clamp(S.st.screenX(V) - d * 4, 50, 130), y: M.round(sc.stage.floor - 46) };
     // under the sheet everything is as it was
-    W = { d: d, x: 104, clock: 1, six: [], P: k.actor('ash7', 0, d < 0), V: k.actor('r1', 0, d < 0) }; for (i = 0; i < T.left(); i++) { a = k.actor('r1', 0, i > 2); k.pose(a, i % 2 ? 'offer' : 'dw_hand', 2); T.pale(a, 1); W.six.push(a); }
+    W = { d: d, x: 90 + d * 24, clock: 1, six: [], P: k.actor('ash7', 0, d < 0), V: k.actor('r1', 0, d < 0) }; for (i = 0; i < T.left(); i++) { a = k.actor('r1', 0, i > 2); k.pose(a, i % 2 ? 'offer' : 'dw_hand', 2); T.pale(a, 1); W.six.push(a); }
     k.play(W.V, 'stand'); k.pose(W.V, 'stand', 0); k.play(W.P, 'lt_hook', 0.42); S.st.wild = wide(W); sc.view = { p: F.p, r: 1 }; sc.lag.r = 1; sc.sign = null; T.noBlades(); R.Art.bareYou7 = true;
     try {
-      sfx('stg_tear', 0.8, 1); sfx('screen_cut', 0.8, 0.5); T.buzz([12, 20, 12, 20, 40]); yield 0.3; sfx('curtain', 0.6, 0.9); T.scraps(S, V.x, -30, 10, d);
-      for (i = 0; i < 4; i++) { k.play(W.P, i % 2 ? 'lt_cross' : 'lt_hook', 0.4 + 0.06 * i); for (a = 0; a < 0.5 + 0.09 * i; a += 1 / 60) { k.step(W.P, 1 / 60); k.step(W.V, 1 / 60); W.clock += 1 / 60; if (i === 3 && a > 0.2) sc.view = { p: F.p, r: F.r }; yield 1 / 60; } sfx('whoosh_f', 0.85 - 0.08 * i, 0.55 - 0.1 * i); }
-      k.play(W.P, 'lookhands7', 0.5); for (a = 0; a < 1; a += 1 / 60) { k.step(W.P, 1 / 60); W.clock += 1 / 60; if (a > 0.1 && sc.view.r !== F.r) sc.view = { p: F.p, r: F.r }; yield 1 / 60; } if (!sc.told.tear) { sc.told.tear = 1; X.say('YOU HIT NOTHING', 1.7); } yield 0.9;
+      sfx('stg_tear', 0.8, 1); sfx('screen_cut', 0.8, 0.5); T.buzz([12, 20, 12, 20, 40]); k.play(W.P, 'lt_hook', 0.5); k.pose(W.P, 'lt_hook', 0); yield 0.3; sfx('curtain', 0.6, 0.9); T.scraps(S, V.x, -30, 10, d); yield 0.65;
+      for (i = 0; i < 4; i++) { k.play(W.P, i % 2 ? 'lt_cross' : 'lt_hook', 0.4 + 0.06 * i); for (a = 0; a < 0.5 + 0.09 * i; a += 1 / 60) { k.step(W.P, 1 / 60); k.step(W.V, 1 / 60); W.clock += 1 / 60; yield 1 / 60; } sfx('whoosh_f', 0.85 - 0.08 * i, 0.55 - 0.1 * i); }
+      k.play(W.P, 'lookhands7', 0.5); for (a = 0; a < 0.9; a += 1 / 60) { k.step(W.P, 1 / 60); W.clock += 1 / 60; yield 1 / 60; } if (!sc.told.tear) { sc.told.tear = 1; X.say('THE FLOOR IS WHOLE. YOU HIT NOTHING', 2.2); } yield 1.1; sc.view = { p: F.p, r: F.r }; yield 1.3;
     } finally { S.st.wild = null; sc.tear = null; }
     // his foot
-    V.who = 'r1'; S.o.web.length = 0; X.flat(P); X.flat(V); P.x = P.px = 180 + d * 14; P.flip = d < 0; k.play(P, 'lookhands7', 0.1); k.pose(P, 'lookhands7', 3); V.x = V.px = P.x - d * 62; V.flip = d < 0; k.play(V, 'heave', 9); k.pose(V, 'heave', 0); X.look(1.45, 180 - d * 17, 40); S.st.cam.foc = 180 - d * 17; yield 0.12; T.foot(S, V.x + d * 8, 1.4, true); k.hold(0.12); X.music('liar', 0.85); yield 0.3;
+    V.who = 'r1'; S.o.web.length = 0; S.o.lit = 0; X.flat(P); X.flat(V); P.x = P.px = 180 + d * 14; P.flip = d < 0; k.play(P, 'lookhands7', 0.1); k.pose(P, 'lookhands7', 3); V.x = V.px = P.x - d * 52; V.flip = d < 0; k.play(V, 'heave', 9); k.pose(V, 'heave', 0); X.look(1.45, 180 - d * 12, 40); S.st.cam.foc = 180 - d * 12; yield 0.12; T.foot(S, V.x + d * 8, 1.4, true); k.hold(0.12); X.music('liar', 0.85); yield 0.3;
     P.flip = d > 0; k.play(P, 'crouchland', 0.24); sfx('draw', 1, 0.8); yield 0.1; R.Art.bareYou7 = false; k.play(V, 'rk_watch'); X.still(); yield 0.26; F.row = 2; F.wait = 0.2; sc.great = false; return 'tear';
   };
 

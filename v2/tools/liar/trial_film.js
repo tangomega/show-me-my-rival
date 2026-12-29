@@ -9,7 +9,7 @@ const o = { page: path.resolve(__dirname, '../../liartrial.html'), out: '/tmp/t'
   await p.evaluate(o => {
     const R = RIVAL, sc = R.Scenes.ltrial, E = R.Engine, W = R.Watch; let k = 0, last = null, plan = null, seed = +o.seed + 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; window.MS = [];
     window.step = n => { while (n--) { window.__now += 1000 / 60; const f = window.__raf; window.__raf = null; E.paused = false; const t0 = performance.real(); f && f(window.__now); MS.push(performance.real() - t0); k++; if (E.sceneName !== 'ltrial') continue;
-      if (sc.choose) { if (k % 60 === 0) sc.choose(o.deed); continue; } if (!sc.open || sc.press) continue; const b = sc.b; if (sc.only) { if (k % 40 === 0) sc.key(sc.only); continue; } if (!b) { if (+o.touch && k % 30 === 0) sc.key('S'); continue; }
+      if (sc.choose) { if (k % 60 === 0) sc.choose(o.deed); continue; } if (!sc.open || sc.press) continue; const b = sc.b; if (sc.only) { if (k % 40 === 0) sc.key(sc.only); continue; } if (sc.lineT > 50 && sc.t < 0) { if (k % 60 === 0) sc.key('S'); continue; } if (!b) { if (+o.touch && k % 30 === 0) sc.key('S'); continue; }
       if (b !== last) { last = b; plan = { ok: rnd() < +o.skill, when: o.when === 'mix' ? (rnd() < 0.55 ? 'early' : 'late') : o.when, lie: !sc.great && sc.t < 0 && rnd() < +o.lie, tell: rnd() }; }
       if (sc.great) { if (+o.touch && sc.t > 0.36 * b.s) sc.key(plan.ok ? W.ANSWER[b.real] : b.real); continue; } if (plan.lie) { if (sc.t > -0.35 && sc.t < 0) sc.key('SGF'[rnd() * 3 | 0]); continue; }
       if (sc.t < 0) continue; const at = plan.when === 'early' ? 0.4 * b.s : b.plant + 0.12; if (sc.t > at) { if (b.pic && at > b.plant) continue; sc.key(plan.ok ? W.ANSWER[b.real] : b.real); }

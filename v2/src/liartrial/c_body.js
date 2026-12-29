@@ -13,8 +13,8 @@
   T.foot = function (S, x, v, real) {
     var k = S.kit, o = S.o, i;
     if (!real) { sfx('cloth', 0.8, 0.75); T.waves.push({ x: x, t: 0 }); return; }
-    if (o.cracks) { for (i = 0; i < o.cracks.length; i++) if (M.abs(o.cracks[i].x - x) < 7) { o.cracks.splice(i, 1); break; } o.cracks.push({ x: x, y: 6, s: R.Engine.time * 60 | 0, v: 0.7 + 0.6 * v, t: R.Engine.time }); if (o.cracks.length > 7) o.cracks.shift(); }
-    k.hit.dust(x, 0, 0.5 + 0.5 * v); k.burst('dust', x - 4, -1, 5 + 8 * v | 0, M.PI + 0.5, 0.9, 1.1 + v); k.burst('dust', x + 4, -1, 5 + 8 * v | 0, -0.5, 0.9, 1.1 + v); if (v > 0.6) k.hit.slabs(x, 1, 0.5 * v);
+    if (o.cracks) { for (i = 0; i < o.cracks.length; i++) if (M.abs(o.cracks[i].x - x) < 7) { o.cracks.splice(i, 1); break; } o.cracks.push({ x: x, y: 6, s: R.Engine.time * 60 | 0, v: 1 + 0.75 * v, t: R.Engine.time }); if (o.cracks.length > 7) o.cracks.shift(); }
+    k.hit.dust(x, 0, 0.5 + 0.5 * v); k.burst('dust', x - 4, -1, 8 + 10 * v | 0, M.PI + 0.5, 0.9, 1.4 + v); k.burst('dust', x + 4, -1, 8 + 10 * v | 0, -0.5, 0.9, 1.4 + v); if (v > 0.6) k.hit.slabs(x, 1, 0.5 * v);
     k.shake(1.6 + 2.6 * v); k.kick(0, 2 + 3 * v); sfx('slam', 0.62, 0.5 + 0.5 * v); sfx('h_stone', 1.15, 0.35 + 0.4 * v); buzz([18 + 20 * v | 0]);
   };
 
@@ -63,7 +63,7 @@
   };
   T.front = function (S) {
     return function (g, ox, fy) {
-      var i, b, x, u; T.waves.forEach(function (w) { u = w.t / 0.7; for (i = -1; i < 2; i += 2) for (var j = 0; j < 9; j++) rect(g, H7.bone[u < 0.4 ? 3 : 2], w.x - ox + i * (4 + u * 26 - j * 2.2), fy + 2 - M.sin(j / 8 * M.PI) * 4 * (1 - u), 2, 1); });
+      var i, b, x, u; T.waves.forEach(function (w) { u = w.t / 0.7; for (i = -1; i < 2; i += 2) for (var j = 0; j < 9; j++) rect(g, H7.bone[u < 0.5 ? 5 : 3], w.x - ox + i * (4 + u * 34 - j * 2.2), fy + 2 - M.sin(j / 8 * M.PI) * 7 * (1 - u), 3, 2); });
       T.sinks.forEach(function (q) { u = q.t / q.l; T.sink(g, q.q, q.x - ox, fy + q.y * (1 - u) + 1, T.clamp(u, 0, 1)); });
       for (i = 0; i < T.bits.length; i++) { b = T.bits[i]; u = M.sin(b.t * 7 + b.p); if (b.t > b.l && (b.t * 20 | 0) % 2) continue; rect(g, H7.bone[u > 0.3 ? 4 : u > -0.4 ? 3 : 2], b.x - ox, fy + b.y, 1 + b.w * M.abs(u), 1 + (u < 0 ? 1 : 0)); }
     };

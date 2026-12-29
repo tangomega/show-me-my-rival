@@ -10,6 +10,6 @@ const OUT = /^v2\/src\/(rooms\/(?!_fort)|duelpage|liar|opening|title|scenes\/|th
 const all = page.slice(open, close).split(/(?=^\/\/ ---- \S+ ----$)/m), name = p => p.match(/^\/\/ ---- (\S+) ----/)[1], parts = all.filter(p => !OUT.test(name(p)));
 if (process.argv.includes('--list')) { all.forEach(p => console.log((OUT.test(name(p)) ? '- ' : '+ ') + (p.length / 1024 | 0) + ' ' + name(p))); }
 for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort()) parts.push('// ---- v2/src/liartrial/' + f + ' ----\n' + fs.readFileSync(path.join(dir, f), 'utf8').trimEnd() + '\n;\n');
-fs.writeFileSync(out, page.slice(0, open).replace(/<title>[^<]*<\/title>/, '<title>The Liar, a trial</title>') + parts.join('') + page.slice(close));
+fs.writeFileSync(out, page.slice(0, open).replace(/<title>[^<]*<\/title>/, '<title>The Liar, a trial</title>\n<meta name="claude:search" content="A short boss fight for the phone in dark pixel art. Three buttons, Strike, Guard and Feint, read from the enemy\'s body. Only the real enemy breaks the floor when he steps; cloth copies do not. A sword duel that turns into a fist fight, about five minutes.">') + parts.join('') + page.slice(close));
 fs.rmSync(path.dirname(tmp), { recursive: true });
 console.log('built ' + out + ': ' + parts.length + ' files, ' + (fs.statSync(out).size / 1024 | 0) + ' KB');
