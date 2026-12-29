@@ -351,7 +351,7 @@
   B.wipe = function (S) { var o = S.o; if (o.py || o.fingers) { sfx(o,'whoosh_s',1.6,0.4); chalk(-64,15,16); chalk(64,15,16); } o.py = o.pc = o.fingers = o.rc = o.paid = 0; o.crackP = o.crackR = 0; };
 
   // ==== the room
-  F.room('oath',{ phrases:false,name:'THE OATH HALL',arena:place,who:R.Rig7.BODY.oath ? 'oath' : 'r1',span:[180,180],mid:180,music:'room_oath',options:function () { return { fingers:0,paid:0,py:0,pc:0,rc:0,crackP:0,crackR:0,hand:{ y:0,x:180,k:0 },dust:0,chalk:1,broken:0,dim:0,hush:0,point:null,far:null,lit:undefined }; },text:{
+  F.room('oath',{ phrases:false,name:'THE OATH HALL',arena:place,who:R.Rig7.BODY.oath ? 'oath' : 'r1',span:[180,180],mid:180,music:'oath',options:function () { return { fingers:0,paid:0,py:0,pc:0,rc:0,crackP:0,crackR:0,hand:{ y:0,x:180,k:0 },dust:0,chalk:1,broken:0,dim:0,hush:0,point:null,far:null,lit:undefined }; },text:{
     says:'"I KEPT COUNT."',
     break:{ act:'PUT YOUR WEIGHT ON IT.',after:['THE HAND CLOSES.','NOBODY COUNTS IN HERE NOW.'] },
     letup:{ act:'TAKE THE BLAME ON YOURSELF.',after:['THE HAND LETS HIM GO.','HE SALUTES. IT IS NOT FOR SHOW.'] },

@@ -151,7 +151,7 @@
       o.done({ won: false, F: F }); return;
     }
     if (F.room === 'hunt') { sc.line = null; yield* R.NightSets.kneel(S); yield* choice(o.kneel); o.done({ won: true, F: F, deed: sc.deed }); return; }
-    yield 0.5; sfx('final_blow', 0.8, 0.7); sc.line = null; yield* R.NightSets.kneel(S); music('bonfire', 1.5);
+    yield 0.5; sfx('final_blow', 0.8, 0.7); sc.line = null; music('bonfire', 1.5); yield* R.NightSets.kneel(S);
     yield* choice(o.kneel); o.done({ won: true, F: F, deed: sc.deed });
   }
   // After you have given it all back: he lies there, and there is nobody left to hit.

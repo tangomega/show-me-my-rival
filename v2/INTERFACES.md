@@ -205,7 +205,10 @@ Tools: `node v2/tools/test_book.js`, and `node v2/tools/lab_book.js n=400 fights
 
 | Cue | Fight | What plays |
 |---|---|---|
-| `kiln` `nave` `bell` `wake` `feast` `moon` | fights 1 to 6 | one motif on the room's instrument (anvil, organ pipe, bronze bell, one plucked string, struck glass, bowed string), 70 to 88 beats a minute. `R.Audio.intensity(x)` above 0.6 is the break: a second layer joins |
+| `kiln` `nave` `scales` `quarry` `oath` `bell` `moon` `ice` | the night's rooms: one theme for the recorded orchestra, each room its own key, speed, lead and drums (`v2/src/audio/night_score.js`). Follows `R.Audio.fight` |
+| `bonfire` `title` | the map and the time between fights: a drone, rarely a piece of the theme; the title: the theme, slow |
+| `duel_night` `duel` `duel_noon` `duel_light` `liar` | the four hours of the Duel and the Liar on the same theme (`night_score_finals.js`). It also lays horns and strings over the band of the Hunt |
+| `kiln` `nave` `bell` `wake` `feast` `moon` | without the orchestra, fights 1 to 6 | one motif on the room's instrument (anvil, organ pipe, bronze bell, one plucked string, struck glass, bowed string), 70 to 88 beats a minute. `R.Audio.intensity(x)` above 0.6 is the break: a second layer joins |
 | `hunt1` .. `hunt5` | the hunt, by stage | recorded drums and guitar (see `v2/SAMPLES.md`), 120 to 130 beats a minute, stage 4 (bare hands) 84 |
 | `duel` | the duel | a drum and low strings in a slow three |
 | `liar` | the liar | a waltz |
@@ -221,7 +224,9 @@ R.Audio.windup(on)          the duel: true, silence within 60 ms (the held breat
 R.Audio.lie()               the liar: the next bar has two beats instead of three
 R.Audio.sour(0..10)         the Cruel: how far out of tune the room is. One step for each turn he loses. It stays until set again, so call sour(0) when the fight starts
 ```
-Every call is safe when its music is not playing. Tools: `node v2/tools/test_music.js` (all 14 cues in a browser without speakers), `node v2/tools/render_audio.js hunt`, `node v2/tools/render_rooms.js`, `node v2/tools/render_bosses.js all` (measure loudness on full speakers and on a phone, and write WAV files to `v2/tools/out/audio/`), `node v2/tools/make_samples.js` (cuts the recordings).
+R.Audio.fight({p, r, hit, tide, start})   the night's rooms: tell the music what the fight does. p, r: your health and his, 0..1. hit: 'r' he hit you, 'p' you hit him. tide: 'lull' he lets you breathe, 'surge'. start: true when it opens. The music changes in that moment, not at the next bar:
+                            stand (nobody has hit) press (you are ahead) lose (he is) wait (dead stop) drive (your blow turned it: the theme, everybody). src/night/night_watch.js calls it.
+Every call is safe when its music is not playing. Tools: `node v2/tools/test_music.js` (every cue in a browser without speakers), `node v2/tools/render_audio.js hunt`, `node v2/tools/render_rooms.js`, `node v2/tools/render_bosses.js all` (measure loudness on full speakers and on a phone, and write WAV files to `v2/tools/out/audio/`), `node v2/tools/make_samples.js` (cuts the recordings).
 
 ### The run: `v2/src/main.js`
 
