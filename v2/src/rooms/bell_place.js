@@ -218,7 +218,7 @@
 
   F.room('bell', { name: 'THE BELL TOWER', arena: tower, who: 'ringer', near: 78, far: 92, walk: 'bl_swing', walkSpeed: 40, music: 'bell', span: [158, 202], lamp: [1, 0.96, 0.88],
     options: function () { return { bell: { a: 0, v: 0, amp: 0.1, lag: 0 }, high: 84, over: 0, shut: 0, keep: null, big: null, page: null, wide: 0, low: 0, crack: 0, toll: 9, tollv: 1, up: 0, stair: 0, wall: 0, rope: { x: 219, cut: 0, slack: 0 }, yours: { x: 112, h: 16, cut: 0, on: 0 }, dim: 0, tilt: 0 }; },
-    text: { look: 'THE RIGHT WAY UP, FOR THE FIRST TIME.', says: '"IS IT STILL RINGING?"', break: { act: 'CUT THE BEAM.', after: ['THE BELL IS ON THE FLOOR. IT WILL NOT RING AGAIN.'] }, letup: { act: 'STOP THE BELL WITH YOUR HAND.', after: ['IT IS QUIET. HE HEARS THAT IT IS QUIET.'] }, betray: { act: 'SAY NO. THEN SWING IT.', after: ['HE BELIEVED YOU FOR ONE BREATH.'] } } });
+    text: { look: 'THE RIGHT WAY UP, FOR THE FIRST TIME.', says: '"IS IT STILL RINGING?"', break: { act: 'RING IT WITH HIM INSIDE.', after: ['THE BELL IS ON THE FLOOR. IT WILL NOT RING AGAIN.'] }, letup: { act: 'STOP THE BELL WITH YOUR HAND.', after: ['IT IS QUIET. HE HEARS THAT IT IS QUIET.'] }, betray: { act: 'SAY NO. THEN SWING IT.', after: ['HE BELIEVED YOU FOR ONE BREATH.'] } } });
 
   // ================================================================ the kit
   function tw(o, k, v, t, e) { if (t > 0) R.Engine.tween(o, k, v, t, e || 'io'); else o[k] = v; }

@@ -44,6 +44,8 @@ for (const file of files) {
   if (!fs.existsSync(file)) { console.error('build: missing ' + file); process.exit(1); }
   let code = fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').replace(/<\/(script)/gi, '<\\/$1');
   code = code.replace(/^[ \t]*\/\/.*\n/gm, '');      // lines that are only a comment stay in the source: the page is near its limit
+  // Indents and the comments behind a line stay in the source too. A file with a text of several lines (`) is left as it is; so is a comment with a quote mark in it, or one behind an open quote.
+  if (!code.includes('`')) code = code.replace(/^[ \t]+/gm, '').replace(/^(.*?[;{},)]) {2,}\/\/[^'"\n]*$/gm, (all, line) => ["'", '"'].every(q => line.split(q).length % 2) ? line : all);
   parts.push('// ---- ' + path.relative(path.resolve(v2, '..'), file) + ' ----\n' + code.replace(/\s+$/, '') + '\n');
 }
 if (watch) parts.splice(parts.length - 1, 0, "RIVAL.NightWatch.on = true; RIVAL.HuntWatch.use(); RIVAL.DuelWatch.use(); RIVAL.Save.KEY = 'rival2.watch.v1';\n");      // the switch, and a save of its own

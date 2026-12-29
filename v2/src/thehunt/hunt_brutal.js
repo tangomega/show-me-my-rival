@@ -344,6 +344,19 @@
   };
   // A room's machine does not need fifty turns: it gets faster, the eye jumps, and it is over. Only the Hunt's ground counts to fifty
   B.turns = function (n) { return n < 8 ? n : M.round(8 + (n - 11) * 0.3); };
+  // One break, one ending. The room's own scene of the same deed is not played after it a second time: it runs behind the last picture of the break, fast and without a sound,
+  // and what you see next is only what it leaves behind, with you in it.
+  var ONE = /^(nave|kiln|scales|quarry|oath|bell|moon|ice)$/, SKIM = 14, behind = null;
+  function skims() { return behind && R.Engine.sceneName === 'nfight' && R.Scenes.nfight.stage === behind; }
+  function quiet(o, f) { var was = o && o[f]; if (typeof was === 'function') o[f] = function () { if (!skims()) return was.apply(this, arguments); }; }
+  B.act = function* (S, d) {
+    var E = R.Engine, sc = R.Scenes.nfight, pic = S.last, h, t0 = E.real, t = 0, dt; if (d !== 'break' || !S.broke || !pic) { yield* R.NightSets.act(S, d); return; }
+    if (!B.hushed) { B.hushed = true; ['sfx', 'music', 'sour', 'duck'].forEach(function (f) { quiet(R.Audio, f); }); quiet(E, 'hitStop'); quiet(E, 'buzz'); }
+    S.broke = false; S.last = null; behind = S; sc.cover = function (g) { S.draw(g); if (E.under) E.under = null; g.drawImage(pic, 0, 0); };
+    h = E.co(function () { return R.NightSets.act(S, d); });
+    while (!h.done || t < 0.7) { dt = E.real - t0 - t; t += dt; if (t > 6) break; E.timeScale = h.done ? 1 : M.max(1, M.min(SKIM, 0.24 / M.max(0.004, dt || 0.0167))); yield 0; }
+    E.timeScale = 1; behind = null; sc.cover = null; try { R.Audio.sfx('big_bell', 0.42, 0.9); R.Audio.sfx('land', 0.4, 0.8); R.Audio.music('bonfire', 2); } catch (e) { /* silent */ } S.kit.shake(3); yield 1.1;
+  };
   // tapped(): a wish to go past it. The music of the room stops for it: only the stone is heard
   // The room again: he lies where you have left him, and gets up on his knees for what is still to come
   B.left = function* (S, n) {
@@ -351,9 +364,9 @@
   };
   B.deed = function* (S, d, tapped) {
     var rm, o = B.blows(d), st = S.st, sk = B.rooms && B.rooms[(S.name || 'nave').replace(/^[fn]_/, '')] || null, E = R.Engine, it, r, w = 0, t = 0, t0, s = st && st.beat; if (!o.n || !s || !s.pen || S.name === 'f_cruel' || !R.HuntSheets) return;      // the Cruel has no head to hold
-    if (tapped) tapped(); rm = (S.name || 'nave').replace(/^[fn]_/, ''); it = B.hasRoom && B.hasRoom(rm) ? B.room(st, rm, { n: B.turns(o.n), slow: o.slow, skin: sk && sk() }) : B.run(st, { n: o.n, by: 'p', slow: o.slow, end: o.n > 5, skin: sk && sk(), way: sk && B.way && (B.way(S) || [])[0], thing: sk && B.way && (B.way(S) || [])[2] }); st.long = true; try { R.Audio.music(null, 0.25); R.Audio.pummel(true); } catch (e) { /* silent */ }
+    S.broke = false; if (tapped) tapped(); rm = (S.name || 'nave').replace(/^[fn]_/, ''); it = B.hasRoom && B.hasRoom(rm) ? B.room(st, rm, { n: B.turns(o.n), slow: o.slow, skin: sk && sk() }) : B.run(st, { n: o.n, by: 'p', slow: o.slow, end: o.n > 5, skin: sk && sk(), way: sk && B.way && (B.way(S) || [])[0], thing: sk && B.way && (B.way(S) || [])[2] }); st.long = true; try { R.Audio.music(null, 0.25); R.Audio.pummel(true); } catch (e) { /* silent */ }
     try {
-      for (;;) { r = it.next(); if (r.done) { yield* B.left(S, o.n); break; } w += +r.value > 0 ? +r.value : 0.001; while (w > 0) { t0 = E.time; yield 0; w -= E.time - t0; t += E.time - t0; if (tapped && tapped() && t > 0.8) return; } }
-    } finally { it.return(); st.long = false; E.timeScale = 1; try { R.Audio.pummel(false); R.Audio.music('bonfire', 2); } catch (e) { /* silent */ } }
+      for (;;) { r = it.next(); if (r.done) { if (d === 'break' && ONE.test(rm)) S.broke = true; else yield* B.left(S, o.n); break; } w += +r.value > 0 ? +r.value : 0.001; while (w > 0) { t0 = E.time; yield 0; w -= E.time - t0; t += E.time - t0; if (tapped && tapped() && t > 0.8) { if (d === 'break' && ONE.test(rm)) S.broke = true; return; } } }
+    } finally { if (S.broke) { try { S.last = E.snapshot(1); } catch (e) { S.last = null; } } it.return(); st.long = false; E.timeScale = 1; try { R.Audio.pummel(false); R.Audio.music('bonfire', 2); } catch (e) { /* silent */ } }
   };
 })(globalThis.RIVAL = globalThis.RIVAL || {});

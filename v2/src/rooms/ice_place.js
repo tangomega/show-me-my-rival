@@ -199,7 +199,7 @@
     options: function () { return { at: [0, 0], next: null, kind: null, tilt: 0, tip: 0, cracks: [], broken: 0, edge: null, splash: 0, splashX: null, splashY: 0, calm: 0, spin: 0, dx: 0, dy: 0 }; },
     text: {
       says: '"IT NEVER HELD ANYONE."',
-      break: { act: 'YOU STAMP ON THE CRACK.', after: ['HIS PIECE FLOATS OFF WITH HIM.', 'THE WATER CLOSES.'] },
+      break: { act: 'STAMP ON THE ICE HE LIES UNDER.', after: ['HIS PIECE FLOATS OFF WITH HIM.', 'THE WATER CLOSES.'] },
       letup: { act: 'YOU LIE FLAT. HILT FIRST.', after: ['ONE SKATE FOR YOU, ONE FOR HIM.', 'THE ICE HOLDS YOU BOTH.'] },
       betray: { act: 'YOU PULL HIM OUT. YOU CALL HIM.', after: ['THE LID LIES AS IT LAY BEFORE.', 'THE END OF HIS SCARF IS CAUGHT IN IT.'] }
     }

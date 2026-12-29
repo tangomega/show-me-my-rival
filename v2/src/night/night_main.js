@@ -31,7 +31,7 @@
   }
   var TEXT = {
     kiln: { look: 'HIS SLEEVE BURNS. HE HANDS YOU HIS HAMMER.', break: { act: 'HIS SWORD HAND. THE ANVIL.', after: ['THE HAMMER IS QUIET. THE HAND IS NOT A HAND ANY MORE.'] }, letup: { act: 'SMOTHER THE FIRE IN YOUR COAT.', after: ['HE LOOKS AT YOUR COAT, NOT AT YOU.'] }, betray: { act: 'CLOSE HIS HAND ON THE HOT END.', after: ['HE GAVE IT TO YOU HANDLE FIRST.'] } },
-    nave: { look: 'HE COMES BACK TO THE THRESHOLD, AND KNEELS.', says: '"LET ME BACK IN."', break: { act: 'CLOSE THE GATE ON HIS HAND.', after: ['HE DOES NOT SAY A WORD. NOT TONIGHT.'] }, letup: { act: 'PULL HIM BACK INSIDE.', after: ['HE LIGHTS THE CANDLES AGAIN.', '"YOU WILL BE SORRY," HE SAYS, ALMOST FRIENDLY.'] }, betray: { act: 'GIVE HIM YOUR HAND, THEN STEEL.', after: ['HE TOOK YOUR HAND. THAT IS THE PART HE WILL KEEP.'] } }
+    nave: { look: 'HE COMES BACK TO THE THRESHOLD, AND KNEELS.', says: '"LET ME BACK IN."', break: { act: 'SHUT THE DOORS ON HIM.', after: ['HE DOES NOT SAY A WORD. NOT TONIGHT.'] }, letup: { act: 'PULL HIM BACK INSIDE.', after: ['HE LIGHTS THE CANDLES AGAIN.', '"YOU WILL BE SORRY," HE SAYS, ALMOST FRIENDLY.'] }, betray: { act: 'GIVE HIM YOUR HAND, THEN STEEL.', after: ['HE TOOK YOUR HAND. THAT IS THE PART HE WILL KEEP.'] } }
   };
   // Over him. last: the sixth room, where a deed buys nothing in a next room but settles who waits behind the last door. alone: a room picked from the list
   // What a deed does to the ground you stand on (path.rule.js, A.pull)
