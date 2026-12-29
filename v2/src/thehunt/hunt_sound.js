@@ -34,6 +34,7 @@
 //   h_peel     it comes off the stone again                                                         4
 //   h_drop     one drop                                                                             3
 //   h_ring     your ear, afterwards, 2.5 s                                                          2
+//   h_rage     his throat behind the mask: w under 0.6 through the teeth, else all the air he has   { sec: it breaks off }      6
 //   h_hush     he is not there. All sound leaves, for sec                    { sec: 0.9 }           3
 //
 //   R.HuntSound.on(yes)      while it is on, the old names are played by these too (OLD, below): a phrase written with 'hit', 'land', 'whoosh_f' sounds like the rest
@@ -220,13 +221,21 @@
     h_peel: [0.4, 4, 0.55, 0, 0.04, function (x, i) { scrape(x, 0, 0.26, 0.5, [40, 62, 30, 50][i], [150, 110, 190, 90][i], [[720, 1, 0.012], [1350, 0.9, 0.01], [2400, 0.6, 0.008]], 0.9, function (u) { return M.sin(M.PI * M.pow(u, 0.6)); }); air(x, 0.02, 0.24, 1.6, 1500, 700, 3, 0.03, 0, 37 + i * 6); grains(x, 0.04, 6, 0.2, 1.1, 2700, 1800, 0.009); press(x, 1.9); }],
     h_drop: [0.16, 3, 0.4, 0, 0.25, function (x, i) { var f = [1150, 980, 1320][i]; air(x, 0, 0.012, 0.7, 2600, 1800, 1); mass(x, 0.004, 0.06, 1.2, f * 0.7, f * 1.25, 0.018, 1.1); }],
     // your ear, afterwards
+    h_rage: [1.2, 6, 1.05, 0.25, 0.14, function (x, i) {     // 0..2 through the teeth, short; 3..5 all the air he has. A throat: torn pulses, and the room of a mouth behind a mask
+      var l = i > 2, d = (l ? [0.95, 0.78, 1.05][i - 3] : [0.32, 0.26, 0.38][i]), f = [74, 84, 68, 58, 66, 54][i], n = d * SR | 0, ph = 0, sub = 0, h = 1, k, u, e, v, y, form = [[430, 1.5, 9], [980, 1.2, 8], [1850, 0.9, 9], [3000, 0.55, 8]].map(function (m) { var r = M.exp(-PI2 * m[0] / m[2] / SR / 2); return { a: 2 * r * M.cos(PI2 * m[0] * (0.92 + 0.04 * i) / SR), b: r * r, g: m[1] * (1 - r) * 5, y: 0, z: 0 }; });
+      for (k = 0; k < n; k++) {
+        u = k / n; e = M.min(1, u * (l ? 7 : 12)) * M.pow(1 - u, 0.5); ph += f * (1 + (l ? 0.75 : 0.4) * M.sin(M.PI * M.pow(u, 0.7)) + 0.05 * rnd()) * h / SR; if (ph >= 1) { ph -= 1; sub++; h = 1 + 0.16 * rnd(); }
+        v = ((1 - ph) * (1 - ph) - 0.33) * (sub % 2 ? 1 : 0.45) + rnd() * 0.42 * (1 - ph); y = v * 0.25; form.forEach(function (o) { var q = o.a * o.y - o.b * o.z + v * o.g; o.z = o.y; o.y = q; y += q; }); x[k] += bend(y * (1 + 2 * e)) * e;
+      }
+      air(x, 0, d * 1.5, 0.9, 1500, 900, 1.2, 0.05, 0, 29 + i * 3); if (l) grains(x, d * 0.3, 9, d * 0.6, 0.6, 1500, 900, 0.02); press(x, 2.6);
+    }],
     h_ring: [2.6, 2, 0.2, 0.3, 0, function (x, i) { var f = [3900, 4350][i], n; modes(x, 0, 1, [[f, 1, 2.5], [f * 1.006, 0.7, 2.3], [f * 1.51, 0.25, 1.4]]); for (n = 0; n < 2600; n++) x[n] *= n / 2600; air(x, 0, 1.6, 0.5, 260, 180, 0.8, 0.05, 1); }],
     h_hush: [0.5, 3, 0.4, 1, 0.05, function (x, i) {       // the air leaves: it runs backwards, and stops
       var y = blank(0.4), j; air(y, 0, 0.4, 2, 700, [2600, 1500, 3600][i], 1.1); air(y, 0, 0.3, 1.5, 260, 200, 0.8, 0.001, 1); for (j = 0; j < y.length; j++) x[j] += y[y.length - 1 - j] * M.min(1, (y.length - 1 - j) / 60); if (i === 0) modes(x, 0.42, 0.12, blade(110, 0.07, 6, 10, 1500)); if (i === 2) air(x, 0, 0.42, 0.7, 5200, 7000, 2, 0.3, 0, 19);
     }]
   };
-  var ORDER = ['h_fist', 'h_cut', 'h_clash', 'h_air', 'h_step', 'h_land', 'h_slam', 'h_dull', 'h_grip', 'h_strain', 'h_out', 'h_stab', 'h_run', 'h_breath', 'h_boom', 'h_crack', 'h_hush', 'h_drag', 'h_blow', 'h_stone', 'h_throw', 'h_guard', 'h_bind', 'h_glass', 'h_tower', 'h_face', 'h_peel', 'h_drop', 'h_ring'];
-  var LEAN = { all: [0.4, 2.2], h_boom: [0.7, 3, 1], h_tower: [0.5, 2.6, 0.8], h_blow: [0.42, 3, 0.7], h_step: [0.3, 2.8, 1.6], h_land: [0.3, 2.8, 1.6], h_fist: [0.32, 3.2, 1.8], h_face: [0.36, 3.6, 1.5], h_peel: 0, h_drop: 0, h_ring: 0, h_cut: [0.32, 3.2, 1.2], h_slam: [0.4, 3.2, 1.1], h_stab: [0.4, 3, 1.2], h_dull: [0.5, 2, 0.6], h_clash: [0.5, 2.6], h_air: 0, h_breath: 0, h_hush: 0, h_drag: 0, h_throw: 0, h_run: [0.4, 1.8], h_guard: 0, h_bind: 0 };      // [how much floor stays, how hard it is pressed, how much bite]
+  var ORDER = ['h_fist', 'h_cut', 'h_clash', 'h_air', 'h_step', 'h_land', 'h_slam', 'h_dull', 'h_grip', 'h_strain', 'h_out', 'h_stab', 'h_run', 'h_breath', 'h_boom', 'h_crack', 'h_hush', 'h_drag', 'h_blow', 'h_stone', 'h_throw', 'h_guard', 'h_bind', 'h_glass', 'h_tower', 'h_face', 'h_peel', 'h_drop', 'h_ring', 'h_rage'];
+  var LEAN = { all: [0.4, 2.2], h_boom: [0.7, 3, 1], h_tower: [0.5, 2.6, 0.8], h_blow: [0.42, 3, 0.7], h_step: [0.3, 2.8, 1.6], h_land: [0.3, 2.8, 1.6], h_fist: [0.32, 3.2, 1.8], h_face: [0.36, 3.6, 1.5], h_peel: 0, h_drop: 0, h_ring: 0, h_rage: 0, h_cut: [0.32, 3.2, 1.2], h_slam: [0.4, 3.2, 1.1], h_stab: [0.4, 3, 1.2], h_dull: [0.5, 2, 0.6], h_clash: [0.5, 2.6], h_air: 0, h_breath: 0, h_hush: 0, h_drag: 0, h_throw: 0, h_run: [0.4, 1.8], h_guard: 0, h_bind: 0 };      // [how much floor stays, how hard it is pressed, how much bite]
   var RAW = {}, BANK = {}, job = { n: 0, i: 0 }, KIT = null, kj = { m: 0, k: 0 }, timer = null, SLICE = 6;
 
   function forge(name, i) { var m = MAKE[name], x = blank(m[0]); seed = 1000 + ORDER.indexOf(name) * 97 + i * 13; m[5](x, i); if (LEAN[name] !== 0) lean(x, (LEAN[name] || LEAN.all)[0], (LEAN[name] || LEAN.all)[1], (LEAN[name] || LEAN.all)[2]); return m[6] ? loop(cut(shut2(x), 28), m[6]) : shut(x); }
@@ -267,10 +276,10 @@
   function drop(v, t, sec) { if (v.pri < 0) return; try { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0.0001, t, (sec || 0.012) / 3); v.s.stop(t + (sec || 0.012) * 2.4); } catch (e) { /* it has ended */ } v.pri = -1; }
   function pick(name, n, w, o) {
     var l = last[name] || (last[name] = []), a = 0, b = n, k, i = 0, out; if (force !== null) return force % n;
-    if (name === 'h_air') { a = w < 0.34 ? 0 : w < 0.67 ? 2 : 3; b = w < 0.34 ? 3 : w < 0.67 ? 5 : 6; } if (name === 'h_breath') { a = num(o.left, 1) > 0.45 ? 0 : 3; b = a + 3; }
+    if (name === 'h_air') { a = w < 0.34 ? 0 : w < 0.67 ? 2 : 3; b = w < 0.34 ? 3 : w < 0.67 ? 5 : 6; } if (name === 'h_breath') { a = num(o.left, 1) > 0.45 ? 0 : 3; b = a + 3; } if (name === 'h_rage') { a = w < 0.6 ? 0 : 3; b = a + 3; }
     out = b - a > 3 ? 2 : 1; do { k = a + (die() * (b - a) | 0); } while (l.slice(-out).indexOf(k) >= 0 && i++ < 40); l.push(k); if (l.length > 4) l.shift(); return k;
   }
-  var QUIET = { h_peel: 1, h_drop: 1, h_ring: 1, h_drag: 1, h_step: 1, h_run: 1, h_breath: 1, h_air: 1, h_guard: 1, h_throw: 1, h_hush: 1 }, ONCE = { h_air: 0.02, h_step: 0.02, h_run: 0.02 };
+  var QUIET = { h_peel: 1, h_drop: 1, h_ring: 1, h_rage: 1, h_drag: 1, h_step: 1, h_run: 1, h_breath: 1, h_air: 1, h_guard: 1, h_throw: 1, h_hush: 1 }, ONCE = { h_air: 0.02, h_step: 0.02, h_run: 0.02 };
   function play(name, o, at) {
     var m = MAKE[name], c = K.ctx(), b, t, p, w, vol, v, s, g, n, f, i, pan, hr, near, low; o = o || NO; if (!m || !c || A.muted || !K.graph() || (c.state && c.state !== 'running')) return false; b = takes(name); if (!b || !wire()) return false;
     t = at === undefined ? c.currentTime : at; if (at === undefined && t - num(lastAt[name], -9) < (ONCE[name] || 0.034)) return true; if (at === undefined) lastAt[name] = t;      // two callers in one picture are one blow
@@ -285,7 +294,7 @@
     pan = clamp(num(o.pan, 0), -1, 1); if ((pan || o.to !== undefined && typeof o.to === 'number') && c.createStereoPanner) { f = c.createStereoPanner(); f.pan.setValueAtTime(pan * 0.85, t); if (typeof o.to === 'number') f.pan.linearRampToValueAtTime(clamp(o.to, -1, 1) * 0.85, t + num(o.sec, 1.6)); n.connect(f); n = f; v.n.push(f); }
     n.connect(bus); if (m[4]) { hr = c.createGain(); hr.gain.value = m[4] * (0.5 + 0.7 * w) * (near < 1 ? 1.8 - 0.8 * near : 1); n.connect(hr); hr.connect(hall); v.n.push(hr); }
     s.onended = function () { gone(v); }; VO.push(v); if (VO.length > voicesMax) voicesMax = VO.length;
-    if (m[6]) { f = clamp(num(o.sec, 1.6), 0.15, 12); s.loop = true; g.gain.cancelScheduledValues(t); hr = m[2] * vol * (0.22 + 0.78 * near); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(hr, t + 0.06); g.gain.setValueAtTime(hr, t + f - 0.07); g.gain.linearRampToValueAtTime(0.0001, t + f); s.start(t, die() * m[6]); s.stop(t + f + 0.02); } else s.start(t);
+    if (m[6]) { f = clamp(num(o.sec, 1.6), 0.15, 12); s.loop = true; g.gain.cancelScheduledValues(t); hr = m[2] * vol * (0.22 + 0.78 * near); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(hr, t + 0.06); g.gain.setValueAtTime(hr, t + f - 0.07); g.gain.linearRampToValueAtTime(0.0001, t + f); s.start(t, die() * m[6]); s.stop(t + f + 0.02); } else { s.start(t); if (name === 'h_rage' && o.sec > 0) { g.gain.setTargetAtTime(0.0001, t + o.sec - 0.03, 0.012); } }      // it breaks off when the blow falls
     if (at !== undefined) return true;
     weight(name, m, t, w, vol, near, o); return true;
   }
@@ -314,7 +323,7 @@
     crack: function (p) { return ['h_crack', { w: 0.6, pitch: 0.7 + 0.3 * p }]; }, stone: function (p) { return ['h_stone', { w: 0.8, pitch: 0.75 + 0.25 * p }]; }, door_burst: function () { return ['h_stone', { w: 1 }]; }, glass_storm: function (p) { return ['h_glass', { w: 0.9, pitch: 0.75 + 0.25 * p }, 'h_stone', { w: 0.7, vol: 0.6 }]; }, thunder: function (p) { return ['h_boom', { w: 1, pitch: 0.7 + 0.3 * p }]; }, splash: function () { return ['h_cut', { w: 0.3, vol: 0.6 }]; }
   };
   // While a sound is not yet made, the old one nearest to it
-  var FALL = { h_face: 'hit', h_peel: 'step', h_drop: 'tick', h_ring: 'hunt_silence', h_clash: 'clash', h_bind: 'lock', h_cut: 'hit', h_dull: 'clash_g', h_grip: 'guard_up', h_strain: 'guard_break', h_out: 'yank', h_stab: 'deathblow', h_fist: 'hit', h_crack: 'crack', h_slam: 'land', h_throw: 'whoosh_s', h_land: 'land', h_air: 'whoosh_s', h_guard: 'guard_up', h_drag: 'whoosh_f', h_step: 'hunt_step', h_run: 'step', h_breath: 'hunt_breath', h_stone: 'stone', h_glass: 'glass_storm', h_boom: 'thunder', h_tower: 'thunder', h_blow: 'final_blow', h_hush: 'hunt_silence' };
+  var FALL = { h_face: 'hit', h_peel: 'step', h_drop: 'tick', h_ring: 'hunt_silence', h_rage: 'hunt_breath', h_clash: 'clash', h_bind: 'lock', h_cut: 'hit', h_dull: 'clash_g', h_grip: 'guard_up', h_strain: 'guard_break', h_out: 'yank', h_stab: 'deathblow', h_fist: 'hit', h_crack: 'crack', h_slam: 'land', h_throw: 'whoosh_s', h_land: 'land', h_air: 'whoosh_s', h_guard: 'guard_up', h_drag: 'whoosh_f', h_step: 'hunt_step', h_run: 'step', h_breath: 'hunt_breath', h_stone: 'stone', h_glass: 'glass_storm', h_boom: 'thunder', h_tower: 'thunder', h_blow: 'final_blow', h_hush: 'hunt_silence' };
   function lately(name, sec) { var c = K.ctx(); return !!c && c.currentTime - num(lastAt[name], -9) < sec; }
   var sfx = A.sfx;
   A.sfx = function (name, o) {

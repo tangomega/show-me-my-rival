@@ -253,7 +253,7 @@
   F.room('quarry', { phrases: false, name: 'THE QUARRY', arena: arena, who: R.Rig7.BODY && R.Rig7.BODY.quarry ? 'quarry' : 'r1', near: 68, far: 84, span: [160, 200], mid: MID, music: 'room_kiln',
     options: function () { return { heap: 0, heapWas: 0, fell: 0, shiver: 0, dust: 0, rubble: 0, press: 0, look: 0, hole: 1, holeX: 250, tilt: 0, tiltX: MID, face: 0, quiet: 0 }; }, text: {
       says: '"IT IS HEAVY."',
-      break: { act: 'YOU KNOCK THE WEDGE OUT FROM UNDER IT.', after: ['IT COMES DOWN LIKE A LID.', 'HIS HAND STILL HOLDS THE PICK.'] },
+      break: { act: 'BREAK THE STONE HE HOLDS UP.', after: ['IT COMES DOWN LIKE A LID.', 'HIS HAND STILL HOLDS THE PICK.'] },
       letup: { act: 'YOU TAKE THE OTHER SIDE OF THE STONE.', after: ['IT IS THE FIRST ONE THAT STANDS.', 'YOU BOTH SIT AGAINST IT.'] },
       betray: { act: 'YOU TAKE THE WEIGHT. THEN YOU STEP OUT.', after: ['HE HAD ALREADY LET GO.', 'HE THANKED YOU FIRST.'] } } });
   F.on('quarry', {

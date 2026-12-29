@@ -311,7 +311,7 @@
     ready: function (S) { MK.S = S; fresh(); S.P.gone = S.V.gone = false; if (R.MoonLife) R.MoonLife.ready(S); },
     text: {
       look: '"IT ONLY LOOKS AT WHO IS WINNING."', says: '"STAND IN FRONT OF IT. PLEASE."',
-      break: { act: 'STAY BESIDE HIM. LET IT LOOK.', after: ['THE CLOAK IS YOUR SIZE. NOBODY IS IN IT.', 'HIS SCARF IS ON THE ROAD.'] },
+      break: { act: 'CUT THE MOON DOWN ON HIM.', after: ['THE CLOAK IS YOUR SIZE. NOBODY IS IN IT.', 'HIS SCARF IS ON THE ROAD.'] },
       letup: { act: 'STAND BETWEEN HIM AND THE MOON.', after: ['IN YOUR SHADOW HE CAN SLEEP.', 'BEHIND THE HILL IS A ROAD. NOBODY IS ON IT.'] },
       betray: { act: 'STAND IN FRONT. THEN STEP ASIDE.', after: ['HE IS GONE. HIS SHADOW STAYS.', 'SOMEBODY STANDS ON THE ROAD. HE THROWS NO SHADOW.'] }
     }

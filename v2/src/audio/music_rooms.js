@@ -153,13 +153,13 @@
 
   // 6. the Blood Moon. Three eyes, three notes, and no two of them agree on where D is. The second ending is the first one upside down
   room('moon', 88, 1, 5, 4, [0, 3], [0.36, 0.5, 0.45, 0.3, 0],
-    [0, 0, 1, 1.9, 2, 6.3, 0.9, 2.9, 5, 0.65, 1, 3.6, 10, 0, 1, 1.9, 12, 6.3, 0.9, 2.9, 15, -1.3, 1, 3.6],
-    [0, -11.8, 1, 2, 3, -11.8, 0.7, 2, 5, -11.8, 1, 2, 8, -11.8, 0.7, 2, 10, -11.8, 1, 2, 13, -11.8, 0.7, 2, 15, -11.8, 1, 2, 18, -11.8, 0.7, 2],
+    [0, 0, 0.8, 1.9, 2, 7, 0.7, 2.9, 5, 3, 0.8, 3.6, 10, 0, 0.8, 1.9, 12, 5, 0.7, 2.9, 15, -2, 0.8, 3.6],
+    [0, -12, 1, 2, 3, -12, 0.7, 2, 5, -12, 1, 2, 8, -12, 0.7, 2, 10, -12, 1, 2, 13, -12, 0.7, 2, 15, -12, 1, 2, 18, -12, 0.7, 2],
     function (c, m, lay) {
-      var hp = cf(c, 'highpass', 210, 0.7, lay), bow = mono(c, cf(c, 'highpass', 500, 0.7, cf(c, 'lowpass', 2300, 1.5, m)), ['sawtooth', 1, 0.6, 'sawtooth', 1.004, 0.3, 'pulse', 2, 0.15]);   // bowed near the bridge: thin and nasal
+      var hp = cf(c, 'highpass', 210, 0.7, lay), bow = mono(c, cf(c, 'lowpass', 900, 0.7, m), ['sawtooth', 1, 0.5, 'triangle', 1, 0.5]);   // in tune and dark: it was a third of a half step off, thin and nasal, and hurt on a phone (2026-12-29)
       return [function (dst, f, t, pk, dur) {
-        mnote(bow, f, t, dur, pk, 0.09, 0.8);
-        noise(voice(dst, 0, 1), t, 0.12, pk * 0.2, { ft: 'bandpass', f: 2400, q: 1.5, a: 0.03 });      // the hair catches
+        mnote(bow, f, t, dur, pk, 0.3, 0.8);
+        noise(voice(dst, 0, 1), t, 0.2, pk * 0.06, { ft: 'bandpass', f: 1200, q: 1, a: 0.08 });      // the hair catches
       }, function (dst, f, t, pk, dur) { pluck(hp, f, t, pk, dur, 2200); }];
     });
 

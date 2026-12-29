@@ -11,7 +11,7 @@
   function pen(g, s, x, y, c, right) { var q = s.split(' '), i, w = R.Font.width(s); if (right) x -= w; for (i = 0; i < q.length; i++) { T(g, q[i], x, y + wob(q[i] + i, 1), c); x += R.Font.width(q[i] + ' '); } return w; }
   function strike(g, x, y, w, c) { var i; for (i = 0; i < w; i++) R.D.rect(g, x + i, y + 3 - M.round(i / w * 2) + (R.Grit.h(i >> 2, x, 5) > 0.6 ? 1 : 0), 1, 1, c); }
   function ring(g, x, y, w, h, c) { var a, n = 90; for (a = 0; a < n; a++) { var u = a / n * M.PI * 2.16 - 0.5, k = 1 + a / n * 0.06; R.D.rect(g, M.round(x + w / 2 + M.cos(u) * (w / 2 + 3) * k), M.round(y + h / 2 + M.sin(u) * (h / 2 + 2) * k), 1, 1, c); } }
-  J.pen = pen; J.strike = strike;
+  J.pen = pen; J.strike = strike; J.ring = ring;
   function rname(id) { return !id ? 'OUTSIDE' : id === 'outer' ? 'GATE' : id === 'gate' ? 'THE LAST DOOR' : (R.Path.ROOMS[id] || { name: id.toUpperCase() }).name.replace(/^THE /, ''); }
   var CAUSE = { break: 'YOU BROKE HIM', letup: 'YOU LET HIM UP', betray: 'YOU BETRAYED HIM', drops: 'YOU BEAT 3 HABITS', opens: 'ALIKE OPENINGS', time: '' };
   J.sum = function (tale) { var c = { S: 0, G: 0, F: 0, n: 0, to: { S: 0, G: 0, F: 0 }, of: { S: 0, G: 0, F: 0 } }; tale.forEach(function (q) { q.b.forEach(function (b) { c[b[0]]++; c.n++; c.of[b[1]]++; if (b[2] === 'p') c.to[b[1]]++; }); }); return c; };
@@ -105,6 +105,7 @@
     for (i = 0; i < M.min(3, n.betray); i++) { u = [-0.2, 0.18, -0.14][i] * h; v = [0.02, -0.2, 0.2][i] * h; for (j = -5; j < 6; j++) for (k = -5; k < 6; k++) if (j * j + k * k < 26 + 8 * R.Grit.h(j, k, i)) D.rect(g, M.round(x + u + j), M.round(y + v + k), 1, 1, k * k + j * j > 18 ? S.HUES[3][3] : INK); }
     for (i = 0; i < M.min(4, n.letup); i++) D.rect(g, M.round(x - 7 + i), M.round(y + h * 0.24 + i * 3), 13 - i * 2, 1, S.HUES[2][3]);
   }
+  J.mask = mask;
   function go() { var o = sc.o; if (o.crown && !o.self) { J.flip(o); sc.t = 0; sc.b[0].s = 'GO ON'; return; } o.done(); }
   var sc = {
     enter: function (o) { E = R.Engine; T = R.NightUI.T; sc.o = o; sc.t = 0; sc.p = null; var y = E.H - 24 - M.min(8, E.safe.bottom || 0); sc.b = [{ id: 'you', s: 'MY OWN FILE', x: 3, y: y, w: 86, h: 21, soft: true }, { id: 'go', s: o.button || 'GO IN', x: 91, y: y, w: 86, h: 21 }]; o.self = false; if (o.crown) sc.b = [{ id: 'go', s: o.button, x: 3, y: y, w: 174, h: 21 }]; try { R.Audio.sfx('page'); } catch (e) { /* silent */ } },

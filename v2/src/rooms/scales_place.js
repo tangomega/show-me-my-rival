@@ -229,7 +229,7 @@
     text: {
       look: 'HE COUNTS WHAT LIES IN YOUR PAN.', says: '"IT IS EXACT."',
       look2: 'HE LOOKS INTO YOUR PAN. IT IS NOT SEVEN.', says2: '"IT DOES NOT ADD UP."',
-      break: { act: 'YOU CUT THE BEAM DOWN ON HIM.', after: ['EVERYTHING HE EVER WEIGHED LIES ON HIM.', 'NOBODY COUNTS IT.'] },
+      break: { act: 'PUT EVERY WEIGHT YOU FIND ON HIM.', after: ['EVERYTHING HE EVER WEIGHED LIES ON HIM.', 'NOBODY COUNTS IT.'] },
       letup: { act: 'YOU STEP INTO THE OTHER PAN.', after: ['THE TWO PANS HANG LEVEL.', 'IT IS THE FIRST TIME.'] },
       betray: { act: 'YOU ASK FOR HIS HAND ACROSS THE BEAM. THEN YOU STEP OFF.', after: ['HE GAVE YOU HIS HAND.', 'YOUR PAN WENT UP WITHOUT YOU.'] }
     } });

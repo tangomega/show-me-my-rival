@@ -204,7 +204,7 @@
     for (i = 0; i < DN; i++) dt_[i] = 9;
 
     // to: whom a blow hits ('p' the player). A move that does not say so has just turned that body white
-    function sfx(n, p, v, x, to) { if (ff) return; if (st.dull) n = st.dull[n] || n; if (n === 'hit' && !to && P.white > 0 !== V.white > 0) to = P.white > 0 ? 'p' : 'r'; SO.to = to; SO.pitch = p || 1; SO.vol = v === undefined ? 1 : v; SO.near = SO.left = SO.rate = SO.w = SO.pan = undefined; if (x && typeof x === 'object') { SO.near = x.near; SO.left = x.left; SO.rate = x.rate; SO.w = x.w; SO.pan = x.pan; x = undefined; } SO.dmg = SO.sec = x; if (o.sfx) o.sfx(n, SO); }
+    function sfx(n, p, v, x, to) { if (ff) return; if (st.dull) n = st.dull[n] || n; if (n === 'hit' && !to && P.white > 0 !== V.white > 0) to = P.white > 0 ? 'p' : 'r'; SO.to = to; SO.pitch = p || 1; SO.vol = v === undefined ? 1 : v; SO.near = SO.left = SO.rate = SO.w = SO.pan = undefined; if (x && typeof x === 'object') { SO.near = x.near; SO.left = x.left; SO.rate = x.rate; SO.w = x.w; SO.pan = x.pan; x = x.sec; } SO.dmg = SO.sec = x; if (o.sfx) o.sfx(n, SO); }
     var SO = { pitch: 1, vol: 1 }, ff = false;
     SWING = function (lead, a) { if (R.Art.hit7) R.Art.hit7.wind(a, lead); sfx('swing', 1, 0.6, lead); };
     function hold(s) { if (ff) return; holdTo = 0; if (st.long && s > 0.06) { holdTo = E.real + s; s = 0.05; } E.hitStop(s); }      // in a long sequence the stop is fed frame by frame, so that a tap can end it. E.real begins at 0 again in every scene while the stage is kept: an end left over from the scene before must not count (the duel stood still for minutes)
@@ -778,7 +778,7 @@
       q.t = st.clock; q.fogY = fy;
       if (arena) arena.light(q, st.clock, ox, fy, arena.o || aopt, st); else if (R.Art.look7) R.Art.look7(st.act, q, st.clock, ox, fy, aopt, st);
       q.dim = clamp(Math.max(dim, dark), 0, 1) * (arena && arena.bold ? 0 : 1); if (sil.mode === 1 && frozenN < 8) { q.flat = 1; q.grain = 0; }
-      if (sil.mode === 2) q.flat = 0.75; if (wildNow) { q.flat = 1; q.grain = 0; }
+      if (sil.mode === 2) q.flat = 0.75; q.wild = wildNow; if (wildNow) { q.flat = 1; q.grain = 0; }
       if (R.Art.fx7) R.Art.fx7.lights(POOL, ox, fy, st, frozenN); else {
       for (k = 0; k < SN; k++) { s = sl[k]; u = s.t / s.life; if (u < 1) Q.light(s.x - ox + Math.cos(s.ang) * s.r * 0.6, fy + s.y + Math.sin(s.ang) * s.r * 0.6, s.r * 3.2, 1.5 * (1 - u), s.c1, true); }
       for (k = 0; k < RN; k++) { s = rg[k]; u = s.t / s.life; if (u < 1 && s.r > 24) Q.wave(s.x - ox, fy + s.y, 3 + s.r * (1 - (1 - u) * (1 - u)), 9, Math.min(5, s.r * 0.06) * (1 - u)); }

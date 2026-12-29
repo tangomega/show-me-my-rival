@@ -27,7 +27,7 @@
       if (r.run) { hit(r); w = sc.line; sc.line = null; yield* safe(M.run(S, sc, r)); sc.line = w; }
       else {
         if (was.held) S.down = true; if (F.over && r.won === 'r') S.stay = true;      // the blow that ends you: nobody gets up from it
-        yield* safe(S.exchange({ p: r.p, r: r.r, won: r.won === 'x' ? null : r.won, w: w, dmg: r.dmg, last: false }, { hit: function () { hit(r); } })); S.down = false;
+        yield* safe(R.Brutal.weave(S, sc, S.exchange({ p: r.p, r: r.r, won: r.won === 'x' ? null : r.won, w: w, dmg: r.dmg, last: false }, { hit: function () { hit(r); if (r.won === 'p' || r.won === 'r') sc.near = { by: r.won, k: r.won === 'p' ? r.p : r.r, heavy: w > 3 ? 1 : 0.5 }; } }))); S.down = false;
         if (e.indexOf('loose') >= 0) yield* safe(M.loose(S, sc, r.r));
         if (F.both) { c = (e.indexOf('sword') >= 0 ? 1 : 0) + (e.indexOf('stab') >= 0 ? 2 : 0); if (c) yield* safe(M.stab(S, sc, [null, 'r', 'p', 'x'][c], c === 2 ? r.r : r.p)); }      // x: one goes into each, one scene
         else if (e.indexOf('sword') >= 0) yield* safe(M.pull(S, sc, r.k, F.swords));

@@ -91,12 +91,12 @@
   Y.chips = chips; Y.song = song;
   function chips(S, x, n, d, y) { var k = S.kit; S.st.fx.burst('shard', x, y || -2, n, { dir: d ? (d > 0 ? -0.7 : PI + 0.7) : -PI / 2, spread: d ? 1.1 : 2.6, speed: 1.5, colors: [21, 22, 23, 23] }); k.spark(x, -2, n >> 1, d ? (d > 0 ? -0.5 : PI + 0.5) : -PI / 2, 1.4, 190, 23, 21); }
   function song(p, v) { s('string', (p || 1) * 0.35, (v || 1) * 0.6); s('crack', p || 1, v || 1); s('big_bell', (p || 1) * 0.55, (v || 1) * 0.35); }      // a sheet of ice that cracks sings
-  function out(k) { var I = R.IceRoom; return I && I.OUT ? I.OUT(k) : [{ S: 36, G: -18, F: -18 }[k], { S: 5, G: -21, F: 16 }[k]]; }
+  function out(k, who) { return R.IceRoom.OUT(k, who); }
   // two scratches that every pair of feet leaves behind while the floe goes away under it: this is where it is seen which way a kind slides
   function trail(S, a, w, x0) { var q = { a: a, x: x0 === undefined ? a.x : x0, y: 0, k: 1 }; S.fx.back.push(function (g, ox, fy) { if (q.k <= 0) return; var i, x1 = a.x - ox, X = x1 + (q.x - ox - x1) * q.k, Z = q.y * q.k; for (i = -1; i < 2; i += 2) seg(g, INK, X + i * w, fy + Z + 2 + i, x1 + i * w, fy + 2 + i, 0.8, 2.2); }); return q; }
   // the slide that ends every blow. kk: the kind that landed; dl: how much further the one who was hit goes
   function* slide(S, kk, t, A, L, dl, still) {
-    var k = S.kit, o = S.o, w = out(kk), T = [trail(S, A, 4), trail(S, L, 5)], i, n = M.max(4, M.round(t / 0.06)); if (R.IceRoom && R.IceRoom.slide) R.IceRoom.slide(S);
+    var k = S.kit, o = S.o, w = out(kk, A === S.P ? 'p' : 'r'), T = [trail(S, A, 4), trail(S, L, 5)], i, n = M.max(4, M.round(t / 0.06)); if (R.IceRoom && R.IceRoom.slide) R.IceRoom.slide(S);
     if (!still) near(S, 1.25, (A.x + L.x) / 2 + w[0]); if (o.cracks && !still) o.cracks.push(L.x); s('dash', 0.55, 0.7); s('draw', 0.7, 0.6); k.go(A, A.x + w[0], t, k.eOut); k.go(L, L.x + w[0] + (dl || 0), t, k.eOut); T.forEach(function (q) { tw(q, 'y', -w[1], t, 'out'); });
     for (i = 0; i < n; i++) { if (i < n * 0.7) { chips(S, A.x, 3, w[0]); chips(S, L.x, 4, w[0]); } if (i % 2 === 0) s('whoosh_f', 1.7 - i * 0.05, 0.22); yield t / n; } T.forEach(function (q) { tw(q, 'k', 0, 0.3, 'in'); });
   }

@@ -29,7 +29,7 @@ One file `v2/src/rooms/<id>_door.js`: `R.Path.room({ id, name, lies, want, hard,
 
 | id | lies | want (at most 27 letters) | hard | likes | late | own tie | hit size counts |
 |---|---|---|---|---|---|---|---|
-| ice | deep | SLIDE HIM OFF THE ICE | 3 | null | | yes | hardly |
+| ice | deep | SLIDE HIM OFF THE ICE (since 2026-12-29 on one line, `F.x`: see ice.rule.js) | 3 | null | | yes | hardly |
 | bridge | high | DO NOT BREAK THE LAST PLANK | 4 | G | | | hardly |
 | bones | deep | THREE BONES IN A LINE | 3 | null | | | a little |
 | oath | hall | KEEP YOUR OWN WORD EXACTLY | 5 | null | true | | no |

@@ -39,7 +39,7 @@
     STR = -4 * b; steel(x, y, M.atan2(-U[1] - F[1] * 0.22 * b, -U[0] - F[0] * 0.22 * b) / RAD, kind, whose, K, small ? 25 : 36);
   }
   // your brown stays brown on his black body: the ink of the room makes night of all his wood
-  if (R.Grit && R.Grit.INKS) (function (ash) { R.Grit.INKS.ash = function (c, l, f, s, e, w, him) { if (c === MARK) return (DR.edgeInk = R.Grit.stain.hue && R.Grit.stain.ramp() ? R.Grit.stain.ramp()[5] : BO[4]); if (him && live === frame()) { if (w === 'wood' && l > 0.7) return s > 60 ? P7.wood[4] : P7.wood[3]; if (w === 'bone' && l > 0.7) return BO[5]; } return ash(c, l, f, s, e, w, him); }; })(R.Grit.INKS.ash);
+  if (R.Grit && R.Grit.INKS) (function (ash) { R.Grit.INKS.ash = function (c, l, f, s, e, w, him) { if (c === MARK) { c = R.Grit.stain.hue && R.Grit.stain.ramp(); return DR.edgeInk = noon() ? c ? c[1] : NI[1] : c ? c[5] : BO[4]; } if (him && live === frame()) { if (w === 'wood' && l > 0.7) return s > 60 ? P7.wood[4] : P7.wood[3]; if (w === 'bone' && l > 0.7) return BO[5]; } return ash(c, l, f, s, e, w, him); }; })(R.Grit.INKS.ash);
   function frame() { return R.Engine ? R.Engine.frame : 0; }
   function loose(g, sx, sy, a, whose, kind, t) {
     var c = M.cos(a * RAD), s = M.sin(a * RAD), z = SIZE[kind] || SIZE.S, H = R.Pal.hex, i, k, w = M.round(z[1]), r = whose === 'r' ? CL : WO, x, y, st = M.abs(s) > M.abs(c);
@@ -49,14 +49,22 @@
 
   // ================================================================ the last hour: both stay black and brown in the shadow of the great sword, and round the whole outline goes a torn edge of bone.
   // It is part of the body's own picture, so it goes with every step, leap and nearness of the eye. Steel and mask need none
-  var MARK = P7.violet[P7.violet.length - 1], EDGE = false, SRC = null, SPR = new Uint8Array(1), NOW = new Uint8Array(1);
-  function edged(a) { var S = ARMS.S; return !!(S && (S.P === a || S.V === a) && S.fort && S.fort.id === 'duel' && S.o && (S.o.hour === 3 || S.o.hour === 0) && S.o.neg !== false); }
+  var MARK = P7.violet[P7.violet.length - 1], EDGE = false, SRC = null, STEEL = null, SPR = new Uint8Array(1), NOW = new Uint8Array(1);
+  function edged(a) { var S = ARMS.S; return !!(S && (S.P === a || S.V === a) && S.fort && S.fort.id === 'duel' && S.o && (S.o.hour === 3 || S.o.hour === 0 || S.o.hour === 2) && S.o.neg !== false); }
+  // at noon it is the other way round: the steel is as white as the sky, so a dark edge goes round the blades, and round nothing else
+  function noon() { var S = ARMS.S; return !!(S && S.o && S.o.hour === 2); }
+  function dark(C, x0, y0, w, hh) {
+    var x, y, i, j, o, z = M.max(2, M.round(1.7 * C.D)), n = w * hh; SPR.fill(0, 0, n); if (!STEEL) { STEEL = new Uint8Array(256); ST.forEach(function (c, i) { if (i > 2) STEEL[c] = 1; }); }
+    for (y = 0, o = 0; y < hh; y++) for (x = 0; x < w; x++, o++) if (STEEL[C.at(x + x0, y + y0)]) for (j = -z; j <= z; j++) if (y + j >= 0 && y + j < hh) for (i = -z; i <= z; i++) if (x + i >= 0 && x + i < w && i * i + j * j <= z * z + 1) SPR[o + j * w + i] = 1;
+    C.next(); for (y = 0, o = 0; y < hh; y++) for (x = 0; x < w; x++, o++) if (SPR[o] && !C.at(x + x0, y + y0)) C.set(x + x0, y + y0, MARK);
+  }
   function rim(C, K) {
     if (!EDGE) return; EDGE = false; var D = C.D, z = M.ceil(3.4 * D), b = R.Grit.beat() % 4, P = [K.hip, K.neck, K.head, K.hand, K.handF, K.ft, K.ftF], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, i, j, k, x, y, w, l, r, q, o, h = R.Grit.h, up = D > 1.5 ? 3 : 2;
     if (!SRC) { SRC = new Uint8Array(256).fill(1); SRC[0] = 0; BO.forEach(function (c) { SRC[c] = 0; }); ST.forEach(function (c, i) { if (i > 2) SRC[c] = 0; }); }
     P.forEach(function (p) { x0 = M.min(x0, p[0]); x1 = M.max(x1, p[0]); y0 = M.min(y0, p[1]); y1 = M.max(y1, p[1]); });
     x0 = M.max(2, M.floor(C.X0 + (x0 - 24) * D)); x1 = M.min(C.W - 3, M.ceil(C.X0 + (x1 + 20) * D)); q = M.max(2, M.floor(C.Y0 - (y1 + 14) * D)); y1 = M.min(C.H - 3, M.ceil(C.Y0 - (y0 - 4) * D)); y0 = q; w = x1 - x0 + 1; k = w * (y1 - y0 + 1); if (!(k > 0)) return;
     if (SPR.length < k) { SPR = new Uint8Array(k); NOW = new Uint8Array(k); } else SPR.fill(0, 0, k);
+    if (noon()) { dark(C, x0, y0, w, y1 - y0 + 1); return; }
     for (y = y0, o = 0; y <= y1; y++) for (x = x0; x <= x1; x++, o++) NOW[o] = SRC[C.at(x, y)];
     for (y = 0, o = 0; y <= y1 - y0; y++) {                                       // sideways two or three pixels, here and there a dry bristle that runs out, here and there torn off
       i = h(y >> 1, b, 101); j = h((y + 5) / 3, b, 102); l = M.min(z, M.round((j < 0.3 ? 0 : j > 0.93 ? 3 : j > 0.6 ? 1.8 : 1) * D)); r = M.min(z, M.round((i < 0.08 ? 0.5 : i > 0.84 ? 3.4 : i > 0.4 ? 2.5 : 1.7) * D));      // he looks at the light: before him it is broad, down his back it is thin and broken
@@ -84,6 +92,7 @@
     }
     u = side ? n : M.max(2 * t, M.min(n, w - c - 2 * t)); dots(w, h, c - n - t, e, n, t, NI[0]); dots(w, h, c - n - t, e + t, t, t, NI[0]); if (!side) { dots(w, h, c + t, e, u, t, NI[0]); if (D > 1.4) dots(w, h, c + u, e + t, t, t, NI[0]); }
     if (D > 1.4) { dots(w, h, c - (side ? 0 : t), e + t, t, M.round(1.8 * D), BO[2]); dots(w, h, c - M.round(1.6 * D), M.round(h * 0.76), M.round((side ? 1.8 : 2.4) * D), t, BO[1]); }
+    if (DR.mask) DR.mask(dots, w, h, t);      // what the fight has done to it
     if (m < 0) for (y = 0; y < h; y++) for (x = 0; x < w >> 1; x++) { u = FB[y * w + x]; FB[y * w + x] = FB[y * w + w - 1 - x]; FB[y * w + w - 1 - x] = u; }
     u = side ? 1.2 * m : 0.5 * s; v = -0.6; C.next(); C.stamp(FB, w, h, K.head[0] + u * M.cos(q) - v * M.sin(q), K.head[1] + u * M.sin(q) + v * M.cos(q), a);
   }

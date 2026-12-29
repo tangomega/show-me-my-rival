@@ -29,20 +29,28 @@ const [out, seed = '5', deeds = 'letup,break,betray', until = 'seven', view = '3
         } else if (is('hfight')) {
           const h = S.hfight, b = h.b; if (h.cardLines) { sig = 'hcard' + h.cardLines[0]; act = () => h.key('x'); } else if (h.choosing) { sig = 'hend?'; act = () => h.key('s'); }
           else if (h.open && b && !h.press && h.t > b.plant - 0.1 * (h.def.id !== 'dark') + 0.05) { sig = 'hunt' + h.o.i; (D.hunt = D.hunt || [0, 0, 0, 0, 0])[h.o.i]++; h.key(R.Watch.ANSWER[b.real]); } else if (!h.eyes && D.k % 40 === 0) h.key('x');
+        } else if (is('dwatch')) {                                         // the Duel: he answers every blow right, and waits for a man without a sword
+          const d = S.dwatch, X = R.DuelWatch, W = R.Watch; if (d.cardId) { sig = 'dcard ' + d.cardId; act = () => { d.taps++; }; } else if (d.choosing) { sig = 'dchoice ' + d.choosing; act = () => { d.picked = d.choosing === 'deed' ? 'letup' : 'wait'; }; }
+          else if (d.eyes && d.open && !d.press) {
+            const q = d.q, b = d.b;
+            if (q && (d.kind === 'yours' || d.kind === 'either' && d.t < 0)) { const t = d.kind === 'yours' ? d.t : d.t + q.end, l = q.l[1]; if (d.kind === 'yours' && l && t > l.t + 0.42) { sig = 'dyours' + d.o.i; d.key(W.ANSWER[l.k].toLowerCase()); } }
+            else if (b && d.t > b.plant + 0.08) { sig = 'duel' + d.o.i; (D.duel = D.duel || [0, 0, 0, 0])[d.o.i]++; d.key(W.ANSWER[b.real].toLowerCase()); }
+          }
         } else if (is('hend')) { sig = 'hend'; act = () => S.hend.key('x'); }
         else if (is('njournal')) { sig = 'journal' + at; act = () => S.njournal.key('x'); } else { sig = 'other ' + E.sceneName; }
-        if (sig && !D.shots[sig] && D.k - D.last > 100) { D.shots[sig] = 1; return { shot: sig, k: D.k }; }
+        if (D.sc !== E.sceneName) { D.sc = E.sceneName; D.since = D.k; }
+        if (sig && !D.shots[sig] && D.k - D.last > 100 && (D.k - D.since > 70 || is('nfight') || is('dwatch') || is('hfight'))) { D.shots[sig] = 1; return { shot: sig, k: D.k }; }
         if (every && D.k % (every * 60) === 0) return { shot: 't' + String(Math.round(D.k / 60)).padStart(4, '0'), k: D.k };
-        if (act && D.k - D.last > 110) { D.last = D.k; act(); }
+        if (act && D.k - D.last > 110 && D.k - D.since > 75) { D.last = D.k; act(); }
       }
       return { k: D.k };
     };
   }, [deeds.split(','), win === '1', process.env.FROM ? JSON.parse(process.env.FROM) : null]);
   let k = 0, n = 0; const t0 = Date.now();
-  while (k < 60 * 60 * 30 && Date.now() - t0 < 560000) {
+  while (k < 60 * 60 * 30 && Date.now() - t0 < +(process.env.MS || 560000)) {
     const r = await p.evaluate(e => stepTo(600, e), +every); k = r.k;
     if (r.shot) { const u = await p.evaluate(() => document.getElementById('game').toDataURL('image/png')); fs.writeFileSync(path.join(out, String(n++).padStart(3, '0') + '_' + r.shot.replace(/[^A-Za-z0-9]+/g, '-') + '.png'), Buffer.from(u.split(',')[1], 'base64')); }
     if (err.length > 4000) break; const s = await p.evaluate(() => [RIVAL.NightGame.state().step, RIVAL.NightGame.state().night, RIVAL.Engine.sceneName]); if (until === 'night2' ? s[1] === 2 && s[2] === 'nfight' : until === 'other' ? false : s[0] === until && (until !== 'seven' || s[2] !== 'npath' && s[2] !== 'nfight')) break;
   }
-  console.log(JSON.stringify(await p.evaluate(() => ({ min: (D.k / 3600).toFixed(2), scene: RIVAL.Engine.sceneName, log: D.log, blows: D.blows, step: RIVAL.NightGame.state().step, falls: RIVAL.NightGame.state().falls }))), '\n', err.slice(0, 3000) || 'no errors'); await b.close();
+  console.log(JSON.stringify(await p.evaluate(() => ({ min: (D.k / 3600).toFixed(2), scene: RIVAL.Engine.sceneName, log: D.log, blows: D.blows && D.blows.length, duel: D.duel, step: RIVAL.NightGame.state().step, falls: RIVAL.NightGame.state().falls }))), '\n', err.slice(0, 3000) || 'no errors'); await b.close();
 })();
