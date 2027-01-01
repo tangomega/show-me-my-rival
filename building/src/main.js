@@ -4,7 +4,7 @@
   'use strict';
   var cv = document.getElementById('c'), g = cv.getContext('2d'), VW = 960, VH = 540, G = B.G, J = B.jour, A = B.Art, last = performance.now();
   var notesOn = /[?&]notes/.test(location.search), fast = /[?&]fast/.test(location.search), notesEl = document.getElementById('notes'), NAME = { F: 'forward', B: 'back', U: 'up', D: 'down' };
-  function fit() { var dpr = Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight; VH = 540; VW = Math.max(560, Math.round(540 * w / h)); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); A.size(g, VW, VH); B.Input.vw = VW; }
+  function fit() { var dpr = Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight; VH = 540; VW = Math.max(560, Math.round(540 * w / h)); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); A.size(g, VW, VH); B.Input.vw = VW; B.Input.vh = VH; }
   addEventListener('resize', fit); fit();
   if (notesOn) notesEl.style.display = 'block';
   function notes() {

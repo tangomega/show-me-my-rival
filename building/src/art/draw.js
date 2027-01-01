@@ -56,6 +56,7 @@
     if (A.SCENE[k]) A.SCENE[k](g, W, F, ink, B.srand(k + 's'), G.t);
     if (!A.PLAIN[k] && !A.BARE[k]) { g.strokeStyle = roof || out ? '#55524a' : sh(ink, 0.45); g.globalAlpha = 0.7; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-3000, F); g.lineTo(W + 3000, F); g.stroke(); g.globalAlpha = 1; }
     if (A.BARE[k]) { var lg = g.createRadialGradient(G.x, F - 40, 10, G.x, F - 40, 210); lg.addColorStop(0, ha(ink, 0.16)); lg.addColorStop(1, ha(ink, 0)); g.fillStyle = lg; g.fillRect(G.x - 220, F - 260, 440, 300); }   // the little light that fell in with you
+    if (G.goal && !G.goal.door) { g.fillStyle = ha(lit ? '#000000' : ink, 0.5); g.fillRect(G.goal.x - 7, F + 5, 14, 1.5); }      // where you pointed
     var nd = B.near(); J.doors().forEach(function (d) { door(d, nd === d, F); });
     G.dust = G.dust.filter(function (p) { return p.t < 0.6; });
     G.dust.forEach(function (p) { g.fillStyle = 'rgba(190,182,160,' + (0.5 * (1 - p.t / 0.6)) + ')'; g.fillRect(p.x + p.vx * p.t, F + p.vy * p.t + 300 * p.t * p.t - 2, 3, 3); });

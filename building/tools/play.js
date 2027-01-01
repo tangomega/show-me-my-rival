@@ -14,14 +14,19 @@ const shots = process.argv[2]; if (shots) fs.mkdirSync(shots, { recursive: true 
   const wait = ms => pg.waitForTimeout(ms);
   const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < (ms || 15000)) { if (await pg.evaluate(f)) return true; await wait(50); } return false; };
   // go through the door that leads to a place, by standing in it and pressing up
-  const go = async to => { ok(await pg.evaluate(to => { const d = B.jour.doors().find(d => d.to === to); if (!d) return false; B.G.x = d.x; return true; }, to), 'a door to ' + to + ' from ' + (await st()).at); await pg.keyboard.press('ArrowUp'); };
+  const go = async to => { ok(await pg.evaluate(to => { const d = B.jour.doors().find(d => d.to === to); if (!d) return false; B.G.x = d.x + (d.x > 200 ? -30 : 30); B.point(d.x, B.Art.FLOOR + (d.dir === 'D' ? 5 : -40)); return true; }, to), 'a door to ' + to + ' from ' + (await st()).at); ok(await until(() => B.G.mode !== 'walk' && B.G.mode !== 'down' || !B.G.goal, 3000), 'walked into the opening'); };
   const arrive = async to => { await go(to); ok(await until(() => B.G.mode === 'walk' || B.G.mode === 'outro'), 'arrived'); ok((await st()).at === to, 'now in ' + to); await wait(250); };
   await snap('00-title');
   ok(await pg.evaluate(() => [...document.querySelectorAll('#blows button')].map(b => b.dataset.b).join('') === 'SGF'), 'three blows on screen, no more');
   await pg.click('#go');
-  await pg.keyboard.down('ArrowRight'); ok(await until(() => B.G.x > 300, 5000), 'walking moves you'); await pg.keyboard.up('ArrowRight');
+  await pg.mouse.click(700, 500); ok(await until(() => B.G.x > 300 && !B.G.goal, 8000), 'a click on the floor walks you there'); ok((await st()).at === 'out', 'and does not take a door');
+  await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowUp'); await wait(200); ok(await pg.evaluate(() => B.G.vx === 0 && B.jour.at === 'out'), 'the keys no longer move you');
+  { const p = await pg.evaluate(() => { const d = B.jour.doors()[0], c = B.Art.cam; B.G.x = d.x - 300; return d.x; }); await wait(900);
+    const xy = await pg.evaluate(dx => { const c = B.Art.cam; return [((dx - c.x) * c.z + B.Input.vw / 2) / B.Input.vw * innerWidth, (B.Art.FLOOR - 40 * c.z) / B.Input.vh * innerHeight]; }, p);
+    await pg.mouse.move(xy[0], xy[1]); ok(await pg.evaluate(() => !!B.hover), 'the pointer lights the opening'); await pg.mouse.click(xy[0], xy[1]);
+    ok(await until(() => B.jour.at === '0,0' && B.G.mode === 'walk', 8000), 'a click on the opening walks you through it'); await wait(250); }
   // the long corridor: every place draws
-  for (const k of ['0,0', '1,0', '2,0', '3,0', '4,0', '5,0', '6,0']) { await arrive(k); await snap('place-' + k); }
+  for (const k of ['1,0', '2,0', '3,0', '4,0', '5,0', '6,0']) { await arrive(k); await snap('place-' + k); }
   // he has seen you go forward six times; crossing that weight at the shaft is a meeting
   ok(await pg.evaluate(() => B.jour.pulled() && B.jour.bet.dir === 'F'), 'he bets forward and is sure');
   await go('7,-1'); ok((await st()).mode === 'meet', 'crossing his bet starts a meeting');
@@ -46,7 +51,7 @@ const shots = process.argv[2]; if (shots) fs.mkdirSync(shots, { recursive: true 
   ok(won === 'down' || won === 'travel', 'the meeting ended: ' + won);
   if (won === 'down') {
     ok((await st()).him === 'down', 'he is down'); await snap('down');
-    const before = await pg.evaluate(() => B.rec.struckDown); await pg.evaluate(() => { B.G.x = B.G.him.x + 40; }); await pg.keyboard.press('j');
+    const before = await pg.evaluate(() => B.rec.struckDown); await pg.evaluate(() => { B.point(B.G.him.x, B.Art.FLOOR - 5); }); ok(await until(() => !B.G.goal, 4000), 'pointing at him walks you up to him'); await pg.keyboard.press('j');
     ok(await pg.evaluate(b => B.rec.struckDown === b + 1, before), 'you can strike him when he is down, and the record keeps it');
     await wait(400); await go(other); ok(await until(() => B.G.mode === 'walk'), 'walked on'); ok(await pg.evaluate(() => B.jour.path[B.jour.path.length - 1].kind === 'crossed'), 'the path keeps the crossing');
   } else ok(await until(() => B.G.mode === 'walk'), 'carried again');
@@ -70,6 +75,16 @@ const shots = process.argv[2]; if (shots) fs.mkdirSync(shots, { recursive: true 
   await go('out'); ok(await until(() => B.G.mode === 'outro'), 'walking out shows the path'); await wait(6000); await snap('path');
   ok(await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('smr.building.v1')).v === 1; } catch (e) { return false; } }), 'the record is kept for the next visit');
   ok(errors.length === 0, 'no errors on the page: ' + errors.join(' | '));
+  // the same on a phone: taps only
+  { const { devices } = require('playwright'), cx = await br.newContext(devices['iPhone 13 landscape']), ph = await cx.newPage(); ph.on('pageerror', e => errors.push(String(e)));
+    await ph.goto('file://' + path.join(__dirname, '..', 'index.html') + '?fast'); await ph.tap('#go');
+    const vp = ph.viewportSize(); await ph.touchscreen.tap(vp.width * 0.8, vp.height * 0.8);
+    const t0 = Date.now(); let moved = false; while (Date.now() - t0 < 8000 && !moved) { moved = await ph.evaluate(() => B.G.x > 300 && !B.G.goal); await ph.waitForTimeout(50); }
+    ok(moved, 'a tap on the floor walks you there');
+    await ph.evaluate(() => { const d = B.jour.doors()[0]; B.G.x = d.x - 200; }); await ph.waitForTimeout(900);
+    const xy = await ph.evaluate(() => { const d = B.jour.doors()[0], c = B.Art.cam; return [((d.x - c.x) * c.z + B.Input.vw / 2) / B.Input.vw * innerWidth, (B.Art.FLOOR - 40 * c.z) / B.Input.vh * innerHeight]; });
+    await ph.touchscreen.tap(xy[0], xy[1]); let inside = false; const t1 = Date.now(); while (Date.now() - t1 < 8000 && !inside) { inside = await ph.evaluate(() => B.jour.at === '0,0'); await ph.waitForTimeout(50); }
+    ok(inside, 'a tap on the opening walks you through it'); if (shots) await ph.screenshot({ path: path.join(shots, 'phone.png') }); ok(errors.length === 0, 'no errors on the phone: ' + errors.join(' | ')); await cx.close(); }
   console.log('play: ' + n + ' checks passed');
   await br.close();
 })().catch(e => { console.error(e); process.exit(1); });

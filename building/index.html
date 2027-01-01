@@ -24,7 +24,7 @@ canvas{display:block;width:100vw;height:100vh}
 <div id="notes"></div>
 <div id="card"><div>
 <h1>SHOW ME MY RIVAL</h1>
-<p>Walk with the arrow keys, or hold a side of the screen. In a lit opening, press up or tap it.</p>
+<p>Tap or click where you want to walk. Tap an opening to go through it.</p>
 <p>The way out is the door you came in by.</p>
 <button id="go">GO IN</button><br><button id="forget">BE FORGOTTEN</button>
 </div></div>
@@ -620,6 +620,7 @@ canvas{display:block;width:100vw;height:100vh}
     if (A.SCENE[k]) A.SCENE[k](g, W, F, ink, B.srand(k + 's'), G.t);
     if (!A.PLAIN[k] && !A.BARE[k]) { g.strokeStyle = roof || out ? '#55524a' : sh(ink, 0.45); g.globalAlpha = 0.7; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-3000, F); g.lineTo(W + 3000, F); g.stroke(); g.globalAlpha = 1; }
     if (A.BARE[k]) { var lg = g.createRadialGradient(G.x, F - 40, 10, G.x, F - 40, 210); lg.addColorStop(0, ha(ink, 0.16)); lg.addColorStop(1, ha(ink, 0)); g.fillStyle = lg; g.fillRect(G.x - 220, F - 260, 440, 300); }   // the little light that fell in with you
+    if (G.goal && !G.goal.door) { g.fillStyle = ha(lit ? '#000000' : ink, 0.5); g.fillRect(G.goal.x - 7, F + 5, 14, 1.5); }      // where you pointed
     var nd = B.near(); J.doors().forEach(function (d) { door(d, nd === d, F); });
     G.dust = G.dust.filter(function (p) { return p.t < 0.6; });
     G.dust.forEach(function (p) { g.fillStyle = 'rgba(190,182,160,' + (0.5 * (1 - p.t / 0.6)) + ')'; g.fillRect(p.x + p.vx * p.t, F + p.vy * p.t + 300 * p.t * p.t - 2, 3, 3); });
@@ -736,7 +737,7 @@ canvas{display:block;width:100vw;height:100vh}
 (function (B) {
   'use strict';
   var A = B.Art, Snd = B.Sound;
-  var G = B.G = { mode: 'title', x: 200, face: 1, vx: 0, walk: 0, t: 0, fade: 1, travel: null, meet: null, him: null, shake: 0, flash: 0, stop: 0, dust: [], pose: null, outT: 0, hint: 6 };
+  var G = B.G = { mode: 'title', x: 200, face: 1, vx: 0, walk: 0, t: 0, fade: 1, travel: null, meet: null, him: null, shake: 0, flash: 0, stop: 0, dust: [], pose: null, outT: 0, goal: null };
   B.rec = new B.Record(); B.hadRecord = B.Save.load(B.rec);
   B.world = new B.World(B.Map);
   B.random = B.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0);
@@ -748,19 +749,33 @@ canvas{display:block;width:100vw;height:100vh}
   // You come into a place, a little inside the door you came by.
   B.enter = function (k, from) {
     var back = J.arrive(k, from), w = W.width[k];
-    G.x = back ? back.x + (back.x < w / 2 ? 70 : -70) : 200; G.face = back && back.x > w / 2 ? -1 : 1; G.him = null; G.pose = null;
+    G.x = back ? back.x + (back.x < w / 2 ? 70 : -70) : 200; G.face = back && back.x > w / 2 ? -1 : 1; G.him = null; G.pose = null; G.goal = null; B.hover = null;
     if (k === B.ROOF) G.him = { x: w * 0.62, face: -1, pose: 'idle', roof: true };          // on the roof he is simply there
     else if (J.heWaits()) { var d = J.bet.door; G.him = { x: d.x + (d.x < w / 2 ? 60 : -60), face: d.x < G.x ? 1 : -1, pose: 'idle', waits: true }; }
     A.snap('him'); Snd.place(W.P[k].y, k === B.OUT || k === B.ROOF); B.Save.store(B.rec);
   };
-  B.near = function () {
-    if (G.mode !== 'walk' && G.mode !== 'down') return null; var best = null;
-    J.doors().forEach(function (d) { var dx = Math.abs(d.x - G.x); if (dx < 58 && (!best || dx < Math.abs(best.x - G.x))) best = d; });
+  // Moving is point and click. Point at the floor and you walk there. Point at an opening and you walk to it and go through.
+  B.hover = null;
+  B.doorAt = function (wx, wy) {
+    var F = B.Art.FLOOR, best = null;
+    J.doors().forEach(function (d) {
+      var hole = d.dir === 'D', dx = Math.abs(d.x - wx), hit = hole ? (dx < 70 && wy > F - 40 && wy < F + 50) : (dx < 46 && wy > F - 125 && wy < F + 34);
+      if (hit && (!best || dx < Math.abs(best.x - wx))) best = d;
+    });
     return best;
   };
-  // Up, or a tap on the opening: go through the door you stand in.
-  B.act = function () {
-    var d = B.near(); if (!d) return;
+  // The opening that is lit up: the one you are walking to, or the one under the pointer.
+  B.near = function () { if (G.mode !== 'walk' && G.mode !== 'down') return null; return (G.goal && G.goal.door) || B.hover || null; };
+  B.point = function (wx, wy) {
+    if (G.mode !== 'walk' && G.mode !== 'down') return;
+    var d = B.doorAt(wx, wy), w = W.width[J.at], h = G.him;
+    if (d) { G.goal = { x: d.x, door: d }; return; }
+    if (G.mode === 'down' && h && Math.abs(wx - h.x) < 60) wx = h.x + (G.x < h.x ? -48 : 48);      // point at him and you walk up to him
+    G.goal = { x: Math.max(60, Math.min(w - 60, wx)), door: null };
+  };
+  // You are standing in the opening you pointed at: go through.
+  B.act = function (d) {
+    if (!d || (G.mode !== 'walk' && G.mode !== 'down')) return;
     if (G.mode === 'down') { var stood = G.him && G.him.pose === 'idle'; J.leaveDown(d, stood); B.blowsBar(false); G.meet = null; B.travel(d); return; }
     var res = J.take(d);
     if (res.kind === 'meet') B.Meet.start(res); else B.travel(d);
@@ -774,8 +789,9 @@ canvas{display:block;width:100vw;height:100vh}
     G.dust.forEach(function (p) { p.t += dt; }); if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 1.4);
     if (G.stop > 0) { G.stop -= dt; return; }                    // a landed blow holds the world still for a moment
     if (G.mode === 'walk' || G.mode === 'down') {
-      var d = B.Input.dir(), w = W.width[J.at];
-      G.vx = d * 235; G.x = Math.max(60, Math.min(w - 60, G.x + G.vx * dt)); if (d) { G.face = d; G.walk += dt; if (J.at === B.OUT) G.hint -= dt; }
+      var goal = G.goal, d = 0, w = W.width[J.at];
+      if (goal) { var gx = goal.x - G.x; if (Math.abs(gx) <= 235 * dt + 1) { G.x = goal.x; G.goal = null; G.vx = 0; if (goal.door) { B.act(goal.door); return; } } else d = gx > 0 ? 1 : -1; }
+      G.vx = d * 235; G.x = Math.max(60, Math.min(w - 60, G.x + G.vx * dt)); if (d) { G.face = d; G.walk += dt; }
       var h = G.him;
       if (G.mode === 'down' && h) { h.downT += dt; if (h.pose === 'down' && h.downT > 3.6 && Math.abs(G.x - h.x) < 130 && !d) { h.pose = 'idle'; h.face = G.x > h.x ? 1 : -1; } }   // stay by him and he gets up
       if (h && (h.roof || h.waits)) h.face = G.x > h.x ? 1 : -1;
@@ -802,7 +818,7 @@ canvas{display:block;width:100vw;height:100vh}
     var a = res.his.x, b = res.yours.x, m = res.meeting;
     if (Math.abs(b - a) < 640) { var mid = (a + b) / 2, s = b >= a ? 1 : -1; a = mid - s * 320; b = mid + s * 320; }
     M = G.meet = { m: m, res0: res, his: res.his, yours: res.yours, a: a, b: b, L: m.L, ph: 'come', t: 0, res: null, press: null, sig: Math.sign(b - a) || 1 };
-    G.him = { x: res.yours.x, face: res.yours.x < G.x ? 1 : -1, pose: 'walk' }; G.mode = 'meet';      // he steps out of the door you chose
+    G.him = { x: res.yours.x, face: res.yours.x < G.x ? 1 : -1, pose: 'walk' }; G.mode = 'meet'; G.goal = null;      // he steps out of the door you chose
     Snd.hush(0.08); Snd.stop(); B.blowsBar(true);
   };
   function tx(pos) { return M.a + (M.b - M.a) * pos / M.L; }
@@ -866,34 +882,37 @@ canvas{display:block;width:100vw;height:100vh}
 })(window.B = window.B || {});
 
 // ---- game/input.js
-// Keys, mouse and touch. Walking, going through a door, and the three blows. Nothing else.
+// Pointer and keys. Moving is point and click: the floor to walk, an opening to go through. A meeting has the three blows. Nothing else.
 (function (B) {
   'use strict';
-  var keys = {}, hold = 0, G = B.G, cv = document.getElementById('c'), I = B.Input = {};
+  var G = B.G, cv = document.getElementById('c'), I = B.Input = {};
   var BLOW = { j: 'S', k: 'G', l: 'F', J: 'S', K: 'G', L: 'F', 1: 'S', 2: 'G', 3: 'F' };
-  I.dir = function () { return ((keys.ArrowRight || keys.d) ? 1 : 0) - ((keys.ArrowLeft || keys.a) ? 1 : 0) || hold; };
   function leaveOutro() { if (G.mode === 'outro' && G.outT > 2) { G.mode = 'walk'; G.fade = 1; return true; } return false; }
+  // A point on the screen, as a point in the place.
+  I.world = function (cx, cy) {
+    var cam = B.Art.cam, F = B.Art.FLOOR, sx = cx / innerWidth * I.vw, sy = cy / innerHeight * I.vh;
+    return { x: (sx - I.vw / 2) / cam.z + cam.x, y: (sy - F) / cam.z + F };
+  };
   addEventListener('keydown', function (e) {
     if (G.mode === 'title') { if (e.key === 'Enter' || e.key === ' ') B.begin(); return; }
-    keys[e.key] = 1; B.Sound.on(); if (leaveOutro()) return;
-    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'Enter' || e.key === ' ') B.act();
+    B.Sound.on(); if (leaveOutro()) return;
     if (BLOW[e.key]) B.Meet.blow(BLOW[e.key]);
   });
-  addEventListener('keyup', function (e) { keys[e.key] = 0; });
-  addEventListener('blur', function () { keys = {}; hold = 0; });
   Array.prototype.forEach.call(document.querySelectorAll('#blows button'), function (b) {
     function f(e) { e.preventDefault(); e.stopPropagation(); B.Sound.on(); B.Meet.blow(b.dataset.b); }
     b.addEventListener('touchstart', f, { passive: false }); b.addEventListener('mousedown', f);
   });
   function press(e) {
     var t = e.touches ? e.touches[0] : e; if (!t || G.mode === 'title') return; B.Sound.on(); if (leaveOutro()) return;
-    var fx = t.clientX / innerWidth, fy = t.clientY / innerHeight, d = B.near(), cam = B.Art.cam;
-    if (d && fy < 0.8) { var sx = (d.x - cam.x) * cam.z + I.vw / 2; if (Math.abs(fx * I.vw - sx) < 90) { B.act(); return; } }     // tap the opening you stand in
-    hold = fx < 0.5 ? -1 : 1;
+    var p = I.world(t.clientX, t.clientY); B.point(p.x, p.y);
   }
   cv.addEventListener('touchstart', function (e) { e.preventDefault(); press(e); }, { passive: false });
-  cv.addEventListener('touchend', function (e) { e.preventDefault(); hold = 0; }, { passive: false });
-  cv.addEventListener('mousedown', press); addEventListener('mouseup', function () { hold = 0; });
+  cv.addEventListener('touchend', function (e) { e.preventDefault(); }, { passive: false });
+  cv.addEventListener('mousedown', press);
+  cv.addEventListener('mousemove', function (e) {
+    if (G.mode !== 'walk' && G.mode !== 'down') { B.hover = null; cv.style.cursor = 'default'; return; }
+    var p = I.world(e.clientX, e.clientY); B.hover = B.doorAt(p.x, p.y); cv.style.cursor = B.hover ? 'pointer' : 'default';
+  });
   document.getElementById('go').onclick = function () { B.begin(); };
   var fg = document.getElementById('forget');
   if (B.hadRecord) { fg.style.display = 'inline-block'; fg.onclick = function () { B.forget(); fg.style.display = 'none'; }; }
@@ -906,7 +925,7 @@ canvas{display:block;width:100vw;height:100vh}
   'use strict';
   var cv = document.getElementById('c'), g = cv.getContext('2d'), VW = 960, VH = 540, G = B.G, J = B.jour, A = B.Art, last = performance.now();
   var notesOn = /[?&]notes/.test(location.search), fast = /[?&]fast/.test(location.search), notesEl = document.getElementById('notes'), NAME = { F: 'forward', B: 'back', U: 'up', D: 'down' };
-  function fit() { var dpr = Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight; VH = 540; VW = Math.max(560, Math.round(540 * w / h)); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); A.size(g, VW, VH); B.Input.vw = VW; }
+  function fit() { var dpr = Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight; VH = 540; VW = Math.max(560, Math.round(540 * w / h)); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); A.size(g, VW, VH); B.Input.vw = VW; B.Input.vh = VH; }
   addEventListener('resize', fit); fit();
   if (notesOn) notesEl.style.display = 'block';
   function notes() {

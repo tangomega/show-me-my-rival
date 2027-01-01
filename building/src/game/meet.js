@@ -9,7 +9,7 @@
     var a = res.his.x, b = res.yours.x, m = res.meeting;
     if (Math.abs(b - a) < 640) { var mid = (a + b) / 2, s = b >= a ? 1 : -1; a = mid - s * 320; b = mid + s * 320; }
     M = G.meet = { m: m, res0: res, his: res.his, yours: res.yours, a: a, b: b, L: m.L, ph: 'come', t: 0, res: null, press: null, sig: Math.sign(b - a) || 1 };
-    G.him = { x: res.yours.x, face: res.yours.x < G.x ? 1 : -1, pose: 'walk' }; G.mode = 'meet';      // he steps out of the door you chose
+    G.him = { x: res.yours.x, face: res.yours.x < G.x ? 1 : -1, pose: 'walk' }; G.mode = 'meet'; G.goal = null;      // he steps out of the door you chose
     Snd.hush(0.08); Snd.stop(); B.blowsBar(true);
   };
   function tx(pos) { return M.a + (M.b - M.a) * pos / M.L; }

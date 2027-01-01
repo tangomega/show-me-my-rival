@@ -2,6 +2,7 @@
 
 A new game in this repository, separate from the first game at the root. You walk into the Building. The Rival is the
 record of what you did there, and he bets on what you do next. Play it by opening `building/index.html`.
+Moving is point and click: tap or click the floor to walk there, and an opening to go through it.
 
 ## The rule
 
