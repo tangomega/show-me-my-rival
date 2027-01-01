@@ -14,7 +14,7 @@ const shots = process.argv[2]; if (shots) fs.mkdirSync(shots, { recursive: true 
   const wait = ms => pg.waitForTimeout(ms);
   const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < (ms || 15000)) { if (await pg.evaluate(f)) return true; await wait(50); } return false; };
   // go through the door that leads to a place, by standing in it and pressing up
-  const go = async to => { ok(await pg.evaluate(to => { const d = B.jour.doors().find(d => d.to === to); if (!d) return false; B.G.x = d.x + (d.x > 200 ? -30 : 30); B.point(d.x, B.Art.FLOOR + (d.dir === 'D' ? 5 : -40)); return true; }, to), 'a door to ' + to + ' from ' + (await st()).at); ok(await until(() => B.G.mode !== 'walk' && B.G.mode !== 'down' || !B.G.goal, 3000), 'walked into the opening'); };
+  const go = async to => { ok(await pg.evaluate(to => B.goTo(to), to), 'a door to ' + to + ' from ' + (await st()).at); ok(await until(() => B.G.mode !== 'walk' && B.G.mode !== 'down' || !B.G.goal, 3000), 'walked into the opening'); };
   const arrive = async to => { await go(to); ok(await until(() => B.G.mode === 'walk' || B.G.mode === 'outro'), 'arrived'); ok((await st()).at === to, 'now in ' + to); await wait(250); };
   await snap('00-title');
   ok(await pg.evaluate(() => [...document.querySelectorAll('#blows button')].map(b => b.dataset.b).join('') === 'SGF'), 'three blows on screen, no more');
@@ -84,7 +84,14 @@ const shots = process.argv[2]; if (shots) fs.mkdirSync(shots, { recursive: true 
     await ph.evaluate(() => { const d = B.jour.doors()[0]; B.G.x = d.x - 200; }); await ph.waitForTimeout(900);
     const xy = await ph.evaluate(() => { const d = B.jour.doors()[0], c = B.Art.cam; return [((d.x - c.x) * c.z + B.Input.vw / 2) / B.Input.vw * innerWidth, (B.Art.FLOOR - 40 * c.z) / B.Input.vh * innerHeight]; });
     await ph.touchscreen.tap(xy[0], xy[1]); let inside = false; const t1 = Date.now(); while (Date.now() - t1 < 8000 && !inside) { inside = await ph.evaluate(() => B.jour.at === '0,0'); await ph.waitForTimeout(50); }
-    ok(inside, 'a tap on the opening walks you through it'); if (shots) await ph.screenshot({ path: path.join(shots, 'phone.png') }); ok(errors.length === 0, 'no errors on the phone: ' + errors.join(' | ')); await cx.close(); }
+    ok(inside, 'a tap on the opening walks you through it');
+    // the painted rooms: tap the floor of the painting, then an opening in it
+    const untilP = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ph.evaluate(f)) return true; await ph.waitForTimeout(50); } return false; };
+    ok(await ph.evaluate(() => B.painted()), 'Existence is shown as its painting'); ok(await untilP(() => !B.G.goal, 8000), 'you walk in to where the painting has you stand');
+    const w0 = await ph.evaluate(() => B.G.w.slice()); await ph.touchscreen.tap(vp.width * 0.3, vp.height * 0.62); ok(await untilP(() => !B.G.goal, 8000), 'walked'); ok(await ph.evaluate(w0 => Math.hypot(B.G.w[0] - w0[0], B.G.w[1] - w0[1]) > 0.3 && B.jour.at === '0,0', w0), 'a tap on the painted floor walks you there');
+    let p2 = await ph.evaluate(() => B.Paint.screenOf('0,0', '1,0')); await ph.touchscreen.tap(p2[0], p2[1]); ok(await untilP(() => B.jour.at === '1,0' && B.G.mode === 'walk' && !B.G.goal, 12000), 'a tap on the lit opening takes you to Difference');
+    p2 = await ph.evaluate(() => B.Paint.screenOf('1,0', '2,0')); await ph.touchscreen.tap(p2[0], p2[1]); ok(await untilP(() => B.jour.at === '2,0' && B.G.mode === 'walk', 12000), 'a tap on a painted door takes you on');
+    await ph.evaluate(() => { B.jour.quiet = 99; }); await ph.touchscreen.tap(vp.width * 0.5, vp.height * 0.96); { const back = await untilP(() => B.jour.at === '1,0' && B.G.mode === 'walk', 15000); ok(back, 'a tap on the bottom edge takes you back: ' + await ph.evaluate(() => JSON.stringify([B.jour.at, B.G.mode, B.G.goal, B.G.w, B.jour.quiet]))); } if (shots) await ph.screenshot({ path: path.join(shots, 'phone.png') }); ok(errors.length === 0, 'no errors on the phone: ' + errors.join(' | ')); await cx.close(); }
   console.log('play: ' + n + ' checks passed');
   await br.close();
 })().catch(e => { console.error(e); process.exit(1); });

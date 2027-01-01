@@ -33,6 +33,7 @@ places of outer space, three hidden ways, and the roof. The roof has one unlit w
 | `src/rule/` | The record and the meeting. Pure; no page needed. |
 | `src/world/` | The map (`map.js`) and one visit through it (`journey.js`). Pure. |
 | `src/art/`, `src/audio/`, `src/game/`, `src/main.js` | Drawing, sound and play in the browser. |
+| `plates/` | The paintings of the first four rooms (Existence, Difference, Number space change, Nothing). There you see the place from behind yourself and point at its openings; a meeting is always seen from the side. |
 | `tools/build.js` | Writes `index.html`, one page with everything inside it. |
 | `tools/test_rule.js` | The three blows, the record, and seven kinds of simulated player against him. |
 | `tools/test_walk.js` | The map, the roof, the hidden ways, and simulated walkers. |

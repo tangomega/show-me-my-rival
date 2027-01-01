@@ -11,7 +11,7 @@
     else if (k === B.OUT) { gr.addColorStop(0, '#55524c'); gr.addColorStop(1, '#7a756b'); }
     else if (A.PLAIN[k]) { gr.addColorStop(0, sh(ink, 0.34)); gr.addColorStop(1, sh(ink, 0.34)); }
     else { gr.addColorStop(0, '#050505'); gr.addColorStop(0.62, y > 0 ? sh(ink, 0.15) : y < 0 ? '#0a0b0b' : sh(ink, 0.11)); gr.addColorStop(1, '#040404'); }
-    g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+    g.fillStyle = gr; g.fillRect(0, -1500, VW, VH + 3000);
   }
   // The Building itself: piers and a vault upstairs, higher and barer at the entrance level, almost nothing below.
   function structure(k, y, ink, W, F, r) {
@@ -64,8 +64,8 @@
     A.fig(g, 'you', G.x, G.face, G.pose || (Math.abs(G.vx) > 10 ? 'walk' : 'idle'), lit ? '#0a0a09' : '#020202', lit ? null : ha(ink, 0.55), G.walk, 0);
     g.restore();
     if (G.meet && G.mode === 'meet') line(G.meet);
-    if (G.flash > 0) { g.fillStyle = 'rgba(230,225,210,' + G.flash + ')'; g.fillRect(0, 0, VW, VH); }
-    var v = g.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VH * 0.95); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.8)'); g.fillStyle = v; g.fillRect(0, 0, VW, VH);
+    if (G.flash > 0) { g.fillStyle = 'rgba(230,225,210,' + G.flash + ')'; g.fillRect(0, -1500, VW, VH + 3000); }
+    var v = g.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VH * 0.95); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.8)'); g.fillStyle = v; g.fillRect(0, -1500, VW, VH + 3000);
   };
   // The only thing on screen in a meeting besides the two bodies and the three words: where you stand between his door and yours.
   function line(M) {
