@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Show Me My Rival: the Building</title>
+<meta name="claude:search" content="Show Me My Rival, the Building. A dark side-view game: you walk a silhouette through the halls of a vast building, choose lit openings, and fight a red-edged figure over two doors with three blows: strike, guard and feint. He is the record of what you did. When you walk out it draws the path you took.">
+<style>
+html,body{margin:0;height:100%;background:#070605;overflow:hidden;font-family:Georgia,'Times New Roman',serif;color:#b8b09a;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+#blows{position:fixed;left:0;right:0;bottom:12px;display:none;justify-content:center;gap:10px}
+#blows button{font:inherit;font-size:15px;letter-spacing:.2em;width:30vw;max-width:176px;padding:15px 0 12px;background:rgba(10,9,8,.84);color:#cfc7b1;border:1px solid #5a554a;border-radius:1px}
+#blows button small{display:block;font-size:10px;letter-spacing:.08em;color:#7d776a;margin-top:5px}
+#blows button:active,#blows button.on{background:#2a2420;border-color:#b8b09a}
+#notes{position:fixed;top:8px;right:8px;width:min(340px,80vw);font:12px/1.45 ui-monospace,Menlo,monospace;color:#a7a08e;background:rgba(10,9,8,.86);border:1px solid #3a362f;padding:9px;display:none;white-space:pre-wrap;pointer-events:none}
+#card{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(rgba(7,6,5,0) 30%,rgba(7,6,5,.9) 72%)}
+#card div{max-width:560px;margin:0 22px 6vh;line-height:1.6;font-size:14px;text-align:center;color:#8d8676}
+#card h1{font-weight:normal;letter-spacing:.42em;font-size:clamp(18px,3.4vw,30px);color:#e4dcc6;margin:0 0 14px;text-indent:.42em}
+#card p{margin:6px 0}
+#card button{font:inherit;letter-spacing:.24em;background:none;border-radius:1px}
+#go{font-size:15px;margin-top:14px;padding:13px 30px;color:#e4dcc6;border:1px solid #7d776a}
+#forget{display:none;font-size:11px;margin:14px auto 0;padding:6px 10px;color:#6a655a;border:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="blows"><button data-b="S">STRIKE<small>J &middot; beats feint</small></button><button data-b="G">GUARD<small>K &middot; beats strike</small></button><button data-b="F">FEINT<small>L &middot; beats guard</small></button></div>
+<div id="notes"></div>
+<div id="card"><div>
+<h1>SHOW ME MY RIVAL</h1>
+<p>Walk with the arrow keys, or hold a side of the screen. In a lit opening, press up or tap it.</p>
+<p>The way out is the door you came in by.</p>
+<button id="go">GO IN</button><br><button id="forget">BE FORGOTTEN</button>
+</div></div>
+<script>
+/*__CODE__*/
+</script></body></html>
