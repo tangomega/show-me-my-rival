@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Show Me My Rival: the Building</title>
+<meta name="claude:search" content="Show Me My Rival, the Building. A dark side-view game: you walk a silhouette through the halls of a vast building, choose lit openings, and fight a red-edged figure over two doors with three blows: strike, guard and feint. He is the record of what you did. When you walk out it draws the path you took.">
+<style>
+html,body{margin:0;height:100%;background:#070605;overflow:hidden;font-family:Georgia,'Times New Roman',serif;color:#b8b09a;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+#blows{position:fixed;left:0;right:0;bottom:12px;display:none;justify-content:center;gap:10px}
+#blows button{font:inherit;font-size:15px;letter-spacing:.2em;width:30vw;max-width:176px;padding:15px 0 12px;background:rgba(10,9,8,.84);color:#cfc7b1;border:1px solid #5a554a;border-radius:1px}
+#blows button small{display:block;font-size:10px;letter-spacing:.08em;color:#7d776a;margin-top:5px}
+#blows button:active,#blows button.on{background:#2a2420;border-color:#b8b09a}
+#notes{position:fixed;top:8px;right:8px;width:min(340px,80vw);font:12px/1.45 ui-monospace,Menlo,monospace;color:#a7a08e;background:rgba(10,9,8,.86);border:1px solid #3a362f;padding:9px;display:none;white-space:pre-wrap;pointer-events:none}
+#card{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(rgba(7,6,5,0) 30%,rgba(7,6,5,.9) 72%)}
+#card div{max-width:560px;margin:0 22px 6vh;line-height:1.6;font-size:14px;text-align:center;color:#8d8676}
+#card h1{font-weight:normal;letter-spacing:.42em;font-size:clamp(18px,3.4vw,30px);color:#e4dcc6;margin:0 0 14px;text-indent:.42em}
+#card p{margin:6px 0}
+#card button{font:inherit;letter-spacing:.24em;background:none;border-radius:1px}
+#go{font-size:15px;margin-top:14px;padding:13px 30px;color:#e4dcc6;border:1px solid #7d776a}
+#forget{display:none;font-size:11px;margin:14px auto 0;padding:6px 10px;color:#6a655a;border:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="blows"><button data-b="S">STRIKE<small>J &middot; beats feint</small></button><button data-b="G">GUARD<small>K &middot; beats strike</small></button><button data-b="F">FEINT<small>L &middot; beats guard</small></button></div>
+<div id="notes"></div>
+<div id="card"><div>
+<h1>SHOW ME MY RIVAL</h1>
+<p>Walk with the arrow keys, or hold a side of the screen. In a lit opening, press up or tap it.</p>
+<p>The way out is the door you came in by.</p>
+<button id="go">GO IN</button><br><button id="forget">BE FORGOTTEN</button>
+</div></div>
+<script>
+// ---- core/rng.js
+// Seeded random numbers, so tests and drawings repeat exactly.
+(function (B) {
+  'use strict';
+  B.rng = function (seed) { var x = seed >>> 0; return function () { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; };
+  B.hash = function (s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  B.srand = function (s) { return B.rng(B.hash(s)); };
+})(typeof module !== 'undefined' ? (global.B = global.B || {}) : (window.B = window.B || {}));
+
+// ---- core/save.js
+// The record lasts between visits. It lives in the browser and nowhere else.
+(function (B) {
+  'use strict';
+  var KEY = 'smr.building.v1';
+  B.Save = {
+    load: function (rec) { try { return rec.load(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return false; } },
+    store: function (rec) { try { localStorage.setItem(KEY, JSON.stringify(rec.dump())); } catch (e) {} },
+    forget: function () { try { localStorage.removeItem(KEY); } catch (e) {} }
+  };
+})(window.B = window.B || {});
+
+// ---- rule/record.js
+// SHOW ME MY RIVAL: the Building. The record is all the Rival is: three lists of what you did, and a bet on what comes next.
+// Pure: no DOM, no clock, no Math.random. Loaded by the page and by the Node tools.
+(function (B) {
+  'use strict';
+
+  // One list. syms = what can go in it. decay = how much each older act still counts.
+  function Pred(syms, decay) { this.syms = syms; this.decay = decay || 0.93; this.t = [{}, {}, {}]; this.h = []; }
+  Pred.PRIOR = 0.3;     // what he assumes of you before he has seen anything
+  Pred.prototype.key = function (o) { return o === 0 ? '' : this.h.slice(-o).join(''); };
+  // How likely each allowed act is: what you do most, what you do after your last act, and after your last two.
+  Pred.prototype.dist = function (allowed) {
+    var al = allowed || this.syms, score = {}, self = this, sum = 0;
+    al.forEach(function (s) { score[s] = Pred.PRIOR; });
+    for (var o = 0; o < 3; o++) {
+      if (this.h.length < o) continue;
+      var row = this.t[o][this.key(o)]; if (!row) continue;
+      var tot = 0; al.forEach(function (s) { tot += (row[s] || 0); });
+      if (tot <= 0) continue;
+      var w = (o + 1) * Math.min(1, tot / 3);      // a longer pattern counts more once he has seen it three times
+      al.forEach(function (s) { score[s] += w * (row[s] || 0) / tot; });
+    }
+    al.forEach(function (s) { sum += score[s]; });
+    al.forEach(function (s) { score[s] /= sum; });
+    return score;
+  };
+  // His bet. sharp = 0: his top guess (doors). sharp > 0: in proportion to how sure he is (fights),
+  // so nobody can play his own model back against him for free.
+  Pred.prototype.guess = function (allowed, rng, sharp) {
+    var d = this.dist(allowed), ks = Object.keys(d), best = null, b = -1, second = 0, i, v;
+    if (sharp && rng) {
+      var tot = 0, x;
+      for (i = 0; i < ks.length; i++) tot += Math.pow(d[ks[i]], sharp);
+      x = rng() * tot;
+      for (i = 0; i < ks.length; i++) { x -= Math.pow(d[ks[i]], sharp); if (x <= 0) return { sym: ks[i], p: d[ks[i]], conf: 0, d: d }; }
+    }
+    for (i = 0; i < ks.length; i++) {
+      v = d[ks[i]] + (rng ? rng() * 1e-6 : 0);
+      if (v > b) { second = b; b = v; best = ks[i]; } else if (v > second) second = v;
+    }
+    return { sym: best, p: b, conf: b - Math.max(second, 0), d: d };   // conf = the gap between his first and second guess
+  };
+  Pred.prototype.see = function (s, weight) {
+    var w = weight == null ? 1 : weight;
+    for (var o = 0; o < 3; o++) {
+      if (this.h.length < o) continue;
+      var k = this.key(o), row = this.t[o][k] || (this.t[o][k] = {});
+      for (var x in row) row[x] *= this.decay;
+      row[s] = (row[s] || 0) + w;
+    }
+    this.h.push(s); if (this.h.length > 8) this.h.shift();
+  };
+  // A weight you crossed gets lighter.
+  Pred.prototype.lighten = function (s, f) {
+    for (var o = 0; o < 3; o++) for (var k in this.t[o]) { var row = this.t[o][k]; if (row[s]) row[s] *= f; }
+  };
+  Pred.prototype.dump = function () { return { t: this.t, h: this.h }; };
+  Pred.prototype.load = function (o) { if (o && o.t && o.h) { this.t = o.t; this.h = o.h; } };
+
+  var WAYS = ['F', 'B', 'U', 'D'], BLOWS = ['S', 'G', 'F'], MOMENTS = ['E', 'F', 'L'];
+
+  function Record() {
+    this.ways = new Pred(WAYS, 0.95);      // the direction you took at each choice
+    this.leads = new Pred(BLOWS, 0.93);    // each blow you led with
+    this.times = new Pred(MOMENTS, 0.93);  // when you answered him: early, on his foot, late
+    this.lib = [];                         // the blows he may lead with: only ones you led with
+    this.visits = 0; this.meets = 0; this.struckDown = 0; this.known = {};
+  }
+  Record.LIGHTER = 0.6;   // a crossed weight keeps 60%
+  Record.CARRIED = 2;     // a way that carried you counts double
+  Record.prototype.led = function (b) { this.leads.see(b); this.lib.push(b); if (this.lib.length > 24) this.lib.shift(); };
+  Record.prototype.dump = function () {
+    return { v: 1, w: this.ways.dump(), l: this.leads.dump(), t: this.times.dump(), lib: this.lib, visits: this.visits, meets: this.meets, struck: this.struckDown, known: this.known };
+  };
+  Record.prototype.load = function (o) {
+    if (!o || o.v !== 1) return false;
+    this.ways.load(o.w); this.leads.load(o.l); this.times.load(o.t);
+    this.lib = (o.lib || []).filter(function (b) { return BLOWS.indexOf(b) >= 0; });
+    this.visits = o.visits || 0; this.meets = o.meets || 0; this.struckDown = o.struck || 0; this.known = o.known || {};
+    return true;
+  };
+
+  B.Pred = Pred; B.Record = Record; B.WAYS = WAYS; B.BLOWS = BLOWS; B.MOMENTS = MOMENTS;
+})(typeof module !== 'undefined' ? (global.B = global.B || {}) : (window.B = window.B || {}));
+
+// ---- rule/meeting.js
+// SHOW ME MY RIVAL: the Building. One meeting: a fight over two doors, with three blows and no health.
+// The floor between his door (0) and yours (L) is a line of steps. You win by reaching yours.
+// Pure: no DOM, no clock, no Math.random.
+(function (B) {
+  'use strict';
+
+  var BEAT = { S: 'G', G: 'F', F: 'S' };      // BEAT[x] is the blow that beats x: guard beats strike, feint beats guard, strike beats feint
+  var VAL = { S: 3, G: 2, F: 2 };             // steps a landed blow is worth
+  var EARLY = { E: 3, F: 2, L: 1 };           // steps for a right answer, by the moment you gave it
+  var CAUGHT = 2, LOCK_MAX = 3;
+
+  function legal(b) { return b === 'S' || b === 'G' || b === 'F'; }
+
+  // cfg: L = steps, start = where you begin, first = who moves first, sharp = how he bets.
+  function Meeting(cfg, record, rng) {
+    this.L = cfg.L; this.pos = cfg.start; this.lock = 0; this.mode = cfg.first || 'HIS';
+    this.rec = record; this.rng = rng; this.sharp = cfg.sharp || 2.5;
+    this.noGuard = { you: false, him: false }; this.n = 0; this.over = null; this.bet = null;
+  }
+  // He leads only with blows you have led with, in the proportions you used them.
+  Meeting.prototype.hisBlow = function () {
+    var lib = this.rec.lib, b = lib.length ? lib[Math.floor(this.rng() * lib.length)] : 'S';
+    if (this.noGuard.him && b === 'G') b = 'S';
+    return b;
+  };
+  // The one moment he is ready for this time.
+  Meeting.prototype.hisBet = function () { return (this.bet = this.rec.times.guess(B.MOMENTS, this.rng, this.sharp).sym); };
+  Meeting.prototype.move = function (who, steps) {
+    steps += this.lock; this.lock = 0; this.pos += who === 'you' ? steps : -steps;
+    if (this.pos >= this.L) { this.pos = this.L; this.over = 'you'; } else if (this.pos <= 0) { this.pos = 0; this.over = 'him'; }
+    return steps;
+  };
+  // He moves first. shown = his blow. tau = when you answered (E, F, L). ans = your blow, or null if you gave none.
+  // caught: pass it when the real-time game already knows (he was ready for that moment); leave undefined to let the rule decide.
+  Meeting.prototype.his = function (tau, ans, shown, caught) {
+    if (ans != null && !legal(ans)) throw new Error('a blow is strike, guard or feint');
+    this.n++;
+    var bet = this.bet || this.hisBet(), res; this.bet = null;
+    this.rec.times.see(tau);
+    if (caught === undefined ? bet === tau : caught) { res = { k: 'caught', by: -this.move('him', CAUGHT) }; this.mode = 'HIS'; }
+    else if (ans === BEAT[shown]) {
+      res = { k: 'read', by: this.move('you', EARLY[tau]) };
+      this.mode = tau === 'L' ? 'HIS' : 'YOURS';   // a late answer lands, but he keeps the lead
+    }
+    else if (ans && ans === shown) { this.lock = Math.min(LOCK_MAX, this.lock + 1); res = { k: 'clash', by: 0 }; }
+    else { res = { k: 'hit', by: -this.move('him', VAL[shown]) }; this.mode = 'HIS'; }
+    this.noGuard.you = false;
+    return res;
+  };
+  // You move first. Both commit at once; he throws what beats the blow he bets you lead with.
+  Meeting.prototype.yours = function (a) {
+    if (!legal(a)) throw new Error('a blow is strike, guard or feint');
+    this.n++;
+    if (this.noGuard.you && a === 'G') a = 'S';
+    var p = this.rec.leads.guess(B.BLOWS, this.rng, this.sharp).sym, h = BEAT[p], res;
+    if (this.noGuard.him && h === 'G') h = 'S';
+    this.rec.led(a);
+    this.noGuard.you = this.noGuard.him = false;
+    if (a === h) { this.lock = Math.min(LOCK_MAX, this.lock + 1); res = { k: 'clash', by: 0, a: a, h: h }; }
+    else if (BEAT[h] === a) { res = { k: 'won', by: this.move('you', VAL[a]), a: a, h: h }; if (a === 'F') this.noGuard.him = true; this.mode = 'YOURS'; }
+    else { res = { k: 'lost', by: -this.move('him', VAL[h]), a: a, h: h }; if (h === 'F') this.noGuard.you = true; this.mode = 'HIS'; }
+    return res;
+  };
+
+  // Where things are in the Building changes the shape of a meeting, never its rule.
+  Meeting.lineFor = function (y) { return y >= 3 ? 10 : y >= 1 ? 12 : y === 0 ? 14 : 18; };
+  // A heavier weight starts you nearer his door; each meeting may start at most two steps further back than the last.
+  Meeting.startFor = function (L, sure, meetsSoFar) {
+    var off = sure > 0.8 ? 4 : sure > 0.65 ? 2 : 0;
+    return Math.round(L / 2) - Math.min(off, 2 * meetsSoFar);
+  };
+
+  B.Meeting = Meeting; B.BEAT = BEAT; B.VAL = VAL;
+  B.SURE = 0.5;             // he comes when the gap between his first and second guess is at least this
+  B.QUIET_CROSSED = 4;      // places he stays behind you after you cross him
+  B.QUIET_CARRIED = 3;      // places he is satisfied for after he carries you
+})(typeof module !== 'undefined' ? (global.B = global.B || {}) : (window.B = window.B || {}));
+
+// ---- world/map.js
+// SHOW ME MY RIVAL: the Building. Part 1 of the settled map: 22 places, the roof and the outside.
+// x = how far in, y = floor (up is more human, down is forgetting humanity). see = what the place is, used to draw it.
+// A way with hid:true is hidden from its b end until you have come through it from a. dark:true is the one unlit opening.
+(function (B) {
+  'use strict';
+  B.Map = {
+    places: {
+      "0,0": {"x":0,"y":0,"n":"Existence","see":"One color, no edge, no shadow. You can't tell how near the walls are."},
+      "1,0": {"x":1,"y":0,"n":"Difference","see":"The same room, cut in two by one line. This is the first place where you have to pick a way."},
+      "2,0": {"x":2,"y":0,"n":"Number, space, change","see":"One stone, then two, then three. Beside them a huge empty hall and a single moving stream."},
+      "2,-1": {"x":2,"y":-1,"n":"Nothing","see":"No sound, no wall you can find, only the little light that fell in with you."},
+      "3,0": {"x":3,"y":0,"n":"First physics","see":"A line of lamps comes on one after another. You catch yourself waiting for the next."},
+      "4,0": {"x":4,"y":0,"n":"Kinds of stuff","see":"Heat on one cheek, cold on the other. A solid floor, a pool, a drift of gas, each kept apart."},
+      "5,0": {"x":5,"y":0,"n":"Rock, water, air","see":"You feel your own weight. Water stands still and black, and the rock beside it is older than any hand."},
+      "6,0": {"x":6,"y":0,"n":"Fire, wind and ice","see":"A cave mouth, a wall of ice, a lava crack. For the first time something here could hurt you."},
+      "7,0": {"x":7,"y":0,"n":"Land and sky","see":"A lake, a hill, a wave coming in. The ceiling is so high there are clouds under it."},
+      "7,-1": {"x":7,"y":-1,"n":"Places that would kill you","see":"Behind thick glass, heat that melts rock on one side and perfect cold on the other. You were never meant here."},
+      "8,0": {"x":8,"y":0,"n":"Weather","see":"Rain on stone, then snow higher up. Seeds, bones and eggshells lie on the ground, and none of them live."},
+      "8,-1": {"x":8,"y":-1,"n":"Outer space","see":"Black in every direction and your own breath very loud. Far off, stone walls you will never reach."},
+      "9,0": {"x":9,"y":0,"n":"Wild nature","see":"Bare trees of stone, wet green light, a path. It is ready for animals and there are none."},
+      "9,-1": {"x":9,"y":-1,"n":"Places without us","see":"Dead worlds a long way apart. Nothing here was waiting for anyone."},
+      "9,-2": {"x":9,"y":-2,"n":"Rogue planet","see":"A whole frozen world with no sun. You could walk for a year and never see dawn."},
+      "10,0": {"x":10,"y":0,"n":"Whole landscapes","see":"Valley, island, forest, thunder far off. You understand how small the wood was."},
+      "10,4": {"x":10,"y":4,"n":"Person","see":"One bed, one mirror, one window of light. The first room that is exactly your size."},
+      "11,4": {"x":11,"y":4,"n":"Love","see":"One table, two chairs, two cups. You notice which chair you'd leave free."},
+      "11,3": {"x":11,"y":3,"n":"Showing what you feel","see":"A round floor for dancing. Hum, and the room hums back."},
+      "11,2": {"x":11,"y":2,"n":"First human things","see":"A fire somebody could have lit. A handprint on the wall that is just your size."},
+      "11,1": {"x":11,"y":1,"n":"Hunting and herds","see":"A blind, a spear rack, an empty pen. Everything points at an animal that isn't there."},
+      "11,0": {"x":11,"y":0,"n":"Climate and seasons","see":"You walk from thaw to leaf fall in a day. The dunes move and the footprints are yours."},
+      "out": {"x":-1,"y":0,"n":"Outside","see":""},
+      "11,5": {"x":11,"y":5,"n":"The roof","see":"Nothing is built here. Real sky."},
+    },
+    ways: [
+      {"a":"0,0","b":"1,0","hid":false},
+      {"a":"1,0","b":"2,-1","hid":false},
+      {"a":"1,0","b":"2,0","hid":false},
+      {"a":"2,0","b":"3,0","hid":false},
+      {"a":"3,0","b":"4,0","hid":false},
+      {"a":"4,0","b":"5,0","hid":false},
+      {"a":"5,0","b":"6,0","hid":false},
+      {"a":"6,0","b":"7,-1","hid":false},
+      {"a":"6,0","b":"7,0","hid":false},
+      {"a":"7,0","b":"8,-1","hid":false},
+      {"a":"7,0","b":"8,0","hid":false},
+      {"a":"8,-1","b":"9,-2","hid":false},
+      {"a":"8,-1","b":"9,-1","hid":false},
+      {"a":"8,0","b":"9,0","hid":false},
+      {"a":"9,0","b":"10,0","hid":false},
+      {"a":"9,0","b":"10,4","hid":false},
+      {"a":"10,0","b":"11,0","hid":false},
+      {"a":"10,4","b":"11,1","hid":false},
+      {"a":"10,4","b":"11,2","hid":false},
+      {"a":"10,4","b":"11,3","hid":false},
+      {"a":"10,4","b":"11,4","hid":false},
+      {"a":"7,-1","b":"9,-1","hid":false},
+      {"a":"9,-2","b":"8,0","hid":false},
+      {"a":"10,4","b":"8,0","hid":false},
+      {"a":"2,-1","b":"0,0","hid":true},
+      {"a":"11,2","b":"6,0","hid":true},
+      {"a":"11,4","b":"2,0","hid":true},
+      {"a":"out","b":"0,0","hid":false},
+      {"a":"11,5","b":"11,4","hid":false,"dark":true},
+    ]
+  };
+})(typeof module !== 'undefined' ? (global.B = global.B || {}) : (window.B = window.B || {}));
+
+// ---- world/journey.js
+// SHOW ME MY RIVAL: the Building. One visit: where you are, what he bets, and what each door you take does.
+// Pure: the page draws it and the Node tools play it, both through this file.
+(function (B) {
+  'use strict';
+
+  var ORDER = { B: 0, D: 1, U: 2, F: 3 };
+  B.OUT = 'out'; B.ROOF = '11,5';
+
+  // Turns the map into doors. Every door has a direction, which is all the record keeps of it.
+  function World(map) {
+    var P = this.P = map.places, D = this.doors = {}, k;
+    function dir(a, b) { var A = P[a], Z = P[b]; return Z.y > A.y ? 'U' : Z.y < A.y ? 'D' : Z.x > A.x ? 'F' : 'B'; }
+    for (k in P) D[k] = [];
+    map.ways.forEach(function (w) {
+      D[w.a].push({ from: w.a, to: w.b, dir: dir(w.a, w.b), hid: false, dark: !!w.dark, id: w.a + '>' + w.b });
+      D[w.b].push({ from: w.b, to: w.a, dir: dir(w.b, w.a), hid: !!w.hid, dark: !!w.dark, id: w.b + '>' + w.a });
+    });
+    this.width = {};
+    for (k in P) {
+      var ds = D[k].sort(function (a, b) { return ORDER[a.dir] - ORDER[b.dir] || P[a.to].x - P[b.to].x; });
+      var W = this.width[k] = Math.max(1100, 520 + 430 * ds.length);
+      ds.forEach(function (d, i) { d.x = Math.round(230 + (W - 460) * (ds.length === 1 ? (d.dir === 'B' ? 0 : 1) : i / (ds.length - 1))); });
+    }
+    this.width[B.OUT] = 1500; D[B.OUT][0].x = 1180;
+  }
+  World.prototype.back = function (at, from) { return this.doors[at].filter(function (d) { return d.to === from; })[0]; };
+
+  function Journey(world, record, rng) {
+    this.w = world; this.rec = record; this.rng = rng;
+    this.at = B.OUT; this.quiet = 0; this.shown = false; this.path = []; this.bet = null; this.meets = 0;
+  }
+  Journey.prototype.visible = function (d) { return !d.hid || !!this.rec.known[d.id]; };
+  Journey.prototype.doors = function () { var s = this; return this.w.doors[this.at].filter(function (d) { return s.visible(d); }); };
+  // You arrive somewhere. If there is more than one direction to go, he bets on one.
+  Journey.prototype.arrive = function (k, from) {
+    var s = this, back = this.w.back(k, from);
+    this.at = k; this.bet = null;
+    if (back && back.hid) this.rec.known[back.id] = 1;       // a hidden way stays open once you have come through it
+    if (this.quiet > 0) this.quiet--;
+    var ds = this.doors(), dirs = [];
+    ds.forEach(function (d) { if (dirs.indexOf(d.dir) < 0) dirs.push(d.dir); });
+    if (k !== B.OUT && k !== B.ROOF && dirs.length > 1) {
+      var q = this.rec.ways.guess(dirs, this.rng), c = ds.filter(function (d) { return d.dir === q.sym; });
+      var fresh = c.filter(function (d) { return !s.path.some(function (p) { return p.to === d.to; }); })[0];
+      this.bet = { dir: q.sym, sure: q.conf, door: fresh || c[0], dist: q.d };
+    }
+    return back;
+  };
+  Journey.prototype.pulled = function () { return !!this.bet && this.bet.sure >= B.SURE && this.quiet <= 0; };
+  Journey.prototype.go = function (d, kind) {
+    var w = this.w, at = this.at;
+    this.path.push({ from: at, to: d.to, kind: kind });
+    var other = w.back(d.to, at); if (other && other.hid) this.rec.known[other.id] = 1;
+    return kind;
+  };
+  // You take a door. Going his way does nothing. Crossing a bet he is sure of is a meeting.
+  Journey.prototype.take = function (d) {
+    if (this.at === B.OUT) { this.rec.visits++; this.path = []; this.quiet = 0; this.shown = false; this.meets = 0; return { kind: this.go(d, 'free') }; }
+    if (this.pulled() && d !== this.bet.door) {
+      var L = B.Meeting.lineFor(this.w.P[this.at].y);
+      var m = new B.Meeting({ L: L, start: B.Meeting.startFor(L, this.bet.sure, this.rec.meets), first: this.rec.lib.length ? 'HIS' : 'YOURS' }, this.rec, this.rng);
+      this.rec.meets++; this.meets++;
+      return { kind: 'meet', meeting: m, his: this.bet.door, yours: d };
+    }
+    var withHim = this.bet && d === this.bet.door && this.bet.sure >= 0.25 && this.quiet <= 0;
+    this.rec.ways.see(d.dir);
+    return { kind: this.go(d, withHim ? 'with' : 'free') };
+  };
+  // The meeting is over. Won: that weight is lighter and he is down. Lost: he carries you through his door.
+  Journey.prototype.settle = function (meet) {
+    if (meet.meeting.over === 'you') { this.rec.ways.lighten(this.bet.dir, B.Record.LIGHTER); this.quiet = B.QUIET_CROSSED; return 'down'; }
+    this.rec.ways.see(this.bet.dir, B.Record.CARRIED); this.quiet = B.QUIET_CARRIED; this.shown = false;
+    this.go(meet.his, 'carried'); return 'carried';
+  };
+  Journey.prototype.strikeDown = function () { this.rec.struckDown++; this.quiet += 2; };
+  // You leave him on the floor, or you waited until he stood and he walks with you.
+  Journey.prototype.leaveDown = function (d, heStood) {
+    this.rec.ways.see(d.dir); this.shown = !!heStood; if (heStood) this.quiet = 0;
+    return this.go(d, 'crossed');
+  };
+  // Where he stands once he has been seen: at the door he bets on, in plain sight.
+  Journey.prototype.heWaits = function () { return this.shown && !!this.bet && this.quiet <= 0; };
+
+  B.World = World; B.Journey = Journey;
+})(typeof module !== 'undefined' ? (global.B = global.B || {}) : (window.B = window.B || {}));
+
+// ---- art/ink.js
+// The look: black, one ink per floor, and red for him alone. Up is warmer and closer, down is colder and farther.
+(function (B) {
+  'use strict';
+  var A = B.Art = {};
+  A.INK = { 5: '#a9bdd0', 4: '#d0663a', 3: '#c07a42', 2: '#b18a4c', 1: '#a89a6c', 0: '#b8b09a', '-1': '#8b8f8c', '-2': '#5e605f' };
+  A.ZOOM = { 5: 1.0, 4: 1.3, 3: 1.2, 2: 1.12, 1: 1.05, 0: 1, '-1': 0.72, '-2': 0.5 };
+  A.RED = '#e01818';
+  A.FLOOR = 400;
+  A.ink = function (y) { return A.INK[y] || A.INK[0]; };
+  A.shade = function (hex, k) { var n = parseInt(hex.slice(1), 16); return 'rgb(' + Math.round((n >> 16 & 255) * k) + ',' + Math.round((n >> 8 & 255) * k) + ',' + Math.round((n & 255) * k) + ')'; };
+  A.hexa = function (hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+  // Engraver's hatching: short slanted strokes.
+  A.hatch = function (g, r, x0, x1, y0, y1, n, col, a, slant) {
+    g.strokeStyle = col; g.globalAlpha = a; g.lineWidth = 1; g.beginPath();
+    for (var i = 0; i < n; i++) { var x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), l = 14 + r() * 60; g.moveTo(x, y); g.lineTo(x + l * (slant == null ? 0.18 : slant), Math.min(y1, y + l)); }
+    g.stroke(); g.globalAlpha = 1;
+  };
+})(window.B = window.B || {});
+
+// ---- art/body.js
+// Bodies. You are black with the floor's ink on your edge. He is black with a red edge. Nothing else tells you apart.
+// A blow is read from the body: weight back is a strike, sinking is a guard, leaning in is a feint.
+(function (B) {
+  'use strict';
+  var A = B.Art;
+  // lean = torso angle, cr = crouch, aF/aB = front and back arm, st = stance width
+  var POSE = A.POSE = {
+    idle: { lean: .04, cr: .04, aF: .25, aB: -.2, st: 9 }, ready: { lean: .16, cr: .24, aF: 1.15, aB: .5, st: 22 }, walk: { lean: .1, cr: .05, aF: .5, aB: -.5, st: 18 },
+    tellS: { lean: -.34, cr: .1, aF: -2.6, aB: .7, st: 24 }, tellG: { lean: .02, cr: .74, aF: 1.5, aB: 1.35, st: 30 }, tellF: { lean: .48, cr: .25, aF: .75, aB: -.9, st: 36 },
+    blowS: { lean: .68, cr: .3, aF: 1.45, aB: -.5, st: 44 }, blowG: { lean: -.04, cr: .56, aF: 2.0, aB: 1.8, st: 28 }, blowF: { lean: .36, cr: .34, aF: .2, aB: 1.75, st: 34 },
+    reel: { lean: -.72, cr: .36, aF: -1.1, aB: -1.6, st: 28 }, carried: { lean: -1.2, cr: .5, aF: -1.9, aB: -2.2, st: 10 }
+  };
+  var cur = {};
+  A.snap = function (who) { delete cur[who]; };
+  A.fig = function (g, who, x, face, pose, col, rim, phase, lift) {
+    var F = A.FLOOR, p = POSE[pose] || POSE.idle, c = cur[who], k;
+    if (!c) { c = cur[who] = {}; for (k in p) c[k] = p[k]; }
+    var quick = pose.indexOf('blow') === 0 || pose === 'reel' ? 0.55 : 0.26;    // blows snap, everything else settles
+    for (k in p) c[k] += (p[k] - c[k]) * quick;
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    if (pose === 'down') {
+      g.save(); g.translate(x, F);
+      g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 14; g.beginPath(); g.moveTo(-36 * face, -8); g.lineTo(20 * face, -8); g.stroke();
+      g.lineWidth = 8; g.beginPath(); g.moveTo(-36 * face, -8); g.lineTo(-58 * face, -4); g.moveTo(6 * face, -8); g.lineTo(18 * face, -22); g.lineTo(34 * face, -6); g.stroke();
+      g.beginPath(); g.arc(33 * face, -10, 9.5, 0, 7); g.fill();
+      if (rim) { g.strokeStyle = rim; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-36 * face, -15.5); g.lineTo(20 * face, -15.5); g.stroke(); g.beginPath(); g.arc(33 * face, -10, 9.5, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); }
+      g.restore(); return;
+    }
+    var sw = pose === 'walk' ? Math.sin(phase * 9) : 0, leg = 46 * (1 - 0.4 * c.cr), hipY = F - leg, tor = 40;
+    var sx = x + Math.sin(c.lean) * tor * face, sy = hipY - Math.cos(c.lean) * tor, hx = sx + Math.sin(c.lean) * 13 * face, hy = sy - Math.cos(c.lean) * 13;
+    function limb(x1, y1, x2, y2, w) { g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+    function draw(style, off, wk) {
+      g.strokeStyle = style; g.fillStyle = style;
+      var f1 = x + face * (c.st * (0.5 + 0.5 * sw)), f2 = x - face * (c.st * (0.5 - 0.5 * sw));
+      limb(x + off, hipY, f2 + off, F, 10 * wk); limb(x + off, hipY, f1 + off, F - (lift ? 10 * lift : 0), 10 * wk);
+      limb(x + off, hipY, sx + off, sy, 15 * wk);
+      function arm(a, len) {
+        var ex = sx + Math.sin(a) * len * 0.55 * face, ey = sy + Math.cos(a) * len * 0.55, fx = ex + Math.sin(a + 0.7) * len * 0.5 * face, fy = ey + Math.cos(a + 0.7) * len * 0.5;
+        limb(sx + off, sy, ex + off, ey, 8 * wk); limb(ex + off, ey, fx + off, fy, 7 * wk);
+        g.beginPath(); g.arc(fx + off, fy, 5.2 * wk, 0, 7); g.fill();     // the fist
+      }
+      arm(c.aB + sw * 0.5, 40); arm(c.aF - sw * 0.5, 40);
+      g.beginPath(); g.arc(hx + off, hy - 3, 9.8 * wk, 0, 7); g.fill();
+    }
+    if (rim) draw(rim, -1.7 * face, 1.0);
+    draw(col, 0, rim ? 0.93 : 1);
+  };
+})(window.B = window.B || {});
+
+// ---- art/places.js
+// What stands in each place. One drawing per idea, in the ink of its floor, hatched like an engraving.
+// Each function gets: g (canvas), W (width of the place), F (floor line), ink, r (repeatable random), t (seconds).
+(function (B) {
+  'use strict';
+  var A = B.Art, sh = A.shade, ha = A.hexa;
+  function poly(g, pts, fill, stroke, w) { g.beginPath(); g.moveTo(pts[0], pts[1]); for (var i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); if (fill) { g.closePath(); g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = w || 1.2; g.stroke(); } }
+  function glow(g, x, y, rad, col, a) { var gr = g.createRadialGradient(x, y, 2, x, y, rad); gr.addColorStop(0, ha(col, a)); gr.addColorStop(1, ha(col, 0)); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+  function ridge(g, r, x0, x1, F, h, step, fill, stroke) { var p = [x0, F]; for (var x = x0; x <= x1; x += step) p.push(x, F - h * (0.35 + 0.65 * r()) * Math.sin(Math.PI * (x - x0) / (x1 - x0))); p.push(x1, F); poly(g, p, fill, stroke); }
+
+  // plain: one flat wash, no structure. bare: black, no structure. The rest get the piers and vault of the Building.
+  A.PLAIN = { '0,0': 1, '1,0': 1 }; A.BARE = { '2,-1': 1 };
+
+  A.SCENE = {
+    '1,0': function (g, W, F, ink) {               // the same room, cut in two by one line
+      g.fillStyle = 'rgba(0,0,0,0.34)'; g.fillRect(W / 2, F - 3000, W, 3000);
+      g.strokeStyle = ha(ink, 0.9); g.lineWidth = 2; g.beginPath(); g.moveTo(W / 2, F - 3000); g.lineTo(W / 2, F + 900); g.stroke();
+    },
+    '2,0': function (g, W, F, ink, r, t) {          // one stone, two, three; a stream that moves
+      var x = W * 0.3, n, i;
+      for (n = 1; n <= 3; n++) { for (i = 0; i < n; i++) { g.fillStyle = sh(ink, 0.13); g.strokeStyle = ha(ink, 0.5); g.lineWidth = 1.2; g.fillRect(x + i * 34, F - 26, 26, 26); g.strokeRect(x + i * 34, F - 26, 26, 26); } x += n * 34 + 90; }
+      g.strokeStyle = ha(ink, 0.35); g.lineWidth = 1.5; g.beginPath();
+      for (i = 0; i < W; i += 8) { var y = F + 26 + Math.sin(i * 0.02 - t * 2) * 3; if (i) g.lineTo(i, y); else g.moveTo(i, y); } g.stroke();
+    },
+    '3,0': function (g, W, F, ink, r, t) {          // lamps that come on one after another
+      var n = Math.floor(W / 150), on = Math.floor(t * 1.6) % (n + 3);
+      for (var i = 0; i < n; i++) { var x = 120 + i * 150, lit = i <= on;
+        g.strokeStyle = ha(ink, 0.3); g.lineWidth = 1; g.beginPath(); g.moveTo(x, F - 300); g.lineTo(x, F - 210); g.stroke();
+        if (lit) glow(g, x, F - 204, 90, ink, i === on ? 0.55 : 0.2);
+        g.fillStyle = lit ? ha(ink, i === on ? 1 : 0.6) : sh(ink, 0.15); g.beginPath(); g.arc(x, F - 204, 6, 0, 7); g.fill(); }
+    },
+    '4,0': function (g, W, F, ink, r, t) {          // a solid, a pool, a drift of gas, kept apart
+      g.fillStyle = sh(ink, 0.14); g.strokeStyle = ha(ink, 0.55); g.lineWidth = 1.4; g.fillRect(W * 0.28, F - 120, 130, 120); g.strokeRect(W * 0.28, F - 120, 130, 120);
+      A.hatch(g, r, W * 0.28, W * 0.28 + 120, F - 118, F, 40, ink, 0.25);
+      g.fillStyle = '#000'; g.beginPath(); g.ellipse(W * 0.52, F + 5, 120, 9, 0, 0, 7); g.fill(); g.strokeStyle = ha(ink, 0.45); g.stroke();
+      for (var i = 0; i < 9; i++) glow(g, W * 0.72 + Math.sin(t * 0.3 + i * 2.1) * 60 + i * 12, F - 70 - i * 17 - Math.sin(t * 0.5 + i) * 10, 60, ink, 0.09);
+      glow(g, 40, F - 120, 300, '#d0663a', 0.07); glow(g, W - 40, F - 120, 300, '#9fb8d0', 0.07);
+    },
+    '5,0': function (g, W, F, ink, r) {             // rock older than any hand, and still black water
+      ridge(g, r, W * 0.2, W * 0.52, F, 240, 26, sh(ink, 0.1), ha(ink, 0.45)); A.hatch(g, r, W * 0.24, W * 0.48, F - 170, F, 140, ink, 0.16);
+      g.fillStyle = '#000'; g.fillRect(W * 0.55, F + 1, W * 0.3, 40); g.strokeStyle = ha(ink, 0.5); g.lineWidth = 1; g.beginPath(); g.moveTo(W * 0.55, F + 2); g.lineTo(W * 0.85, F + 2); g.stroke();
+    },
+    '6,0': function (g, W, F, ink, r, t) {          // a cave mouth, a wall of ice, a crack of lava
+      g.beginPath(); g.moveTo(W * 0.1, F); g.bezierCurveTo(W * 0.1, F - 190, W * 0.15, F - 240, W * 0.19, F - 236); g.bezierCurveTo(W * 0.25, F - 230, W * 0.27, F - 120, W * 0.28, F); g.closePath(); g.fillStyle = '#000'; g.fill(); g.strokeStyle = ha(ink, 0.5); g.lineWidth = 1.3; g.stroke(); A.hatch(g, r, W * 0.1, W * 0.28, F - 300, F - 200, 50, ink, 0.2);
+      for (var i = 0; i < 9; i++) { var x = W * 0.44 + i * 30; poly(g, [x, F, x + 6 + r() * 8, F - 150 - r() * 120, x + 28, F], ha('#9fb8d0', 0.07 + r() * 0.07), ha('#9fb8d0', 0.4)); }
+      var fl = 0.55 + 0.25 * Math.sin(t * 7) * Math.sin(t * 2.3), p = [W * 0.7, F + 3], q;
+      for (q = 0; q < 12; q++) p.push(W * 0.7 + q * 17, F + 3 + (q % 2 ? 7 : -1) + r() * 4);
+      glow(g, W * 0.78, F, 190, '#d0663a', 0.22 * fl); poly(g, p, null, ha('#f08a3a', fl), 3);
+    },
+    '7,0': function (g, W, F, ink, r, t) {          // a lake, a hill, and clouds under the ceiling
+      ridge(g, r, W * 0.1, W * 0.5, F, 200, 40, sh(ink, 0.09), ha(ink, 0.4));
+      g.fillStyle = '#000'; g.fillRect(W * 0.55, F + 1, W * 0.32, 30); g.strokeStyle = ha(ink, 0.45); g.lineWidth = 1;
+      for (var i = 0; i < 4; i++) { g.beginPath(); g.moveTo(W * 0.56 + i * 40 + Math.sin(t + i) * 14, F + 6 + i * 6); g.lineTo(W * 0.62 + i * 40 + Math.sin(t + i) * 14, F + 6 + i * 6); g.stroke(); }
+      for (i = 0; i < 7; i++) glow(g, ((i * 331 + t * 9) % (W + 400)) - 200, F - 250 - (i % 3) * 18, 130, ink, 0.07);
+    },
+    '7,-1': function (g, W, F, ink, r, t) {         // behind thick glass: heat that melts rock, and perfect cold
+      glow(g, W * 0.25, F - 200, 520, '#d0663a', 0.2 + 0.04 * Math.sin(t * 3)); glow(g, W * 0.75, F - 200, 520, '#9fc4e8', 0.16);
+      g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(-400, F - 2400, W + 800, 2400 - 420); g.fillRect(-400, F - 24, W + 800, 24);
+      g.strokeStyle = ha(ink, 0.5); g.lineWidth = 6; for (var i = 0; i <= 6; i++) { g.beginPath(); g.moveTo(i * W / 6, F - 420); g.lineTo(i * W / 6, F - 24); g.stroke(); }
+      g.lineWidth = 2; g.strokeRect(0, F - 420, W, 396);
+    },
+    '8,0': function (g, W, F, ink, r, t) {          // rain on stone; seeds, bones and eggshells that never lived
+      g.strokeStyle = ha(ink, 0.28); g.lineWidth = 1; g.beginPath();
+      for (var i = 0; i < 150; i++) { var x = r() * W, y = F - 300 + ((r() * 300 + t * 520) % 300); g.moveTo(x, y); g.lineTo(x - 4, y + 16); } g.stroke();
+      g.strokeStyle = ha(ink, 0.55); for (i = 0; i < 16; i++) { var bx = 90 + r() * (W - 180); g.beginPath(); if (i % 3 === 0) g.arc(bx, F - 3, 4, Math.PI, 0); else { g.moveTo(bx, F - 2); g.lineTo(bx + 14, F - 5 - (i % 2) * 3); } g.stroke(); }
+    },
+    '8,-1': function (g, W, F, ink) {               // far walls you will never reach
+      g.strokeStyle = ha(ink, 0.16); g.lineWidth = 1; for (var i = 0; i < 5; i++) g.strokeRect(-900 + i * 700, F - 2000 + i * 90, 520, 1500);
+    },
+    '9,0': function (g, W, F, ink, r) {             // bare trees of stone, ready for animals
+      for (var i = 0; i < 11; i++) { var x = 110 + i * (W - 220) / 10 + (r() - .5) * 40, h = 170 + r() * 110, w = 10 + r() * 8;
+        g.strokeStyle = sh(ink, 0.2); g.lineCap = 'round'; g.lineWidth = w; g.beginPath(); g.moveTo(x, F); g.lineTo(x + (r() - .5) * 14, F - h); g.stroke();
+        g.lineWidth = w * 0.4; for (var b = 0; b < 4; b++) { var by = F - h * (0.45 + b * 0.14), d = b % 2 ? 1 : -1; g.beginPath(); g.moveTo(x, by); g.lineTo(x + d * (30 + r() * 30), by - 26 - r() * 24); g.stroke(); }
+        g.strokeStyle = ha(ink, 0.3); g.lineWidth = 1; g.beginPath(); g.moveTo(x - w / 2, F); g.lineTo(x - w / 2, F - h); g.stroke(); }
+      glow(g, W / 2, F - 260, 620, '#5f8a5a', 0.07);
+    },
+    '9,-1': function (g, W, F, ink, r) {            // dead worlds, a long way apart
+      for (var i = 0; i < 4; i++) { var x = W * (0.1 + 0.27 * i), y = F - 500 - r() * 900, rad = 30 + r() * 60; g.fillStyle = sh(ink, 0.1); g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); g.strokeStyle = ha(ink, 0.45); g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, rad, Math.PI * 0.9, Math.PI * 1.8); g.stroke(); }
+    },
+    '9,-2': function (g, W, F, ink) {               // a whole frozen world with no sun
+      g.fillStyle = '#060707'; g.beginPath(); g.arc(W / 2, F + 5200, 6000, 0, 7); g.fill(); g.strokeStyle = ha(ink, 0.5); g.lineWidth = 2; g.beginPath(); g.arc(W / 2, F + 5200, 6000, Math.PI * 1.3, Math.PI * 1.7); g.stroke();
+    },
+    '10,0': function (g, W, F, ink, r, t) {         // valley, island, forest, thunder far off
+      ridge(g, r, -200, W * 0.45, F, 270, 36, sh(ink, 0.06), ha(ink, 0.28)); ridge(g, r, W * 0.35, W + 200, F, 210, 30, sh(ink, 0.09), ha(ink, 0.4));
+      var k = (t % 9); if (k < 0.18 || (k > 0.3 && k < 0.36)) { g.fillStyle = ha(ink, 0.1); g.fillRect(-400, F - 400, W + 800, 400); }
+    },
+    '10,4': function (g, W, F, ink) {               // one bed, one mirror, one window of light
+      var c = F - 168; g.fillStyle = sh(ink, 0.16); g.strokeStyle = ha(ink, 0.55); g.lineWidth = 1.3;
+      g.fillRect(W * 0.4, F - 26, 150, 14); g.strokeRect(W * 0.4, F - 26, 150, 14); g.fillRect(W * 0.4, F - 50, 8, 50); g.fillRect(W * 0.4 + 146, F - 34, 6, 34);
+      g.strokeRect(W * 0.58, F - 120, 34, 84); g.fillStyle = ha(ink, 0.07); g.fillRect(W * 0.58, F - 120, 34, 84);
+      g.fillStyle = ha('#e8d9b0', 0.5); g.fillRect(W * 0.7, c + 34, 46, 62); glow(g, W * 0.7 + 23, c + 65, 170, '#e8d9b0', 0.14);
+      poly(g, [W * 0.7, F, W * 0.7 + 46, F, W * 0.7 + 150, F + 60, W * 0.7 - 30, F + 60], ha('#e8d9b0', 0.06));
+    },
+    '11,4': function (g, W, F, ink) {               // one table, two chairs, two cups
+      var x = W * 0.5; g.strokeStyle = ha(ink, 0.7); g.lineWidth = 3; g.lineCap = 'butt';
+      g.beginPath(); g.moveTo(x - 46, F - 44); g.lineTo(x + 46, F - 44); g.moveTo(x - 38, F - 44); g.lineTo(x - 38, F); g.moveTo(x + 38, F - 44); g.lineTo(x + 38, F); g.stroke();
+      [-1, 1].forEach(function (s) { g.beginPath(); g.moveTo(x + s * 92, F - 76); g.lineTo(x + s * 92, F); g.moveTo(x + s * 92, F - 30); g.lineTo(x + s * 64, F - 30); g.lineTo(x + s * 64, F); g.stroke(); g.fillStyle = ha(ink, 0.9); g.fillRect(x + s * 20 - 4, F - 53, 8, 8); });
+      glow(g, x, F - 70, 200, ink, 0.12);
+    },
+    '11,3': function (g, W, F, ink, r, t) {         // a round floor for dancing
+      g.strokeStyle = ha(ink, 0.5 + 0.15 * Math.sin(t * 2)); g.lineWidth = 1.5; for (var i = 0; i < 3; i++) { g.beginPath(); g.ellipse(W / 2, F + 16, 260 - i * 70, 15 - i * 4, 0, 0, 7); g.stroke(); }
+    },
+    '11,2': function (g, W, F, ink, r, t) {         // a fire somebody could have lit; a handprint your size
+      var x = W * 0.42, f = 0.7 + 0.3 * Math.sin(t * 9) * Math.sin(t * 3.1);
+      glow(g, x, F - 14, 230, '#e07a30', 0.22 * f); poly(g, [x - 14, F, x - 4, F - 26 * f, x + 2, F - 12, x + 8, F - 36 * f, x + 16, F], ha('#f0903a', 0.85));
+      g.strokeStyle = sh(ink, 0.4); g.lineWidth = 5; g.beginPath(); g.moveTo(x - 24, F - 2); g.lineTo(x + 24, F - 6); g.moveTo(x - 20, F - 7); g.lineTo(x + 26, F - 1); g.stroke();
+      var hx = W * 0.62, hy = F - 112; g.fillStyle = ha('#a8452a', 0.75); g.beginPath(); g.ellipse(hx, hy, 9, 11, 0, 0, 7); g.fill();
+      g.strokeStyle = ha('#a8452a', 0.75); g.lineCap = 'round'; g.lineWidth = 3.4; for (var i = 0; i < 5; i++) { var a = -1.25 + i * 0.5; g.beginPath(); g.moveTo(hx + Math.sin(a) * 8, hy - Math.cos(a) * 9); g.lineTo(hx + Math.sin(a) * (i ? 21 : 16), hy - Math.cos(a) * (i ? 24 : 15)); g.stroke(); }
+    },
+    '11,1': function (g, W, F, ink) {               // a spear rack and an empty pen
+      var x = W * 0.3, i; g.strokeStyle = ha(ink, 0.6); g.lineWidth = 2; g.lineCap = 'butt';
+      for (i = 0; i < 5; i++) { g.beginPath(); g.moveTo(x + i * 16, F); g.lineTo(x + i * 16 + 26, F - 136); g.stroke(); }
+      g.lineWidth = 4; g.beginPath(); g.moveTo(x - 10, F - 64); g.lineTo(x + 100, F - 64); g.stroke();
+      x = W * 0.56; g.lineWidth = 3; for (i = 0; i < 9; i++) { g.beginPath(); g.moveTo(x + i * 30, F); g.lineTo(x + i * 30, F - 50); g.stroke(); }
+      g.lineWidth = 2; g.beginPath(); g.moveTo(x, F - 40); g.lineTo(x + 240, F - 40); g.moveTo(x, F - 20); g.lineTo(x + 240, F - 20); g.stroke();
+    },
+    '11,0': function (g, W, F, ink, r, t) {         // dunes that move, and footprints that are yours
+      for (var i = 2; i >= 0; i--) { var p = [-200, F], x; for (x = -200; x <= W + 200; x += 30) p.push(x, F - 26 - i * 34 - 22 * Math.sin(x * 0.006 + i * 2 + t * 0.12)); p.push(W + 200, F); poly(g, p, sh(ink, 0.05 + i * 0.02), ha(ink, 0.3)); }
+      g.fillStyle = ha(ink, 0.4); for (i = 0; i < 26; i++) g.fillRect(70 + i * 38, F + 8 + (i % 2) * 6, 9, 3);
+    }
+  };
+})(window.B = window.B || {});
+
+// ---- art/draw.js
+// Drawing a frame: the place, its doors, the two bodies; the travel between places; the path at the end.
+(function (B) {
+  'use strict';
+  var A = B.Art, sh = A.shade, ha = A.hexa, cam = { x: 0, z: 1 }, g, VW = 960, VH = 540;
+  A.cam = cam;
+  A.size = function (ctx, w, h) { g = ctx; VW = w; VH = h; };
+
+  function backdrop(k, y, ink) {
+    var gr = g.createLinearGradient(0, 0, 0, VH);
+    if (k === B.ROOF) { gr.addColorStop(0, '#4d6378'); gr.addColorStop(0.72, '#9fadb6'); gr.addColorStop(1, '#bdbbb0'); }
+    else if (k === B.OUT) { gr.addColorStop(0, '#55524c'); gr.addColorStop(1, '#7a756b'); }
+    else if (A.PLAIN[k]) { gr.addColorStop(0, sh(ink, 0.34)); gr.addColorStop(1, sh(ink, 0.34)); }
+    else { gr.addColorStop(0, '#050505'); gr.addColorStop(0.62, y > 0 ? sh(ink, 0.15) : y < 0 ? '#0a0b0b' : sh(ink, 0.11)); gr.addColorStop(1, '#040404'); }
+    g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+  }
+  // The Building itself: piers and a vault upstairs, higher and barer at the entrance level, almost nothing below.
+  function structure(k, y, ink, W, F, r) {
+    var ceil = y > 0 ? F - 150 - 18 * (5 - y) : y === 0 ? F - 300 : -9000, n = y >= 0 ? Math.round(W / (y > 0 ? 210 : 300)) : Math.round(W / 700), i;
+    for (i = 0; i <= n; i++) {
+      var px = -200 + i * (W + 400) / n + (r() - 0.5) * 40, pw = y > 0 ? 26 : y === 0 ? 40 : 90 + r() * 120, top = y >= 0 ? ceil : F - 900 - r() * 1500;
+      g.fillStyle = y < 0 ? '#060606' : sh(ink, 0.06 + r() * 0.05); g.fillRect(px, top, pw, F - top);
+      if (y >= 0) { g.fillStyle = ha(ink, 0.1); g.fillRect(px, top, 1.5, F - top); }
+    }
+    if (ceil > -9000) { g.fillStyle = '#030303'; g.fillRect(-2000, ceil - 2000, W + 4000, 2000); g.fillStyle = ha(ink, 0.25); g.fillRect(-2000, ceil, W + 4000, 1.2); A.hatch(g, r, -200, W + 200, ceil, F, Math.round(W / 3), ink, y > 0 ? 0.15 : 0.1); }
+    else A.hatch(g, r, -400, W + 400, F - 1500, F, Math.round(W / 9), ink, 0.06);
+    if (y < 0) for (i = 0; i < 70; i++) { g.fillStyle = 'rgba(200,205,210,' + (0.15 + r() * 0.5) + ')'; g.fillRect(-600 + r() * (W + 1200), F - 1800 + r() * 1700, 1.6, 1.6); }
+  }
+  // Every opening is the same size, lit in the ink of the floor it leads to. Down is a hole in the floor. The way to the roof is unlit.
+  function door(d, hot, F) {
+    var to = B.world.P[d.to], ik = d.to === B.OUT ? '#9a958a' : A.ink(to.y), dw = 46, dh = 92, i;
+    g.save(); g.translate(d.x, F);
+    if (d.dir === 'D') {
+      g.fillStyle = '#000'; g.beginPath(); g.ellipse(0, 2, 58, 9, 0, 0, 7); g.fill();
+      g.strokeStyle = ik; g.globalAlpha = hot ? 0.95 : 0.5; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 2, 58, 9, 0, 0, 7); g.stroke(); g.globalAlpha = 1;
+    } else if (d.dark) {
+      g.fillStyle = '#000'; g.fillRect(-dw / 2, -dh, dw, dh); g.strokeStyle = ha('#b8b09a', hot ? 0.6 : 0.2); g.lineWidth = 1; g.strokeRect(-dw / 2, -dh, dw, dh);
+    } else {
+      var gl = g.createRadialGradient(0, -dh / 2, 6, 0, -dh / 2, 170); gl.addColorStop(0, ha(ik, hot ? 0.4 : 0.2)); gl.addColorStop(1, ha(ik, 0)); g.fillStyle = gl; g.fillRect(-180, -230, 360, 260);
+      g.fillStyle = ha(ik, hot ? 0.95 : 0.6); g.fillRect(-dw / 2, -dh, dw, dh);
+      if (d.dir === 'U') { g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 2; for (i = 1; i < 7; i++) { g.beginPath(); g.moveTo(-dw / 2, -i * 13); g.lineTo(dw / 2, -i * 13); g.stroke(); } }
+      var fl = g.createLinearGradient(0, 0, 0, 60); fl.addColorStop(0, ha(ik, 0.26)); fl.addColorStop(1, ha(ik, 0)); g.fillStyle = fl;
+      g.beginPath(); g.moveTo(-dw / 2, 0); g.lineTo(dw / 2, 0); g.lineTo(dw * 1.6, 60); g.lineTo(-dw * 1.6, 60); g.fill();
+    }
+    g.restore();
+  }
+  A.place = function () {
+    var G = B.G, J = B.jour, k = J.at, pl = B.world.P[k], y = pl.y, ink = A.ink(y), W = B.world.width[k], r = B.srand(k), F = A.FLOOR, roof = k === B.ROOF, out = k === B.OUT, lit = roof || out || A.PLAIN[k];
+    cam.z += ((A.ZOOM[y] || 1) - cam.z) * 0.08;
+    var tgt = G.mode === 'meet' && G.him ? (G.x + G.him.x) / 2 : G.x; cam.x += (Math.max(VW / 2 / cam.z - 120, Math.min(W - VW / 2 / cam.z + 120, tgt)) - cam.x) * 0.1;
+    backdrop(k, y, ink);
+    g.save(); g.translate(VW / 2, F); g.scale(cam.z, cam.z); g.translate(-cam.x, -F);
+    if (out) { g.fillStyle = '#100f0c'; g.fillRect(1100, -3000, 4000, 3000 + F); A.hatch(g, r, 1100, 2600, -900, F, 700, '#000', 0.5); for (var i = 0; i < 9; i++) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(1100 + i * 170, -3000, 60, 3000 + F); } }
+    else if (!roof && !A.PLAIN[k] && !A.BARE[k]) structure(k, y, ink, W, F, r);
+    // floor
+    g.fillStyle = roof ? '#191815' : out ? '#33302b' : A.PLAIN[k] ? sh(ink, 0.34) : '#030303'; g.fillRect(-3000, F, W + 6000, 900);
+    if (A.SCENE[k]) A.SCENE[k](g, W, F, ink, B.srand(k + 's'), G.t);
+    if (!A.PLAIN[k] && !A.BARE[k]) { g.strokeStyle = roof || out ? '#55524a' : sh(ink, 0.45); g.globalAlpha = 0.7; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-3000, F); g.lineTo(W + 3000, F); g.stroke(); g.globalAlpha = 1; }
+    if (A.BARE[k]) { var lg = g.createRadialGradient(G.x, F - 40, 10, G.x, F - 40, 210); lg.addColorStop(0, ha(ink, 0.16)); lg.addColorStop(1, ha(ink, 0)); g.fillStyle = lg; g.fillRect(G.x - 220, F - 260, 440, 300); }   // the little light that fell in with you
+    var nd = B.near(); J.doors().forEach(function (d) { door(d, nd === d, F); });
+    G.dust = G.dust.filter(function (p) { return p.t < 0.6; });
+    G.dust.forEach(function (p) { g.fillStyle = 'rgba(190,182,160,' + (0.5 * (1 - p.t / 0.6)) + ')'; g.fillRect(p.x + p.vx * p.t, F + p.vy * p.t + 300 * p.t * p.t - 2, 3, 3); });
+    if (G.him) A.fig(g, 'him', G.him.x, G.him.face, G.him.pose, '#050404', A.RED, G.t, G.him.lift);
+    A.fig(g, 'you', G.x, G.face, G.pose || (Math.abs(G.vx) > 10 ? 'walk' : 'idle'), lit ? '#0a0a09' : '#020202', lit ? null : ha(ink, 0.55), G.walk, 0);
+    g.restore();
+    if (G.meet && G.mode === 'meet') line(G.meet);
+    if (G.flash > 0) { g.fillStyle = 'rgba(230,225,210,' + G.flash + ')'; g.fillRect(0, 0, VW, VH); }
+    var v = g.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VH * 0.95); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.8)'); g.fillStyle = v; g.fillRect(0, 0, VW, VH);
+  };
+  // The only thing on screen in a meeting besides the two bodies and the three words: where you stand between his door and yours.
+  function line(M) {
+    var m = M.m, w = Math.min(360, VW - 120), x0 = VW / 2 - w / 2, y = 34, i, left = M.sig > 0;
+    g.strokeStyle = 'rgba(184,176,154,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke();
+    for (i = 0; i <= m.L; i++) { g.fillStyle = 'rgba(184,176,154,0.35)'; g.fillRect(x0 + w * i / m.L - 0.5, y - 3, 1, 6); }
+    g.fillStyle = A.RED; g.fillRect((left ? x0 : x0 + w) - 2, y - 9, 4, 18);
+    g.fillStyle = '#e4dcc6'; g.fillRect((left ? x0 + w : x0) - 2, y - 9, 4, 18);
+    var px = left ? x0 + w * m.pos / m.L : x0 + w - w * m.pos / m.L; g.beginPath(); g.arc(px, y, 5, 0, 7); g.fill();
+    for (i = 0; i < m.lock; i++) { g.strokeStyle = '#e4dcc6'; g.lineWidth = 1.5; g.strokeRect(VW / 2 - 18 + i * 14, y + 14, 8, 8); }
+  }
+  A.travel = function () {
+    var G = B.G, T = G.travel, k = T.t / T.dur, i;
+    g.fillStyle = '#020202'; g.fillRect(0, 0, VW, VH);
+    if (T.dy < 0) {           // a fall: long, and longer the lower it goes
+      var r = B.srand('fall' + T.from); g.strokeStyle = '#8b8f8c';
+      for (i = 0; i < 60; i++) { var x = r() * VW, sp = 600 + r() * 1400, y = ((r() * VH - T.t * sp) % VH + VH) % VH; g.globalAlpha = 0.05 + 0.25 * r() * (1 - k * 0.7); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 40 + sp * 0.05); g.stroke(); }
+      g.globalAlpha = 1; g.save(); g.translate(VW / 2, VH * 0.45 + Math.sin(T.t * 3) * 6); g.rotate(Math.sin(T.t * 1.3) * 0.5 + 0.4); g.scale(0.8 - 0.35 * k, 0.8 - 0.35 * k); g.translate(0, -350);
+      A.fig(g, 'fall', 0, 1, T.carried ? 'carried' : 'reel', '#000', ha('#8b8f8c', 0.8 * (1 - k * 0.8)), 0, 0); g.restore();
+    } else if (T.dy > 0) {    // a climb: stairs that turn
+      var ik = A.ink(Math.min(5, B.world.P[T.d.to].y)), n = 6 + T.dy * 3; g.strokeStyle = ha(ik, 0.5); g.lineWidth = 2;
+      for (i = 0; i < n; i++) { var yy = VH - ((i * 70 - T.t * 90) % (n * 70) + n * 70) % (n * 70) * VH / (n * 70) * 1.2, dir = i % 2 ? 1 : -1; g.globalAlpha = 0.5; g.beginPath(); g.moveTo(VW / 2 - dir * 130, yy + 40); g.lineTo(VW / 2 + dir * 130, yy - 40); g.stroke(); }
+      g.globalAlpha = 1; var gl = g.createRadialGradient(VW / 2, -40, 10, VW / 2, -40, VH * 0.9); gl.addColorStop(0, ha(ik, 0.5 * k)); gl.addColorStop(1, ha(ik, 0)); g.fillStyle = gl; g.fillRect(0, 0, VW, VH);
+    }
+    if (T.carried && T.dy >= 0) { g.save(); g.translate(VW / 2 - 60 + 120 * k, VH * 0.55 - A.FLOOR); A.fig(g, 'c1', 0, 1, 'walk', '#050404', A.RED, T.t, 0); g.translate(-8, -52); A.fig(g, 'c2', 0, 1, 'carried', '#000', ha('#b8b09a', 0.5), 0, 0); g.restore(); }   // he carries you
+  };
+  // Outside again: the places you were in, and the way you went. Red is his: you went the way he bet, or he carried you. White is where you crossed him.
+  A.path = function () {
+    var G = B.G, P = B.world.P, path = B.jour.path, a = Math.min(1, G.outT / 2);
+    g.fillStyle = 'rgba(6,6,5,' + 0.93 * a + ')'; g.fillRect(0, 0, VW, VH);
+    var cw = Math.min(62, (VW - 120) / 13), ch = 46, ox = VW / 2 - cw * 6, oy = VH / 2 + ch * 1.6;
+    function X(k) { return ox + cw * P[k].x; } function Y(k) { return oy - ch * P[k].y; }
+    var seen = { '0,0': 1 }; path.forEach(function (p) { seen[p.from] = 1; seen[p.to] = 1; }); delete seen[B.OUT];
+    g.globalAlpha = a; Object.keys(seen).forEach(function (k) { g.strokeStyle = '#5a554a'; g.lineWidth = 1; g.strokeRect(X(k) - cw * 0.32, Y(k) - ch * 0.3, cw * 0.64, ch * 0.6); });
+    var n = Math.floor(Math.max(0, (G.outT - 1.5) * 6));
+    path.slice(0, n).forEach(function (p, i) {
+      if (p.from === B.OUT || p.to === B.OUT) return; var red = p.kind === 'with' || p.kind === 'carried', o = ((i % 5) - 2) * 2.2;
+      g.strokeStyle = red ? A.RED : p.kind === 'crossed' ? '#f2ecd8' : '#7d776a'; g.lineWidth = p.kind === 'free' ? 1.5 : 3; g.beginPath(); g.moveTo(X(p.from) + o, Y(p.from) + o); g.lineTo(X(p.to) + o, Y(p.to) + o); g.stroke();
+      if (p.kind === 'carried' || p.kind === 'crossed') { g.fillStyle = g.strokeStyle; g.beginPath(); g.arc((X(p.from) + X(p.to)) / 2 + o, (Y(p.from) + Y(p.to)) / 2 + o, 4, 0, 7); g.fill(); }
+    });
+    g.globalAlpha = 1;
+  };
+})(window.B = window.B || {});
+
+// ---- audio/sound.js
+// Sound. The Building holds one low note and never a tune. The only tune is his, and it comes from the door he bets on.
+// In a meeting there is no music at all: feet, breath of air, and blows.
+(function (B) {
+  'use strict';
+  var AC = null, master, drone, tune, S = B.Sound = {};
+  var NOTES = [0, 3, 7, 8, 7, 3, 2, 0, -2, 0, 3, 2];
+  S.on = function () {
+    if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    var lim = AC.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 12; lim.connect(AC.destination);
+    master = AC.createGain(); master.gain.value = 0.8; master.connect(lim);
+    drone = { g: AC.createGain(), o: [] }; drone.g.gain.value = 0; drone.g.connect(master);
+    [80, 240, 400, 560, 720, 40].forEach(function (f, i) { var o = AC.createOscillator(), gg = AC.createGain(); o.type = i ? 'sine' : 'triangle'; o.frequency.value = f; gg.gain.value = 0; o.connect(gg); gg.connect(drone.g); o.start(); drone.o.push(gg); });
+    tune = { g: AC.createGain(), pan: AC.createStereoPanner ? AC.createStereoPanner() : null, next: 0, i: 0 }; tune.g.gain.value = 0;
+    if (tune.pan) { tune.g.connect(tune.pan); tune.pan.connect(master); } else tune.g.connect(master);
+    if (S.lastPlace) S.place.apply(S, S.lastPlace);
+  };
+  // The one note: overtones are added going up, a note an octave lower going down. Outside and on the roof it is silent.
+  S.place = function (y, silent) {
+    S.lastPlace = [y, silent]; if (!AC) return; var t = AC.currentTime;
+    drone.g.gain.setTargetAtTime(silent ? 0 : 0.5, t, 0.6);
+    drone.o.forEach(function (gg, i) { var v = i === 0 ? (y <= -2 ? 0.05 : 0.22) : i === 5 ? (y < 0 ? 0.3 : 0) : (y >= i ? 0.06 / i : 0); gg.gain.setTargetAtTime(v, t, 0.5); });
+  };
+  S.hush = function (tc) { if (AC) tune.g.gain.setTargetAtTime(0, AC.currentTime, tc || 0.25); };
+  // His tune: louder the surer he is and the nearer you are to his door, and it comes from that side.
+  S.tune = function (sure, dx) {
+    if (!AC) return; var t = AC.currentTime, vol = Math.min(1, sure * 1.5) * (0.25 + 0.75 / (1 + Math.abs(dx) / 420));
+    tune.g.gain.setTargetAtTime(0.2 * vol, t, 0.25); if (tune.pan) tune.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, dx / 500)), t, 0.2);
+    if (t < tune.next) return;
+    var n = NOTES[tune.i++ % NOTES.length], o = AC.createOscillator(), gg = AC.createGain();
+    o.type = 'triangle'; o.frequency.value = 226 * Math.pow(2, n / 12); gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(0.9, t + 0.08); gg.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+    o.connect(gg); gg.connect(tune.g); o.start(t); o.stop(t + 1.6); tune.next = t + (tune.i % 4 === 0 ? 1.5 : 0.72);
+  };
+  function noise(dur, freq, vol, type, at) {
+    var n = Math.floor(AC.sampleRate * dur), b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0), i;
+    for (i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    var s = AC.createBufferSource(), f = AC.createBiquadFilter(), gg = AC.createGain(); s.buffer = b; f.type = type || 'lowpass'; f.frequency.value = freq; gg.gain.value = vol; s.connect(f); f.connect(gg); gg.connect(master); s.start(AC.currentTime + (at || 0));
+  }
+  function thump(f, vol, dur, at) {
+    var o = AC.createOscillator(), gg = AC.createGain(), t = AC.currentTime + (at || 0); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f / 3, t + dur);
+    gg.gain.setValueAtTime(vol, t); gg.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(gg); gg.connect(master); o.start(t); o.stop(t + dur);
+  }
+  // A blow that lands: the crack of it, the weight of it, and for a heavy one the floor.
+  S.hit = function (n) { if (!AC) return; noise(0.05, 3200, 0.5, 'highpass'); thump(130, 1, 0.26); noise(0.18 + 0.05 * n, 700 + 260 * n, 0.9); thump(62, 0.7 + 0.1 * n, 0.4); if (n >= 3) { thump(44, 1, 0.7, 0.03); noise(0.4, 240, 0.6, 'lowpass', 0.05); } };
+  S.clash = function () { if (!AC) return; noise(0.1, 2400, 0.7, 'bandpass'); thump(200, 0.5, 0.1); thump(90, 0.6, 0.2); };
+  S.foot = function () { if (!AC) return; thump(70, 0.55, 0.14); noise(0.05, 500, 0.25); };
+  S.swing = function () { if (!AC) return; noise(0.16, 900, 0.22, 'bandpass'); };
+  S.stop = function () { if (!AC) return; thump(60, 0.6, 0.7); };
+  S.body = function () { if (!AC) return; thump(52, 1, 0.5); noise(0.3, 320, 0.7); };
+  S.fall = function (d) {
+    if (!AC) return; var n = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0), i;
+    for (i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n) * 0.6;
+    var s = AC.createBufferSource(), f = AC.createBiquadFilter(), gg = AC.createGain(), t = AC.currentTime; s.buffer = b; f.type = 'bandpass'; f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(1400, t + d * 0.8);
+    gg.gain.value = 0.5; s.connect(f); f.connect(gg); gg.connect(master); s.start(); thump(50, 1, 0.7, d - 0.08); noise(0.3, 400, 0.7, 'lowpass', d - 0.08);
+  };
+})(window.B = window.B || {});
+
+// ---- game/game.js
+// The visit as it is played: walking, taking doors, travelling between places.
+(function (B) {
+  'use strict';
+  var A = B.Art, Snd = B.Sound;
+  var G = B.G = { mode: 'title', x: 200, face: 1, vx: 0, walk: 0, t: 0, fade: 1, travel: null, meet: null, him: null, shake: 0, flash: 0, stop: 0, dust: [], pose: null, outT: 0, hint: 6 };
+  B.rec = new B.Record(); B.hadRecord = B.Save.load(B.rec);
+  B.world = new B.World(B.Map);
+  B.random = B.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0);
+  B.jour = new B.Journey(B.world, B.rec, B.random);
+  var J = B.jour, W = B.world;
+
+  B.blowsBar = function (on) { document.getElementById('blows').style.display = on ? 'flex' : 'none'; };
+
+  // You come into a place, a little inside the door you came by.
+  B.enter = function (k, from) {
+    var back = J.arrive(k, from), w = W.width[k];
+    G.x = back ? back.x + (back.x < w / 2 ? 70 : -70) : 200; G.face = back && back.x > w / 2 ? -1 : 1; G.him = null; G.pose = null;
+    if (k === B.ROOF) G.him = { x: w * 0.62, face: -1, pose: 'idle', roof: true };          // on the roof he is simply there
+    else if (J.heWaits()) { var d = J.bet.door; G.him = { x: d.x + (d.x < w / 2 ? 60 : -60), face: d.x < G.x ? 1 : -1, pose: 'idle', waits: true }; }
+    A.snap('him'); Snd.place(W.P[k].y, k === B.OUT || k === B.ROOF); B.Save.store(B.rec);
+  };
+  B.near = function () {
+    if (G.mode !== 'walk' && G.mode !== 'down') return null; var best = null;
+    J.doors().forEach(function (d) { var dx = Math.abs(d.x - G.x); if (dx < 58 && (!best || dx < Math.abs(best.x - G.x))) best = d; });
+    return best;
+  };
+  // Up, or a tap on the opening: go through the door you stand in.
+  B.act = function () {
+    var d = B.near(); if (!d) return;
+    if (G.mode === 'down') { var stood = G.him && G.him.pose === 'idle'; J.leaveDown(d, stood); B.blowsBar(false); G.meet = null; B.travel(d); return; }
+    var res = J.take(d);
+    if (res.kind === 'meet') B.Meet.start(res); else B.travel(d);
+  };
+  B.travel = function (d, carried) {
+    var from = J.at, dy = W.P[d.to].y - W.P[from].y, out = d.to === B.OUT || from === B.OUT;
+    G.mode = 'travel'; G.travel = { d: d, t: 0, dur: out ? 1.2 : dy < 0 ? 3.2 + 1.2 * Math.abs(dy) : dy > 0 ? 2.2 + 0.7 * dy : 1.3, dy: dy, from: from, carried: !!carried };
+    if (dy < 0) Snd.fall(G.travel.dur); Snd.hush(0.4);
+  };
+  B.step = function (dt) {
+    G.dust.forEach(function (p) { p.t += dt; }); if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 1.4);
+    if (G.stop > 0) { G.stop -= dt; return; }                    // a landed blow holds the world still for a moment
+    if (G.mode === 'walk' || G.mode === 'down') {
+      var d = B.Input.dir(), w = W.width[J.at];
+      G.vx = d * 235; G.x = Math.max(60, Math.min(w - 60, G.x + G.vx * dt)); if (d) { G.face = d; G.walk += dt; if (J.at === B.OUT) G.hint -= dt; }
+      var h = G.him;
+      if (G.mode === 'down' && h) { h.downT += dt; if (h.pose === 'down' && h.downT > 3.6 && Math.abs(G.x - h.x) < 130 && !d) { h.pose = 'idle'; h.face = G.x > h.x ? 1 : -1; } }   // stay by him and he gets up
+      if (h && (h.roof || h.waits)) h.face = G.x > h.x ? 1 : -1;
+      if (G.mode === 'walk' && J.bet && J.quiet <= 0 && J.bet.sure > 0.12 && !J.shown) Snd.tune(J.bet.sure, J.bet.door.x - G.x); else Snd.hush();
+    } else if (G.mode === 'meet') B.Meet.step(dt);
+    else if (G.mode === 'travel') {
+      var T = G.travel; T.t += dt;
+      if (T.t >= T.dur) { G.mode = 'walk'; G.fade = 1; G.travel = null; B.enter(T.d.to, T.from); if (J.at === B.OUT && J.path.length > 1) { G.mode = 'outro'; G.outT = 0; G.x = 900; G.face = -1; } }
+    } else if (G.mode === 'outro') G.outT += dt;
+  };
+  B.begin = function () { document.getElementById('card').style.display = 'none'; G.mode = 'walk'; Snd.on(); B.enter(B.OUT); };
+  B.forget = function () { B.Save.forget(); B.rec = new B.Record(); B.jour.rec = B.rec; };
+})(window.B = window.B || {});
+
+// ---- game/meet.js
+// A meeting as it is played. He stands between you and the door you chose; his own door is behind him.
+// When he leads you read his body: the wind-up, then his foot, then the blow. When he waits, you lead.
+(function (B) {
+  'use strict';
+  var G = B.G, J = B.jour, Snd = B.Sound, M = null, Meet = B.Meet = {};
+  var GAP = 74;
+
+  Meet.start = function (res) {
+    var a = res.his.x, b = res.yours.x, m = res.meeting;
+    if (Math.abs(b - a) < 640) { var mid = (a + b) / 2, s = b >= a ? 1 : -1; a = mid - s * 320; b = mid + s * 320; }
+    M = G.meet = { m: m, res0: res, his: res.his, yours: res.yours, a: a, b: b, L: m.L, ph: 'come', t: 0, res: null, press: null, sig: Math.sign(b - a) || 1 };
+    G.him = { x: res.yours.x, face: res.yours.x < G.x ? 1 : -1, pose: 'walk' }; G.mode = 'meet';      // he steps out of the door you chose
+    Snd.hush(0.08); Snd.stop(); B.blowsBar(true);
+  };
+  function tx(pos) { return M.a + (M.b - M.a) * pos / M.L; }
+  function land(r) {
+    M.res = r; M.ph = 'res'; M.t = 0; M.from = [G.x, G.him.x];
+    var big = Math.abs(r.by), i;
+    if (r.k === 'clash') { Snd.clash(); G.shake = 6; G.stop = 0.07; }
+    else { Snd.hit(big); G.shake = 6 + big * 4; G.flash = 0.12 + 0.05 * big; G.stop = 0.06 + 0.035 * big; }
+    for (i = 0; i < 8 + big * 4; i++) G.dust.push({ x: (G.x + G.him.x) / 2, vx: (B.random() - 0.5) * 300, vy: -B.random() * 240, t: 0 });
+  }
+  // One of the three blows. When he leads it is your answer, and when you press is part of it.
+  Meet.blow = function (b) {
+    if (G.mode === 'down') { Meet.strikeDown(); return; }
+    if (G.mode !== 'meet' || !M) return;
+    if (M.ph === 'his' && !M.press) M.press = { b: b, t: M.t };
+    else if (M.ph === 'yours') { var r = M.m.yours(b); M.you = b; M.he = r.h; Snd.swing(); land(r); }
+  };
+  function next() {
+    var m = M.m; M.t = 0; M.press = null; M.done = false; M.footed = false; M.hold = null; G.pose = 'ready';
+    if (m.mode === 'HIS') { M.ph = 'his'; M.shown = m.hisBlow(); M.bet = m.hisBet(); var f = B.world.P[J.at].y > 0 ? 0.9 : 1; M.T = { e: 0.62 * f, foot: 0.8 * f, l: 0.98 * f, blow: 1.25 * f }; }
+    else M.ph = 'yours';
+  }
+  Meet.step = function (dt) {
+    var m = M.m, h = G.him, T = M.T, px, gap = -GAP * M.sig, r;
+    M.t += dt; px = tx(m.pos);
+    if (M.ph === 'come') {
+      var tgt = px - gap; G.x += (px - G.x) * Math.min(1, dt * 3.2); h.x += (tgt - h.x) * Math.min(1, dt * 3.2); h.face = -M.sig; G.face = M.sig; h.pose = 'walk';
+      if (Math.abs(h.x - tgt) < 6 && Math.abs(G.x - px) < 6) next();
+    } else if (M.ph === 'his') {
+      if (M.t >= T.foot && !M.footed) { M.footed = true; Snd.foot(); G.dust.push({ x: h.x - M.sig * 20, vx: 0, vy: -60, t: 0 }); }
+      h.pose = 'tell' + M.shown; h.lift = M.t < T.foot ? Math.min(1, M.t / 0.3) : 0;
+      if (M.press && !M.done) {
+        var t = M.press.t, tau = t < T.e ? 'E' : t < T.l ? 'F' : 'L', caught = (M.bet === 'E' && tau === 'E') || (M.bet === 'L' && tau === 'L');
+        M.done = true; if (caught && M.bet === 'E') M.shown = B.BEAT[M.press.b];         // ready for the early answer, he changes his blow
+        M.you = M.press.b; M.he = M.shown; r = m.his(tau, M.press.b, M.shown, caught);
+        if (caught && M.bet === 'L') { M.hold = 0.45; M.pend = r; } else land(r);          // ready for the late answer, he holds his blow back
+      } else if (M.hold != null) { M.hold -= dt; if (M.hold <= 0) { M.hold = null; land(M.pend); } }
+      else if (!M.done && M.bet === 'F' && M.t >= T.foot) { M.done = true; M.you = null; M.he = M.shown; land(m.his('F', null, M.shown, true)); }   // ready for his own foot, he does not wait
+      else if (!M.done && M.t >= (M.bet === 'L' ? T.blow + 0.45 : T.blow)) { M.done = true; M.you = null; M.he = M.shown; land(m.his('L', null, M.shown, M.bet === 'L')); }
+    } else if (M.ph === 'yours') { h.pose = 'ready'; h.lift = 0; if (M.t > 4.5) { m.mode = 'HIS'; next(); } }     // wait too long and he takes the lead
+    else if (M.ph === 'res') {
+      r = M.res; var k = Math.min(1, M.t / 0.3), e = 1 - Math.pow(1 - k, 3), npx = tx(m.pos);
+      G.x = M.from[0] + (npx - M.from[0]) * e; h.x = M.from[1] + (npx - gap - M.from[1]) * e; h.lift = 0;
+      h.pose = M.t < 0.46 ? (r.by > 0 ? 'reel' : 'blow' + (M.he || 'S')) : 'ready'; G.pose = M.t < 0.46 ? (r.by < 0 ? 'reel' : M.you ? 'blow' + M.you : 'reel') : 'ready';
+      if (r.k === 'clash') { h.pose = 'blow' + (M.he || 'G'); G.pose = 'blow' + (M.you || 'G'); if (M.t > 0.5) h.pose = G.pose = 'ready'; }
+      if (M.t > 0.95) { G.pose = null; if (m.over) end(); else next(); }
+    }
+  };
+  function end() {
+    var out = J.settle(M.res0); B.blowsBar(false); G.pose = null; Snd.body();
+    if (out === 'down') { G.mode = 'down'; G.him.pose = 'down'; G.him.downT = 0; G.shake = 14; B.blowsBar(true); }
+    else { G.meet = null; G.x = M.his.x; B.travel(M.his, true); }
+    B.Save.store(B.rec);
+  }
+  // He is down. Any of the three blows, close to him, hits a man on the floor. The record keeps it.
+  Meet.strikeDown = function () {
+    var h = G.him; if (!h || h.pose !== 'down' || Math.abs(G.x - h.x) > 90) return;
+    J.strikeDown(); Snd.hit(3); G.shake = 14; G.flash = 0.2; G.stop = 0.12; h.downT = -3; G.face = h.x > G.x ? 1 : -1; G.pose = 'blowS';
+    setTimeout(function () { if (G.pose === 'blowS') G.pose = null; }, 320); B.Save.store(B.rec);
+  };
+})(window.B = window.B || {});
+
+// ---- game/input.js
+// Keys, mouse and touch. Walking, going through a door, and the three blows. Nothing else.
+(function (B) {
+  'use strict';
+  var keys = {}, hold = 0, G = B.G, cv = document.getElementById('c'), I = B.Input = {};
+  var BLOW = { j: 'S', k: 'G', l: 'F', J: 'S', K: 'G', L: 'F', 1: 'S', 2: 'G', 3: 'F' };
+  I.dir = function () { return ((keys.ArrowRight || keys.d) ? 1 : 0) - ((keys.ArrowLeft || keys.a) ? 1 : 0) || hold; };
+  function leaveOutro() { if (G.mode === 'outro' && G.outT > 2) { G.mode = 'walk'; G.fade = 1; return true; } return false; }
+  addEventListener('keydown', function (e) {
+    if (G.mode === 'title') { if (e.key === 'Enter' || e.key === ' ') B.begin(); return; }
+    keys[e.key] = 1; B.Sound.on(); if (leaveOutro()) return;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'Enter' || e.key === ' ') B.act();
+    if (BLOW[e.key]) B.Meet.blow(BLOW[e.key]);
+  });
+  addEventListener('keyup', function (e) { keys[e.key] = 0; });
+  addEventListener('blur', function () { keys = {}; hold = 0; });
+  Array.prototype.forEach.call(document.querySelectorAll('#blows button'), function (b) {
+    function f(e) { e.preventDefault(); e.stopPropagation(); B.Sound.on(); B.Meet.blow(b.dataset.b); }
+    b.addEventListener('touchstart', f, { passive: false }); b.addEventListener('mousedown', f);
+  });
+  function press(e) {
+    var t = e.touches ? e.touches[0] : e; if (!t || G.mode === 'title') return; B.Sound.on(); if (leaveOutro()) return;
+    var fx = t.clientX / innerWidth, fy = t.clientY / innerHeight, d = B.near(), cam = B.Art.cam;
+    if (d && fy < 0.8) { var sx = (d.x - cam.x) * cam.z + I.vw / 2; if (Math.abs(fx * I.vw - sx) < 90) { B.act(); return; } }     // tap the opening you stand in
+    hold = fx < 0.5 ? -1 : 1;
+  }
+  cv.addEventListener('touchstart', function (e) { e.preventDefault(); press(e); }, { passive: false });
+  cv.addEventListener('touchend', function (e) { e.preventDefault(); hold = 0; }, { passive: false });
+  cv.addEventListener('mousedown', press); addEventListener('mouseup', function () { hold = 0; });
+  document.getElementById('go').onclick = function () { B.begin(); };
+  var fg = document.getElementById('forget');
+  if (B.hadRecord) { fg.style.display = 'inline-block'; fg.onclick = function () { B.forget(); fg.style.display = 'none'; }; }
+})(window.B = window.B || {});
+
+// ---- main.js
+// The loop. Add ?notes to the address to see what he knows (for testing; the game itself never tells you).
+// ?fast shortens the travel between places, for the automatic play-through only.
+(function (B) {
+  'use strict';
+  var cv = document.getElementById('c'), g = cv.getContext('2d'), VW = 960, VH = 540, G = B.G, J = B.jour, A = B.Art, last = performance.now();
+  var notesOn = /[?&]notes/.test(location.search), fast = /[?&]fast/.test(location.search), notesEl = document.getElementById('notes'), NAME = { F: 'forward', B: 'back', U: 'up', D: 'down' };
+  function fit() { var dpr = Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight; VH = 540; VW = Math.max(560, Math.round(540 * w / h)); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); A.size(g, VW, VH); B.Input.vw = VW; }
+  addEventListener('resize', fit); fit();
+  if (notesOn) notesEl.style.display = 'block';
+  function notes() {
+    var pl = B.world.P[J.at], s = pl.n + '  (' + (J.at === B.OUT ? 'outside' : pl.x + ', ' + pl.y) + ')\n', rec = B.rec;
+    if (J.bet) { s += 'he bets you go ' + NAME[J.bet.dir] + ', to ' + B.world.P[J.bet.door.to].n + '\nhow sure: ' + J.bet.sure.toFixed(2) + (J.bet.sure >= B.SURE ? '  (he comes if you cross it)' : '  (too light, he stays away)') + '\n';
+      s += 'your weights here: ' + Object.keys(J.bet.dist).map(function (k) { return NAME[k] + ' ' + J.bet.dist[k].toFixed(2); }).join('  ') + '\n'; }
+    if (J.quiet > 0) s += 'he stays away for ' + J.quiet + ' more places\n';
+    if (G.meet && G.mode === 'meet') { var m = G.meet.m, l = rec.leads.dist(B.BLOWS), t = rec.times.dist(B.MOMENTS);
+      s += 'meeting: ' + m.pos + ' of ' + m.L + ' steps from his door, ' + (m.mode === 'HIS' ? 'he moves first' : 'you move first') + (m.lock ? ', lock ' + m.lock : '') + '\n';
+      s += 'your blows as he knows them: strike ' + l.S.toFixed(2) + ' guard ' + l.G.toFixed(2) + ' feint ' + l.F.toFixed(2) + '\nwhen you answer: early ' + t.E.toFixed(2) + ' on his foot ' + t.F.toFixed(2) + ' late ' + t.L.toFixed(2) + '\n'; }
+    s += 'visits ' + rec.visits + ', meetings ' + rec.meets + ', times you hit him when he was down ' + rec.struckDown; notesEl.textContent = s;
+  }
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000), sx = 0, sy = 0; last = now; G.t += dt;
+    if (G.mode !== 'title') B.step(dt);
+    if (fast && G.mode === 'travel' && G.travel) G.travel.t += dt * 6;
+    g.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0);
+    if (G.shake > 0.3) { sx = (Math.random() - 0.5) * G.shake; sy = (Math.random() - 0.5) * G.shake; G.shake *= 0.86; } g.translate(sx, sy);
+    if (G.mode === 'travel') A.travel();
+    else { A.place(); if (G.fade > 0 && G.mode !== 'title') { g.fillStyle = 'rgba(0,0,0,' + G.fade + ')'; g.fillRect(0, 0, VW, VH); G.fade = Math.max(0, G.fade - dt * 1.2); } }
+    if (G.mode === 'outro') A.path();
+    if (notesOn) notes();
+    requestAnimationFrame(frame);
+  }
+  B.jour.arrive(B.OUT); G.x = 420;
+  requestAnimationFrame(frame);
+})(window.B = window.B || {});
+
+</script></body></html>

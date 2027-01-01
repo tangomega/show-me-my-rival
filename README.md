@@ -153,3 +153,7 @@ Source layout, module contract and design are in [INTERFACES.md](INTERFACES.md),
 ## Not yet verified on a real device
 
 Built and tested in a desktop browser at phone sizes. Still to check on actual hardware: the iOS audio unlock and mute, haptics, notch and home-bar insets, pinch and double-tap zoom suppression in Safari, and frame rate on a mid-range phone. The audio mix has passed automated graph tests but has not been listened to.
+
+## The Building
+
+A second game lives in [`building/`](building/README.md): the Building, the Subject and the Rival, fought with strike, guard and feint only. Open `building/index.html` to play it.
