@@ -26,11 +26,18 @@
       if (rim) { g.strokeStyle = rim; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-36 * face, -15.5); g.lineTo(20 * face, -15.5); g.stroke(); g.beginPath(); g.arc(33 * face, -10, 9.5, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); }
       g.restore(); return;
     }
+    var kn = who !== 'him' && who !== 'c1';
     var sw = pose === 'walk' ? Math.sin(phase * 9) : 0, leg = 46 * (1 - 0.4 * c.cr), hipY = F - leg, tor = 40;
     var sx = x + Math.sin(c.lean) * tor * face, sy = hipY - Math.cos(c.lean) * tor, hx = sx + Math.sin(c.lean) * 13 * face, hy = sy - Math.cos(c.lean) * 13;
     function limb(x1, y1, x2, y2, w) { g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
     function draw(style, off, wk) {
       g.strokeStyle = style; g.fillStyle = style;
+      if (kn) {        // the cloak hangs from the shoulders behind you, torn at the hem, and swings as you move
+        var bx = x - face * (20 + 26 * Math.max(0, c.lean) + 5 * sw), by = F - 5;
+        g.beginPath(); g.moveTo(sx + off + face * 4, sy - 4); g.lineTo(sx + off - face * 12, sy - 1); g.quadraticCurveTo(x + off - face * (24 + 10 * c.lean), hipY, bx + off, by);
+        g.lineTo(bx + off + face * 6, by - 9); g.lineTo(bx + off + face * 11, by - 1); g.lineTo(bx + off + face * 16, by - 11); g.lineTo(bx + off + face * 21, by - 3); g.lineTo(x + off - face * 2, hipY + 6); g.closePath(); g.fill();
+        g.lineWidth = 2.4 * wk; g.beginPath(); g.moveTo(x + off - face * 15, hipY - 12); g.lineTo(x + off - face * 30, F - 20); g.stroke();      // the sword at your side
+      }
       var f1 = x + face * (c.st * (0.5 + 0.5 * sw)), f2 = x - face * (c.st * (0.5 - 0.5 * sw));
       limb(x + off, hipY, f2 + off, F, 10 * wk); limb(x + off, hipY, f1 + off, F - (lift ? 10 * lift : 0), 10 * wk);
       limb(x + off, hipY, sx + off, sy, 15 * wk);
@@ -41,6 +48,11 @@
       }
       arm(c.aB + sw * 0.5, 40); arm(c.aF - sw * 0.5, 40);
       g.beginPath(); g.arc(hx + off, hy - 3, 9.8 * wk, 0, 7); g.fill();
+      if (kn) {        // closed helm, drawn to a point, with a crest of iron thorns; plates on the shoulder
+        g.beginPath(); g.moveTo(hx + off - 9 * wk, hy - 6); g.lineTo(hx + off + face * 1, hy - 22 * wk); g.lineTo(hx + off + 9 * wk, hy - 6); g.closePath(); g.fill(); g.fillRect(hx + off - 8 * wk, hy + 2, 16 * wk, 7 * wk);
+        g.lineWidth = 1.5; for (var ti = -2; ti <= 2; ti++) { g.beginPath(); g.moveTo(hx + off + ti * 3.6, hy - 9); g.lineTo(hx + off + ti * 6.2, hy - 24 - (2 - Math.abs(ti)) * 2); g.stroke(); }
+        g.beginPath(); g.ellipse(sx + off, sy + 1, 11 * wk, 7 * wk, 0, 0, 7); g.fill();
+      }
     }
     if (rim) draw(rim, -1.7 * face, 1.0);
     draw(col, 0, rim ? 0.93 : 1);

@@ -11,13 +11,13 @@
   // A door: quads = its shape in the room; stand = where you go to take it; back = it is behind the painter (the bottom edge);
   // lit = the game lights it itself (it is not in the painting); hole = an opening in the floor.
   Pt.ROOM = {
-    '0,0': { plate: 'existence', ro: [.6, 1.55, .5], la: [-.1, 3.0, 9], f: .72, home: [-.35, 6.2], speed: 2.4, bounds: [-9, 9, 2.6, 19], ink: '#f2dcc0',
+    '0,0': { plate: 'existence', ro: [.6, 1.55, .5], la: [-.1, 3.0, 9], f: .72, home: [-.35, 6.2], speed: 2.4, bounds: [-9, 9, 2.6, 19], ink: '#f2dcc0', shade: '#7a4a2c',
       doors: { 'out': { back: true, stand: [.5, 2.7] }, '1,0': { quads: [wall(2.6, 18, 1.2, 2.7)], stand: [2.6, 17.4], lit: true }, '2,-1': { quads: [flat(-4.4, -2.8, 8.2, 9.8, 0)], stand: [-3.6, 9], hole: true, lit: true } } },
-    '1,0': { plate: 'difference', ro: [-.1, 3.1, .25], la: [.05, 3.7, 10], f: .62, home: [-1.18, 7.5], speed: 2.4, bounds: [-4.5, 4.5, 2.4, 9.7], ink: '#ffffff',
+    '1,0': { plate: 'difference', ro: [-.1, 3.1, .25], la: [.05, 3.7, 10], f: .62, home: [-1.18, 7.5], speed: 2.4, bounds: [-4.5, 4.5, 2.4, 9.7], ink: '#ffffff', shade: '#7c5a50',
       doors: { '0,0': { back: true, stand: [-.1, 2.5] }, '2,0': { quads: [wall(-3.1, 10, 1.2, 2.7), wall(0, 10, 1.2, 2.7), wall(3.1, 10, 1.2, 2.7)], stands: [[-3.1, 9.7], [0, 9.7], [3.1, 9.7]] }, '2,-1': { quads: [flat(1.5, 3.3, 4.6, 6.4, 0)], stand: [2.4, 5.5], hole: true } } },
-    '2,0': { plate: 'space', ro: [15, 1.9, 2.5], la: [-5, 12.5, 60], f: .56, home: [3.2, 21], speed: 13, bounds: [-47, 47, 8, 99], ink: '#ffd9a0',
+    '2,0': { plate: 'space', ro: [15, 1.9, 2.5], la: [-5, 12.5, 60], f: .56, home: [3.2, 21], speed: 13, bounds: [-47, 47, 8, 99], ink: '#ffd9a0', shade: '#3c4a78',
       doors: { '1,0': { back: true, stand: [13, 8.5] }, '3,0': { quads: [wall(-7.5, 100, 3, 6.5)], stand: [-7.5, 98.6] }, '11,4': { quads: [[[-50, 20.5, 54.5], [-50, 20.5, 61.5], [-50, 27.5, 61.5], [-50, 27.5, 54.5]]], stand: [-46.5, 58] } } },
-    '2,-1': { plate: 'nothing', ro: [0, 2.0, 0], la: [0, 6.0, 11], f: .78, home: [-.36, 10.6], speed: 2.4, bounds: [-9, 9, 5, 18], ink: '#8f80ff',
+    '2,-1': { plate: 'nothing', ro: [0, 2.0, 0], la: [0, 6.0, 11], f: .78, home: [-.36, 10.6], speed: 2.4, bounds: [-9, 9, 5, 18], ink: '#8f80ff', shade: '#4a4090',
       doors: { '1,0': { quads: [flat(-1.3, .5, 10.1, 11.9, 14)], stand: [-.36, 10.6] }, '0,0': { quads: [wall(5.2, 15, 1.2, 2.7)], stand: [5.2, 14.5], lit: true, faint: true } } }
   };
   Pt.load = function (plates) { for (var k in plates) { imgs[k] = new Image(); imgs[k].src = plates[k]; } };
@@ -65,6 +65,15 @@
 
   function path(r, quad) { g.beginPath(); quad.forEach(function (p, i) { var s = toScreen(proj(r, p)); if (i) g.lineTo(s[0], s[1]); else g.moveTo(s[0], s[1]); }); g.closePath(); }
   // You, from behind: a long coat and a head, as in the paintings.
+  // You are the knight with the tall cloak: closed helm with iron thorns, torn cloak with a door sewn on its back.
+  // The sprite is rendered from the model; each room lays its own light over it.
+  var tinted = {};
+  function knight(r) {
+    var im = imgs['knight-back']; if (!im || !im.complete || !im.naturalWidth) return null; if (tinted[r.plate]) return tinted[r.plate];
+    var c = document.createElement('canvas'), x; c.width = im.naturalWidth; c.height = im.naturalHeight; x = c.getContext('2d');
+    x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = r.shade; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
+    return (tinted[r.plate] = c);
+  }
   function figure(r, at, t, moving, rim) {
     var foot = proj(r, [at[0], 0, at[1]]), head = proj(r, [at[0], 1.8, at[1]]), s = toScreen(foot), h = (foot.y - head.y) * rect.h, bob = moving ? Math.abs(Math.sin(t * 7)) * h * 0.02 : 0, sw = moving ? Math.sin(t * 7) * h * 0.035 : 0;
     var x = s[0], y = s[1] - bob;
@@ -80,6 +89,8 @@
       g.beginPath(); g.moveTo(x + u * 0.015 - sw, y - u * 0.28); g.lineTo(x + u * 0.095 + w - sw, y - u * 0.28); g.lineTo(x + u * 0.085 + w - sw, y); g.lineTo(x + u * 0.02 - sw, y); g.closePath(); g.fill();
       g.beginPath(); g.ellipse(x, y - u * 0.915, u * 0.062 + w, u * 0.075 + w, 0, 0, 7); g.fill(); g.fillRect(x - u * 0.028, y - u * 0.86, u * 0.056, u * 0.05);
     }
+    var kn = !rim && knight(r);
+    if (kn) { var kh = h * 1.16, kw = kh * kn.width / kn.height, lean = moving ? Math.sin(t * 7) * 0.03 : 0; g.save(); g.translate(x, y + kh * 0.012); g.transform(1, 0, lean, 1, 0, 0); g.drawImage(kn, -kw / 2, -kh, kw, kh); g.restore(); return; }
     if (rim) body(rim, Math.max(1, h * 0.012));
     body(rim ? '#060404' : '#171013', 0);
   }
